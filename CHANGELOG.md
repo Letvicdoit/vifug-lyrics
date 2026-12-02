@@ -5,7 +5,7 @@ Versioning follows [Semantic Versioning](https://semver.org). Releases are cut b
 pushing a `v*` tag, which triggers the desktop installer build and publishes a
 GitHub Release with Windows, macOS and Linux artifacts.
 
-## [Unreleased]
+## [1.41.0] — 2026-12-02
 
 - NEW: **Vifug for Android and iPad tablets.** A native app (packages/tablet) that opens your Vifug full screen: it asks once which Vifug to open (your computer on the Wi-Fi, or app.vifug.com) and whether the tablet is the operator screen, the remote, the stage display or the projector output, then goes straight there on every launch. It keeps the screen awake and can use the camera and microphone. Settings > About > *Change server or screen* returns to the start page. The *Build Tablet Apps* workflow produces an installable Android .apk and an unsigned iOS .ipa, published as a separate `tablet-v` release that does not replace the desktop one as the latest release; the iPad file has to be signed with an Apple ID or a paid developer account before it installs (see packages/tablet/README.md). The download page has a Tablet section that links to them.
 
