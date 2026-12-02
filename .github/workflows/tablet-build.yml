@@ -9,11 +9,6 @@ name: Build Tablet Apps
 #   publishes a GitHub Release named tablet-v<version> with both files attached.
 
 on:
-  push:
-    branches: [ccr-de49ac0b-zelfx5]
-    paths:
-      - "packages/tablet/**"
-      - ".github/workflows/tablet-build.yml"
   workflow_dispatch:
     inputs:
       release:
