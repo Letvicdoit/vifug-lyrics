@@ -178,8 +178,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Only the two app artifacts: tablet-www (the web bundle) is a folder tree and is not a release file.
       - uses: actions/download-artifact@v4
         with:
+          pattern: vifug-tablet-*
           path: files
           merge-multiple: true
 
