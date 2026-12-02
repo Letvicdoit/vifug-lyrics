@@ -3,6 +3,7 @@ import {
   WHISPER_CANNOT_HEAR, modelSwapReason,
 } from "../lib/local-stt";
 import { useEffect, useMemo, useState } from "react";
+import { isTabletShell, tabletShellHome } from "../lib/tablet-shell";
 import {
   X,
   Music4,
@@ -4082,6 +4083,28 @@ function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
           a phone remote on your own Wi-Fi.
         </p>
       </Group>
+
+      {/* Inside the Vifug tablet app: the way back to the page that picks the
+          server and the screen. Nothing else on this page can do it, because
+          the shell shows the server full screen with no chrome of its own. */}
+      {isTabletShell() ? (
+        <Group title="Vifug tablet app" icon={Monitor}>
+          <p className="text-[14px] leading-relaxed text-[var(--v-text-dim)]">
+            This tablet shows a Vifug server full screen. To open a different server, or to switch
+            between the operator screen, the stage display, the remote and the projector output, go
+            back to the start page.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              window.location.href = tabletShellHome();
+            }}
+            className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-gradient-to-b from-[var(--v-accent)] to-[var(--v-accent-2)] px-3.5 text-sm font-semibold text-black shadow-[0_2px_12px_var(--v-accent-glow)] hover:brightness-110"
+          >
+            Change server or screen
+          </button>
+        </Group>
+      ) : null}
 
       {/* Browser only. The two paragraphs above describe the installed app;
           on the hosted one neither the local storage nor the same-Wi-Fi rule

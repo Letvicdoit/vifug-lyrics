@@ -66,9 +66,11 @@ npm-debug.*
 yarn-debug.*
 yarn-error.*
 
-# generated native folders
+# generated native folders (Expo). The tablet app's native projects are committed on purpose.
 ios
 android
+!packages/tablet/ios
+!packages/tablet/android
 
 # scripts (local-only provisioning)
 scripts/

@@ -1,0 +1,170 @@
+name: Build Tablet Apps
+
+# Builds the Vifug tablet app (packages/tablet) for Android and iOS.
+# - Android: an installable .apk (debug-signed, so it can be sideloaded).
+# - iOS: an UNSIGNED .ipa, plus an iOS Simulator build. An unsigned .ipa cannot be
+#   installed as it is: sign it with your own Apple ID (Sideloadly, AltStore) or,
+#   for TestFlight and the App Store, with a paid Apple Developer account.
+# - Manual runs upload the files as artifacts. A run with `release: true` also
+#   publishes a GitHub Release named tablet-v<version> with both files attached.
+
+on:
+  push:
+    branches: [ccr-de49ac0b-zelfx5]
+    paths:
+      - "packages/tablet/**"
+      - ".github/workflows/tablet-build.yml"
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish a GitHub Release (tablet-v<version> from packages/tablet/package.json)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install the Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          # Only accept the licences. The action's default package list names an
+          # obsolete package ("tools") and fails; Gradle fetches what it needs.
+          packages: ""
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Copy the web assets into the Android project
+        working-directory: packages/tablet
+        run: node node_modules/@capacitor/cli/bin/capacitor sync android
+
+      - name: Build the APK
+        working-directory: packages/tablet/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Name the APK
+        run: |
+          set -e
+          VERSION=$(node -p "require('./packages/tablet/package.json').version")
+          mkdir -p out
+          cp packages/tablet/android/app/build/outputs/apk/debug/app-debug.apk "out/Vifug-tablet-${VERSION}-android.apk"
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vifug-tablet-android
+          path: out/*.apk
+          if-no-files-found: error
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Copy the web assets into the iOS project
+        working-directory: packages/tablet
+        run: node node_modules/@capacitor/cli/bin/capacitor sync ios
+
+      - name: Build for a device, unsigned
+        working-directory: packages/tablet/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 40
+
+      - name: Build for the iOS Simulator
+        working-directory: packages/tablet/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/sim \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tail -n 20
+
+      - name: Package the files
+        run: |
+          set -e
+          VERSION=$(node -p "require('./packages/tablet/package.json').version")
+          APP=packages/tablet/ios/App/build/device/Build/Products/Release-iphoneos/App.app
+          test -d "$APP"
+          mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          (cd out && zip -qry "Vifug-tablet-${VERSION}-ios-unsigned.ipa" Payload && rm -rf Payload)
+          SIM=packages/tablet/ios/App/build/sim/Build/Products/Debug-iphonesimulator/App.app
+          test -d "$SIM"
+          (cd "$(dirname "$SIM")" && zip -qry "$GITHUB_WORKSPACE/out/Vifug-tablet-${VERSION}-ios-simulator.zip" App.app)
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vifug-tablet-ios
+          path: |
+            out/*.ipa
+            out/*.zip
+          if-no-files-found: error
+
+  release:
+    if: ${{ inputs.release }}
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+
+      # --latest=false matters: the download page and the in-app update check
+      # read /releases/latest, which must stay the newest DESKTOP release.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          VERSION=$(node -p "require('./packages/tablet/package.json').version")
+          TAG="tablet-v${VERSION}"
+          ls -l files
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" files/* --clobber
+          else
+            gh release create "$TAG" files/* --target "$GITHUB_SHA" --latest=false \
+              --title "Vifug for tablets ${VERSION}" \
+              --notes "Vifug tablet app for Android (.apk) and iOS (unsigned .ipa and Simulator build). The Android file installs as it is; the iOS file must be signed first, see the README in packages/tablet."
+          fi
