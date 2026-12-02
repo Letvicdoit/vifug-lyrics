@@ -16,7 +16,8 @@ import { isDesktop } from "./desktop";
  */
 export function registerServiceWorker() {
   if (typeof window === "undefined") return;
-  if (isDesktop()) {
+  // The tablet app carries its own files, so a cache would only ever be a stale copy of them.
+  if (isDesktop() || import.meta.env.VITE_EMBEDDED === "1") {
     // Also clean up after a build that registered one before this guard
     // existed, so an installed copy is not left with a stale cache forever.
     void navigator.serviceWorker?.getRegistrations?.().then((rs) => {
