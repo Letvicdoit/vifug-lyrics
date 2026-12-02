@@ -80,6 +80,7 @@
         "@capacitor/android": "^9.0.0",
         "@capacitor/core": "^9.0.0",
         "@capacitor/ios": "^9.0.0",
+        "vifug-display": "file:./plugins/vifug-display",
       },
       "devDependencies": {
         "@capacitor/assets": "^4.0.0",
@@ -2743,6 +2744,8 @@
     "@types/node/undici-types": ["undici-types@7.18.2", "", {}, "sha512-AsuCzffGHJybSaRrmr5eHr81mwJU3kjw6M+uprWvCXiNeN9SOGwQ3Jn8jb8m3Z6izVgknn1R0FTCEAP2QrLY/w=="],
 
     "@types/plist/xmlbuilder": ["xmlbuilder@15.1.1", "", {}, "sha512-yMqGBqtXyeN1e3TGYvgNgDVZ3j84W4cwkOXQswghol6APgZWaff9lnbvN7MHYJOiXsvGPXtjTYJEiC9J2wv9Eg=="],
+
+    "@vifug/tablet/vifug-display": ["vifug-display@file:packages/tablet/plugins/vifug-display", { "devDependencies": { "@capacitor/core": "^9.0.0", "typescript": "^5.6.0" }, "peerDependencies": { "@capacitor/core": ">=9.0.0" } }],
 
     "@vitejs/plugin-react/react-refresh": ["react-refresh@0.18.0", "", {}, "sha512-QgT5//D3jfjJb6Gsjxv0Slpj23ip+HtOpnNgnb2S5zU3CB26G/IDPGoy4RJB42wzFE46DRsstbW6tKHoKbhAxw=="],
 

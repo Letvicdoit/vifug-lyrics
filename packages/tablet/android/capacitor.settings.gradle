@@ -2,3 +2,6 @@
 include ':capacitor-android'
 project(':capacitor-android').projectDir = new File('../../../node_modules/.bun/@capacitor+android@9.0.0+2e013bd82127cb03/node_modules/@capacitor/android/capacitor')
 
+
+include ':vifug-display'
+project(':vifug-display').projectDir = new File('../../../node_modules/.bun/vifug-display@file+packages+tablet+plugins+vifug-display/node_modules/vifug-display/android')

@@ -71,6 +71,8 @@ ios
 android
 !packages/tablet/ios
 !packages/tablet/android
+!packages/tablet/plugins/vifug-display/ios
+!packages/tablet/plugins/vifug-display/android
 
 # scripts (local-only provisioning)
 scripts/

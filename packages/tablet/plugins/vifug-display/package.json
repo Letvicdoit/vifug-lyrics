@@ -1,0 +1,35 @@
+{
+  "name": "vifug-display",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Capacitor plugin that shows a web view (the Vifug projector page) on an external display: HDMI, USB-C, Cast or AirPlay.",
+  "main": "dist/plugin.cjs.js",
+  "module": "dist/esm/index.js",
+  "types": "dist/esm/index.d.ts",
+  "files": [
+    "android/src/main/",
+    "android/build.gradle",
+    "dist/",
+    "ios/Sources",
+    "Package.swift"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@capacitor/core": ">=9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/core": "^9.0.0",
+    "typescript": "^5.6.0"
+  },
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
+  }
+}
