@@ -119,3 +119,33 @@ export function setAutoProjector(on: boolean): void {
     /* storage blocked: stays on */
   }
 }
+
+/** The version of the tablet app this page belongs to (the standalone build only). */
+export function tabletVersion(): string | null {
+  const v = import.meta.env.VITE_TABLET_VERSION;
+  return typeof v === "string" && v ? v : null;
+}
+
+/**
+ * Open a web address outside the app.
+ *
+ * In the tablet app a plain link would load inside the same web view (the
+ * shell lets it go anywhere, so a Vifug on another address can be opened), and
+ * a download would go nowhere. The system browser handles both. Everywhere else
+ * this is an ordinary new tab.
+ */
+export function openExternalUrl(url: string): void {
+  const cap = (window as unknown as {
+    Capacitor?: { isNativePlatform?: () => boolean; registerPlugin?: (n: string) => unknown };
+  }).Capacitor;
+  if (cap?.isNativePlatform?.() && cap.registerPlugin) {
+    try {
+      const browser = cap.registerPlugin("Browser") as { open(o: { url: string }): Promise<void> };
+      void browser.open({ url }).catch(() => window.open(url, "_blank", "noreferrer"));
+      return;
+    } catch {
+      /* fall through to a plain window */
+    }
+  }
+  window.open(url, "_blank", "noreferrer");
+}

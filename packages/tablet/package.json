@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",
+    "@capacitor/browser": "^9.0.0",
     "@capacitor/core": "^9.0.0",
     "@capacitor/ios": "^9.0.0",
     "vifug-display": "file:./plugins/vifug-display"

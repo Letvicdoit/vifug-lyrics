@@ -7,6 +7,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **the tablet app tells you when a newer version is out (from version 2.0.1).** At launch it quietly checks for a newer tablet release; if there is one, an Update pill appears in the header and a dialog lists what changed, with *Update Now* opening the download in the tablet's browser (the APK on Android, the release page on iPad). *Help > Check for updates* asks on purpose. Version 2.0.0 has no update check, so it has to be replaced by hand once.
 - IMPROVED: **the tablet app (version 2.0.1) always stays in landscape.** It no longer turns upright when the tablet is held that way, on Android and on iPad; it still follows which landscape side is up.
 - NEW: **the tablet app (version 2.0.0) now runs Vifug on the tablet itself - no computer needed.** The whole app, its library and the server code that used to run on the laptop are inside the Android and iPad app: songs, Bible, themes, presentations, fonts and media are stored on the tablet and it works with no internet. Plug the tablet into a projector with an HDMI or USB-C cable and the live output opens on that screen while the tablet stays your control screen (Settings > About > Vifug tablet app has the controls). It can still open a Vifug on a computer or online: Settings > About > *Use a Vifug on a computer instead*. Not available on the tablet: NDI, streaming, recording, importing a library file and the phone remote.
 

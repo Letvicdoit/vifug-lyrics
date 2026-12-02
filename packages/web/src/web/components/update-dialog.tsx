@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { Download, X, Check, Loader2, AlertTriangle, Sparkles } from "lucide-react";
 import { VButton } from "./bits";
-import { DOWNLOAD_PAGE, type UpdateStatus } from "../hooks/use-update-check";
+import { type UpdateStatus } from "../hooks/use-update-check";
+import { isEmbeddedApp, openExternalUrl } from "../lib/tablet-shell";
 import { useDialog } from "../hooks/use-dialog";
 
 /**
@@ -154,7 +155,9 @@ export function UpdateDialog({
               {status.kind === "current" && `Vifug ${status.version} is the newest version.`}
               {status.kind === "error" && status.message}
               {status.kind === "available" &&
-                `You have ${status.version}. Installing keeps your songs, media and settings.`}
+                (isEmbeddedApp()
+                  ? `You have ${status.version}. Install the new file over this one and your songs, media and settings stay.`
+                  : `You have ${status.version}. Installing keeps your songs, media and settings.`)}
               {status.kind === "checking" && "Asking GitHub for the newest release."}
             </p>
           </div>
@@ -193,7 +196,7 @@ export function UpdateDialog({
               </VButton>
               <VButton
                 variant="primary"
-                onClick={() => window.open(DOWNLOAD_PAGE, "_blank", "noreferrer")}
+                onClick={() => openExternalUrl(available.url)}
               >
                 <Download className="h-4 w-4" /> Update Now
               </VButton>

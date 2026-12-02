@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { useDesktop } from "./use-desktop";
+import { isEmbeddedApp, tabletVersion } from "../lib/tablet-shell";
 
 /**
  * Finding out that a new version exists, and what is in it.
@@ -25,6 +26,7 @@ import type { useDesktop } from "./use-desktop";
  * than trying to authenticate from inside the app.
  */
 export const RELEASES_REPO = "abahvictor360-sketch/vifug-lyrics";
+const RELEASES_LIST_API = `https://api.github.com/repos/${RELEASES_REPO}/releases?per_page=30`;
 const RELEASES_LATEST_API = `https://api.github.com/repos/${RELEASES_REPO}/releases/latest`;
 /**
  * The landing page's own download page - installers for all three
@@ -83,12 +85,16 @@ export function useUpdateCheck(desktop: ReturnType<typeof useDesktop>) {
       // Dev/browser escape hatch: localStorage "vifug-fake-version" pretends
       // the app is that version so the flow can be exercised without a build.
       const fake = typeof localStorage !== "undefined" ? localStorage.getItem("vifug-fake-version") : null;
-      const current = fake ?? (desktop?.getAppVersion ? await desktop.getAppVersion() : null);
+      // The tablet app is its own product with its own releases (tagged
+      // tablet-v<version>), so it compares against those and not against the
+      // desktop installers.
+      const tablet = isEmbeddedApp() ? tabletVersion() : null;
+      const current = fake ?? (desktop?.getAppVersion ? await desktop.getAppVersion() : null) ?? tablet;
       if (!current) {
         if (manual) {
           setStatus({
             kind: "error",
-            message: "Update checking is only available in the installed desktop app.",
+            message: "Update checking is only available in the installed apps.",
           });
           setDialogOpen(true);
         }
@@ -99,7 +105,9 @@ export function useUpdateCheck(desktop: ReturnType<typeof useDesktop>) {
       if (manual) setDialogOpen(true);
 
       try {
-        const r = await fetch(RELEASES_LATEST_API, { headers: { Accept: "application/vnd.github+json" } });
+        const r = await fetch(tablet ? RELEASES_LIST_API : RELEASES_LATEST_API, {
+          headers: { Accept: "application/vnd.github+json" },
+        });
         if (!r.ok) {
           // Distinguish the three ways this fails, because they need three
           // different things done about them. A 404 is not a network problem:
@@ -114,10 +122,17 @@ export function useUpdateCheck(desktop: ReturnType<typeof useDesktop>) {
                 : `The update server answered with an error (${r.status}).`,
           );
         }
-        const rel = (await r.json()) as {
-          tag_name?: string; name?: string; body?: string; published_at?: string;
+        type GhRelease = {
+          tag_name?: string; name?: string; body?: string; published_at?: string; html_url?: string;
+          draft?: boolean; assets?: { name: string; browser_download_url: string }[];
         };
-        const tag = rel.tag_name;
+        const body = await r.json();
+        const rel: GhRelease | undefined = tablet
+          ? (body as GhRelease[]).find((x) => /^tablet-v/.test(x.tag_name ?? "") && !x.draft)
+          : (body as GhRelease);
+        if (!rel) throw new Error("No published release was found to compare against.");
+        // "tablet-v2.0.1" reads as "v2.0.1" everywhere the version is shown.
+        const tag = rel.tag_name?.replace(/^tablet-/, "");
         if (!tag) throw new Error("No published release was found.");
 
         if (!isNewer(tag, current)) {
@@ -130,7 +145,13 @@ export function useUpdateCheck(desktop: ReturnType<typeof useDesktop>) {
           name: rel.name?.trim() || tag,
           notes: rel.body?.trim() || "",
           // Send people to the site's download section, not the release page.
-          url: DOWNLOAD_PAGE,
+          // On the tablet the file itself: the APK on Android, the release
+          // page (with the iPad file) on iOS.
+          url: tablet
+            ? (/Android/i.test(navigator.userAgent)
+                ? rel.assets?.find((a) => a.name.toLowerCase().endsWith(".apk"))?.browser_download_url
+                : undefined) ?? rel.html_url ?? DOWNLOAD_PAGE
+            : DOWNLOAD_PAGE,
           publishedAt: rel.published_at ?? null,
         };
         setStatus({ kind: "available", release, version: current });
@@ -152,7 +173,7 @@ export function useUpdateCheck(desktop: ReturnType<typeof useDesktop>) {
   // One quiet check per launch.
   useEffect(() => {
     if (startedRef.current) return;
-    const hasVersion = !!desktop?.getAppVersion ||
+    const hasVersion = !!desktop?.getAppVersion || (isEmbeddedApp() && !!tabletVersion()) ||
       (typeof localStorage !== "undefined" && !!localStorage.getItem("vifug-fake-version"));
     if (!hasVersion) return;
     startedRef.current = true;
