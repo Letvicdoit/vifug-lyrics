@@ -3,7 +3,8 @@ name: Build Tablet Apps
 # Builds the Vifug tablet app (packages/tablet) for Android and iOS. The app carries
 # the whole Vifug web app with its server inside the page (see packages/web/src/embedded),
 # so it runs on the tablet with no computer.
-# - Android: an installable .apk (debug-signed, so it can be sideloaded).
+# - Android: an installable .apk, signed with the fixed key in packages/tablet/android so
+#   each release installs over the last.
 # - iOS: an UNSIGNED .ipa, plus an iOS Simulator build. An unsigned .ipa cannot be
 #   installed as it is: sign it with your own Apple ID (Sideloadly, AltStore) or,
 #   for TestFlight and the App Store, with a paid Apple Developer account.
@@ -85,14 +86,16 @@ jobs:
 
       - name: Build the APK
         working-directory: packages/tablet/android
-        run: ./gradlew --no-daemon assembleDebug
+        run: ./gradlew --no-daemon assembleRelease
 
       - name: Name the APK
         run: |
           set -e
           VERSION=$(node -p "require('./packages/tablet/package.json').version")
           mkdir -p out
-          cp packages/tablet/android/app/build/outputs/apk/debug/app-debug.apk "out/Vifug-tablet-${VERSION}-android.apk"
+          cp packages/tablet/android/app/build/outputs/apk/release/app-release.apk "out/Vifug-tablet-${VERSION}-android.apk"
+          # The same fingerprint on every release is what lets one install over another.
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs "out/Vifug-tablet-${VERSION}-android.apk" | grep -i "SHA-256"
           ls -l out
 
       - uses: actions/upload-artifact@v4
