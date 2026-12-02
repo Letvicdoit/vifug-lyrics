@@ -43,10 +43,19 @@ Apple only runs signed apps. Pick one:
   choose your team under Signing & Capabilities, change the bundle id from `com.vifug.tablet` if
   it is taken, and archive. From there it goes to TestFlight or the App Store.
 
-### Android release for the Play Store
+### The Android signing key
 
-The workflow builds a debug APK. For the Play Store, create a release keystore, add a
-`signingConfigs.release` block to `android/app/build.gradle`, and build `bundleRelease`.
+Android installs an update over an installed app only when both files are signed with the same
+key, so every build is signed with `android/vifug-tablet.keystore`. That key and its password are
+committed to this public repository **on purpose**: the app is installed from a file, not through a
+store, and a key that changed with every build would make each update fail until the old app was
+uninstalled (which deletes the library on the tablet). The cost is that anyone could build a file
+that installs over Vifug on a tablet whose owner chooses to install it. Do not reuse this key for
+anything else. For the Play Store, make a private release key, keep it out of the repository, and
+build `bundleRelease` with it. Switching keys later means one uninstall and reinstall.
+
+`versionCode` and `versionName` come from `package.json` (2.0.1 becomes 20001), so raise the
+version there for every release.
 
 ## Working on it
 

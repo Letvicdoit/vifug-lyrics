@@ -2581,7 +2581,7 @@ function HelpMenu({
           <div className="my-1 h-px bg-[var(--v-border)]" />
           {/* In a browser "Check for updates" can only ever answer "not here",
               so the useful thing to offer instead is the install itself. */}
-          {!desktop ? (
+          {!desktop && !isTabletShell() ? (
             <a
               href={DOWNLOAD_PAGE}
               target="_blank"
