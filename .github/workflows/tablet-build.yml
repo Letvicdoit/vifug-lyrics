@@ -1,6 +1,8 @@
 name: Build Tablet Apps
 
-# Builds the Vifug tablet app (packages/tablet) for Android and iOS.
+# Builds the Vifug tablet app (packages/tablet) for Android and iOS. The app carries
+# the whole Vifug web app with its server inside the page (see packages/web/src/embedded),
+# so it runs on the tablet with no computer.
 # - Android: an installable .apk (debug-signed, so it can be sideloaded).
 # - iOS: an UNSIGNED .ipa, plus an iOS Simulator build. An unsigned .ipa cannot be
 #   installed as it is: sign it with your own Apple ID (Sideloadly, AltStore) or,
@@ -20,10 +22,39 @@ permissions:
   contents: write
 
 jobs:
-  android:
+  # The web files both apps carry. Built once, on Linux.
+  www:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Build the web app and the starting library
+        working-directory: packages/tablet
+        run: sh build-www.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tablet-www
+          path: packages/tablet/www
+          if-no-files-found: error
+
+  android:
+    needs: www
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tablet-www
+          path: packages/tablet/www
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -71,9 +102,15 @@ jobs:
           if-no-files-found: error
 
   ios:
+    needs: www
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tablet-www
+          path: packages/tablet/www
 
       - uses: oven-sh/setup-bun@v2
         with:

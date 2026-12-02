@@ -8,7 +8,8 @@
     "sync": "cap sync",
     "sync:android": "cap sync android",
     "sync:ios": "cap sync ios",
-    "assets": "capacitor-assets generate --android --ios --assetPath assets"
+    "assets": "capacitor-assets generate --android --ios --assetPath assets",
+    "www": "sh build-www.sh"
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",

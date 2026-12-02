@@ -53,13 +53,16 @@
 <body>
 <main>
   <div class="brand"><div class="logo">V</div><h1>Vifug</h1></div>
-  <p class="lead">Pick the Vifug this tablet should open.</p>
+  <p class="lead">Choose where this tablet gets Vifug from.</p>
 
   <section>
     <h2>1. Which Vifug?</h2>
-    <p class="hint">Use your own computer on the same Wi-Fi, or the online copy.</p>
+    <p class="hint">Run it on this tablet, or open one that is running somewhere else.</p>
     <div class="choices" role="group" aria-label="Server">
-      <button class="choice" type="button" id="pick-local" aria-pressed="true">
+      <button class="choice" type="button" id="pick-this" aria-pressed="true">
+        <b>This tablet</b><span>Songs, Bible and media are kept on this tablet. Works with no computer and no internet.</span>
+      </button>
+      <button class="choice" type="button" id="pick-local" aria-pressed="false">
         <b>My Vifug computer</b><span>The Vifug app running on a computer on this Wi-Fi.</span>
       </button>
       <button class="choice" type="button" id="pick-online" aria-pressed="false">
@@ -74,7 +77,7 @@
     </div>
   </section>
 
-  <section>
+  <section id="modes-box">
     <h2>2. What should this tablet be?</h2>
     <div class="choices modes" role="group" aria-label="Screen">
       <button class="choice" type="button" data-mode="" aria-pressed="true"><b>Operator</b><span>The full control screen.</span></button>
@@ -95,7 +98,7 @@
   var KEY = "vifug.tablet.v1";
   var ONLINE = "https://app.vifug.com/";
   var $ = function (id) { return document.getElementById(id); };
-  var state = { kind: "local", addr: "", mode: "" };
+  var state = { kind: "this", addr: "", mode: "" };
 
   function load() {
     try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && typeof s === "object") state = Object.assign(state, s); } catch (e) {}
@@ -120,12 +123,15 @@
   }
 
   function target() {
+    if (state.kind === "this") return "index.html";
     if (state.kind === "online") return ONLINE;
     return normalize(state.addr);
   }
 
   function paint() {
+    $("pick-this").setAttribute("aria-pressed", String(state.kind === "this"));
     $("pick-local").setAttribute("aria-pressed", String(state.kind === "local"));
+    $("modes-box").hidden = state.kind === "this";
     $("pick-online").setAttribute("aria-pressed", String(state.kind === "online"));
     $("local-box").hidden = state.kind !== "local";
     $("addr").value = state.addr || "";
@@ -135,7 +141,12 @@
 
   function say(text, bad) { var m = $("msg"); m.textContent = text || ""; m.className = bad ? "bad" : ""; }
 
-  function open(base) { save(); location.replace(base + state.mode); }
+  function open(base) {
+    save();
+    // On this tablet the app is a page of the app itself: no server to find.
+    if (state.kind === "this") { location.replace("index.html"); return; }
+    location.replace(base + state.mode);
+  }
 
   /* Is the server answering? A no-cors request that resolves means something
      answered; one that rejects means nothing did, or it was blocked. */
@@ -150,6 +161,7 @@
 
   function connect() {
     var base = target();
+    if (state.kind === "this") { open(base); return; }
     if (!base) { say("Type the address of your Vifug computer first, for example 192.168.1.20:4200.", true); $("addr").focus(); return; }
     $("go").disabled = true; $("open-anyway").hidden = true; say("Looking for Vifug at " + base.replace(/\/$/, "") + " ...");
     reachable(base).then(function (ok) {
@@ -164,6 +176,7 @@
   load();
   paint();
 
+  $("pick-this").onclick = function () { state.kind = "this"; paint(); };
   $("pick-local").onclick = function () { state.kind = "local"; paint(); };
   $("pick-online").onclick = function () { state.kind = "online"; paint(); };
   $("addr").addEventListener("input", function (e) { state.addr = e.target.value; $("open-anyway").hidden = true; });
@@ -177,7 +190,7 @@
   /* Reopen the last choice at once, unless the person came here on purpose
      (Settings -> About -> Change server or screen adds #change). */
   var change = location.hash === "#change";
-  if (!change && (state.kind === "online" || normalize(state.addr))) {
+  if (!change && state.kind !== "this" && (state.kind === "online" || normalize(state.addr))) {
     var base = target();
     if (base) { say("Opening " + base.replace(/\/$/, "") + " ..."); reachable(base).then(function (ok) { if (ok) open(base); else say("Could not reach " + base.replace(/\/$/, "") + ". Change it below or try again.", true); }); }
   }

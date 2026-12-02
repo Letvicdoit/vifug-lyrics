@@ -1,5 +1,6 @@
 import { MediaAudio, MediaImg, MediaVideo } from "./media-el";
 import { useEffect, useRef, useState } from "react";
+import { isTabletShell } from "../lib/tablet-shell";
 import { Upload, Loader2, Trash2, Film, Music, Image as ImageIcon, X, MonitorPlay, Square } from "lucide-react";
 import { useMedia, useSessionMedia, useDeleteMedia, useUploadMedia, type MediaItem, type MediaKind } from "../hooks/use-media";
 import { isDesktop } from "../lib/desktop";
@@ -235,8 +236,12 @@ function MediaFooterNote() {
   return (
     <>
       {holding > 0
-        ? `${holding} file${holding === 1 ? "" : "s"} kept in this browser - never uploaded, and not visible to an OBS source or another device.`
-        : "Files you add here stay in this browser - nothing is uploaded, and they are still here after a reload."}
+        ? isTabletShell()
+          ? `${holding} file${holding === 1 ? "" : "s"} kept on this tablet - never uploaded.`
+          : `${holding} file${holding === 1 ? "" : "s"} kept in this browser - never uploaded, and not visible to an OBS source or another device.`
+        : isTabletShell()
+          ? "Files you add here stay on this tablet - nothing is uploaded, and they are still here after you close the app."
+          : "Files you add here stay in this browser - nothing is uploaded, and they are still here after a reload."}
     </>
   );
 }

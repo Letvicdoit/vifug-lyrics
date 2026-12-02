@@ -68,20 +68,54 @@ export function useDeleteFont() {
   });
 }
 
+/**
+ * Where a font file can be loaded from.
+ *
+ * Normally the API's own URL. In the tablet app the API is code inside the
+ * page, which a stylesheet's `url()` cannot reach, so the file is fetched
+ * through the page and handed to the stylesheet as an object URL.
+ */
+const fontBlobUrls = new Map<string, string>();
+async function fontSrc(id: string): Promise<string> {
+  if (import.meta.env.VITE_EMBEDDED !== "1") return `/api/fonts/${id}/file`;
+  const hit = fontBlobUrls.get(id);
+  if (hit) return hit;
+  const res = await fetch(`/api/fonts/${id}/file`);
+  if (!res.ok) throw new Error(`font ${id}: ${res.status}`);
+  const url = URL.createObjectURL(await res.blob());
+  fontBlobUrls.set(id, url);
+  return url;
+}
+
 /** Registers an @font-face for every uploaded font. Mount once per page. */
 export function useCustomFontFaces() {
   const fonts = useCustomFonts().data;
   useEffect(() => {
     if (!fonts) return;
-    let el = document.getElementById("vifug-custom-fonts") as HTMLStyleElement | null;
-    if (!el) {
-      el = document.createElement("style");
-      el.id = "vifug-custom-fonts";
-      document.head.appendChild(el);
-    }
-    el.textContent = fonts
-      .map((f) => `@font-face { font-family: "${f.name.replace(/["\\]/g, "")}"; src: url("/api/fonts/${f.id}/file"); font-display: swap; }`)
-      .join("\n");
+    let cancelled = false;
+    void (async () => {
+      const rules = await Promise.all(
+        fonts.map(async (f) => {
+          try {
+            const src = await fontSrc(f.id);
+            return `@font-face { font-family: "${f.name.replace(/["\\]/g, "")}"; src: url("${src}"); font-display: swap; }`;
+          } catch {
+            return "";
+          }
+        }),
+      );
+      if (cancelled) return;
+      let el = document.getElementById("vifug-custom-fonts") as HTMLStyleElement | null;
+      if (!el) {
+        el = document.createElement("style");
+        el.id = "vifug-custom-fonts";
+        document.head.appendChild(el);
+      }
+      el.textContent = rules.filter(Boolean).join("\n");
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [fonts]);
 }
 
