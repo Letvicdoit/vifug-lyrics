@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Vifug</string>
+    <string name="title_activity_main">Vifug</string>
+    <string name="package_name">com.vifug.tablet</string>
+    <string name="custom_url_scheme">com.vifug.tablet</string>
+</resources>

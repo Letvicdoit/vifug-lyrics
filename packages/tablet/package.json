@@ -1,0 +1,22 @@
+{
+  "name": "@vifug/tablet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vifug for Android and iOS tablets: a native shell that opens your Vifug server full screen.",
+  "author": "Victor Abah <abahvictor360@gmail.com> (https://github.com/abahvictor360-sketch)",
+  "scripts": {
+    "sync": "cap sync",
+    "sync:android": "cap sync android",
+    "sync:ios": "cap sync ios",
+    "assets": "capacitor-assets generate --android --ios --assetPath assets"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.0.0"
+  }
+}

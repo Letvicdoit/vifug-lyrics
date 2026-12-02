@@ -139,6 +139,12 @@
     margin: 42px 0 0;
   }
   @media (max-width: 880px) { .os-grid { grid-template-columns: 1fr; } }
+  .os-grid.two { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 880px) { .os-grid.two { grid-template-columns: 1fr; } }
+  .tab-note { font-size: 13.5px; color: var(--faint); margin-top: 12px; }
+  .tab-note summary { cursor: pointer; color: var(--dim); font-weight: 600; }
+  .tab-note ol { margin: 8px 0 0 18px; padding: 0; }
+  .tab-note li { margin: 4px 0; }
   .os-card {
     position: relative; display: flex; flex-direction: column; text-align: center;
     background: var(--sanctuary); border: 1px solid var(--line); border-radius: 18px;
@@ -353,6 +359,56 @@
   </div>
 </section>
 
+<section class="band" id="tablets">
+  <div class="wrap">
+    <h3 class="band-title">Vifug on a tablet</h3>
+    <p class="band-lede">
+      A tablet app for Android and iPad. It opens the Vifug on your computer (over the same Wi-Fi) or the online
+      copy, full screen, and keeps the screen awake. Use it as the operator screen, a remote, the stage display for the
+      platform, or a projector output. Your songs and media stay on the computer.
+    </p>
+    <div class="os-grid two">
+
+      <article class="os-card" id="card-android">
+        <div class="glyph">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9.2h10v7.6a1 1 0 0 1-1 1h-1v2.2a1.1 1.1 0 0 1-2.2 0v-2.2h-1.6v2.2a1.1 1.1 0 0 1-2.2 0v-2.2H8a1 1 0 0 1-1-1V9.2zm-2.9.3a1.1 1.1 0 0 1 2.2 0v5.3a1.1 1.1 0 0 1-2.2 0V9.5zm13.6 0a1.1 1.1 0 0 1 2.2 0v5.3a1.1 1.1 0 0 1-2.2 0V9.5zM7.2 8.2a4.8 4.8 0 0 1 9.6 0H7.2zm3-2.1a.55.55 0 1 0 0 1.1.55.55 0 0 0 0-1.1zm3.6 0a.55.55 0 1 0 0 1.1.55.55 0 0 0 0-1.1z"/></svg>
+        </div>
+        <h2>Android tablet</h2>
+        <p class="os-req">Android 8 or newer.<br />An APK you install directly - allow &ldquo;install unknown apps&rdquo; when asked.</p>
+        <a class="btn btn-live full" id="dl-android"
+           href="https://github.com/abahvictor360-sketch/vifug-lyrics/releases">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10m0 0 4-4m-4 4-4-4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="dl-android-label">See the releases</span>
+        </a>
+        <p class="filemeta"><span id="size-android"></span><span id="name-android">Vifug-tablet-android.apk</span></p>
+      </article>
+
+      <article class="os-card" id="card-ipad">
+        <div class="glyph">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 2.5h12A2.5 2.5 0 0 1 20.5 5v14a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 19V5A2.5 2.5 0 0 1 6 2.5zm0 1.8a.7.7 0 0 0-.7.7v14c0 .39.31.7.7.7h12a.7.7 0 0 0 .7-.7V5a.7.7 0 0 0-.7-.7H6zM12 17.6a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8z"/></svg>
+        </div>
+        <h2>iPad</h2>
+        <p class="os-req">iPadOS 16 or newer.<br />Apple only runs signed apps, so this file needs one extra step (below).</p>
+        <a class="btn btn-live full" id="dl-ipad"
+           href="https://github.com/abahvictor360-sketch/vifug-lyrics/releases">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10m0 0 4-4m-4 4-4-4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="dl-ipad-label">See the releases</span>
+        </a>
+        <p class="filemeta"><span id="size-ipad"></span><span id="name-ipad">Vifug-tablet-ios-unsigned.ipa</span></p>
+      </article>
+
+    </div>
+    <details class="tab-note">
+      <summary>How to put it on an iPad</summary>
+      <ol>
+        <li><b>Free:</b> open the downloaded .ipa in Sideloadly or AltStore on your computer and sign in with your own Apple ID. The app works for 7 days, then you sign it again.</li>
+        <li><b>Paid ($99 a year, Apple Developer Program):</b> build and sign it in Xcode on a Mac, then send it to your iPads with TestFlight. The steps are in <a href="https://github.com/abahvictor360-sketch/vifug-lyrics/blob/main/packages/tablet/README.md" target="_blank" rel="noreferrer">the tablet README</a>.</li>
+      </ol>
+    </details>
+    <p class="tab-note">On first launch the app asks which Vifug to open. On your computer, open Vifug, then Settings, Streaming &amp; output, and read the <b>Remote address</b>.</p>
+  </div>
+</section>
+
 <section class="band">
   <div class="wrap">
     <h3 class="band-title">After it downloads</h3>
@@ -558,6 +614,29 @@ shasum -a 256 VifugLyrics-Mac-Installer.dmg</code></pre>
       }
     })
     .catch(() => { /* labels only - every download link already works */ });
+  /* ---- tablet app: its own release, tagged tablet-v<version> ------------- */
+  // Never /releases/latest: that is the newest DESKTOP release, and the tablet
+  // release is published as not-latest on purpose so it cannot replace it.
+  fetch("https://api.github.com/repos/abahvictor360-sketch/vifug-lyrics/releases?per_page=30")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((list) => {
+      if (!Array.isArray(list)) return;
+      const rel = list.find((r) => /^tablet-v/.test(r.tag_name || "") && !r.draft && Array.isArray(r.assets));
+      if (!rel) return;
+      const pairs = [
+        ["android", ".apk", "Download the APK"],
+        ["ipad", ".ipa", "Download the iPad file"],
+      ];
+      for (const [key, ext, label] of pairs) {
+        const asset = rel.assets.find((a) => a.name.toLowerCase().endsWith(ext));
+        if (!asset) continue;
+        document.getElementById("dl-" + key).href = asset.browser_download_url;
+        document.getElementById("dl-" + key + "-label").textContent = label;
+        document.getElementById("size-" + key).textContent = mb(asset.size);
+        document.getElementById("name-" + key).textContent = asset.name;
+      }
+    })
+    .catch(() => { /* the buttons already open the releases page */ });
 </script>
 
 </body>

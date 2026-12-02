@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="color-scheme" content="dark" />
+<title>Vifug</title>
+<style>
+  :root {
+    --bg: #0a0a0c; --panel: #14151a; --line: #262833; --text: #f2f3f7; --dim: #9aa0b4;
+    --accent: #a6e22e; --accent-2: #7bc618; --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+    display: flex; justify-content: center; }
+  main { width: 100%; max-width: 640px; }
+  .brand { display: flex; align-items: center; gap: 14px; margin: 24px 0 8px; }
+  .logo { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #000; font-weight: 800; font-size: 26px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -.02em; }
+  .lead { color: var(--dim); margin: 0 0 24px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+  h2 { margin: 0 0 4px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+  .hint { margin: 0 0 12px; color: var(--dim); font-size: 14px; }
+  .choices { display: grid; gap: 10px; }
+  .choice { display: block; width: 100%; text-align: left; padding: 14px 16px; border-radius: 12px; cursor: pointer;
+    border: 1px solid var(--line); background: #0f1015; color: var(--text); font: inherit; }
+  .choice b { display: block; font-size: 16px; }
+  .choice span { color: var(--dim); font-size: 13px; }
+  .choice[aria-pressed="true"] { border-color: var(--accent); background: #17200c; }
+  .choice[aria-pressed="true"] b { color: var(--accent); }
+  .modes { grid-template-columns: 1fr 1fr; }
+  label { display: block; font-size: 13px; color: var(--dim); margin: 14px 0 6px; }
+  input[type=text] { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; font: inherit; font-size: 17px;
+    border: 1px solid var(--line); background: #0f1015; color: var(--text); }
+  input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .go { width: 100%; height: 54px; margin-top: 8px; border: 0; border-radius: 14px; cursor: pointer;
+    font: inherit; font-size: 18px; font-weight: 700; color: #000;
+    background: linear-gradient(180deg, var(--accent), var(--accent-2)); }
+  .go[disabled] { opacity: .55; }
+  .ghost { margin-top: 10px; width: 100%; height: 46px; border-radius: 12px; cursor: pointer; font: inherit;
+    border: 1px solid var(--line); background: transparent; color: var(--text); }
+  #msg { min-height: 1.4em; margin: 12px 0 0; font-size: 14px; color: var(--dim); }
+  #msg.bad { color: var(--bad); }
+  .small { color: var(--dim); font-size: 13px; margin-top: 18px; text-align: center; }
+  [hidden] { display: none !important; }
+  @media (max-width: 520px) { .modes { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><div class="logo">V</div><h1>Vifug</h1></div>
+  <p class="lead">Pick the Vifug this tablet should open.</p>
+
+  <section>
+    <h2>1. Which Vifug?</h2>
+    <p class="hint">Use your own computer on the same Wi-Fi, or the online copy.</p>
+    <div class="choices" role="group" aria-label="Server">
+      <button class="choice" type="button" id="pick-local" aria-pressed="true">
+        <b>My Vifug computer</b><span>The Vifug app running on a computer on this Wi-Fi.</span>
+      </button>
+      <button class="choice" type="button" id="pick-online" aria-pressed="false">
+        <b>Vifug online</b><span>app.vifug.com - works from any network.</span>
+      </button>
+    </div>
+    <div id="local-box">
+      <label for="addr">Address of your Vifug computer</label>
+      <input id="addr" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false"
+        placeholder="192.168.1.20:4200" />
+      <p class="hint" style="margin-top:8px">On the computer, open Vifug, then Settings, then Streaming &amp; output, and read the <b>Remote address</b>.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. What should this tablet be?</h2>
+    <div class="choices modes" role="group" aria-label="Screen">
+      <button class="choice" type="button" data-mode="" aria-pressed="true"><b>Operator</b><span>The full control screen.</span></button>
+      <button class="choice" type="button" data-mode="#/remote" aria-pressed="false"><b>Remote</b><span>Next, back and blank, with a PIN.</span></button>
+      <button class="choice" type="button" data-mode="#/stage" aria-pressed="false"><b>Stage display</b><span>Current and next slide for the platform.</span></button>
+      <button class="choice" type="button" data-mode="#/projector" aria-pressed="false"><b>Projector output</b><span>The live picture on this tablet's screen.</span></button>
+    </div>
+  </section>
+
+  <button class="go" id="go" type="button">Open Vifug</button>
+  <button class="ghost" id="open-anyway" type="button" hidden>Open it anyway</button>
+  <p id="msg" role="status" aria-live="polite"></p>
+  <p class="small">Inside Vifug, Settings &rarr; About &rarr; <b>Change server or screen</b> brings you back here.</p>
+</main>
+
+<script>
+(function () {
+  var KEY = "vifug.tablet.v1";
+  var ONLINE = "https://app.vifug.com/";
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { kind: "local", addr: "", mode: "" };
+
+  function load() {
+    try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && typeof s === "object") state = Object.assign(state, s); } catch (e) {}
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  /* Turn what was typed into an address the webview can open. A bare
+     address with a port, a number-dotted address or a .local name is a
+     computer on the Wi-Fi, which has no certificate, so it is http. */
+  function normalize(raw) {
+    var t = String(raw || "").trim();
+    if (!t) return null;
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(t)) {
+      var local = /^(\d{1,3}\.){3}\d{1,3}(:\d+)?(\/|$)/.test(t) || /:\d+(\/|$)/.test(t) || /\.local(:\d+)?(\/|$)/i.test(t) || /^localhost/i.test(t);
+      t = (local ? "http://" : "https://") + t;
+    }
+    try {
+      var u = new URL(t);
+      if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+      return u.origin + "/";
+    } catch (e) { return null; }
+  }
+
+  function target() {
+    if (state.kind === "online") return ONLINE;
+    return normalize(state.addr);
+  }
+
+  function paint() {
+    $("pick-local").setAttribute("aria-pressed", String(state.kind === "local"));
+    $("pick-online").setAttribute("aria-pressed", String(state.kind === "online"));
+    $("local-box").hidden = state.kind !== "local";
+    $("addr").value = state.addr || "";
+    var modes = document.querySelectorAll("[data-mode]");
+    for (var i = 0; i < modes.length; i++) modes[i].setAttribute("aria-pressed", String(modes[i].getAttribute("data-mode") === state.mode));
+  }
+
+  function say(text, bad) { var m = $("msg"); m.textContent = text || ""; m.className = bad ? "bad" : ""; }
+
+  function open(base) { save(); location.replace(base + state.mode); }
+
+  /* Is the server answering? A no-cors request that resolves means something
+     answered; one that rejects means nothing did, or it was blocked. */
+  function reachable(base) {
+    return new Promise(function (resolve) {
+      var done = false, t = setTimeout(function () { if (!done) { done = true; resolve(false); } }, 6000);
+      fetch(base + "api/health", { mode: "no-cors", cache: "no-store" })
+        .then(function () { if (!done) { done = true; clearTimeout(t); resolve(true); } })
+        .catch(function () { if (!done) { done = true; clearTimeout(t); resolve(false); } });
+    });
+  }
+
+  function connect() {
+    var base = target();
+    if (!base) { say("Type the address of your Vifug computer first, for example 192.168.1.20:4200.", true); $("addr").focus(); return; }
+    $("go").disabled = true; $("open-anyway").hidden = true; say("Looking for Vifug at " + base.replace(/\/$/, "") + " ...");
+    reachable(base).then(function (ok) {
+      $("go").disabled = false;
+      if (ok) { open(base); return; }
+      say("Could not reach " + base.replace(/\/$/, "") + ". Check that Vifug is open on that computer, that this tablet is on the same Wi-Fi, and that the address is right.", true);
+      $("open-anyway").hidden = false;
+      $("open-anyway").onclick = function () { open(base); };
+    });
+  }
+
+  load();
+  paint();
+
+  $("pick-local").onclick = function () { state.kind = "local"; paint(); };
+  $("pick-online").onclick = function () { state.kind = "online"; paint(); };
+  $("addr").addEventListener("input", function (e) { state.addr = e.target.value; $("open-anyway").hidden = true; });
+  $("addr").addEventListener("keydown", function (e) { if (e.key === "Enter") connect(); });
+  var modes = document.querySelectorAll("[data-mode]");
+  for (var i = 0; i < modes.length; i++) modes[i].onclick = function (e) {
+    state.mode = e.currentTarget.getAttribute("data-mode") || ""; paint();
+  };
+  $("go").onclick = connect;
+
+  /* Reopen the last choice at once, unless the person came here on purpose
+     (Settings -> About -> Change server or screen adds #change). */
+  var change = location.hash === "#change";
+  if (!change && (state.kind === "online" || normalize(state.addr))) {
+    var base = target();
+    if (base) { say("Opening " + base.replace(/\/$/, "") + " ..."); reachable(base).then(function (ok) { if (ok) open(base); else say("Could not reach " + base.replace(/\/$/, "") + ". Change it below or try again.", true); }); }
+  }
+})();
+</script>
+</body>
+</html>

@@ -5,6 +5,10 @@ Versioning follows [Semantic Versioning](https://semver.org). Releases are cut b
 pushing a `v*` tag, which triggers the desktop installer build and publishes a
 GitHub Release with Windows, macOS and Linux artifacts.
 
+## [Unreleased]
+
+- NEW: **Vifug for Android and iPad tablets.** A native app (packages/tablet) that opens your Vifug full screen: it asks once which Vifug to open (your computer on the Wi-Fi, or app.vifug.com) and whether the tablet is the operator screen, the remote, the stage display or the projector output, then goes straight there on every launch. It keeps the screen awake and can use the camera and microphone. Settings > About > *Change server or screen* returns to the start page. The *Build Tablet Apps* workflow produces an installable Android .apk and an unsigned iOS .ipa, published as a separate `tablet-v` release that does not replace the desktop one as the latest release; the iPad file has to be signed with an Apple ID or a paid developer account before it installs (see packages/tablet/README.md). The download page has a Tablet section that links to them.
+
 ## [1.40.0] — 2026-11-27
 
 - NEW: **use a phone as the microphone for AI auto-follow.** In Settings > AI auto-follow, under Microphone, turn on *Use my phone as the microphone*: a QR code and link appear, the phone opens it and presses *Send my microphone*, and auto-follow listens through the phone instead of the computer's microphone. The phone remote has a new *Mic* tab (behind the PIN) that opens the same page. It reuses the phone-camera pairing, so the sound goes directly from the phone to the computer and only the pairing uses app.vifug.com, because a phone only allows its microphone on a secure page. While the phone has not connected, listening waits and says so instead of falling back to the computer's microphone; if the phone drops and returns, listening restarts. *New link* invalidates the old one. The meter in the Audio Mixer shows the phone's level.

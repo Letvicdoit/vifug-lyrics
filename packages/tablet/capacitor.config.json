@@ -1,0 +1,18 @@
+{
+  "appId": "com.vifug.tablet",
+  "appName": "Vifug",
+  "webDir": "www",
+  "appendUserAgent": "VifugTablet/1.0",
+  "backgroundColor": "#0a0a0c",
+  "server": {
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  },
+  "android": {
+    "allowMixedContent": true
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0a0a0c"
+  }
+}
