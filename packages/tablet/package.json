@@ -13,7 +13,8 @@
   "dependencies": {
     "@capacitor/android": "^9.0.0",
     "@capacitor/core": "^9.0.0",
-    "@capacitor/ios": "^9.0.0"
+    "@capacitor/ios": "^9.0.0",
+    "vifug-display": "file:./plugins/vifug-display"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
