@@ -18,6 +18,10 @@ on:
         description: "Publish a GitHub Release (tablet-v<version> from packages/tablet/package.json)"
         type: boolean
         default: false
+      ios:
+        description: "Build the iPad files too (GitHub's Mac machines are sometimes unavailable for a while; turn this off to publish the Android file now and add the iPad files with a later run)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -106,6 +110,7 @@ jobs:
 
   ios:
     needs: www
+    if: ${{ inputs.ios != false }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -175,7 +180,10 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: ${{ inputs.release }}
+    # Publishes whatever was built: the Android file always, the iPad files when
+    # the iOS job ran. A Mac machine that never became free must not hold back
+    # the Android release; run again later to attach the iPad files.
+    if: ${{ always() && inputs.release && needs.android.result == 'success' }}
     needs: [android, ios]
     runs-on: ubuntu-latest
     steps:
@@ -203,5 +211,5 @@ jobs:
           else
             gh release create "$TAG" files/* --target "$GITHUB_SHA" --latest=false \
               --title "Vifug for tablets ${VERSION}" \
-              --notes "Vifug tablet app for Android (.apk) and iOS (unsigned .ipa and Simulator build). The Android file installs as it is; the iOS file must be signed first, see the README in packages/tablet."
+              --notes "Vifug tablet app. Android (.apk) installs as it is. The iPad files (unsigned .ipa and Simulator build), when attached, must be signed first; see the README in packages/tablet."
           fi
