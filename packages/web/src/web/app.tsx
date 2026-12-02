@@ -10,8 +10,10 @@ import { EntitlementGate } from "./components/entitlement-gate";
 import { Provider } from "./components/provider";
 import { CustomFontFaces } from "./hooks/use-fonts";
 import { AgentFeedback } from "@runablehq/website-runtime";
+import { useTabletDisplay } from "./hooks/use-tablet-display";
 
 function App() {
+  useTabletDisplay();
   return (
     <Provider>
       {/* The operator's own fonts, registered on every surface that draws words. */}

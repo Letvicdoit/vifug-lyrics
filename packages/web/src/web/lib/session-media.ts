@@ -141,6 +141,9 @@ export function addSessionMedia(file: File): MediaItem {
   void putMedia({ id, item, blob: file }).then((ok) => {
     if (ok) {
       persisted.add(id);
+      // Another web view of this app (the tablet's second screen) cannot hear
+      // the BroadcastChannel above; it reads the stored copy when told.
+      if (typeof window !== "undefined") window.dispatchEvent(new Event("vifug:media-stored"));
       void requestPersistence();
       notify();
     }
@@ -182,6 +185,23 @@ export async function hydrateSessionMedia(): Promise<void> {
     added = true;
   }
   if (added) notify();
+}
+
+/** Pick up files another web view of this app has stored since this one loaded. */
+export async function refreshSessionMedia(): Promise<void> {
+  const rows = await loadAllMedia();
+  let added = false;
+  for (const row of rows) {
+    if (!row?.id || !row.blob || entries.has(row.id)) continue;
+    entries.set(row.id, { item: row.item, blob: row.blob });
+    persisted.add(row.id);
+    added = true;
+  }
+  if (added) notify();
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("vifug:media-arrived", () => void refreshSessionMedia());
 }
 
 /**

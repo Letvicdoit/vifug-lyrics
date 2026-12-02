@@ -1,1 +1,4 @@
 api/_api-bundle.js
+
+# tablet app web bundle (built by packages/tablet/build-www.sh)
+dist-tablet

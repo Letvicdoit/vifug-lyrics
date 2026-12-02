@@ -3,7 +3,10 @@ import {
   WHISPER_CANNOT_HEAR, modelSwapReason,
 } from "../lib/local-stt";
 import { useEffect, useMemo, useState } from "react";
-import { isTabletShell, tabletShellHome } from "../lib/tablet-shell";
+import {
+  isTabletShell, isEmbeddedApp, tabletShellHome, canUseExternalDisplay, getDisplays, showProjector,
+  hideProjector, onDisplayChanged, autoProjectorEnabled, setAutoProjector, type TabletDisplay,
+} from "../lib/tablet-shell";
 import {
   X,
   Music4,
@@ -4041,6 +4044,87 @@ function AboutFeature({
   );
 }
 
+/**
+ * Settings > About, tablet app only: where this tablet's Vifug lives, and the
+ * second screen. Shown nowhere else.
+ */
+function TabletGroup() {
+  const embedded = isEmbeddedApp();
+  const hasDisplay = canUseExternalDisplay();
+  const [display, setDisplay] = useState<TabletDisplay | null>(null);
+  const [auto, setAuto] = useState(autoProjectorEnabled);
+  const [shown, setShown] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!hasDisplay) return;
+    void getDisplays().then(setDisplay);
+    return onDisplayChanged(setDisplay);
+  }, [hasDisplay]);
+
+  const btn =
+    "inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold disabled:opacity-50";
+  const primary = `${btn} bg-gradient-to-b from-[var(--v-accent)] to-[var(--v-accent-2)] text-black shadow-[0_2px_12px_var(--v-accent-glow)] hover:brightness-110`;
+  const plain = `${btn} border border-[var(--v-border)] bg-[var(--v-surface-3)] text-[var(--v-text)] hover:brightness-110`;
+
+  return (
+    <Group title="Vifug tablet app" icon={Monitor}>
+      <p className="text-[14px] leading-relaxed text-[var(--v-text-dim)]">
+        {embedded
+          ? "Vifug is running on this tablet. Your songs, Bible, themes and media are stored here, and it works with no computer and no internet."
+          : "This tablet is showing a Vifug that runs somewhere else (a computer on your Wi-Fi, or the online copy)."}
+      </p>
+
+      {hasDisplay ? (
+        <div className="mt-4 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-3)] p-3.5">
+          <p className="text-[13px] font-semibold text-[var(--v-text)]">Second screen</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-[var(--v-text-dim)]">
+            {display?.external
+              ? `A screen is connected (${display.width} x ${display.height}). The live output goes there and this tablet stays your control screen.`
+              : "No screen is connected. Plug the tablet into the projector with an HDMI or USB-C cable and the live output goes there by itself."}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className={primary}
+              disabled={!display?.external}
+              onClick={() => void showProjector().then(setShown)}
+            >
+              Show the live output on that screen
+            </button>
+            <button type="button" className={plain} onClick={() => void hideProjector().then(() => setShown(false))}>
+              Stop
+            </button>
+          </div>
+          {shown === false ? (
+            <p className="mt-2 text-[12px] text-[var(--v-text-faint)]">Nothing is showing on the second screen.</p>
+          ) : null}
+          <label className="mt-3 flex items-center gap-2 text-[13px] text-[var(--v-text-dim)]">
+            <input
+              type="checkbox"
+              checked={auto}
+              onChange={(e) => {
+                setAuto(e.target.checked);
+                setAutoProjector(e.target.checked);
+              }}
+            />
+            Open it by itself when a screen is plugged in
+          </label>
+        </div>
+      ) : null}
+
+      <button
+        type="button"
+        onClick={() => {
+          window.location.href = tabletShellHome();
+        }}
+        className={`mt-4 ${embedded ? plain : primary}`}
+      >
+        {embedded ? "Use a Vifug on a computer instead" : "Change server or screen"}
+      </button>
+    </Group>
+  );
+}
+
 function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
   const [version, setVersion] = useState<string | null>(null);
   useEffect(() => {
@@ -4084,32 +4168,13 @@ function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
         </p>
       </Group>
 
-      {/* Inside the Vifug tablet app: the way back to the page that picks the
-          server and the screen. Nothing else on this page can do it, because
-          the shell shows the server full screen with no chrome of its own. */}
-      {isTabletShell() ? (
-        <Group title="Vifug tablet app" icon={Monitor}>
-          <p className="text-[14px] leading-relaxed text-[var(--v-text-dim)]">
-            This tablet shows a Vifug server full screen. To open a different server, or to switch
-            between the operator screen, the stage display, the remote and the projector output, go
-            back to the start page.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              window.location.href = tabletShellHome();
-            }}
-            className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-gradient-to-b from-[var(--v-accent)] to-[var(--v-accent-2)] px-3.5 text-sm font-semibold text-black shadow-[0_2px_12px_var(--v-accent-glow)] hover:brightness-110"
-          >
-            Change server or screen
-          </button>
-        </Group>
-      ) : null}
+      {/* Inside the Vifug tablet app. */}
+      {isTabletShell() ? <TabletGroup /> : null}
 
       {/* Browser only. The two paragraphs above describe the installed app;
           on the hosted one neither the local storage nor the same-Wi-Fi rule
           holds, so correct it here rather than leaving it to mislead. */}
-      {!desktop ? (
+      {!desktop && !isTabletShell() ? (
         <Group title="You are using Vifug in a browser" icon={Globe}>
           <p className="text-[14px] leading-relaxed text-[var(--v-text-dim)]">
             This is the hosted version. Your library lives on the server rather than this computer,

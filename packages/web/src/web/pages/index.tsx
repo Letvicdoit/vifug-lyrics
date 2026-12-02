@@ -1,3 +1,4 @@
+import { isTabletShell } from "../lib/tablet-shell";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -2427,13 +2428,13 @@ function TopBar({
        */}
       <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-3">
         <span className="hidden rounded bg-[var(--v-surface-3)] px-1.5 py-0.5 text-[11px] text-[var(--v-text-faint)] xl:inline-block">
-          {desktop ? "Desktop" : "Browser"}
+          {desktop ? "Desktop" : isTabletShell() ? "Tablet" : "Browser"}
         </span>
         <UpdateNotice update={update} />
         {/* Browser only. The update pill takes this slot in the desktop app,
             and offering someone a download of what they are already running
             is just noise. */}
-        {!desktop && (
+        {!desktop && !isTabletShell() && (
           <span className="hidden md:contents">
             <InstallAppButton />
             <GetTheAppButton />

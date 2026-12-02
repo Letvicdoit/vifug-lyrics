@@ -1,4 +1,5 @@
 import { SHAPE_PRESETS } from "../lib/capture-shape";
+import { isTabletShell } from "../lib/tablet-shell";
 import { MediaImg, MediaVideo } from "./media-el";
 import { SendToScreen } from "./send-to-screen";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -1380,6 +1381,15 @@ function ToggleChip({
 function SessionMediaNote() {
   const held = useSessionMedia().length;
   if (!held) return null;
+  if (isTabletShell()) {
+    return (
+      <p className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-200/90">
+        <b>{held} file{held === 1 ? " is" : "s are"} kept on this tablet.</b>{" "}
+        {held === 1 ? "It survives" : "They survive"} closing the app and will be here next Sunday. {held === 1 ? "It" : "They"}{" "}
+        {held === 1 ? "is" : "are"} not copied to a computer, so use the desktop app's backup if you need {held === 1 ? "it" : "them"} elsewhere.
+      </p>
+    );
+  }
   return (
     <p className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-200/90">
       <b>{held} file{held === 1 ? " is" : "s are"} kept in this browser.</b>{" "}
