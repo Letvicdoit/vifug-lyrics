@@ -89,3 +89,16 @@ jobs:
               --title "Vifug TV ${VERSION}" \
               --notes "Vifug TV for Android TV. Install the .apk on the TV (see packages/tv/README.md), open it, and pick your laptop. The laptop and the TV must be on the same network; no internet is needed."
           fi
+
+          # A permanent address for the file, so the download page can link
+          # straight to it whatever the version (see the tablet workflow).
+          mkdir -p stable
+          cp files/Vifug-TV-*.apk stable/Vifug-TV.apk
+          if gh release view tv-latest >/dev/null 2>&1; then
+            gh release upload tv-latest stable/* --clobber
+          else
+            gh release create tv-latest stable/* --target "$GITHUB_SHA" --latest=false --prerelease \
+              --title "Vifug TV - newest file" \
+              --notes "The newest Vifug TV file under a name that never changes, so a link to it always works. Versioned releases are the tv-v... ones."
+          fi
+          gh release edit tv-latest --latest=false --prerelease --title "Vifug TV - newest file (${VERSION})"
