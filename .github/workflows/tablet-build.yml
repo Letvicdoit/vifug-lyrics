@@ -213,3 +213,21 @@ jobs:
               --title "Vifug for tablets ${VERSION}" \
               --notes "Vifug tablet app. Android (.apk) installs as it is. The iPad files (unsigned .ipa and Simulator build), when attached, must be signed first; see the README in packages/tablet."
           fi
+
+          # A permanent address for each file, so the download page can link
+          # straight to it whatever the version: the tag below never changes and
+          # its files are replaced with each release. Not marked latest, and its
+          # name does not start with tablet-v, so neither the desktop download
+          # buttons nor the in-app update check ever see it.
+          mkdir -p stable
+          cp files/*-android.apk stable/Vifug-tablet-android.apk
+          IPA=$(ls files/*-ios-unsigned.ipa 2>/dev/null | head -1)
+          if [ -n "$IPA" ]; then cp "$IPA" stable/Vifug-tablet-ios-unsigned.ipa; fi
+          if gh release view tablet-latest >/dev/null 2>&1; then
+            gh release upload tablet-latest stable/* --clobber
+          else
+            gh release create tablet-latest stable/* --target "$GITHUB_SHA" --latest=false --prerelease \
+              --title "Vifug tablet - newest file" \
+              --notes "The newest Vifug tablet files under names that never change, so a link to them always works. Versioned releases are the tablet-v... ones."
+          fi
+          gh release edit tablet-latest --latest=false --prerelease --title "Vifug tablet - newest file (${VERSION})"
