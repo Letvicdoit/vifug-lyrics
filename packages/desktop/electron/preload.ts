@@ -67,6 +67,18 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("stream:state", listener);
     return () => ipcRenderer.removeListener("stream:state", listener);
   },
+  // Casting the live screen to a smart TV (DLNA)
+  tvDiscover: () => ipcRenderer.invoke("tvcast:discover"),
+  tvCastStatus: () => ipcRenderer.invoke("tvcast:status"),
+  tvCastStart: (opts: { udn: string; height: number; fps: number; videoKbps: number; hasAudio: boolean; encoder?: string }) =>
+    ipcRenderer.invoke("tvcast:start", opts),
+  tvCastStop: () => ipcRenderer.invoke("tvcast:stop"),
+  tvCastChunk: (data: ArrayBuffer) => ipcRenderer.send("tvcast:chunk", data),
+  onTvCastState: (cb: (state: { running: boolean; device: { udn: string; name: string } | null; viewers: number; error: string | null }) => void) => {
+    const listener = (_e: unknown, state: { running: boolean; device: { udn: string; name: string } | null; viewers: number; error: string | null }) => cb(state);
+    ipcRenderer.on("tvcast:state", listener);
+    return () => ipcRenderer.removeListener("tvcast:state", listener);
+  },
   backupCreate: () => ipcRenderer.invoke("backup:create"),
   backupRestore: () => ipcRenderer.invoke("backup:restore"),
   libraryImport: () => ipcRenderer.invoke("library:import"),

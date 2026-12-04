@@ -1,0 +1,57 @@
+apply plugin: 'com.android.application'
+
+// One place for the version: version.txt, which the build workflow reads too.
+// versionCode must grow with every release or Android treats a newer file as
+// the same version: 1.2.3 -> 10203.
+def tvVersion = file('../version.txt').text.trim()
+def tvParts = tvVersion.tokenize('.').collect { it.toInteger() }
+def tvVersionCode = tvParts[0] * 10000 + tvParts[1] * 100 + tvParts[2]
+
+android {
+    namespace = "com.vifug.tv"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId "com.vifug.tv"
+        minSdkVersion 21
+        targetSdkVersion 35
+        versionCode tvVersionCode
+        versionName tvVersion
+        buildConfigField "String", "UPDATE_REPO", "\"abahvictor360-sketch/vifug-lyrics\""
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    // One fixed signing key for every build, so each release installs over the
+    // last (Android refuses an update signed with a different key). Committed on
+    // purpose, password public: this app is installed from a file, not a store.
+    // See packages/tv/README.md.
+    signingConfigs {
+        vifug {
+            storeFile file('../vifug-tv.keystore')
+            storePassword 'vifug-tv'
+            keyAlias 'vifug'
+            keyPassword 'vifug-tv'
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.vifug
+        }
+        release {
+            signingConfig signingConfigs.vifug
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

@@ -34,7 +34,7 @@ export type StreamStartOptions = {
 export type StreamEncoder = "x264" | "nvenc" | "qsv" | "amf" | "videotoolbox";
 
 /** ffmpeg's name for each encoder, and the options that make it suit a live stream. */
-const ENCODERS: Record<StreamEncoder, { name: string; args: string[] }> = {
+export const ENCODERS: Record<StreamEncoder, { name: string; args: string[] }> = {
   x264: { name: "libx264", args: ["-preset", "veryfast", "-tune", "zerolatency"] },
   nvenc: { name: "h264_nvenc", args: ["-preset", "p4", "-tune", "ll", "-rc", "cbr"] },
   qsv: { name: "h264_qsv", args: ["-preset", "veryfast"] },
@@ -42,7 +42,7 @@ const ENCODERS: Record<StreamEncoder, { name: string; args: string[] }> = {
   videotoolbox: { name: "h264_videotoolbox", args: ["-realtime", "1"] },
 };
 
-const HEIGHTS = [720, 1080, 1440, 2160, 4320];
+export const HEIGHTS = [720, 1080, 1440, 2160, 4320];
 
 export type StreamState = {
   running: boolean;
