@@ -1,0 +1,91 @@
+name: Build Vifug TV
+
+# Builds the Android TV app (packages/tv): an installable .apk that finds the
+# Vifug on the laptop and shows its live screen full screen.
+# - Runs the unit tests, builds a release APK signed with the fixed key in
+#   packages/tv (so each release installs over the last), and uploads it.
+# - A run with `release: true` also publishes a GitHub Release tv-v<version>,
+#   marked not-latest so /releases/latest stays the desktop release.
+
+on:
+  push:
+    branches: [ccr-de49ac0b-zelfx5]
+    paths:
+      - "packages/tv/**"
+      - ".github/workflows/tv-build.yml"
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish a GitHub Release (tv-v<version> from packages/tv/version.txt)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install the Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          # Only accept the licences; Gradle fetches what it needs.
+          packages: ""
+
+      - name: Test and build
+        working-directory: packages/tv
+        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
+
+      - name: Name the APK
+        run: |
+          set -e
+          VERSION=$(tr -d '[:space:]' < packages/tv/version.txt)
+          mkdir -p out
+          cp packages/tv/app/build/outputs/apk/release/app-release.apk "out/Vifug-TV-${VERSION}.apk"
+          # The same fingerprint on every release is what lets one install over another.
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs "out/Vifug-TV-${VERSION}.apk" | grep -i "SHA-256"
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vifug-tv
+          path: out/*.apk
+          if-no-files-found: error
+
+  release:
+    if: ${{ inputs.release }}
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: vifug-tv
+          path: files
+
+      # --latest=false matters: the download page and the desktop update check
+      # read /releases/latest, which must stay the newest DESKTOP release.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          VERSION=$(tr -d '[:space:]' < packages/tv/version.txt)
+          TAG="tv-v${VERSION}"
+          ls -l files
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" files/* --clobber
+          else
+            gh release create "$TAG" files/* --target "$GITHUB_SHA" --latest=false \
+              --title "Vifug TV ${VERSION}" \
+              --notes "Vifug TV for Android TV. Install the .apk on the TV (see packages/tv/README.md), open it, and pick your laptop. The laptop and the TV must be on the same network; no internet is needed."
+          fi

@@ -1,0 +1,10 @@
+// Top-level build file. The app has no dependencies of its own.
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.4.1'
+    }
+}
