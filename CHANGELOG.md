@@ -5,6 +5,10 @@ Versioning follows [Semantic Versioning](https://semver.org). Releases are cut b
 pushing a `v*` tag, which triggers the desktop installer build and publishes a
 GitHub Release with Windows, macOS and Linux artifacts.
 
+## [Unreleased]
+
+- DOCS: **the download page has a Vifug TV section.** A download button for the Android TV app (filled in from the newest Vifug TV release), the install steps for the Downloader app or a USB stick, and a link to the guide chapter.
+
 ## [1.42.0] — 2026-12-04
 
 - IMPROVED: **the tablet app (version 2.0.2) has the Cast button, and says what applies on a tablet.** Because the tablet runs Vifug on its own, Cast there explains the cable to a projector instead of offering a link nothing else could reach. It also carries the Vifug TV and TV-cast changes of this release.
