@@ -31,6 +31,17 @@ if (!g.process) g.process = { env: {}, cwd: () => "/" };
 g.process!.env.CHANNEL_STORE = "memory";
 g.process!.env.DATABASE_URL = "embedded";
 
+/**
+ * A device on the network that opened this tablet's address (a TV, a phone) is
+ * served this same page by the tablet's network server, which forwards /api to
+ * the tablet's own page. Such a page must talk to that server like any website
+ * does, not start a second library of its own.
+ */
+const lanClient =
+  location.protocol === "http:" &&
+  !/^(localhost|127\.|\[::1\])/.test(location.hostname) &&
+  !(window as unknown as { __vifugNative?: unknown }).__vifugNative;
+
 const nativeFetch = window.fetch.bind(window);
 const NativeEventSource = window.EventSource;
 
@@ -62,6 +73,8 @@ async function startLeader(): Promise<Handler> {
   const serve: Handler = (req) => Promise.resolve(app.fetch(req));
 
   const transports = leaderTransports();
+  // Open this tablet to the network so a TV or phone can follow the live screen.
+  void import("../web/lib/tablet-shell").then((m) => m.startNetworkServer()).catch(() => {});
   window.addEventListener("vifug:media-stored", () => {
     for (const t of transports) t.send({ t: "note", topic: "media" });
   });
@@ -217,7 +230,9 @@ function startFollower(): Handler {
   };
 }
 
-ready = (async () => {
+ready = lanClient
+  ? Promise.resolve((() => Promise.reject(new Error("unused"))) as Handler)
+  : (async () => {
   const lead = await takeLeadership();
   role = lead ? "leader" : "follower";
   handler = lead ? await startLeader() : startFollower();
@@ -235,7 +250,7 @@ function isApi(input: RequestInfo | URL): URL | null {
   return u.origin === location.origin && u.pathname.startsWith("/api/") ? u : null;
 }
 
-window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+if (!lanClient) window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = isApi(input);
   if (!url) return nativeFetch(input, init);
   const h = handler ?? (await ready);
@@ -318,7 +333,7 @@ class ApiEventSource extends EventTarget {
   }
 }
 
-(window as unknown as { EventSource: unknown }).EventSource = function (url: string | URL, init?: EventSourceInit) {
+if (!lanClient) (window as unknown as { EventSource: unknown }).EventSource = function (url: string | URL, init?: EventSourceInit) {
   const u = String(url);
   if (u.startsWith("/api/")) return new ApiEventSource(u);
   return new NativeEventSource(url, init);

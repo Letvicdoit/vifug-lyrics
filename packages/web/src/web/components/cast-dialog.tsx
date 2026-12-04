@@ -5,7 +5,7 @@ import { VButton } from "./bits";
 import { useDialog } from "../hooks/use-dialog";
 import type { useDesktop } from "../hooks/use-desktop";
 import { useNetworkOrigin } from "../hooks/use-network-origin";
-import { isEmbeddedApp } from "../lib/tablet-shell";
+import { isEmbeddedApp, networkOrigin } from "../lib/tablet-shell";
 import { TV_QUALITIES, useTvCaster, type TvCastQuality } from "../hooks/use-tv-caster";
 
 /**
@@ -65,7 +65,24 @@ export function CastDialog({
    * page's own address already is the public one.
    */
   const chosenIp = ip ?? lanIps[0] ?? null;
-  const origin = desktop ? (chosenIp ? `http://${chosenIp}:${port}` : "") : localOrigin;
+  const embeddedApp = isEmbeddedApp();
+  // The tablet app serves other devices from its own network address.
+  const [tabletOrigin, setTabletOrigin] = useState<string | null>(null);
+  const [tabletChecked, setTabletChecked] = useState(false);
+  useEffect(() => {
+    if (!embeddedApp) return;
+    void networkOrigin().then((o) => {
+      setTabletOrigin(o);
+      setTabletChecked(true);
+    });
+  }, [embeddedApp]);
+  const origin = desktop
+    ? chosenIp
+      ? `http://${chosenIp}:${port}`
+      : ""
+    : embeddedApp
+      ? (tabletOrigin ?? "")
+      : localOrigin;
   const hash = TARGETS.find((t) => t.id === target)!.hash;
   const url = origin ? `${origin}/${hash}` : "";
   /**
@@ -141,14 +158,12 @@ export function CastDialog({
                 <Tv className="h-4 w-4 text-[var(--v-accent)]" /> Show this on a projector or TV
               </h3>
               <p className="text-[12.5px] leading-relaxed text-[var(--v-text-dim)]">
-                This tablet runs Vifug on its own, so other devices on the network cannot reach it. To put the live
-                screen on a projector or TV, plug the tablet into it with an HDMI or USB-C cable: the live screen opens
-                there by itself and the tablet stays your control screen. The controls are in Settings, About, Vifug
-                tablet app.
+                Plug the tablet into the projector or TV with an HDMI or USB-C cable: the live screen opens there by
+                itself and the tablet stays your control screen. The controls are in Settings, About, Vifug tablet app.
               </p>
               <p className="mt-3 text-[12.5px] leading-relaxed text-[var(--v-text-dim)]">
-                To cast without a cable, open Vifug on a laptop and use its Cast button: it can scan for TVs and give a
-                link for tablets and phones.
+                Without a cable: install <b>Vifug TV</b> on an Android TV and it finds this tablet by itself, or open
+                the link below on any phone, tablet or TV browser on the same Wi-Fi. Keep Vifug open on this tablet.
               </p>
             </section>
           ) : (
@@ -271,6 +286,8 @@ export function CastDialog({
               ) : null}
             </section>
           ) : null}
+            </>
+          )}
 
           {/* 2. Tablet, phone, TV browser */}
           <section>
@@ -302,7 +319,12 @@ export function CastDialog({
               ))}
             </div>
 
-            {desktop && lanIps.length === 0 ? (
+            {embedded && tabletChecked && !tabletOrigin ? (
+              <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12.5px] text-amber-200/90">
+                This tablet is not on a Wi-Fi network, or this version of the app cannot be reached from other devices
+                (the iPad app can't yet). Connect to Wi-Fi, or use a cable.
+              </p>
+            ) : desktop && lanIps.length === 0 ? (
               <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12.5px] text-amber-200/90">
                 This computer does not seem to be on a Wi-Fi or wired network, so nothing else can reach it. Connect it
                 to the same network as the device you want to cast to.
@@ -360,6 +382,7 @@ export function CastDialog({
           </section>
 
           {/* 3. A TV with no browser */}
+          {!embedded && (
           <section>
             <h3 className="mb-1 flex items-center gap-2 text-[13px] font-semibold">
               <Tv className="h-4 w-4 text-[var(--v-accent)]" /> A TV that cannot be scanned
@@ -386,7 +409,6 @@ export function CastDialog({
               overflow rooms and foyers.
             </p>
           </section>
-            </>
           )}
         </div>
 

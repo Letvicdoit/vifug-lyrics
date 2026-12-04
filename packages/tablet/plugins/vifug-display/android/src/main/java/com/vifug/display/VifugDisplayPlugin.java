@@ -30,6 +30,7 @@ public class VifugDisplayPlugin extends Plugin {
     // Set by show(), cleared by hide(). While set, a returning display is re-shown automatically.
     private String desiredRoute;
     private String lastEmitted;
+    private VifugLanServer lan;
 
     @Override
     public void load() {
@@ -65,6 +66,7 @@ public class VifugDisplayPlugin extends Plugin {
             displayManager.unregisterDisplayListener(displayListener);
         }
         desiredRoute = null;
+        if (lan != null) lan.stop();
         // handleOnDestroy runs on the main thread.
         dismissPresentation();
         super.handleOnDestroy();
@@ -105,12 +107,61 @@ public class VifugDisplayPlugin extends Plugin {
             call.reject("message is required");
             return;
         }
+        // Answers for a device on the network go to its socket, not to the second screen.
+        try {
+            org.json.JSONObject m = new org.json.JSONObject(message);
+            if (lan != null && lan.deliver(m)) {
+                call.resolve();
+                return;
+            }
+        } catch (org.json.JSONException ignored) {
+            /* not ours: fall through to the second screen */
+        }
         mainHandler.post(() -> {
             if (presentation != null) {
                 presentation.send(message);
             }
             call.resolve();
         });
+    }
+
+    /** Opens this tablet to the network (idempotent) and says where. */
+    @PluginMethod
+    public void lanStart(PluginCall call) {
+        try {
+            synchronized (this) {
+                if (lan == null) {
+                    String version = "";
+                    try {
+                        version = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName;
+                    } catch (Exception ignored) {
+                        /* version stays empty */
+                    }
+                    String model = android.os.Build.MODEL == null ? "Tablet" : android.os.Build.MODEL;
+                    lan = new VifugLanServer(getContext().getAssets(), this::onWebMessage, model, version);
+                }
+                lan.start();
+            }
+            call.resolve(lanInfo());
+        } catch (Exception e) {
+            call.reject("Could not open the tablet to the network: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void lanInfo(PluginCall call) {
+        call.resolve(lanInfo());
+    }
+
+    private JSObject lanInfo() {
+        JSObject o = new JSObject();
+        boolean on = lan != null && lan.isRunning();
+        o.put("running", on);
+        o.put("port", on ? lan.port() : 0);
+        org.json.JSONArray ips = new org.json.JSONArray();
+        for (String ip : VifugLanServer.addresses()) ips.put(ip);
+        o.put("addresses", ips);
+        return o;
     }
 
     // ---- Display plumbing -------------------------------------------------------------------

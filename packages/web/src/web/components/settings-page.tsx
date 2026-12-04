@@ -5,7 +5,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import {
   isTabletShell, isEmbeddedApp, tabletShellHome, canUseExternalDisplay, getDisplays, showProjector,
-  hideProjector, onDisplayChanged, autoProjectorEnabled, setAutoProjector, type TabletDisplay,
+  hideProjector, onDisplayChanged, networkOrigin, autoProjectorEnabled, setAutoProjector, type TabletDisplay,
 } from "../lib/tablet-shell";
 import {
   X,
@@ -3344,7 +3344,14 @@ function StreamingSection({
   stageNotes?: string;
   onStageNotes?: (v: string) => void;
 }) {
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const pageOrigin = typeof window !== "undefined" ? window.location.origin : "";
+  // In the tablet app the page's own address is https://localhost, which no other
+  // device can open; the tablet's network address is what to hand out.
+  const [tabletOrigin, setTabletOrigin] = useState<string | null>(null);
+  useEffect(() => {
+    if (isEmbeddedApp()) void networkOrigin().then(setTabletOrigin);
+  }, []);
+  const origin = isEmbeddedApp() ? (tabletOrigin ?? pageOrigin) : pageOrigin;
   const { lanIps, lanDetails, port } = useNetworkOrigin(desktop);
 
   return (
@@ -3445,6 +3452,11 @@ function StreamingSection({
             </li>
           ))}
         </ul>
+        {isEmbeddedApp() && !tabletOrigin ? (
+          <p className="mt-2 text-[12px] text-[var(--v-text-faint)]">
+            These links open on this tablet only. Connect the tablet to Wi-Fi to get addresses a TV or phone can open.
+          </p>
+        ) : null}
 
         {desktop && (
           <div className="mt-4 border-t border-[var(--v-border)] pt-4">

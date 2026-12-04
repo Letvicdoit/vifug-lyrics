@@ -149,3 +149,36 @@ export function openExternalUrl(url: string): void {
   }
   window.open(url, "_blank", "noreferrer");
 }
+
+/* ---- the tablet on the network (TV, phone, another tablet) ------------- */
+
+export type LanInfo = { running: boolean; port: number; addresses: string[] };
+
+type LanPlugin = {
+  lanStart(): Promise<LanInfo>;
+  lanInfo(): Promise<LanInfo>;
+};
+
+/** Open this tablet to the network. Resolves null where the app cannot (older builds, iPad). */
+export async function startNetworkServer(): Promise<LanInfo | null> {
+  try {
+    const p = plugin() as unknown as LanPlugin | null;
+    return (await p?.lanStart()) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The address another device can open to reach this tablet's Vifug, such as
+ * http://192.168.1.20:7373, or null when there is none (no Wi-Fi, an older app,
+ * an iPad). A page that was itself opened over the network knows its own.
+ */
+export async function networkOrigin(): Promise<string | null> {
+  if (typeof window === "undefined") return null;
+  const here = window.location;
+  if (here.protocol === "http:" && !/^(localhost|127\.)/.test(here.hostname)) return here.origin;
+  const info = await startNetworkServer();
+  if (!info?.running || !info.port || info.addresses.length === 0) return null;
+  return `http://${info.addresses[0]}:${info.port}`;
+}
