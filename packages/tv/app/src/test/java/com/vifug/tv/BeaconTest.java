@@ -86,4 +86,31 @@ public class BeaconTest {
         assertNull(UpdateCheck.newestTv("[{\"tag_name\":\"v1.41.0\"}]"));
         assertNull(UpdateCheck.newestTv("oops"));
     }
+
+    @Test
+    public void extraScreensComeFromTheLaptopSettings() {
+        String json = "{\"config\":{\"remote\":{\"pin\":\"4731\"},\"screens\":["
+                + "{\"id\":\"foyer\",\"name\":\"Foyer\",\"displayId\":null},"
+                + "{\"id\":\"main\",\"name\":\"Main screen\"},"
+                + "{\"id\":\"Bad Id\",\"name\":\"nope\"},"
+                + "{\"id\":\"overflow-2\",\"name\":\"  \"}]}}";
+        java.util.List<ExtraScreens.Screen> s = ExtraScreens.parse(json);
+        assertEquals(2, s.size());
+        assertEquals("foyer", s.get(0).id);
+        assertEquals("Foyer", s.get(0).name);
+        assertEquals("overflow-2", s.get(1).id);
+        assertEquals("overflow-2", s.get(1).name);
+        assertEquals(0, ExtraScreens.parse("{\"config\":{}}").size());
+        assertEquals(0, ExtraScreens.parse("oops").size());
+    }
+
+    @Test
+    public void eachScreenHasItsOwnPage() {
+        String o = "http://192.168.1.20:7373";
+        assertEquals(o + "/#/projector", ExtraScreens.pageUrl(o, "projector", null));
+        assertEquals(o + "/#/projector", ExtraScreens.pageUrl(o, "projector", "main"));
+        assertEquals(o + "/#/projector?screen=foyer", ExtraScreens.pageUrl(o, "projector", "foyer"));
+        assertEquals(o + "/#/stage", ExtraScreens.pageUrl(o, "stage", "foyer"));
+        assertEquals(o + "/#/projector", ExtraScreens.pageUrl(o, "projector", "../x"));
+    }
 }

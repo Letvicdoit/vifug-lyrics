@@ -560,6 +560,9 @@
       <a href="#sound">Sound</a>
       <a href="#autofollow">Auto-follow</a>
       <a href="#overlays">Overlays</a>
+      <a href="#cast">Cast</a>
+      <a href="#tv">Vifug TV</a>
+      <a href="#tablet">Tablet</a>
       <a href="#support">Support</a>
       <a href="#faq">FAQ</a>
     </div>
@@ -625,7 +628,10 @@
       <a href="#new"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></span><b>22</b>&nbsp; What's new</a>
       <a href="#designer"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="12" width="10" height="5" rx="1"/></svg></span><b>23</b>&nbsp; The theme designer</a>
       <a href="#library-move"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></span><b>24</b>&nbsp; Back up, restore &amp; move</a>
-      <a href="#support"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-6.7-4.35-9.3-8.1C1 10.2 1.7 6.9 4.6 5.4c2.2-1.1 4.6-.4 6 1.3l1.4 1.7 1.4-1.7c1.4-1.7 3.8-2.4 6-1.3 2.9 1.5 3.6 4.8 1.9 7.5C18.7 16.65 12 21 12 21Z"/></svg></span><b>25</b>&nbsp; Support Vifug</a>
+      <a href="#cast"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg></span><b>25</b>&nbsp; Cast to a TV, tablet or phone</a>
+      <a href="#tv"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg></span><b>26</b>&nbsp; Vifug TV (Android TV)</a>
+      <a href="#tablet"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span><b>27</b>&nbsp; Tablet app</a>
+      <a href="#support"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-6.7-4.35-9.3-8.1C1 10.2 1.7 6.9 4.6 5.4c2.2-1.1 4.6-.4 6 1.3l1.4 1.7 1.4-1.7c1.4-1.7 3.8-2.4 6-1.3 2.9 1.5 3.6 4.8 1.9 7.5C18.7 16.65 12 21 12 21Z"/></svg></span><b>28</b>&nbsp; Support Vifug</a>
     </div>
 
     <!-- 01 QUICK START -->
@@ -3099,9 +3105,259 @@
       </ul>
     </section>
 
-    <!-- 25 SUPPORT -->
-    <section class="chapter" id="support">
+    <!-- 25 CAST -->
+    <section class="chapter" id="cast">
       <div class="chapter-head"><span class="chapter-num">CHAPTER 25</span></div>
+      <h2>Cast the live screen to a TV, tablet or phone</h2>
+      <p class="lead">Press <b>Cast</b> (top right of Vifug on your computer) to show what is live on another screen, with no cable. A smart TV is found by scanning; a tablet, phone or TV browser opens a link. The other screen follows every slide as you change it.</p>
+      <figure style="margin:22px 0">
+        <img width="1400" height="2128" src="img/app-cast.png" alt="The Cast dialog: a Smart TV section with a Scan button, a quality choice, two TVs found and a Cast the live screen button; a section with a QR code and link for a tablet, phone or TV browser; and steps for a TV that cannot be scanned" style="max-width:520px;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)" loading="lazy" />
+        <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">The Cast dialog. The two TVs and the address are examples; yours show the TVs on your own network and your computer's address.</figcaption>
+      </figure>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">Which way for which screen?</h3>
+      <table class="kbd-table">
+        <tr><td><b>A smart TV (Samsung, LG, Sony, Philips and others)</b></td><td>Press <b>Scan for TVs</b>, pick the TV, press <b>Cast the live screen</b>. Needs a TV that supports DLNA (see below).</td></tr>
+        <tr><td><b>An Android TV or Google TV</b></td><td>Install <b>Vifug TV</b> on it (next chapter). It is sharper and has no delay to speak of.</td></tr>
+        <tr><td><b>A tablet or phone</b></td><td>Scan the QR code in the Cast dialog with the device's camera, or open the link. Or use the Vifug tablet app (chapter 27).</td></tr>
+        <tr><td><b>Any TV with a web browser</b></td><td>Open the link from the Cast dialog in the TV's browser.</td></tr>
+        <tr><td><b>A TV that cannot be scanned</b></td><td>Make it a second screen with Windows <b>Win + K</b> or Mac AirPlay, or use Chrome's Cast tab for a Chromecast. The steps are at the bottom of the Cast dialog and below.</td></tr>
+      </table>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">Cast to a smart TV</h3>
+      <ol class="steps">
+        <li>
+          <h3>Get both on the same network</h3>
+          <p>Switch the TV on and make sure it is joined to the same Wi-Fi or network as the computer running Vifug. A TV that is off, or on a guest network, will not be found.</p>
+        </li>
+        <li>
+          <h3>Open Cast and scan</h3>
+          <p>Press <b>Cast</b>, then <b>Scan for TVs</b>. After a few seconds the TVs that answered are listed with their names and addresses. If yours is missing, press <b>Scan again</b>.</p>
+        </li>
+        <li>
+          <h3>Pick the TV and the quality</h3>
+          <p>Choose the TV. Leave the quality on <b>1080p</b> unless the picture stutters; then try <b>720p</b>, which needs less from the Wi-Fi.</p>
+        </li>
+        <li>
+          <h3>Press Cast the live screen</h3>
+          <p>Vifug sends the live picture to the TV. Many TVs take two to five seconds before it appears, and it then runs a few seconds behind the room. Go live as normal; the TV follows.</p>
+        </li>
+        <li>
+          <h3>Stop when you are done</h3>
+          <p>Open Cast again and press <b>Stop casting</b>.</p>
+        </li>
+      </ol>
+      <div class="callout tip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M15.09 14a5 5 0 1 0-6.18 0c.86.63 1.09 1.15 1.09 2h4c0-.85.23-1.37 1.09-2Z"/></svg>
+        <p><b>Picture only, no sound.</b> The TV receives the live picture. Keep using the room's speakers for sound, including sound from video backgrounds. Casting needs the <b>desktop app</b>; it is not in the browser version.</p>
+      </div>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">Show it on a tablet, phone or a TV's browser</h3>
+      <ol class="steps">
+        <li>
+          <h3>Choose what to show</h3>
+          <p>In the Cast dialog choose <b>Live output</b> (what the room sees) or <b>Stage display</b> (the current and the next slide, for someone on the platform).</p>
+        </li>
+        <li>
+          <h3>Scan or open the link</h3>
+          <p>Scan the QR code with the other device's camera, or press <b>Copy link</b> and open it there. If the computer is on more than one network (Wi-Fi and a cable), pick the one the other device is on from the list beside the link.</p>
+        </li>
+        <li>
+          <h3>Leave it open</h3>
+          <p>The page stays black until something is live, then follows the service. It is the same live page a projector shows, drawn sharply at that screen's size, and it asks very little of the Wi-Fi.</p>
+        </li>
+      </ol>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">A TV that cannot be scanned</h3>
+      <p>Some TVs do not support DLNA, and some Wi-Fi setups hide them. Two other ways work with almost any TV:</p>
+      <ul style="margin:8px 0 0 20px;color:var(--dim);font-size:14.5px;line-height:1.7">
+        <li><b>Wireless display (Miracast or AirPlay).</b> On Windows press <b>Win + K</b>, pick the TV, then choose <b>Extend</b> so the TV is a second screen. On a Mac use Control Centre, Screen Mirroring, and choose the TV as a separate display. Then in Vifug open <b>Settings → Streaming &amp; output</b> and send the main output to that screen.</li>
+        <li><b>Chromecast.</b> Open the link from the Cast dialog in Google Chrome on this computer and press <b>F11</b> for full screen. Use Chrome's menu, <b>Cast, save and share → Cast…</b>, and choose <b>Cast tab</b> to your Chromecast.</li>
+      </ul>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">If something goes wrong</h3>
+      <ul style="margin:8px 0 0 20px;color:var(--dim);font-size:14.5px;line-height:1.7">
+        <li><b>"No TV answered."</b> Check that the TV is on and on the same network as the computer, then scan again. Some TVs have DLNA or "screen share" switched off in their settings. If it still finds nothing, use one of the other ways above.</li>
+        <li><b>The TV is listed but will not play.</b> Press Cast again. If it keeps failing, turn the TV off and on, or choose 720p. A few TVs only accept certain formats.</li>
+        <li><b>The picture stutters.</b> Choose <b>720p</b>, move closer to the router, or connect the computer by cable. The TV needs a steady connection.</li>
+        <li><b>The picture is a few seconds behind.</b> This is normal for a TV cast. For the main room use a cable or Vifug TV; keep casting for overflow rooms and foyers.</li>
+        <li><b>Nothing opens on the tablet or phone.</b> Your computer's firewall is probably blocking it. In <b>Settings → Streaming &amp; output</b> press the button that allows Vifug through (chapter 18).</li>
+        <li><b>There is no Smart TV section.</b> Casting to a TV is in the desktop app only. The browser version still gives the link for tablets and phones.</li>
+      </ul>
+    </section>
+
+    <!-- 26 VIFUG TV -->
+    <section class="chapter" id="tv">
+      <div class="chapter-head"><span class="chapter-num">CHAPTER 26</span></div>
+      <h2>Vifug TV - the live screen on an Android TV</h2>
+      <p class="lead"><b>Vifug TV</b> is a small app you install on an Android TV or Google TV. It finds Vifug on your computer by itself and shows the live screen full screen, sharp at the TV's own resolution. It works <b>with or without internet</b>: the TV and the computer only have to be on the same network.</p>
+
+      <figure style="margin:22px 0">
+        <svg viewBox="0 0 760 250" role="img" aria-label="A laptop running Vifug is joined by Wi-Fi or a cable to a router. Two TVs running Vifug TV are joined to the same router. An arrow shows the live screen going from the laptop to both TVs." style="width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:var(--sanctuary)">
+          <g fill="none" stroke="currentColor" stroke-width="2" style="color:var(--dim)">
+            <rect x="40" y="80" width="150" height="95" rx="8"/><path d="M20 190h190"/>
+            <rect x="320" y="105" width="120" height="44" rx="10"/><path d="M350 105V85M410 105V85"/>
+            <rect x="560" y="30" width="150" height="90" rx="6"/><path d="M620 135h30"/>
+            <rect x="560" y="150" width="150" height="90" rx="6"/><path d="M620 255h30" opacity="0"/>
+            <path d="M190 127H320" stroke-dasharray="6 6"/><path d="M440 118 560 78" stroke-dasharray="6 6"/><path d="M440 136 560 195" stroke-dasharray="6 6"/>
+          </g>
+          <g font-family="var(--font-ui)" font-size="15" fill="currentColor" style="color:var(--paper)" text-anchor="middle">
+            <text x="115" y="132" font-weight="700">Laptop</text><text x="115" y="154" font-size="13" style="fill:var(--dim)">Vifug is open</text>
+            <text x="380" y="132" font-size="13" style="fill:var(--dim)">Router or hotspot</text>
+            <text x="635" y="72" font-weight="700">TV 1</text><text x="635" y="94" font-size="13" style="fill:var(--dim)">Vifug TV</text>
+            <text x="635" y="192" font-weight="700">TV 2</text><text x="635" y="214" font-size="13" style="fill:var(--dim)">Vifug TV</text>
+          </g>
+        </svg>
+        <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">One computer, any number of TVs. They only need the same network; no internet is involved.</figcaption>
+      </figure>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">What you need</h3>
+      <ul style="margin:8px 0 0 20px;color:var(--dim);font-size:14.5px;line-height:1.7">
+        <li>An <b>Android TV, Google TV</b> or an Android TV box (Chromecast with Google TV, Nvidia Shield, many smart TVs and set-top boxes). A recent version of Android System WebView on it.</li>
+        <li>The Vifug desktop app, <b>open</b> on the computer that runs the service, and allowed through its firewall (chapter 18).</li>
+        <li>The TV and the computer on the <b>same network</b>. The internet is not needed.</li>
+      </ul>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">Install it on the TV</h3>
+      <p>An Android TV app from outside a store is installed from a file. It takes a few minutes, once per TV.</p>
+      <ol class="steps">
+        <li>
+          <h3>Get the file</h3>
+          <p>On the Vifug GitHub page open <b>Releases</b> and find the newest release whose name starts with <b>Vifug TV</b> (its tag is <b>tv-v…</b>). Download <b>Vifug-TV-…apk</b>.</p>
+        </li>
+        <li>
+          <h3>Put it on the TV</h3>
+          <p>Either copy the file to a USB stick and open it on the TV with a file manager app, or install the free <b>Downloader</b> app on the TV from its app store and type the file's web address into it.</p>
+        </li>
+        <li>
+          <h3>Allow the install</h3>
+          <p>When the TV asks, allow <b>Install unknown apps</b> for the app you are using (Downloader or the file manager), then press <b>Install</b>.</p>
+        </li>
+        <li>
+          <h3>Open Vifug TV</h3>
+          <p>It appears with your other apps. Open it.</p>
+        </li>
+      </ol>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">Connect to your computer</h3>
+      <ol class="steps">
+        <li>
+          <h3>Open Vifug on the computer</h3>
+          <p>Vifug has to be running. It tells the network where it is every couple of seconds; nothing to switch on.</p>
+        </li>
+        <li>
+          <h3>Pick it on the TV</h3>
+          <p>Vifug TV lists the computers it hears. Choose <b>Live screen</b> (what the room sees) or <b>Stage display</b> (current and next slide). Use the arrow keys and the centre button on the remote.</p>
+        </li>
+        <li>
+          <h3>That is all</h3>
+          <p>The TV shows the live screen full screen and follows every slide. It remembers your choice and opens it straight away the next time. Press <b>Back</b> or <b>Menu</b> on the remote to go back to the list.</p>
+        </li>
+      </ol>
+      <div class="callout tip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M15.09 14a5 5 0 1 0-6.18 0c.86.63 1.09 1.15 1.09 2h4c0-.85.23-1.37 1.09-2Z"/></svg>
+        <p><b>Nothing found?</b> Press <b>Search again</b>, and check that Vifug is open on the computer and both are on the same network. Or press <b>Type an address</b> and enter the address shown in Vifug under <b>Settings → Streaming &amp; output</b>, for example <b>192.168.1.20:7373</b>.</p>
+      </div>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">Using it with no internet</h3>
+      <p>Vifug TV never needs the internet to show the live screen. The TV finds the computer by a small signal on the local network, and then opens the computer's own live page, so the only thing between them is your network.</p>
+      <ul style="margin:8px 0 0 20px;color:var(--dim);font-size:14.5px;line-height:1.7">
+        <li><b>A router with no internet connection</b> is fine. Join the TV and the computer to it.</li>
+        <li><b>No router at all?</b> Turn on the computer's <b>mobile hotspot</b> (Windows: <b>Settings → Network &amp; internet → Mobile hotspot</b>) and join the TV to it. The TV then has no internet, which is fine.</li>
+        <li>When the TV <i>does</i> have internet, Vifug TV also checks quietly for a newer version and says so on its list screen. With none, it says nothing.</li>
+      </ul>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">Two or more TVs from one computer</h3>
+      <p>Install Vifug TV on each TV and connect each one to the same computer. There is no limit in Vifug itself; the Wi-Fi is the only limit. Each TV chooses for itself:</p>
+      <ul style="margin:8px 0 0 20px;color:var(--dim);font-size:14.5px;line-height:1.7">
+        <li><b>The same picture on every TV:</b> choose <b>Live screen</b> on each. They change slides together.</li>
+        <li><b>A stage monitor beside a main screen:</b> choose <b>Live screen</b> on one and <b>Stage display</b> on the other.</li>
+        <li><b>Different pictures for different rooms</b> (a foyer, an overflow room): first add the rooms in Vifug under <b>Settings → Streaming &amp; output → Extra screens → Add a screen</b>. They then appear in Vifug TV's list by name, below <b>Live screen</b> and <b>Stage display</b>. Choose a room's name on its TV. Send things to a room from the right-click menu on <b>Preview</b> (<b>Send to screen</b>); a room shows nothing until you do.</li>
+      </ul>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">Updating</h3>
+      <p>If a newer Vifug TV exists and the TV is online, the list screen says so and gives the page to get it from. Download the new <b>.apk</b> the same way and install it over the old one. Your choice of computer and screen is kept.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">If something goes wrong</h3>
+      <ul style="margin:8px 0 0 20px;color:var(--dim);font-size:14.5px;line-height:1.7">
+        <li><b>"Cannot reach …"</b> The TV is trying again by itself. Check that Vifug is open on the computer, that both are on the same network, and that the firewall allows Vifug (chapter 18). If the computer's address changed, press <b>Back</b> and choose it again.</li>
+        <li><b>The list stays empty.</b> Some networks block this kind of signal (guest Wi-Fi, "client isolation"). Press <b>Type an address</b> and enter the computer's address instead.</li>
+        <li><b>The picture is black.</b> Nothing is live yet. Go live, and it appears. A TV on <b>Stage display</b> shows the plan for the platform and may stay empty until something is cued.</li>
+        <li><b>No sound.</b> Sound from video backgrounds plays on the TV. If it is silent, check the TV's volume and that the video itself has sound.</li>
+        <li><b>It will not install.</b> Allow <b>Install unknown apps</b> for the app you opened the file with, and make sure the file finished downloading.</li>
+      </ul>
+    </section>
+
+    <!-- 27 TABLET -->
+    <section class="chapter" id="tablet">
+      <div class="chapter-head"><span class="chapter-num">CHAPTER 27</span></div>
+      <h2>Vifug on an Android tablet or iPad</h2>
+      <p class="lead">The <b>Vifug tablet app</b> runs Vifug <b>on the tablet itself</b>: the songs, the Bible, your themes and your media are stored on the tablet, so it works with no computer and no internet. Plug the tablet into a projector with a cable and the live output goes to the projector while the tablet stays your control screen.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">Install it</h3>
+      <h3 style="font-family:var(--font-display);font-size:15px;font-weight:600;margin:22px 0 8px">Android tablet</h3>
+      <ol class="steps">
+        <li>
+          <h3>Get the file</h3>
+          <p>On the Vifug GitHub page open <b>Releases</b> and find the newest release whose name starts with <b>Vifug for tablets</b> (its tag is <b>tablet-v…</b>). Download the <b>.apk</b>. You can also use the Download page on this website.</p>
+        </li>
+        <li>
+          <h3>Open it and allow the install</h3>
+          <p>Open the file on the tablet. When Android asks, allow <b>Install unknown apps</b> for the app you opened it from (your browser or Files), then press <b>Install</b>.</p>
+        </li>
+      </ol>
+      <h3 style="font-family:var(--font-display);font-size:15px;font-weight:600;margin:22px 0 8px">iPad</h3>
+      <p>Apple only runs signed apps, so the iPad file needs one extra step. Choose one:</p>
+      <ul style="margin:8px 0 0 20px;color:var(--dim);font-size:14.5px;line-height:1.7">
+        <li><b>Free:</b> open the iPad file (<b>.ipa</b>) in <b>Sideloadly</b> or <b>AltStore</b> on a computer and sign in with your own Apple ID. The app then works for 7 days and has to be signed again.</li>
+        <li><b>Apple Developer account (paid, a year at a time):</b> build and sign it in Xcode on a Mac and send it to your iPads with TestFlight. The steps are in the tablet README in the Vifug repository.</li>
+      </ul>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">The first time</h3>
+      <p>Open the app. It starts straight into Vifug, with the 325 included songs and the Bible, like the desktop app on a first run. Answer the welcome questions, and you are ready. The tablet always stays in <b>landscape</b>.</p>
+      <ul style="margin:8px 0 0 20px;color:var(--dim);font-size:14.5px;line-height:1.7">
+        <li>Add and edit songs, presentations and themes just as on the computer.</li>
+        <li>Pictures and videos you add are kept on the tablet.</li>
+        <li><b>Not on the tablet:</b> NDI, live streaming, recording, importing a library from another computer, and the phone remote (a phone has no address to reach the tablet). Those need the desktop app.</li>
+      </ul>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">Put the live output on a projector or TV by cable</h3>
+      <ol class="steps">
+        <li>
+          <h3>Plug it in</h3>
+          <p>Connect the tablet to the projector or TV with an <b>HDMI</b> or <b>USB-C</b> cable (an adapter if the tablet needs one).</p>
+        </li>
+        <li>
+          <h3>The live output moves across</h3>
+          <p>As soon as the screen is connected, the live output opens on it and the tablet stays your control screen. Go live as normal.</p>
+        </li>
+        <li>
+          <h3>Control it from Settings</h3>
+          <p>Open <b>Settings → About → Vifug tablet app</b>. It shows whether a screen is connected, and has <b>Show the live output on that screen</b>, <b>Stop</b>, and a tick box for <b>Open it by itself when a screen is plugged in</b>.</p>
+        </li>
+      </ol>
+      <div class="callout tip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M15.09 14a5 5 0 1 0-6.18 0c.86.63 1.09 1.15 1.09 2h4c0-.85.23-1.37 1.09-2Z"/></svg>
+        <p><b>Some tablets only mirror.</b> A tablet that copies its own screen to the cable (many do) cannot show a separate picture on the projector, and the app will say no screen is connected. If you see that, use a tablet or adapter that supports an extended display, or cast with the TV and link options in chapter 25.</p>
+      </div>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">Use a Vifug that runs on a computer instead</h3>
+      <p>The app can also show a Vifug that runs on your laptop: open <b>Settings → About → Vifug tablet app → Use a Vifug on a computer instead</b>. Choose <b>My Vifug computer</b> and type the address shown in Vifug on the laptop (<b>Settings → Streaming &amp; output</b>, for example <b>192.168.1.20:7373</b>), or choose <b>Vifug online</b>. Then pick what the tablet should be: the operator screen, the stage display or the projector output. The same page has <b>This tablet</b> to come back to the tablet's own Vifug. In a computer's Cast dialog, the QR code and link also show the address to use.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">Updates</h3>
+      <p>The app checks for a newer tablet version when it opens. If there is one, an <b>Update</b> button appears at the top; press it to see what changed and open the download in the browser. On Android, install the new file over the old one and your library stays. On iPad, sign the new file the same way as before. The very first tablet version (2.0.0) has no update alert and cannot be installed over; uninstall it first and, if you added anything, note it down because uninstalling clears the tablet's library.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">If something goes wrong</h3>
+      <ul style="margin:8px 0 0 20px;color:var(--dim);font-size:14.5px;line-height:1.7">
+        <li><b>"App not installed" on Android.</b> A different version signed with another key is already on the tablet. Uninstall it, then install again.</li>
+        <li><b>The projector stays blank.</b> Settings → About → Vifug tablet app tells you whether a screen is detected. If not, try a different cable or adapter, and replug it.</li>
+        <li><b>My songs are not here.</b> The tablet has its own library. Add songs there, or use the desktop app with Vifug TV or the Cast dialog's link when the songs live on the laptop.</li>
+      </ul>
+    </section>
+
+    <!-- 28 SUPPORT -->
+    <section class="chapter" id="support">
+      <div class="chapter-head"><span class="chapter-num">CHAPTER 28</span></div>
       <h2>Support Vifug</h2>
       <p class="lead">
         Vifug is free to use and looked after by one person. If it has saved your team time, there are several

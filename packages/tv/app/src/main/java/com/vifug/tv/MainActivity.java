@@ -32,7 +32,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Vifug TV: shows the live screen of a Vifug on the local network, full screen.
@@ -49,6 +51,7 @@ public class MainActivity extends Activity implements Discovery.Listener {
     private static final String KEY_ORIGIN = "origin";
     private static final String KEY_MODE = "mode";
     private static final String KEY_NAME = "name";
+    private static final String KEY_SCREEN = "screen";
 
     private static final int BG = Color.parseColor("#0A0A0C");
     private static final int ACCENT = Color.parseColor("#A6E22E");
@@ -72,6 +75,11 @@ public class MainActivity extends Activity implements Discovery.Listener {
     private String currentOrigin;
     private String currentMode = "projector";
     private String currentName = "";
+    private String currentScreen;
+    /** What each Vifug has said about its extra screens, by id (host:port). */
+    private final Map<String, List<ExtraScreens.Screen>> extras = new HashMap<>();
+    private List<Beacon> lastFound = new java.util.ArrayList<>();
+    private String lastError;
     private int retries;
 
     private final Runnable retryLoad = new Runnable() {
@@ -104,7 +112,7 @@ public class MainActivity extends Activity implements Discovery.Listener {
 
         String saved = prefs.getString(KEY_ORIGIN, null);
         if (saved != null) {
-            connect(saved, prefs.getString(KEY_MODE, "projector"), prefs.getString(KEY_NAME, saved), true);
+            connect(saved, prefs.getString(KEY_MODE, "projector"), prefs.getString(KEY_SCREEN, null), prefs.getString(KEY_NAME, saved), true);
         } else {
             showList();
         }
@@ -186,6 +194,7 @@ public class MainActivity extends Activity implements Discovery.Listener {
         manualButton.setOnClickListener(v -> askForAddress());
         Button again = choice("Search again");
         again.setOnClickListener(v -> {
+            extras.clear();
             status.setText("Looking for Vifug on this network…");
             discovery.restart();
         });
@@ -208,23 +217,53 @@ public class MainActivity extends Activity implements Discovery.Listener {
 
     @Override
     public void onChanged(List<Beacon> found, String error) {
+        lastFound = found;
+        lastError = error;
+        for (final Beacon b : found) {
+            if (extras.containsKey(b.id())) continue;
+            // Ask each new Vifug which extra screens it has, once; the list is
+            // redrawn when the answer arrives. An empty answer is remembered too.
+            extras.put(b.id(), new java.util.ArrayList<ExtraScreens.Screen>());
+            new Thread(() -> {
+                final List<ExtraScreens.Screen> screens = ExtraScreens.fetch(b.origin());
+                main.post(() -> {
+                    extras.put(b.id(), screens);
+                    if (!playing && !screens.isEmpty()) render();
+                });
+            }, "vifug-screens").start();
+        }
+        render();
+    }
+
+    private void render() {
         if (playing) return;
         rows.removeAllViews();
-        if (error != null && found.isEmpty()) {
-            status.setText("Cannot listen on this network (" + error + "). You can still type an address.");
-        } else if (found.isEmpty()) {
+        if (lastError != null && lastFound.isEmpty()) {
+            status.setText("Cannot listen on this network (" + lastError + "). You can still type an address.");
+        } else if (lastFound.isEmpty()) {
             status.setText("Looking for Vifug on this network… Is Vifug open on the laptop?");
         } else {
-            status.setText(found.size() == 1 ? "Found 1 Vifug. Choose what to show:" : "Found " + found.size() + " Vifugs. Choose what to show:");
+            status.setText(lastFound.size() == 1 ? "Found 1 Vifug. Choose what this TV shows:" : "Found " + lastFound.size() + " Vifugs. Choose what this TV shows:");
         }
         Button first = null;
-        for (Beacon b : found) {
-            Button live = choice(b.name + "  (" + b.host + ")  -  Live screen");
-            live.setOnClickListener(v -> connect(b.origin(), "projector", b.name, false));
+        for (final Beacon b : lastFound) {
+            String label = b.name + "  (" + b.host + ")  -  ";
+            Button live = choice(label + "Live screen");
+            live.setOnClickListener(v -> connect(b.origin(), "projector", null, b.name, false));
             rows.addView(live);
-            Button stage = choice(b.name + "  (" + b.host + ")  -  Stage display");
-            stage.setOnClickListener(v -> connect(b.origin(), "stage", b.name, false));
+            Button stage = choice(label + "Stage display");
+            stage.setOnClickListener(v -> connect(b.origin(), "stage", null, b.name, false));
             rows.addView(stage);
+            // Each extra screen carries its own picture, so several TVs can each
+            // show something different from the one laptop.
+            List<ExtraScreens.Screen> more = extras.get(b.id());
+            if (more != null) {
+                for (final ExtraScreens.Screen sc : more) {
+                    Button extra = choice(label + sc.name);
+                    extra.setOnClickListener(v -> connect(b.origin(), "projector", sc.id, b.name + " - " + sc.name, false));
+                    rows.addView(extra);
+                }
+            }
             if (first == null) first = live;
         }
         if (first != null && getCurrentFocus() == null) first.requestFocus();
@@ -247,7 +286,7 @@ public class MainActivity extends Activity implements Discovery.Listener {
                         status.setText("That does not look like an address. Try 192.168.1.20:7373");
                         return;
                     }
-                    connect(origin, "projector", origin.replaceFirst("^https?://", ""), false);
+                    connect(origin, "projector", null, origin.replaceFirst("^https?://", ""), false);
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
@@ -263,6 +302,7 @@ public class MainActivity extends Activity implements Discovery.Listener {
         overlay.setVisibility(View.GONE);
         listScreen.setVisibility(View.VISIBLE);
         status.setText("Looking for Vifug on this network…");
+        extras.clear();
         discovery.start();
         manualButton.requestFocus();
     }
@@ -314,7 +354,7 @@ public class MainActivity extends Activity implements Discovery.Listener {
                 root.removeView(web);
                 web.destroy();
                 buildPlayer();
-                if (playing) connect(currentOrigin, currentMode, currentName, false);
+                if (playing) connect(currentOrigin, currentMode, currentScreen, currentName, false);
                 return true;
             }
         });
@@ -348,18 +388,19 @@ public class MainActivity extends Activity implements Discovery.Listener {
         if (!sticky) main.postDelayed(hideOverlay, 5000);
     }
 
-    private void connect(String origin, String mode, String name, boolean fromSaved) {
+    private void connect(String origin, String mode, String screen, String name, boolean fromSaved) {
         currentOrigin = origin;
         currentMode = mode;
+        currentScreen = screen;
         currentName = name;
         retries = 0;
-        prefs.edit().putString(KEY_ORIGIN, origin).putString(KEY_MODE, mode).putString(KEY_NAME, name).apply();
+        prefs.edit().putString(KEY_ORIGIN, origin).putString(KEY_MODE, mode).putString(KEY_SCREEN, screen).putString(KEY_NAME, name).apply();
         discovery.stop();
         playing = true;
         listScreen.setVisibility(View.GONE);
         web.setVisibility(View.VISIBLE);
         web.requestFocus();
-        web.loadUrl(origin + "/#/" + ("stage".equals(mode) ? "stage" : "projector"));
+        web.loadUrl(ExtraScreens.pageUrl(origin, mode, screen));
         showOverlay((fromSaved ? "Opening " : "Connecting to ") + name + ". Press Back or Menu to choose another.", false);
     }
 
