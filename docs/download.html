@@ -410,6 +410,45 @@
   </div>
 </section>
 
+<section class="band" id="tv">
+  <div class="wrap">
+    <h3 class="band-title">Vifug TV for Android TV</h3>
+    <p class="band-lede">
+      A small app for Android TV and Google TV. It finds Vifug on your computer by itself and shows the live screen
+      full screen, sharp at the TV's own size. It works with or without internet: the TV and the computer only have to
+      be on the same network. Put it on as many TVs as you like, and each one can show the main screen, the stage
+      display, or a room of its own.
+    </p>
+    <div class="os-grid two">
+
+      <article class="os-card" id="card-tv">
+        <div class="glyph">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3 5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5v9a2.5 2.5 0 0 1-2.5 2.5H14v2h2.5a.9.9 0 0 1 0 1.8h-9a.9.9 0 0 1 0-1.8H10v-2H5.5A2.5 2.5 0 0 1 3 14.5v-9Zm2.5-.7a.7.7 0 0 0-.7.7v9c0 .39.31.7.7.7h13a.7.7 0 0 0 .7-.7v-9a.7.7 0 0 0-.7-.7h-13Z"/></svg>
+        </div>
+        <h2>Android TV</h2>
+        <p class="os-req">Android TV, Google TV, or a box such as Chromecast with Google TV.<br />An APK you install from a USB stick or the Downloader app.</p>
+        <a class="btn btn-live full" id="dl-tv"
+           href="https://github.com/abahvictor360-sketch/vifug-lyrics/releases">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10m0 0 4-4m-4 4-4-4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="dl-tv-label">See the releases</span>
+        </a>
+        <p class="filemeta"><span id="size-tv"></span><span id="name-tv">Vifug-TV.apk</span></p>
+      </article>
+
+      <article class="os-card" style="align-items:flex-start;text-align:left">
+        <h2>Put it on the TV</h2>
+        <ol style="margin:12px 0 0 18px;padding:0;color:var(--dim);font-size:14px;line-height:1.7">
+          <li>Download the file above. To use the <b>Downloader</b> app on the TV, install Downloader from the TV's app store and type this address into it: <code id="tv-url" style="word-break:break-all;color:var(--paper)">the download link, once published</code> Or copy the file to a USB stick and open it with a file manager on the TV.</li>
+          <li>Allow <b>Install unknown apps</b> for that app when the TV asks, then press <b>Install</b>.</li>
+          <li>Open <b>Vifug TV</b>. With Vifug open on your computer, pick the computer in the list and choose <b>Live screen</b>. It remembers the choice.</li>
+        </ol>
+        <p class="tab-note" style="margin-top:12px">Both must be on the same network. With no router, turn on the computer's mobile hotspot and join the TV to it. <a href="guide.html#tv">Read the Vifug TV guide</a>.</p>
+      </article>
+
+    </div>
+  </div>
+</section>
+
 <section class="band">
   <div class="wrap">
     <h3 class="band-title">After it downloads</h3>
@@ -638,6 +677,22 @@ shasum -a 256 VifugLyrics-Mac-Installer.dmg</code></pre>
       }
     })
     .catch(() => { /* the buttons already open the releases page */ });
+
+  /* ---- Vifug TV: its own release, tagged tv-v<version> ------------------- */
+  fetch("https://api.github.com/repos/abahvictor360-sketch/vifug-lyrics/releases?per_page=30")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((list) => {
+      if (!Array.isArray(list)) return;
+      const rel = list.find((r) => /^tv-v/.test(r.tag_name || "") && !r.draft && Array.isArray(r.assets));
+      const asset = rel && rel.assets.find((a) => a.name.toLowerCase().endsWith(".apk"));
+      if (!asset) return;
+      document.getElementById("dl-tv").href = asset.browser_download_url;
+      document.getElementById("dl-tv-label").textContent = "Download Vifug TV";
+      document.getElementById("size-tv").textContent = mb(asset.size);
+      document.getElementById("name-tv").textContent = asset.name;
+      document.getElementById("tv-url").textContent = asset.browser_download_url;
+    })
+    .catch(() => { /* the button already opens the releases page */ });
 </script>
 
 </body>

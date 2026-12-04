@@ -51,16 +51,59 @@
   .wrap { max-width:860px; margin:0 auto; padding:0 24px; }
 
   header { border-bottom:1px solid var(--line-soft); position:sticky; top:0; z-index:30; background:rgba(8,10,15,.86); backdrop-filter:blur(12px); }
-  .nav { max-width:1140px; margin:0 auto; padding:0 24px; height:64px; display:flex; align-items:center; gap:28px; }
+  .nav { max-width:1140px; margin:0 auto; padding:0 24px; height:64px; display:flex; align-items:center; gap:16px; }
   .brand { display:flex; align-items:center; gap:11px; font-family:var(--font-display); font-weight:700; font-size:16px; color:var(--paper); }
   .brand-mark { width:28px; height:28px; border-radius:8px; color:var(--ink); display:grid; place-items:center; background:linear-gradient(150deg,var(--live),var(--live-2)); box-shadow:0 3px 12px var(--halo); }
   .brand-mark svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-  .nav-links { display:flex; gap:22px; font-size:13.5px; color:var(--dim); margin-left:auto; }
-  .nav-links a { color:var(--dim); }
-  .nav-links a:hover { color:var(--paper); text-decoration:none; }
-  @media (max-width:820px) { .nav-links { display:none; } }
-  .back { font-size:14px; color:var(--dim); white-space:nowrap; }
+  .back { font-size:14px; color:var(--dim); white-space:nowrap; margin-left:auto; }
   .back:hover { color:var(--paper); text-decoration:none; }
+
+
+  /* ---- header: brand, Contents button, where you are, way home ---- */
+  .menu-btn { display:inline-flex; align-items:center; gap:10px; height:38px; padding:0 14px 0 12px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--paper); font:600 13.5px var(--font-ui); cursor:pointer; transition:border-color .15s, background .15s; }
+  .menu-btn:hover { border-color:#33405e; background:var(--raise); }
+  .menu-btn:focus-visible, .drawer-close:focus-visible, .drawer-list a:focus-visible, .drawer-foot a:focus-visible { outline:2px solid var(--live); outline-offset:2px; }
+  /* The filter's own box already shows the focus ring. */
+  .drawer-filter input:focus, .drawer-filter input:focus-visible { outline:none; }
+  .burger { display:grid; gap:4px; width:18px; }
+  .burger i { display:block; height:2px; border-radius:2px; background:var(--live); transition:transform .2s, opacity .2s; }
+  .menu-btn[aria-expanded="true"] .burger i:nth-child(1) { transform:translateY(6px) rotate(45deg); }
+  .menu-btn[aria-expanded="true"] .burger i:nth-child(2) { opacity:0; }
+  .menu-btn[aria-expanded="true"] .burger i:nth-child(3) { transform:translateY(-6px) rotate(-45deg); }
+  .nav-now { flex:1; min-width:0; display:flex; align-items:baseline; gap:9px; margin:0; font-size:13.5px; color:var(--dim); white-space:nowrap; overflow:hidden; }
+  .nav-now-num { color:var(--live); font-family:var(--font-display); font-weight:700; font-size:12px; }
+  .nav-now-t { overflow:hidden; text-overflow:ellipsis; }
+  @media (max-width:760px) { .nav-now { display:none; } .nav { gap:12px; padding:0 16px; } }
+  @media (max-width:430px) { .back-t { display:none; } .back { font-size:18px; } .menu-btn { padding:0 12px; } }
+
+  /* ---- the drawer ---- */
+  html.drawer-open { overflow:hidden; }
+  .drawer-shade { position:fixed; inset:0; z-index:50; background:rgba(4,6,10,.62); backdrop-filter:blur(2px); opacity:0; transition:opacity .22s; }
+  .drawer-shade.show { opacity:1; }
+  .drawer { position:fixed; top:0; bottom:0; left:0; z-index:60; width:min(388px,90vw); display:flex; flex-direction:column; background:var(--sanctuary); border-right:1px solid var(--line); box-shadow:24px 0 60px rgba(0,0,0,.5); transform:translateX(-102%); visibility:hidden; transition:transform .24s cubic-bezier(.2,.8,.2,1), visibility 0s linear .24s; }
+  .drawer.open { transform:none; visibility:visible; transition:transform .24s cubic-bezier(.2,.8,.2,1), visibility 0s; }
+  @media (prefers-reduced-motion:reduce) { .drawer, .drawer.open, .drawer-shade, .burger i { transition:none; } }
+  .drawer-top { display:flex; align-items:center; justify-content:space-between; padding:18px 18px 8px 22px; }
+  .drawer-top h2 { font-family:var(--font-display); font-size:19px; font-weight:700; margin:0; }
+  .drawer-close { width:38px; height:38px; display:grid; place-items:center; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--dim); cursor:pointer; }
+  .drawer-close:hover { color:var(--paper); border-color:#33405e; }
+  .drawer-close svg, .drawer-filter svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .drawer-filter { display:flex; align-items:center; gap:10px; margin:8px 18px 6px; padding:0 12px; height:42px; background:var(--surface); border:1px solid var(--line); border-radius:11px; color:var(--faint); }
+  .drawer-filter:focus-within { border-color:var(--live); box-shadow:0 0 0 3px rgba(163,230,53,.14); }
+  .drawer-filter input { flex:1; min-width:0; background:none; border:0; outline:0; color:var(--paper); font:14.5px var(--font-ui); }
+  .drawer-filter input::-webkit-search-cancel-button { -webkit-appearance:none; }
+  .drawer-list { flex:1; overflow-y:auto; padding:6px 12px 18px; overscroll-behavior:contain; }
+  .drawer-group { margin-top:14px; }
+  .drawer-head { font-family:var(--font-display); font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); padding:0 10px 6px; margin:0; }
+  .drawer-list a { display:flex; align-items:center; gap:12px; padding:9px 10px; border-radius:10px; color:var(--dim); font-size:14.5px; line-height:1.3; border-left:3px solid transparent; }
+  .drawer-list a:hover { background:var(--surface); color:var(--paper); text-decoration:none; }
+  .drawer-list a[aria-current="true"] { background:rgba(163,230,53,.09); color:var(--paper); border-left-color:var(--live); }
+  .drawer-num { flex:0 0 24px; font-family:var(--font-display); font-weight:700; font-size:12px; color:var(--live); }
+  .drawer-t { min-width:0; }
+  .drawer-empty { margin:18px 10px; font-size:13.5px; color:var(--dim); }
+  .drawer-foot { display:flex; justify-content:space-between; gap:12px; padding:14px 22px; border-top:1px solid var(--line-soft); font-size:13.5px; }
+  .drawer-foot a { color:var(--dim); }
+  .drawer-foot a:hover { color:var(--paper); text-decoration:none; }
 
   main { padding:60px 0 100px; }
   .eyebrow { font-size:12px; font-weight:600; letter-spacing:.18em; text-transform:uppercase; color:var(--live); display:inline-flex; align-items:center; gap:9px; }
@@ -113,15 +156,19 @@
   /* Chapters already reserve room for the sticky header; sub-headings and FAQ
      answers never needed to until they became link targets, and without this
      the search drops you with the heading tucked up behind the nav bar. */
-  section.chapter h3[id], .faq details[id] { scroll-margin-top:84px; }
+  section.chapter h3[id], .faq details[id], .faq { scroll-margin-top:84px; }
 
-  .toc { margin:32px 0 54px; display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; }
+  /* ---- the contents on the page: four groups of equal cards ---- */
+  .toc-wrap { margin:34px 0 56px; display:grid; gap:26px; }
+  .toc-head { font-family:var(--font-display); font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); margin:0 0 10px; }
+  .toc { display:grid; grid-template-columns:repeat(auto-fill,minmax(224px,1fr)); grid-auto-rows:1fr; gap:10px; }
   .toc a {
-    display:flex; align-items:center; gap:10px; padding:12px 14px; border:1px solid var(--line); border-radius:12px;
-    background:var(--sanctuary); color:var(--paper); font-size:13.5px; font-weight:500; transition:border-color .15s, transform .15s;
+    display:flex; align-items:center; gap:11px; padding:12px 14px; min-height:62px; border:1px solid var(--line); border-radius:12px;
+    background:var(--sanctuary); color:var(--paper); font-size:13.5px; font-weight:500; line-height:1.3; transition:border-color .15s, transform .15s;
   }
   .toc a:hover { border-color:#33405e; transform:translateY(-2px); text-decoration:none; }
-  .toc a b { color:var(--live); font-family:var(--font-display); font-weight:700; font-size:12px; }
+  .toc a b { color:var(--live); font-family:var(--font-display); font-weight:700; font-size:12px; min-width:18px; }
+  .toc-t { flex:1; min-width:0; text-align:left; }
   .toc-ic { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; flex:0 0 30px; background:rgba(163,230,53,.10); color:var(--live); }
   .toc-ic svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
@@ -549,26 +596,74 @@
       <span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><path d="m9 9 12-2"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
       Vifug
     </a>
-    <div class="nav-links">
-      <a href="#quickstart">Quick start</a>
-      <a href="#library">Library</a>
-      <a href="#bible">Bible</a>
-      <a href="#shortcuts">Shortcuts</a>
-      <a href="#streaming">Streaming</a>
-      <a href="#video">Live video</a>
-      <a href="#media">Media</a>
-      <a href="#sound">Sound</a>
-      <a href="#autofollow">Auto-follow</a>
-      <a href="#overlays">Overlays</a>
-      <a href="#cast">Cast</a>
-      <a href="#tv">Vifug TV</a>
-      <a href="#tablet">Tablet</a>
-      <a href="#support">Support</a>
-      <a href="#faq">FAQ</a>
-    </div>
-    <a class="back" href="index.html">← Back to home</a>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="drawer" aria-haspopup="dialog">
+      <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="menu-btn-t">Contents</span>
+    </button>
+    <p class="nav-now" id="navNow" aria-hidden="true"><span class="nav-now-num" id="navNowNum"></span><span class="nav-now-t" id="navNowT">The complete guide</span></p>
+    <a class="back" href="index.html"><span aria-hidden="true">←</span><span class="back-t"> Back to home</span></a>
   </div>
 </header>
+
+<div class="drawer-shade" id="drawerShade" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Guide contents" aria-hidden="true">
+  <div class="drawer-top">
+    <h2>Contents</h2>
+    <button class="drawer-close" id="drawerClose" type="button" aria-label="Close contents"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="drawer-filter">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="drawerFilter" type="search" placeholder="Filter the chapters" autocomplete="off" aria-label="Filter the chapters" />
+  </div>
+  <nav class="drawer-list" id="drawerList" aria-label="Guide chapters">
+    <div class="drawer-group">
+      <p class="drawer-head">Start here</p>
+      <a href="#quickstart" data-id="quickstart"><span class="drawer-num">01</span><span class="drawer-t">Quick start</span></a>
+      <a href="#library" data-id="library"><span class="drawer-num">02</span><span class="drawer-t">The library</span></a>
+      <a href="#workflow" data-id="workflow"><span class="drawer-num">03</span><span class="drawer-t">Preview → Live</span></a>
+      <a href="#layout" data-id="layout"><span class="drawer-num">04</span><span class="drawer-t">Two screen layouts</span></a>
+      <a href="#bible" data-id="bible"><span class="drawer-num">05</span><span class="drawer-t">The Bible tab</span></a>
+      <a href="#look" data-id="look"><span class="drawer-num">06</span><span class="drawer-t">Look &amp; feel</span></a>
+      <a href="#plans" data-id="plans"><span class="drawer-num">07</span><span class="drawer-t">Service plans</span></a>
+    </div>
+    <div class="drawer-group">
+      <p class="drawer-head">Screens & displays</p>
+      <a href="#everywhere" data-id="everywhere"><span class="drawer-num">08</span><span class="drawer-t">Every screen in sync</span></a>
+      <a href="#projection" data-id="projection"><span class="drawer-num">15</span><span class="drawer-t">Turning projection on &amp; off</span></a>
+      <a href="#remote" data-id="remote"><span class="drawer-num">16</span><span class="drawer-t">The phone remote</span></a>
+      <a href="#hosted" data-id="hosted"><span class="drawer-num">17</span><span class="drawer-t">Vifug in a browser</span></a>
+      <a href="#firewall" data-id="firewall"><span class="drawer-num">18</span><span class="drawer-t">Letting phones connect</span></a>
+      <a href="#cast" data-id="cast"><span class="drawer-num">25</span><span class="drawer-t">Cast to a TV, tablet or phone</span></a>
+      <a href="#tv" data-id="tv"><span class="drawer-num">26</span><span class="drawer-t">Vifug TV (Android TV)</span></a>
+      <a href="#tablet" data-id="tablet"><span class="drawer-num">27</span><span class="drawer-t">Tablet app (Android &amp; iPad)</span></a>
+    </div>
+    <div class="drawer-group">
+      <p class="drawer-head">Video, media & sound</p>
+      <a href="#teleport" data-id="teleport"><span class="drawer-num">09</span><span class="drawer-t">Teleport to OBS / vMix</span></a>
+      <a href="#streaming" data-id="streaming"><span class="drawer-num">11</span><span class="drawer-t">Streaming</span></a>
+      <a href="#video" data-id="video"><span class="drawer-num">12</span><span class="drawer-t">Live video &amp; cameras</span></a>
+      <a href="#media" data-id="media"><span class="drawer-num">13</span><span class="drawer-t">Media</span></a>
+      <a href="#sound" data-id="sound"><span class="drawer-num">14</span><span class="drawer-t">Sound</span></a>
+      <a href="#autofollow" data-id="autofollow"><span class="drawer-num">20</span><span class="drawer-t">AI auto-follow</span></a>
+      <a href="#overlays" data-id="overlays"><span class="drawer-num">21</span><span class="drawer-t">Timer, announcement &amp; logo</span></a>
+      <a href="#designer" data-id="designer"><span class="drawer-num">23</span><span class="drawer-t">The theme designer</span></a>
+    </div>
+    <div class="drawer-group">
+      <p class="drawer-head">Keep it running</p>
+      <a href="#shortcuts" data-id="shortcuts"><span class="drawer-num">10</span><span class="drawer-t">Keyboard shortcuts</span></a>
+      <a href="#updates" data-id="updates"><span class="drawer-num">19</span><span class="drawer-t">Staying up to date</span></a>
+      <a href="#new" data-id="new"><span class="drawer-num">22</span><span class="drawer-t">What's new</span></a>
+      <a href="#library-move" data-id="library-move"><span class="drawer-num">24</span><span class="drawer-t">Back up, restore &amp; move</span></a>
+      <a href="#support" data-id="support"><span class="drawer-num">28</span><span class="drawer-t">Support Vifug</span></a>
+      <a href="#faq" data-id="faq"><span class="drawer-num">?</span><span class="drawer-t">Questions people ask</span></a>
+    </div>
+    <p class="drawer-empty" id="drawerEmpty" hidden>No chapter matches that. Try the search box on the page: it looks inside every chapter.</p>
+  </nav>
+  <div class="drawer-foot">
+    <a href="#" id="drawerSearch">Search the whole guide</a>
+    <a href="index.html">← Back to home</a>
+  </div>
+</aside>
 
 <main>
   <div class="wrap">
@@ -603,36 +698,57 @@
       <div class="search-results" id="searchResults" role="listbox" aria-label="Search results" hidden></div>
     </div>
 
-    <div class="toc">
-      <a href="#quickstart"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg></span><b>01</b>&nbsp; Quick start</a>
-      <a href="#library"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><b>02</b>&nbsp; The library</a>
-      <a href="#workflow"><span class="toc-ic"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span><b>03</b>&nbsp; Preview → Live</a>
-      <a href="#layout"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/></svg></span><b>04</b>&nbsp; Two screen layouts</a>
-      <a href="#bible"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span><b>05</b>&nbsp; The Bible tab</a>
-      <a href="#look"><span class="toc-ic"><svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2Z"/></svg></span><b>06</b>&nbsp; Look & feel</a>
-      <a href="#plans"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M9 11H3v9h6v-9ZM21 6h-6v14h6V6ZM15 3H9v18h6V3Z"/></svg></span><b>07</b>&nbsp; Service plans</a>
-      <a href="#everywhere"><span class="toc-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/></svg></span><b>08</b>&nbsp; Every screen</a>
-      <a href="#teleport"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="m4.5 16.5-3 3M15.5 3.5 12 7c-1.7.4-4 1.7-5.6 3.3-2.6 2.6-3.4 4.7-3.4 5.4 0 .7 2.8 3.5 3.5 3.5s2.8-.8 5.4-3.4c1.6-1.6 2.9-3.9 3.3-5.6l3.5-3.5c.8-.8 1.3-2.6.7-4.2-1.6-.6-3.4-.1-4.2.7Z"/><path d="M12 7c-1.5-1.5-4-2-6-1"/><path d="M17 12c1.5 1.5 2 4 1 6"/></svg></span><b>09</b>&nbsp; Teleport to OBS/vMix</a>
-      <a href="#shortcuts"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg></span><b>10</b>&nbsp; Shortcuts</a>
-      <a href="#streaming"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></span><b>11</b>&nbsp; Streaming</a>
-      <a href="#video"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="m10 9 5 3-5 3V9Z"/></svg></span><b>12</b>&nbsp; Live video</a>
-      <a href="#media"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span><b>13</b>&nbsp; Media</a>
-      <a href="#sound"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span><b>14</b>&nbsp; Sound</a>
-      <a href="#projection"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span><b>15</b>&nbsp; Turning projection on &amp; off</a>
-      <a href="#remote"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></span><b>16</b>&nbsp; The phone remote</a>
-      <a href="#hosted"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><b>17</b>&nbsp; Vifug in a browser</a>
-      <a href="#firewall"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><b>18</b>&nbsp; Letting phones connect</a>
-      <a href="#updates"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></span><b>19</b>&nbsp; Staying up to date</a>
-      <a href="#autofollow"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg></span><b>20</b>&nbsp; AI auto-follow</a>
-      <a href="#overlays"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M6 7h4M18 13h-3"/><path d="M8 21h8"/></svg></span><b>21</b>&nbsp; Timer, announcement &amp; logo</a>
-      <a href="#new"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></span><b>22</b>&nbsp; What's new</a>
-      <a href="#designer"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="12" width="10" height="5" rx="1"/></svg></span><b>23</b>&nbsp; The theme designer</a>
-      <a href="#library-move"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></span><b>24</b>&nbsp; Back up, restore &amp; move</a>
-      <a href="#cast"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg></span><b>25</b>&nbsp; Cast to a TV, tablet or phone</a>
-      <a href="#tv"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg></span><b>26</b>&nbsp; Vifug TV (Android TV)</a>
-      <a href="#tablet"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span><b>27</b>&nbsp; Tablet app</a>
-      <a href="#support"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-6.7-4.35-9.3-8.1C1 10.2 1.7 6.9 4.6 5.4c2.2-1.1 4.6-.4 6 1.3l1.4 1.7 1.4-1.7c1.4-1.7 3.8-2.4 6-1.3 2.9 1.5 3.6 4.8 1.9 7.5C18.7 16.65 12 21 12 21Z"/></svg></span><b>28</b>&nbsp; Support Vifug</a>
+    <nav class="toc-wrap" aria-label="Chapters">
+    <div class="toc-group">
+      <h2 class="toc-head">Start here</h2>
+      <div class="toc">
+        <a href="#quickstart"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg></span><b>01</b><span class="toc-t">Quick start</span></a>
+        <a href="#library"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><b>02</b><span class="toc-t">The library</span></a>
+        <a href="#workflow"><span class="toc-ic"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span><b>03</b><span class="toc-t">Preview → Live</span></a>
+        <a href="#layout"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/></svg></span><b>04</b><span class="toc-t">Two screen layouts</span></a>
+        <a href="#bible"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span><b>05</b><span class="toc-t">The Bible tab</span></a>
+        <a href="#look"><span class="toc-ic"><svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2Z"/></svg></span><b>06</b><span class="toc-t">Look & feel</span></a>
+        <a href="#plans"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M9 11H3v9h6v-9ZM21 6h-6v14h6V6ZM15 3H9v18h6V3Z"/></svg></span><b>07</b><span class="toc-t">Service plans</span></a>
+      </div>
     </div>
+    <div class="toc-group">
+      <h2 class="toc-head">Screens & displays</h2>
+      <div class="toc">
+        <a href="#everywhere"><span class="toc-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/></svg></span><b>08</b><span class="toc-t">Every screen</span></a>
+        <a href="#projection"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span><b>15</b><span class="toc-t">Turning projection on &amp; off</span></a>
+        <a href="#remote"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></span><b>16</b><span class="toc-t">The phone remote</span></a>
+        <a href="#hosted"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><b>17</b><span class="toc-t">Vifug in a browser</span></a>
+        <a href="#firewall"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><b>18</b><span class="toc-t">Letting phones connect</span></a>
+        <a href="#cast"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg></span><b>25</b><span class="toc-t">Cast to a TV, tablet or phone</span></a>
+        <a href="#tv"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg></span><b>26</b><span class="toc-t">Vifug TV (Android TV)</span></a>
+        <a href="#tablet"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span><b>27</b><span class="toc-t">Tablet app</span></a>
+      </div>
+    </div>
+    <div class="toc-group">
+      <h2 class="toc-head">Video, media & sound</h2>
+      <div class="toc">
+        <a href="#teleport"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="m4.5 16.5-3 3M15.5 3.5 12 7c-1.7.4-4 1.7-5.6 3.3-2.6 2.6-3.4 4.7-3.4 5.4 0 .7 2.8 3.5 3.5 3.5s2.8-.8 5.4-3.4c1.6-1.6 2.9-3.9 3.3-5.6l3.5-3.5c.8-.8 1.3-2.6.7-4.2-1.6-.6-3.4-.1-4.2.7Z"/><path d="M12 7c-1.5-1.5-4-2-6-1"/><path d="M17 12c1.5 1.5 2 4 1 6"/></svg></span><b>09</b><span class="toc-t">Teleport to OBS/vMix</span></a>
+        <a href="#streaming"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></span><b>11</b><span class="toc-t">Streaming</span></a>
+        <a href="#video"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="m10 9 5 3-5 3V9Z"/></svg></span><b>12</b><span class="toc-t">Live video</span></a>
+        <a href="#media"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span><b>13</b><span class="toc-t">Media</span></a>
+        <a href="#sound"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span><b>14</b><span class="toc-t">Sound</span></a>
+        <a href="#autofollow"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg></span><b>20</b><span class="toc-t">AI auto-follow</span></a>
+        <a href="#overlays"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M6 7h4M18 13h-3"/><path d="M8 21h8"/></svg></span><b>21</b><span class="toc-t">Timer, announcement &amp; logo</span></a>
+        <a href="#designer"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="12" width="10" height="5" rx="1"/></svg></span><b>23</b><span class="toc-t">The theme designer</span></a>
+      </div>
+    </div>
+    <div class="toc-group">
+      <h2 class="toc-head">Keep it running</h2>
+      <div class="toc">
+        <a href="#shortcuts"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg></span><b>10</b><span class="toc-t">Shortcuts</span></a>
+        <a href="#updates"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></span><b>19</b><span class="toc-t">Staying up to date</span></a>
+        <a href="#new"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></span><b>22</b><span class="toc-t">What's new</span></a>
+        <a href="#library-move"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></span><b>24</b><span class="toc-t">Back up, restore &amp; move</span></a>
+        <a href="#support"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-6.7-4.35-9.3-8.1C1 10.2 1.7 6.9 4.6 5.4c2.2-1.1 4.6-.4 6 1.3l1.4 1.7 1.4-1.7c1.4-1.7 3.8-2.4 6-1.3 2.9 1.5 3.6 4.8 1.9 7.5C18.7 16.65 12 21 12 21Z"/></svg></span><b>28</b><span class="toc-t">Support Vifug</span></a>
+        <a href="#faq"><span class="toc-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><b>?</b><span class="toc-t">Questions people ask</span></a>
+      </div>
+    </div>
+    </nav>
 
     <!-- 01 QUICK START -->
     <section class="chapter" id="quickstart">
@@ -3775,6 +3891,138 @@
       box.scrollIntoView({ behavior: "instant", block: "center" });
     }
   });
+})();
+</script>
+<script>
+/* The Contents drawer, the filter inside it, and "where am I" in the top bar. */
+(function () {
+  var btn = document.getElementById("menuBtn");
+  var drawer = document.getElementById("drawer");
+  var shade = document.getElementById("drawerShade");
+  var closeBtn = document.getElementById("drawerClose");
+  var filter = document.getElementById("drawerFilter");
+  var list = document.getElementById("drawerList");
+  var empty = document.getElementById("drawerEmpty");
+  var searchLink = document.getElementById("drawerSearch");
+  var navNum = document.getElementById("navNowNum");
+  var navT = document.getElementById("navNowT");
+  var links = Array.prototype.slice.call(list.querySelectorAll("a[data-id]"));
+  var lastFocus = null;
+  var hideTimer = null;
+
+  function isOpen() { return drawer.classList.contains("open"); }
+
+  function open() {
+    if (isOpen()) return;
+    lastFocus = document.activeElement;
+    clearTimeout(hideTimer);
+    shade.hidden = false;
+    drawer.setAttribute("aria-hidden", "false");
+    drawer.classList.add("open");
+    document.documentElement.classList.add("drawer-open");
+    btn.setAttribute("aria-expanded", "true");
+    requestAnimationFrame(function () { shade.classList.add("show"); });
+    var here = list.querySelector('a[aria-current="true"]');
+    if (here) here.scrollIntoView({ block: "center" });
+    setTimeout(function () { filter.focus({ preventScroll: true }); }, 60);
+  }
+
+  function close(returnFocus) {
+    if (!isOpen()) return;
+    drawer.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true");
+    shade.classList.remove("show");
+    document.documentElement.classList.remove("drawer-open");
+    btn.setAttribute("aria-expanded", "false");
+    hideTimer = setTimeout(function () { shade.hidden = true; }, 230);
+    if (returnFocus !== false) (lastFocus && lastFocus.focus ? lastFocus : btn).focus();
+  }
+
+  btn.addEventListener("click", function () { isOpen() ? close() : open(); });
+  closeBtn.addEventListener("click", function () { close(); });
+  shade.addEventListener("click", function () { close(); });
+
+  document.addEventListener("keydown", function (e) {
+    if (!isOpen()) return;
+    if (e.key === "Escape") { e.preventDefault(); close(); return; }
+    if (e.key !== "Tab") return;
+    // Keep Tab inside the drawer while it is open.
+    var items = Array.prototype.slice.call(drawer.querySelectorAll("input, button, a[href]")).filter(function (el) {
+      return el.offsetParent !== null;
+    });
+    if (!items.length) return;
+    var first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  // Choosing a chapter: shut the drawer and let the link scroll to it.
+  list.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest("a[data-id]")) close(false);
+  });
+
+  searchLink.addEventListener("click", function (e) {
+    e.preventDefault();
+    close(false);
+    var box = document.querySelector(".search input");
+    if (!box) return;
+    box.scrollIntoView({ behavior: "instant", block: "center" });
+    box.focus();
+  });
+
+  // The filter narrows the chapter list as you type.
+  filter.addEventListener("input", function () {
+    var q = filter.value.trim().toLowerCase();
+    var any = false;
+    Array.prototype.forEach.call(list.querySelectorAll(".drawer-group"), function (g) {
+      var shown = 0;
+      Array.prototype.forEach.call(g.querySelectorAll("a[data-id]"), function (a) {
+        var hit = !q || a.textContent.toLowerCase().indexOf(q) !== -1;
+        a.hidden = !hit;
+        if (hit) shown++;
+      });
+      g.hidden = shown === 0;
+      if (shown) any = true;
+    });
+    empty.hidden = any;
+  });
+
+  // Where am I? The last chapter whose top has passed just under the header.
+  var sections = links.map(function (a) { return document.getElementById(a.getAttribute("data-id")); });
+  var current = null;
+  var ticking = false;
+  function spy() {
+    ticking = false;
+    // The links are grouped, the sections are in page order: take the section
+    // nearest the header among those already scrolled past.
+    var id = null;
+    var best = null, bestTop = -Infinity;
+    for (var j = 0; j < sections.length; j++) {
+      if (!sections[j]) continue;
+      var t = sections[j].getBoundingClientRect().top;
+      if (t <= 150 && t > bestTop) { best = links[j].getAttribute("data-id"); bestTop = t; }
+    }
+    id = best;
+    if (id === current) return;
+    current = id;
+    links.forEach(function (a) {
+      if (a.getAttribute("data-id") === id) a.setAttribute("aria-current", "true");
+      else a.removeAttribute("aria-current");
+    });
+    var a = links.filter(function (x) { return x.getAttribute("data-id") === id; })[0];
+    if (a) {
+      var n = a.querySelector(".drawer-num").textContent;
+      navNum.textContent = n === "?" ? "" : n;
+      navT.textContent = a.querySelector(".drawer-t").textContent;
+    } else {
+      navNum.textContent = "";
+      navT.textContent = "The complete guide";
+    }
+  }
+  window.addEventListener("scroll", function () {
+    if (!ticking) { ticking = true; requestAnimationFrame(spy); }
+  }, { passive: true });
+  spy();
 })();
 </script>
 <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
