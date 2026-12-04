@@ -9,6 +9,8 @@
  * were a server on the network, and no page knows the difference.
  */
 
+import { nativePlugin } from "../web/lib/tablet-shell";
+
 export type Msg =
   | { t: "req"; id: string; method: string; path: string; headers: [string, string][]; body?: string }
   | { t: "abort"; id: string }
@@ -84,14 +86,11 @@ export function nativeFollowerTransport(): Transport | null {
 
 /** In the main page of the app: to and from the external display's web view. */
 export function nativeLeaderTransport(): Transport | null {
-  const w = window as unknown as NativeHost;
-  if (!w.Capacitor?.isNativePlatform?.() || !w.Capacitor.registerPlugin) return null;
-  let plugin: ReturnType<NonNullable<NativeHost["Capacitor"]>["registerPlugin"] & ((n: string) => never)>;
-  try {
-    plugin = w.Capacitor.registerPlugin("VifugDisplay") as typeof plugin;
-  } catch {
-    return null;
-  }
+  const plugin = nativePlugin<{
+    send(o: { message: string }): Promise<void>;
+    addListener(ev: "message", fn: (e: { message: string }) => void): Promise<unknown>;
+  }>("VifugDisplay");
+  if (!plugin) return null;
   return {
     send: (m) => void plugin.send({ message: JSON.stringify(m) }).catch(() => {}),
     onMessage: (fn) => {

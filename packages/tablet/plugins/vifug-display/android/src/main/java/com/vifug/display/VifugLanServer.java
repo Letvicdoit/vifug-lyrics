@@ -126,23 +126,39 @@ final class VifugLanServer {
         return s == null ? 0 : s.getLocalPort();
     }
 
-    /** This tablet's IPv4 addresses on real networks, best guess first (Wi-Fi). */
+    /**
+     * This tablet's IPv4 addresses on local networks, best first: joined Wi-Fi (wlan), the
+     * tablet's own hotspot (ap, swlan), wired (eth) and Wi-Fi Direct (p2p). Mobile data,
+     * tunnels and virtual adapters are left out: nothing nearby can reach those.
+     */
     static List<String> addresses() {
         List<String> wifi = new ArrayList<>();
+        List<String> hotspot = new ArrayList<>();
+        List<String> wired = new ArrayList<>();
         List<String> other = new ArrayList<>();
         try {
             for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 if (!ni.isUp() || ni.isLoopback()) continue;
+                String n = ni.getName().toLowerCase(Locale.ROOT);
+                if (n.startsWith("rmnet") || n.startsWith("ccmni") || n.startsWith("pdp") || n.startsWith("tun") || n.startsWith("dummy")
+                    || n.startsWith("v4-") || n.startsWith("ppp") || n.startsWith("clat")) continue;
                 for (InetAddress a : Collections.list(ni.getInetAddresses())) {
                     if (!(a instanceof Inet4Address) || a.isLoopbackAddress() || a.isLinkLocalAddress()) continue;
-                    (ni.getName().startsWith("wlan") ? wifi : other).add(a.getHostAddress());
+                    String ip = a.getHostAddress();
+                    if (n.startsWith("wlan")) wifi.add(ip);
+                    else if (n.startsWith("ap") || n.startsWith("swlan") || n.startsWith("softap")) hotspot.add(ip);
+                    else if (n.startsWith("eth")) wired.add(ip);
+                    else other.add(ip);
                 }
             }
         } catch (Exception e) {
             Log.w(TAG, "Cannot list addresses", e);
         }
-        wifi.addAll(other);
-        return wifi;
+        List<String> all = new ArrayList<>(wifi);
+        all.addAll(hotspot);
+        all.addAll(wired);
+        all.addAll(other);
+        return all;
     }
 
     // ---- Answers from the page --------------------------------------------------------------

@@ -1,6 +1,6 @@
 {
   "name": "@vifug/tablet",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "private": true,
   "description": "Vifug for Android and iOS tablets: a native shell that opens your Vifug server full screen.",
   "author": "Victor Abah <abahvictor360@gmail.com> (https://github.com/abahvictor360-sketch)",
