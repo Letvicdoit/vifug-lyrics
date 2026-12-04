@@ -7,6 +7,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- IMPROVED: **the guide's menu is tidier.** The crowded row of links in the top bar is replaced by a *Contents* button (a hamburger menu) that slides a panel in from the side, on phones too, where there was no menu at all. The panel lists every chapter in four groups, can be filtered, and highlights the chapter you are reading; the top bar also shows which chapter that is. The contents on the page are grouped the same way, with cards of equal size.
 - DOCS: **the download page has a Vifug TV section.** A download button for the Android TV app (filled in from the newest Vifug TV release), the install steps for the Downloader app or a USB stick, and a link to the guide chapter.
 
 ## [1.42.0] — 2026-12-04
