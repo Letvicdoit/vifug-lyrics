@@ -636,6 +636,8 @@ export function SlideRender({
     const el = textRef.current;
     const frames = textMotionKeyframes(t.transition);
     if (!el || !frames || state.status !== "live") return;
+    // Vifug TV loads the page with ?instant=1: a change shows at once, no fade.
+    if (/[?&]instant=1\b/.test(window.location.hash)) return;
     const anim = el.animate(frames, { duration: Math.max(80, t.transitionMs || 300), easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
     return () => anim.cancel();
   }, [slideKey, t.transition, t.transitionMs, state.status]);

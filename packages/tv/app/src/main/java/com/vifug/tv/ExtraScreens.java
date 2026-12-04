@@ -79,10 +79,10 @@ final class ExtraScreens {
 
     /** The address of the page for a screen: main, the stage display, or an extra screen. */
     static String pageUrl(String origin, String mode, String screenId) {
-        if ("stage".equals(mode)) return origin + "/#/stage";
+        if ("stage".equals(mode)) return origin + "/#/stage?instant=1";
         if (screenId != null && VALID_ID.matcher(screenId).matches() && !"main".equals(screenId)) {
-            return origin + "/#/projector?screen=" + screenId;
+            return origin + "/#/projector?instant=1&screen=" + screenId;
         }
-        return origin + "/#/projector";
+        return origin + "/#/projector?instant=1";
     }
 }

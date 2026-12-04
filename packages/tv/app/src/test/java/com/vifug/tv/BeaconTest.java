@@ -107,10 +107,10 @@ public class BeaconTest {
     @Test
     public void eachScreenHasItsOwnPage() {
         String o = "http://192.168.1.20:7373";
-        assertEquals(o + "/#/projector", ExtraScreens.pageUrl(o, "projector", null));
-        assertEquals(o + "/#/projector", ExtraScreens.pageUrl(o, "projector", "main"));
-        assertEquals(o + "/#/projector?screen=foyer", ExtraScreens.pageUrl(o, "projector", "foyer"));
-        assertEquals(o + "/#/stage", ExtraScreens.pageUrl(o, "stage", "foyer"));
-        assertEquals(o + "/#/projector", ExtraScreens.pageUrl(o, "projector", "../x"));
+        assertEquals(o + "/#/projector?instant=1", ExtraScreens.pageUrl(o, "projector", null));
+        assertEquals(o + "/#/projector?instant=1", ExtraScreens.pageUrl(o, "projector", "main"));
+        assertEquals(o + "/#/projector?instant=1&screen=foyer", ExtraScreens.pageUrl(o, "projector", "foyer"));
+        assertEquals(o + "/#/stage?instant=1", ExtraScreens.pageUrl(o, "stage", "foyer"));
+        assertEquals(o + "/#/projector?instant=1", ExtraScreens.pageUrl(o, "projector", "../x"));
     }
 }
