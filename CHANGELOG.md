@@ -5,8 +5,9 @@ Versioning follows [Semantic Versioning](https://semver.org). Releases are cut b
 pushing a `v*` tag, which triggers the desktop installer build and publishes a
 GitHub Release with Windows, macOS and Linux artifacts.
 
-## [Unreleased]
+## [1.42.0] — 2026-12-04
 
+- IMPROVED: **the tablet app (version 2.0.2) has the Cast button, and says what applies on a tablet.** Because the tablet runs Vifug on its own, Cast there explains the cable to a projector instead of offering a link nothing else could reach. It also carries the Vifug TV and TV-cast changes of this release.
 - DOCS: **three new guide chapters: Cast to a TV, tablet or phone (25), Vifug TV for Android TV (26) and the tablet app (27).** They cover scanning for a TV, installing the Vifug TV app, using it with no internet, running several TVs from one computer (including an extra screen per room) and the tablet app with its projector cable. *Support Vifug* is now chapter 28.
 - IMPROVED: **Vifug TV can show an extra screen, so two TVs can show two different pictures.** The list on the TV now includes each extra screen set up in Settings > Streaming & output > Extra screens (a foyer, an overflow room) beside *Live screen* and *Stage display*. Any number of TVs can connect to one computer; each chooses for itself.
 - NEW: **Vifug TV, an app for Android TV that shows the live screen of the Vifug on your laptop, full screen, with or without internet.** Install the .apk from the `tv-v...` release on the TV and open it: it finds the laptop by the broadcast Vifug already sends on the network (no typing, no cloud), lists it, and shows either the live screen or the stage display. It remembers the choice and opens it straight away next time; Back or Menu returns to the list, and *Type an address* is there if nothing is found. Only the TV and the laptop need to share a network (a router with no internet, or the laptop's own hotspot, is enough). When there is internet it quietly tells you about a newer version. See packages/tv/README.md.
