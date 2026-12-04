@@ -5,7 +5,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import {
   isTabletShell, isEmbeddedApp, tabletShellHome, canUseExternalDisplay, getDisplays, showProjector,
-  hideProjector, onDisplayChanged, networkOrigin, autoProjectorEnabled, setAutoProjector, type TabletDisplay,
+  hideProjector, onDisplayChanged, networkOrigin, networkProblem, autoProjectorEnabled, setAutoProjector, type TabletDisplay,
 } from "../lib/tablet-shell";
 import {
   X,
@@ -659,7 +659,13 @@ function ScreensGroup({
     setOpenIds((ids) => (ids.includes(sc.id) ? ids : [...ids, sc.id]));
   };
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  // In the tablet app the page's own address (https://localhost) is useless to
+  // another device; use the address the tablet can be reached at on the Wi-Fi.
+  const [tabletOrigin, setTabletOrigin] = useState<string | null>(null);
+  useEffect(() => {
+    if (isEmbeddedApp()) void networkOrigin().then(setTabletOrigin);
+  }, []);
+  const origin = isEmbeddedApp() ? (tabletOrigin ?? "") : typeof window !== "undefined" ? window.location.origin : "";
 
   const add = () => {
     const taken = [MAIN_SCREEN, ...screens.map((s) => s.id)];
@@ -681,6 +687,7 @@ function ScreensGroup({
 
   const copy = (id: string) => {
     const url = origin + screenUrl(id).replace(/^.*#/, "#");
+    if (!origin) return;
     navigator.clipboard?.writeText(origin + screenUrl(id)).catch(() => {});
     void url;
     setCopied(id);
@@ -721,7 +728,7 @@ function ScreensGroup({
                 </VButton>
               </div>
               <code className="mt-1.5 block truncate text-[12px] text-[var(--v-text-faint)]">
-                {origin}{screenUrl(sc.id)}
+                {origin ? `${origin}${screenUrl(sc.id)}` : "Connect the tablet to Wi-Fi to get a link other devices can open"}
               </code>
               {desktop && (
                 <div className="mt-2 flex items-center gap-2">
@@ -3348,10 +3355,15 @@ function StreamingSection({
   // In the tablet app the page's own address is https://localhost, which no other
   // device can open; the tablet's network address is what to hand out.
   const [tabletOrigin, setTabletOrigin] = useState<string | null>(null);
+  const [, setNetChecked] = useState(false); // re-renders so networkProblem shows
   useEffect(() => {
-    if (isEmbeddedApp()) void networkOrigin().then(setTabletOrigin);
+    if (isEmbeddedApp())
+      void networkOrigin().then((o) => {
+        setTabletOrigin(o);
+        setNetChecked(true);
+      });
   }, []);
-  const origin = isEmbeddedApp() ? (tabletOrigin ?? pageOrigin) : pageOrigin;
+  const origin = isEmbeddedApp() ? (tabletOrigin ?? "") : pageOrigin;
   const { lanIps, lanDetails, port } = useNetworkOrigin(desktop);
 
   return (
@@ -3443,7 +3455,7 @@ function StreamingSection({
             { label: "Stage display (band / confidence monitor)", url: `${origin}/#/stage` },
             { label: "Phone remote", url: `${origin}/#/remote` },
             { label: "Stream overlay (OBS browser source)", url: `${origin}/#/stream` },
-          ].map((l) => (
+          ].filter(() => !(isEmbeddedApp() && !tabletOrigin)).map((l) => (
             <li key={l.url} className="flex items-center justify-between gap-3">
               <span className="text-[var(--v-text-dim)]">{l.label}</span>
               <a href={l.url} target="_blank" rel="noreferrer" className="shrink-0 text-xs font-medium text-[var(--v-accent)] hover:underline">
@@ -3454,7 +3466,8 @@ function StreamingSection({
         </ul>
         {isEmbeddedApp() && !tabletOrigin ? (
           <p className="mt-2 text-[12px] text-[var(--v-text-faint)]">
-            These links open on this tablet only. Connect the tablet to Wi-Fi to get addresses a TV or phone can open.
+            No address other devices can open yet. Connect the tablet to Wi-Fi and reopen this page
+            {networkProblem ? ` (${networkProblem})` : ""}.
           </p>
         ) : null}
 
