@@ -219,6 +219,7 @@ final class VifugLanServer {
         StringBuilder sb = new StringBuilder("HTTP/1.1 ").append(status).append(' ').append(text.isEmpty() ? "OK" : text).append("\r\n");
         JSONArray headers = m.optJSONArray("headers");
         boolean hasCache = false;
+        long contentLength = -1;
         if (headers != null) {
             for (int i = 0; i < headers.length(); i++) {
                 JSONArray kv = headers.optJSONArray(i);
@@ -226,12 +227,22 @@ final class VifugLanServer {
                 String k = kv.optString(0);
                 String lk = k.toLowerCase(Locale.ROOT);
                 if (lk.equals("cache-control")) hasCache = true;
+                if (lk.equals("content-length")) {
+                    try {
+                        contentLength = Long.parseLong(kv.optString(1).trim());
+                    } catch (NumberFormatException e) {
+                        contentLength = -1;
+                    }
+                }
                 if (lk.equals("content-length") || lk.equals("transfer-encoding") || lk.equals("connection") || lk.equals("content-encoding")) continue;
                 sb.append(k).append(": ").append(kv.optString(1).replace("\r", " ").replace("\n", " ")).append("\r\n");
             }
         }
-        p.chunked = !noBody;
-        if (p.chunked) sb.append("Transfer-Encoding: chunked\r\n");
+        // A known length is passed on as it is: a video player sizes its seek bar from it.
+        // Only an answer of unknown length (a live stream) is sent in pieces.
+        p.chunked = !noBody && contentLength < 0;
+        if (contentLength >= 0 && !noBody) sb.append("Content-Length: ").append(contentLength).append("\r\n");
+        else if (p.chunked) sb.append("Transfer-Encoding: chunked\r\n");
         if (!hasCache) sb.append("Cache-Control: no-store\r\n");
         sb.append("X-Accel-Buffering: no\r\nConnection: close\r\n\r\n");
         p.out.write(sb.toString().getBytes(StandardCharsets.ISO_8859_1));

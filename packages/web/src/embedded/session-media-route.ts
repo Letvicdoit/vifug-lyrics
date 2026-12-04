@@ -9,6 +9,8 @@
  */
 import { sessionMediaBlob } from "../web/lib/session-media";
 
+const MAX_PIECE = 2 * 1024 * 1024;
+
 export const SESSION_MEDIA_PREFIX = "/api/session-media/";
 
 export async function sessionMediaResponse(req: Request, id: string): Promise<Response> {
@@ -33,6 +35,9 @@ export async function sessionMediaResponse(req: Request, id: string): Promise<Re
       start = Number(m[1]);
       end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
     }
+    // Each reply is capped: the bytes travel through the app one small message
+    // at a time, and the player just asks for the next piece.
+    end = Math.min(end, start + MAX_PIECE - 1);
     if (start >= size || start > end) {
       return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
     }

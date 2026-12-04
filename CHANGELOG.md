@@ -7,6 +7,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- FIXED: **video now plays on other devices over the network.** The server sent each media file whole and could not answer a request for part of it, which phones, iPads, Android TVs and the tablet's web view need before they will start a video (and which stops a player from skipping around). It now supports byte ranges, sending long videos in pieces so they are never loaded into memory at once. The tablet's own server passes the file size through so a player can size its seek bar.
 - FIXED (tablet): **pictures and clips now reach a TV or phone that follows the tablet over Wi-Fi.** Files held on the tablet were only visible inside the tablet; the tablet now serves them to the other device, including video that can be skipped through.
 - FIXED (tablet): **tapping the live-screen link no longer turns the app blank.** Links to another address opened inside Vifug itself and replaced it with the black projector page. They now open in the tablet's browser. Big answers are also sent in smaller pieces so a busy TV connection does not stall the tablet.
 - FIXED (desktop): **"Allow through the firewall" no longer waits forever.** The Windows prompt is started without waiting on it, the result is read back, and a refusal or a missing prompt is explained instead of leaving the button on "Waiting for approval". It also adds a rule for Vifug's port, which keeps working if Windows sees the program under a different path.

@@ -1163,20 +1163,63 @@ const app = new Hono()
   // projector window and stream overlay can all load it.
   .get("/media/file/:name", async (c) => {
     const name = nodePath.basename(c.req.param("name")); // no traversal
+    const file = nodePath.join(mediaDir(), name);
+    let size: number;
     try {
-      const data = await fsp.readFile(nodePath.join(mediaDir(), name));
-      const ext = nodePath.extname(name).toLowerCase();
-      const mime: Record<string, string> = {
-        ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
-        ".webp": "image/webp", ".svg": "image/svg+xml", ".bmp": "image/bmp", ".avif": "image/avif",
-        ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".m4v": "video/mp4",
-        ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".m4a": "audio/mp4",
-        ".aac": "audio/aac", ".flac": "audio/flac",
-      };
-      return c.body(new Uint8Array(data).buffer as ArrayBuffer, 200, {
-        "Content-Type": mime[ext] ?? "application/octet-stream",
-        "Cache-Control": "public, max-age=31536000, immutable",
-      });
+      size = (await fsp.stat(file)).size;
+    } catch {
+      return c.json({ error: "not found" }, 404);
+    }
+    const ext = nodePath.extname(name).toLowerCase();
+    const mime: Record<string, string> = {
+      ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+      ".webp": "image/webp", ".svg": "image/svg+xml", ".bmp": "image/bmp", ".avif": "image/avif",
+      ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".m4v": "video/mp4",
+      ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".m4a": "audio/mp4",
+      ".aac": "audio/aac", ".flac": "audio/flac",
+    };
+    const headers = {
+      "Content-Type": mime[ext] ?? "application/octet-stream",
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "Accept-Ranges": "bytes",
+    };
+    /*
+     * Byte ranges. A phone, an iPad, an Android TV and the tablet's own web view
+     * will not start a video unless the server can answer "send me these bytes",
+     * and a browser that can play it anyway wants to skip around without loading
+     * the whole file first. Each reply is capped so a long service video is read
+     * in pieces rather than into memory in one go; the player simply asks again.
+     */
+    const m = /^bytes=(\d*)-(\d*)$/.exec(c.req.header("range")?.trim() ?? "");
+    try {
+      if (m && (m[1] || m[2])) {
+        let start: number;
+        let end: number;
+        if (m[1] === "") {
+          start = Math.max(0, size - Number(m[2]));
+          end = size - 1;
+        } else {
+          start = Number(m[1]);
+          end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+        }
+        if (start >= size || start > end) return c.body(null, 416, { "Content-Range": `bytes */${size}` });
+        end = Math.min(end, start + 8 * 1024 * 1024 - 1);
+        const len = end - start + 1;
+        const fh = await fsp.open(file, "r");
+        try {
+          const buf = new Uint8Array(len);
+          await fh.read(buf, 0, len, start);
+          return c.body(buf.buffer as ArrayBuffer, 206, {
+            ...headers,
+            "Content-Range": `bytes ${start}-${end}/${size}`,
+            "Content-Length": String(len),
+          });
+        } finally {
+          await fh.close();
+        }
+      }
+      const data = await fsp.readFile(file);
+      return c.body(new Uint8Array(data).buffer as ArrayBuffer, 200, { ...headers, "Content-Length": String(size) });
     } catch {
       return c.json({ error: "not found" }, 404);
     }
