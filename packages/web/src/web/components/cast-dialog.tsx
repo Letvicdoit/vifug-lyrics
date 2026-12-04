@@ -5,7 +5,7 @@ import { VButton } from "./bits";
 import { useDialog } from "../hooks/use-dialog";
 import type { useDesktop } from "../hooks/use-desktop";
 import { useNetworkOrigin } from "../hooks/use-network-origin";
-import { isEmbeddedApp, networkOrigin } from "../lib/tablet-shell";
+import { isEmbeddedApp, networkOrigin, networkProblem } from "../lib/tablet-shell";
 import { TV_QUALITIES, useTvCaster, type TvCastQuality } from "../hooks/use-tv-caster";
 
 /**
@@ -322,7 +322,7 @@ export function CastDialog({
             {embedded && tabletChecked && !tabletOrigin ? (
               <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12.5px] text-amber-200/90">
                 This tablet is not on a Wi-Fi network, or this version of the app cannot be reached from other devices
-                (the iPad app can't yet). Connect to Wi-Fi, or use a cable.
+                (the iPad app can't yet). Connect to Wi-Fi, or use a cable.{networkProblem ? ` Detail: ${networkProblem}.` : ""}
               </p>
             ) : desktop && lanIps.length === 0 ? (
               <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12.5px] text-amber-200/90">

@@ -163,11 +163,21 @@ type LanPlugin = {
 export async function startNetworkServer(): Promise<LanInfo | null> {
   try {
     const p = plugin() as unknown as LanPlugin | null;
-    return (await p?.lanStart()) ?? null;
-  } catch {
+    if (!p) {
+      networkProblem = "this app has no network feature";
+      return null;
+    }
+    const info = await p.lanStart();
+    networkProblem = info?.running ? (info.addresses?.length ? "" : "no Wi-Fi address was found") : "the server did not start";
+    return info ?? null;
+  } catch (e) {
+    networkProblem = String((e as Error)?.message ?? e);
     return null;
   }
 }
+
+/** Why the last attempt to open the tablet to the network failed, for the screen to show. */
+export let networkProblem = "";
 
 /**
  * The address another device can open to reach this tablet's Vifug, such as
