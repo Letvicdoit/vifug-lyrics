@@ -10,6 +10,7 @@
  * stage display - forwards its `/api` calls to it over the bus.
  */
 import { Buffer } from "buffer";
+import { canOpenExternally, openExternalUrl, startNetworkServer } from "../web/lib/tablet-shell";
 import {
   type Msg,
   type Transport,
@@ -70,11 +71,18 @@ async function takeLeadership(): Promise<boolean> {
 /** Run the API here and answer the pages that ask over the bus. */
 async function startLeader(): Promise<Handler> {
   const app = (await import("./leader")).default;
-  const serve: Handler = (req) => Promise.resolve(app.fetch(req));
+  const { SESSION_MEDIA_PREFIX, sessionMediaResponse } = await import("./session-media-route");
+  const serve: Handler = (req) => {
+    const path = new URL(req.url).pathname;
+    if (path.startsWith(SESSION_MEDIA_PREFIX)) {
+      return sessionMediaResponse(req, decodeURIComponent(path.slice(SESSION_MEDIA_PREFIX.length)));
+    }
+    return Promise.resolve(app.fetch(req));
+  };
 
   const transports = leaderTransports();
   // Open this tablet to the network so a TV or phone can follow the live screen.
-  void import("../web/lib/tablet-shell").then((m) => m.startNetworkServer()).catch(() => {});
+  void startNetworkServer();
   window.addEventListener("vifug:media-stored", () => {
     for (const t of transports) t.send({ t: "note", topic: "media" });
   });
@@ -93,6 +101,9 @@ async function startLeader(): Promise<Handler> {
   }
   return serve;
 }
+
+/** Largest piece of an answer sent in one message. */
+const CHUNK = 48 * 1024;
 
 async function answer(
   transport: Transport,
@@ -124,7 +135,10 @@ async function answer(
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
-        transport.send({ t: "chunk", id: m.id, data: toB64(value) });
+        // Small frames: one huge message can stall the page and the bridge to the app.
+        for (let at = 0; at < value.length; at += CHUNK) {
+          transport.send({ t: "chunk", id: m.id, data: toB64(value.subarray(at, at + CHUNK)) });
+        }
       }
     }
     transport.send({ t: "end", id: m.id });
@@ -341,3 +355,33 @@ if (!lanClient) (window as unknown as { EventSource: unknown }).EventSource = fu
 
 /** Resolves once the server (or the way to it) is up. */
 export const embeddedReady = (): Promise<unknown> => ready;
+
+/**
+ * A link to another address opens in the system browser, not inside the app.
+ *
+ * The app's web view is allowed to navigate anywhere (so the start page can open
+ * a Vifug on a computer), which means a plain link such as the Wi-Fi address
+ * of the live screen would replace Vifug itself with that page - on the tablet
+ * that reads as the app going blank. Only where the app can open the system
+ * browser; elsewhere links behave as usual.
+ */
+if (!lanClient) {
+  document.addEventListener(
+    "click",
+    (e) => {
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || e.defaultPrevented) return;
+      let u: URL;
+      try {
+        u = new URL(a.href);
+      } catch {
+        return;
+      }
+      if (!/^https?:$/.test(u.protocol) || u.origin === location.origin) return;
+      if (!canOpenExternally()) return;
+      e.preventDefault();
+      openExternalUrl(u.href);
+    },
+    true,
+  );
+}

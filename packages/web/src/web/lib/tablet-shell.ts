@@ -155,6 +155,22 @@ export function tabletVersion(): string | null {
  * a download would go nowhere. The system browser handles both. Everywhere else
  * this is an ordinary new tab.
  */
+/** Whether the system browser can be opened from here (the tablet app). */
+export function canOpenExternally(): boolean {
+  const b = nativePlugin<{ open?: unknown }>("Browser");
+  return !!b && typeof b.open === "function";
+}
+
+/**
+ * True on a TV, phone or other browser that opened the tablet's address over
+ * the network. It reads everything from the tablet; it holds nothing itself.
+ */
+export function isLanClient(): boolean {
+  if (typeof window === "undefined" || !isEmbeddedApp()) return false;
+  const h = window.location;
+  return h.protocol === "http:" && !/^(localhost|127\.|\[::1\])/.test(h.hostname);
+}
+
 export function openExternalUrl(url: string): void {
   const browser = nativePlugin<{ open(o: { url: string }): Promise<void> }>("Browser");
   if (browser && typeof browser.open === "function") {

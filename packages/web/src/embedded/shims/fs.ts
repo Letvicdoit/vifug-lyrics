@@ -22,6 +22,7 @@ export const unlink = async (..._a: unknown[]) => unsupported("unlink");
 export const rm = async (..._a: unknown[]) => unsupported("rm");
 export const access = async (..._a: unknown[]) => unsupported("access");
 export const copyFile = async (..._a: unknown[]) => unsupported("copyFile");
+export const open = async (..._a: unknown[]): Promise<never> => unsupported("open");
 export const rename = async (..._a: unknown[]) => unsupported("rename");
 
-export default { mkdir, writeFile, readFile, readdir, stat, unlink, rm, access, copyFile, rename };
+export default { mkdir, writeFile, readFile, readdir, stat, unlink, rm, access, copyFile, rename, open };

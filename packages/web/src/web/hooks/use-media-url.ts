@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { isLanClient } from "../lib/tablet-shell";
 import {
   isSessionMedia, requestSessionMedia, sessionId, sessionMediaUrl, subscribeSessionMedia,
 } from "../lib/session-media";
@@ -27,12 +28,17 @@ export function useMediaUrl(url: string | null | undefined): string {
     () => null,
   );
 
+  // A TV or phone that opened the tablet's address cannot read the tablet's
+  // storage, so it fetches the file from the tablet over the network instead.
+  const remote = session && !resolved && isLanClient();
+
   useEffect(() => {
-    if (!session || resolved) return;
+    if (!session || resolved || remote) return;
     requestSessionMedia(sessionId(url!));
-  }, [session, resolved, url]);
+  }, [session, resolved, remote, url]);
 
   if (!url) return "";
   if (!session) return url;
+  if (remote) return `/api/session-media/${encodeURIComponent(sessionId(url))}`;
   return resolved ?? "";
 }

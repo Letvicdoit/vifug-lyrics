@@ -1,5 +1,5 @@
 import type { MediaItem } from "../hooks/use-media";
-import { deleteMedia, loadAllMedia, putMedia, requestPersistence } from "./media-db";
+import { deleteMedia, getMedia, loadAllMedia, putMedia, requestPersistence } from "./media-db";
 
 /**
  * Media that lives in the browser for one session and is never uploaded.
@@ -257,4 +257,16 @@ export function sessionMediaUrl(uri: string): string | null {
   const url = URL.createObjectURL(held.blob);
   objectUrls.set(id, url);
   return url;
+}
+
+/**
+ * The bytes of a held file, from memory or from the stored copy. Used by the
+ * tablet's network server to hand a picture to a TV or phone that cannot read
+ * this page's own storage.
+ */
+export async function sessionMediaBlob(id: string): Promise<Blob | null> {
+  const held = entries.get(id);
+  if (held) return held.blob;
+  const row = await getMedia(id);
+  return row?.blob ?? null;
 }
