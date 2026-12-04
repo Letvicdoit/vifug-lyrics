@@ -7,6 +7,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **Vifug TV (version 1.1) can be chosen from the TV's Input button.** It registers as a TV input, so on a TV that lists app inputs it appears beside HDMI 1 and HDMI 2; choosing it fills the screen, looks for the laptop and shows its live screen, the same as opening the app. Whether a TV lists app inputs is up to the TV, so the app also stays in the apps list. Guide chapter 26 explains where to look.
 - IMPROVED: **the guide's menu is tidier.** The crowded row of links in the top bar is replaced by a *Contents* button (a hamburger menu) that slides a panel in from the side, on phones too, where there was no menu at all. The panel lists every chapter in four groups, can be filtered, and highlights the chapter you are reading; the top bar also shows which chapter that is. The contents on the page are grouped the same way, with cards of equal size.
 - DOCS: **the download page has a Vifug TV section.** A download button for the Android TV app (filled in from the newest Vifug TV release), the install steps for the Downloader app or a USB stick, and a link to the guide chapter.
 

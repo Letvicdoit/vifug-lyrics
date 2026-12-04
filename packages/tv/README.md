@@ -10,6 +10,10 @@ An app for an Android TV (and Google TV, Fire TV with sideloading, Chromecast wi
 
 If the TV finds nothing, choose **Type an address** and enter what Vifug shows under Settings, Streaming & output (for example `192.168.1.20:7373`).
 
+## From the TV's Input button
+
+Version 1.1 also registers Vifug TV as a **TV input** (`VifugInputService`, with `SetupActivity` adding one channel, "Vifug live screen"). On a TV that lists app inputs, pressing Input or Source then offers **Vifug TV** beside HDMI 1 and HDMI 2, and choosing it fills the screen with the same list and player as the app. The picture is a web page, not video, so it is drawn in the input's overlay view. Whether a TV lists app inputs is up to the TV: many only list their physical ports, and some show it only under Live Channels. Typing an address needs a keyboard, so it is offered from the apps list only.
+
 ## No internet needed
 
 The TV and the laptop only have to be on the **same network**. There is no cloud in between: the TV finds the laptop by a small broadcast the laptop sends on the network, and then opens the laptop's own live page. A router that is not connected to the internet is fine. With no router at all, turn on the laptop's mobile hotspot (Windows: Settings, Network, Mobile hotspot) and join the TV to it.
@@ -36,6 +40,7 @@ Android installs an update over an installed app only when both files are signed
 
 ## How it works
 
+- `TvController` is the whole screen (list and player) as one View; `MainActivity` and `VifugInputService` both host it.
 - `Discovery` listens on UDP port 47890 for the packet the desktop app broadcasts every two seconds (`packages/desktop/electron/beacon.ts`), the same one the Vifug Receiver for computers uses.
 - The player is a WebView on `http://<laptop>:<port>/#/projector` (or `#/stage`). That page draws the slides itself from the laptop, so it is sharp at the TV's resolution and sound from video backgrounds plays.
 - Android TV may be an old version of Android with an old web view; it needs a reasonably current Android System WebView.
