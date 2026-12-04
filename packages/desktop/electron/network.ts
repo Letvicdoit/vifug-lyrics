@@ -14,6 +14,7 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { PREFERRED_PORT } from "./server";
 
 const run = promisify(execFile);
 
@@ -146,43 +147,92 @@ export async function allowThroughFirewall(exePath: string): Promise<FirewallSta
   }
 
   // The commands go into a temporary script rather than being nested inside a
-  // -Command string. Both the rule name and the install path contain spaces,
-  // and quoting them through PowerShell -> Start-Process -> PowerShell -> netsh
-  // is a well-known way to produce a rule with a mangled path that silently
-  // never matches. A file has no quoting layers to get wrong.
+  // -Command string, so the install path (it contains spaces) has no quoting
+  // layers to get wrong. The script reports how it ended in a second file, so
+  // a failure can be told to the operator instead of read as "still waiting".
   //
   // The delete first means a stale rule left by an earlier install path is
-  // replaced rather than sitting alongside the new one doing nothing; it is
-  // expected to fail on a clean machine, hence SilentlyContinue.
+  // replaced rather than sitting alongside the new one doing nothing.
+  //
+  // Two rules: one for this program (covers every port it opens, including the
+  // video it sends to a TV) and one for the app's usual port, which still works
+  // if Windows sees the program under a different path than the one registered.
+  const stamp = `${process.pid}-${Date.now()}`;
+  const scriptPath = path.join(os.tmpdir(), `vifug-firewall-${stamp}.ps1`);
+  const resultPath = path.join(os.tmpdir(), `vifug-firewall-${stamp}.txt`);
+  const q = (v: string) => v.replace(/'/g, "''");
   const script = [
-    `$ErrorActionPreference = 'SilentlyContinue'`,
-    `netsh advfirewall firewall delete rule name="${RULE_NAME}" | Out-Null`,
-    `$ErrorActionPreference = 'Stop'`,
-    `netsh advfirewall firewall add rule name="${RULE_NAME}" dir=in action=allow ` +
-      `program="${exePath}" enable=yes profile=any remoteip=localsubnet`,
+    `$ErrorActionPreference = 'Continue'`,
+    `$result = '${q(resultPath)}'`,
+    `try {`,
+    `  netsh advfirewall firewall delete rule name="${RULE_NAME}" | Out-Null`,
+    `  netsh advfirewall firewall delete rule name="${RULE_NAME} (port)" | Out-Null`,
+    `  $out = netsh advfirewall firewall add rule name="${RULE_NAME}" dir=in action=allow program="${exePath}" enable=yes profile=any remoteip=localsubnet 2>&1 | Out-String`,
+    `  if ($LASTEXITCODE -ne 0) { Set-Content -Path $result -Value ("FAILED " + $out); exit 1 }`,
+    `  netsh advfirewall firewall add rule name="${RULE_NAME} (port)" dir=in action=allow protocol=TCP localport=${PREFERRED_PORT} enable=yes profile=any remoteip=localsubnet | Out-Null`,
+    `  Set-Content -Path $result -Value 'OK'`,
+    `} catch { Set-Content -Path $result -Value ("FAILED " + $_.Exception.Message); exit 1 }`,
   ].join("\r\n");
 
-  const scriptPath = path.join(os.tmpdir(), `vifug-firewall-${process.pid}.ps1`);
   try {
     await fs.writeFile(scriptPath, script, "utf8");
-    await run("powershell", [
-      "-NoProfile",
-      "-NonInteractive",
-      "-Command",
-      `Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList ` +
-        `'-NoProfile','-ExecutionPolicy','Bypass','-File','${scriptPath.replace(/'/g, "''")}'`,
-    ]);
+
+    // Start the elevated copy and do NOT wait on it: waiting is what made the
+    // button say "Waiting for approval" forever when the prompt never came up
+    // or the script ended without a word. Instead watch for the result file and
+    // for the rule itself, and give up after a while with something useful to say.
+    const launcher =
+      `Start-Process -FilePath powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList ` +
+      `'-NoProfile -ExecutionPolicy Bypass -File "${q(scriptPath)}"'`;
+    const started = await run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", launcher], { timeout: 120_000 }).then(
+      () => true,
+      () => false,
+    );
+    if (!started) {
+      // The prompt was declined (or never allowed to start).
+      return {
+        status: "blocked",
+        fixable: true,
+        detail:
+          "Windows did not give permission, so the firewall rule was not added. Press the button again and choose Yes on the Windows prompt, or ask whoever manages this computer.",
+      };
+    }
+
+    const deadline = Date.now() + 120_000;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 1000));
+      const text = await fs.readFile(resultPath, "utf8").catch(() => "");
+      if (text.startsWith("FAILED")) {
+        return {
+          status: "blocked",
+          fixable: true,
+          detail: `Windows refused the firewall rule: ${text.replace(/^FAILED\s*/, "").trim().slice(0, 200) || "unknown reason"}`,
+        };
+      }
+      if (text.startsWith("OK")) break;
+    }
   } catch {
-    // Declining the elevation prompt lands here; so does a locked-down machine.
+    return {
+      status: "blocked",
+      fixable: true,
+      detail: "The firewall rule could not be added. Try again and accept the Windows prompt, or ask whoever manages this computer.",
+    };
+  } finally {
+    // Leave the files a moment for the script that may still be finishing.
+    setTimeout(() => {
+      void fs.unlink(scriptPath).catch(() => {});
+      void fs.unlink(resultPath).catch(() => {});
+    }, 5000);
+  }
+
+  const state = await firewallState();
+  if (state.status !== "ok") {
     return {
       status: "blocked",
       fixable: true,
       detail:
-        "The firewall rule was not added. This needs administrator approval - try again and accept the Windows prompt, or ask whoever manages this computer.",
+        "Still waiting for Windows. Look for a Windows security prompt (it can open behind this window), choose Yes, then press the button again.",
     };
-  } finally {
-    await fs.unlink(scriptPath).catch(() => {});
   }
-
-  return firewallState();
+  return state;
 }

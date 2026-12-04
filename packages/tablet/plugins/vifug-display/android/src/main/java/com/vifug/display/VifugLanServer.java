@@ -218,19 +218,22 @@ final class VifugLanServer {
         boolean noBody = status == 204 || status == 205 || status == 304;
         StringBuilder sb = new StringBuilder("HTTP/1.1 ").append(status).append(' ').append(text.isEmpty() ? "OK" : text).append("\r\n");
         JSONArray headers = m.optJSONArray("headers");
+        boolean hasCache = false;
         if (headers != null) {
             for (int i = 0; i < headers.length(); i++) {
                 JSONArray kv = headers.optJSONArray(i);
                 if (kv == null || kv.length() < 2) continue;
                 String k = kv.optString(0);
                 String lk = k.toLowerCase(Locale.ROOT);
+                if (lk.equals("cache-control")) hasCache = true;
                 if (lk.equals("content-length") || lk.equals("transfer-encoding") || lk.equals("connection") || lk.equals("content-encoding")) continue;
                 sb.append(k).append(": ").append(kv.optString(1).replace("\r", " ").replace("\n", " ")).append("\r\n");
             }
         }
         p.chunked = !noBody;
         if (p.chunked) sb.append("Transfer-Encoding: chunked\r\n");
-        sb.append("Cache-Control: no-store\r\nX-Accel-Buffering: no\r\nConnection: close\r\n\r\n");
+        if (!hasCache) sb.append("Cache-Control: no-store\r\n");
+        sb.append("X-Accel-Buffering: no\r\nConnection: close\r\n\r\n");
         p.out.write(sb.toString().getBytes(StandardCharsets.ISO_8859_1));
         p.out.flush();
         p.headSent = true;

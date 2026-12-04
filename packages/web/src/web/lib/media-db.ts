@@ -67,6 +67,16 @@ export async function loadAllMedia(): Promise<StoredMedia[]> {
   return rows ?? [];
 }
 
+export async function getMedia(id: string): Promise<StoredMedia | null> {
+  const db = await open();
+  if (!db) return null;
+  try {
+    return (await done<StoredMedia>(tx(db, "readonly").get(id) as IDBRequest<StoredMedia>)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function putMedia(row: StoredMedia): Promise<boolean> {
   const db = await open();
   if (!db) return false;
