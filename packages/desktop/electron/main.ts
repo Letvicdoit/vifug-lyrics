@@ -15,6 +15,7 @@ import { lanAddresses, lanAddressDetails, firewallState, allowThroughFirewall } 
 import { startBeacon, stopBeacon } from "./beacon";
 import { ndiStatus, ndiStart, ndiStop, ndiRebind } from "./ndi";
 import { streamStart, streamChunk, streamStop, streamStatus, onStreamState, type StreamStartOptions } from "./stream";
+import { tvDiscover, tvCastStart, tvCastChunk, tvCastStop, tvCastStatus, onTvCastState, type TvCastOptions } from "./tvcast";
 import { beginStartupLog, logStartup, logStartupError, startupLogPath } from "./startup-log";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -743,7 +744,18 @@ ipcMain.handle("stream:start", (_e, opts: StreamStartOptions) => streamStart(opt
 ipcMain.handle("stream:stop", () => streamStop());
 // send, not invoke: several chunks a second, and nothing to answer.
 ipcMain.on("stream:chunk", (_e, data: ArrayBuffer) => streamChunk(data));
-app.on("before-quit", () => { streamStop(); stopBeacon(); });
+// ---- Casting the live screen to a smart TV (DLNA, see tvcast.ts) ----
+onTvCastState((state) => {
+  for (const w of BrowserWindow.getAllWindows()) {
+    if (!w.isDestroyed()) w.webContents.send("tvcast:state", state);
+  }
+});
+ipcMain.handle("tvcast:discover", () => tvDiscover());
+ipcMain.handle("tvcast:status", () => tvCastStatus());
+ipcMain.handle("tvcast:start", (_e, opts: TvCastOptions) => tvCastStart(opts));
+ipcMain.handle("tvcast:stop", () => tvCastStop());
+ipcMain.on("tvcast:chunk", (_e, data: ArrayBuffer) => tvCastChunk(data));
+app.on("before-quit", () => { streamStop(); void tvCastStop(); stopBeacon(); });
 
 /**
  * Backup and restore.

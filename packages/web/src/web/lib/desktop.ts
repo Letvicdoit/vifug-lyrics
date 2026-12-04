@@ -98,6 +98,15 @@ export interface ElectronAPI {
   streamStop?: () => Promise<{ ok: boolean }>;
   streamChunk?: (data: ArrayBuffer) => void;
   onStreamState?: (cb: (state: { running: boolean; error: string | null }) => void) => () => void;
+  /** Casting the live screen to a smart TV on the same network (DLNA). */
+  tvDiscover?: () => Promise<TvDevice[]>;
+  tvCastStatus?: () => Promise<TvCastState>;
+  tvCastStart?: (opts: {
+    udn: string; height: number; fps: number; videoKbps: number; hasAudio: boolean; encoder?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  tvCastStop?: () => Promise<{ ok: boolean }>;
+  tvCastChunk?: (data: ArrayBuffer) => void;
+  onTvCastState?: (cb: (state: TvCastState) => void) => () => void;
 
   /** Copy the library (database + media) into a dated folder the user picks. */
   backupCreate?: () => Promise<{ ok: boolean; folder?: string; error?: string; canceled?: boolean }>;
@@ -116,6 +125,21 @@ export interface ElectronAPI {
   onDeepLink: (cb: (url: string) => void) => () => void;
   /** Menu actions ("new-song", "import", "settings", "about", "media", "media-add", "capture"). */
   onMenuAction?: (cb: (action: string) => void) => () => void;
+}
+
+export interface TvDevice {
+  udn: string;
+  name: string;
+  manufacturer: string;
+  model: string;
+  ip: string;
+}
+
+export interface TvCastState {
+  running: boolean;
+  device: { udn: string; name: string } | null;
+  viewers: number;
+  error: string | null;
 }
 
 export interface LanAddress {
