@@ -10,6 +10,39 @@ export function isTabletShell(): boolean {
   return typeof navigator !== "undefined" && /VifugTablet\//.test(navigator.userAgent);
 }
 
+
+/**
+ * A native plugin of the tablet app, or null in a browser.
+ *
+ * The app's pages do not bundle Capacitor's core library, and the native side
+ * does not add `registerPlugin` or `isNativePlatform` to `window.Capacitor` by
+ * itself. What it does inject is `Capacitor.Plugins.<Name>`: an object with one
+ * promise-returning method per native method, and an `addListener`. So use
+ * `registerPlugin` when something provided it, and that object when not.
+ */
+export function nativePlugin<T>(name: string): T | null {
+  if (typeof window === "undefined") return null;
+  const cap = (window as unknown as { Capacitor?: Record<string, any> }).Capacitor;
+  if (!cap) return null;
+  try {
+    if (typeof cap.registerPlugin === "function") return cap.registerPlugin(name) as T;
+  } catch {
+    /* fall through to the injected object */
+  }
+  const injected = cap.Plugins?.[name];
+  if (!injected) return null;
+  return new Proxy(injected, {
+    get(target, key) {
+      const value = target[key];
+      // The injected addListener hands back its handle directly; callers expect a promise.
+      if (key === "addListener" && typeof value === "function") {
+        return (ev: string, fn: unknown) => Promise.resolve(value.call(target, ev, fn));
+      }
+      return value;
+    },
+  }) as T;
+}
+
 /** True when the server is inside this page (the standalone tablet build). */
 export function isEmbeddedApp(): boolean {
   return import.meta.env.VITE_EMBEDDED === "1";
@@ -37,21 +70,9 @@ type DisplayPlugin = {
   addListener(ev: "displayChanged", fn: (e: TabletDisplay) => void): Promise<{ remove(): Promise<void> }>;
 };
 
-let cached: DisplayPlugin | null | undefined;
-
 /** The native display plugin, or null in a browser and in older builds of the app. */
 function plugin(): DisplayPlugin | null {
-  if (cached !== undefined) return cached;
-  const cap = (window as unknown as {
-    Capacitor?: { isNativePlatform?: () => boolean; registerPlugin?: (n: string) => unknown };
-  }).Capacitor;
-  try {
-    cached =
-      cap?.isNativePlatform?.() && cap.registerPlugin ? (cap.registerPlugin("VifugDisplay") as DisplayPlugin) : null;
-  } catch {
-    cached = null;
-  }
-  return cached;
+  return nativePlugin<DisplayPlugin>("VifugDisplay");
 }
 
 export function canUseExternalDisplay(): boolean {
@@ -135,17 +156,10 @@ export function tabletVersion(): string | null {
  * this is an ordinary new tab.
  */
 export function openExternalUrl(url: string): void {
-  const cap = (window as unknown as {
-    Capacitor?: { isNativePlatform?: () => boolean; registerPlugin?: (n: string) => unknown };
-  }).Capacitor;
-  if (cap?.isNativePlatform?.() && cap.registerPlugin) {
-    try {
-      const browser = cap.registerPlugin("Browser") as { open(o: { url: string }): Promise<void> };
-      void browser.open({ url }).catch(() => window.open(url, "_blank", "noreferrer"));
-      return;
-    } catch {
-      /* fall through to a plain window */
-    }
+  const browser = nativePlugin<{ open(o: { url: string }): Promise<void> }>("Browser");
+  if (browser && typeof browser.open === "function") {
+    void browser.open({ url }).catch(() => window.open(url, "_blank", "noreferrer"));
+    return;
   }
   window.open(url, "_blank", "noreferrer");
 }
@@ -163,7 +177,7 @@ type LanPlugin = {
 export async function startNetworkServer(): Promise<LanInfo | null> {
   try {
     const p = plugin() as unknown as LanPlugin | null;
-    if (!p) {
+    if (!p || typeof p.lanStart !== "function") {
       networkProblem = "this app has no network feature";
       return null;
     }
