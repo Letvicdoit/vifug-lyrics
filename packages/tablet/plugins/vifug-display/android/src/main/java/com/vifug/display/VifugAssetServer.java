@@ -65,7 +65,7 @@ final class VifugAssetServer {
         return serveAsset(path);
     }
 
-    private WebResourceResponse serveAsset(String path) {
+    WebResourceResponse serveAsset(String path) {
         for (String segment : path.split("/")) {
             if (segment.equals("..")) {
                 return error(403, "Forbidden");
