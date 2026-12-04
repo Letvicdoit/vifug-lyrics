@@ -5,6 +5,7 @@ import { VButton } from "./bits";
 import { useDialog } from "../hooks/use-dialog";
 import type { useDesktop } from "../hooks/use-desktop";
 import { useNetworkOrigin } from "../hooks/use-network-origin";
+import { isEmbeddedApp } from "../lib/tablet-shell";
 import { TV_QUALITIES, useTvCaster, type TvCastQuality } from "../hooks/use-tv-caster";
 
 /**
@@ -67,6 +68,16 @@ export function CastDialog({
   const origin = desktop ? (chosenIp ? `http://${chosenIp}:${port}` : "") : localOrigin;
   const hash = TARGETS.find((t) => t.id === target)!.hash;
   const url = origin ? `${origin}/${hash}` : "";
+  /**
+   * Where this copy of Vifug is running decides what Cast can offer.
+   *  - the tablet app on its own: nothing else on the network can reach it, so
+   *    there is no address to give, and no TVs to scan from here;
+   *  - the website (app.vifug.com): the link works from any network, because
+   *    the live screen travels through the internet, not the local Wi-Fi;
+   *  - the desktop app: everything below.
+   */
+  const embedded = isEmbeddedApp();
+  const online = !desktop && !embedded && /^https:\/\//.test(origin) && !/\/\/(localhost|127\.)/.test(origin);
   const label = (addr: string) => lanDetails.find((d) => d.address === addr)?.adapter ?? "";
 
   useEffect(() => {
@@ -124,6 +135,24 @@ export function CastDialog({
         </div>
 
         <div className="v-scroll min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
+          {embedded ? (
+            <section>
+              <h3 className="mb-1 flex items-center gap-2 text-[13px] font-semibold">
+                <Tv className="h-4 w-4 text-[var(--v-accent)]" /> Show this on a projector or TV
+              </h3>
+              <p className="text-[12.5px] leading-relaxed text-[var(--v-text-dim)]">
+                This tablet runs Vifug on its own, so other devices on the network cannot reach it. To put the live
+                screen on a projector or TV, plug the tablet into it with an HDMI or USB-C cable: the live screen opens
+                there by itself and the tablet stays your control screen. The controls are in Settings, About, Vifug
+                tablet app.
+              </p>
+              <p className="mt-3 text-[12.5px] leading-relaxed text-[var(--v-text-dim)]">
+                To cast without a cable, open Vifug on a laptop and use its Cast button: it can scan for TVs and give a
+                link for tablets and phones.
+              </p>
+            </section>
+          ) : (
+            <>
           {/* 1. A smart TV, found by scanning */}
           {tv.supported ? (
             <section>
@@ -249,8 +278,10 @@ export function CastDialog({
               <MonitorSmartphone className="h-4 w-4 text-[var(--v-accent)]" /> Tablet, phone or a TV with a browser
             </h3>
             <p className="mb-3 text-[12.5px] leading-relaxed text-[var(--v-text-dim)]">
-              Open this address on the other device, or scan the code with its camera. It must be on the same Wi-Fi as
-              this computer.
+              Open this address on the other device, or scan the code with its camera.{" "}
+              {online
+                ? "It works from any network that has internet."
+                : "It must be on the same Wi-Fi as this computer."}
             </p>
 
             <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="What to cast">
@@ -310,17 +341,21 @@ export function CastDialog({
                       </select>
                     ) : null}
                   </div>
-                  <p className="mt-2 text-[12px] leading-relaxed text-[var(--v-text-faint)]">
-                    In the Vifug tablet app choose <b>Use a Vifug on a computer</b> and type{" "}
-                    <code className="text-[var(--v-text-dim)]">{typed.split("/")[0]}</code>
-                    {target === "stage" ? ", then pick Stage display" : ", then pick Projector output"}.
-                  </p>
+                  {desktop ? (
+                    <p className="mt-2 text-[12px] leading-relaxed text-[var(--v-text-faint)]">
+                      In the Vifug tablet app choose <b>Use a Vifug on a computer</b> and type{" "}
+                      <code className="text-[var(--v-text-dim)]">{typed.split("/")[0]}</code>
+                      {target === "stage" ? ", then pick Stage display" : ", then pick Projector output"}.
+                    </p>
+                  ) : null}
                 </div>
               </div>
             )}
             <p className="mt-3 text-[12px] leading-relaxed text-[var(--v-text-faint)]">
-              The page stays black until something is live. If it never opens, your computer's firewall is probably
-              blocking it: Settings, Streaming &amp; output has a button that allows Vifug through.
+              The page stays black until something is live.
+              {desktop
+                ? " If it never opens, your computer's firewall is probably blocking it: Settings, Streaming & output has a button that allows Vifug through."
+                : ""}
             </p>
           </section>
 
@@ -351,6 +386,8 @@ export function CastDialog({
               overflow rooms and foyers.
             </p>
           </section>
+            </>
+          )}
         </div>
 
         <div className="flex items-center justify-end border-t border-[var(--v-border)] px-5 py-3">
