@@ -7,6 +7,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- FIXED: **long videos played for only about 8 seconds on other devices, then went blank.** Each reply was cut off at a fixed size, and those players do not ask for the rest. The server now sends the whole range asked for, reading it from disk a piece at a time so a long video still never sits in memory. The tablet does the same, pacing a video to the speed the network takes it.
 - FIXED: **video now plays on other devices over the network.** The server sent each media file whole and could not answer a request for part of it, which phones, iPads, Android TVs and the tablet's web view need before they will start a video (and which stops a player from skipping around). It now supports byte ranges, sending long videos in pieces so they are never loaded into memory at once. The tablet's own server passes the file size through so a player can size its seek bar.
 - FIXED (tablet): **pictures and clips now reach a TV or phone that follows the tablet over Wi-Fi.** Files held on the tablet were only visible inside the tablet; the tablet now serves them to the other device, including video that can be skipped through.
 - FIXED (tablet): **tapping the live-screen link no longer turns the app blank.** Links to another address opened inside Vifug itself and replaced it with the black projector page. They now open in the tablet's browser. Big answers are also sent in smaller pieces so a busy TV connection does not stall the tablet.

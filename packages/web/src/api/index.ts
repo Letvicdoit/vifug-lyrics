@@ -1187,39 +1187,57 @@ const app = new Hono()
      * Byte ranges. A phone, an iPad, an Android TV and the tablet's own web view
      * will not start a video unless the server can answer "send me these bytes",
      * and a browser that can play it anyway wants to skip around without loading
-     * the whole file first. Each reply is capped so a long service video is read
-     * in pieces rather than into memory in one go; the player simply asks again.
+     * the whole file first.
+     *
+     * The whole range asked for is sent, read from disk a piece at a time, so a
+     * long service video never sits in memory and the player is never handed a
+     * short answer it would have to come back for (some players do not, and the
+     * picture simply stops).
      */
     const m = /^bytes=(\d*)-(\d*)$/.exec(c.req.header("range")?.trim() ?? "");
-    try {
-      if (m && (m[1] || m[2])) {
-        let start: number;
-        let end: number;
-        if (m[1] === "") {
-          start = Math.max(0, size - Number(m[2]));
-          end = size - 1;
-        } else {
-          start = Number(m[1]);
-          end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
-        }
-        if (start >= size || start > end) return c.body(null, 416, { "Content-Range": `bytes */${size}` });
-        end = Math.min(end, start + 8 * 1024 * 1024 - 1);
-        const len = end - start + 1;
-        const fh = await fsp.open(file, "r");
-        try {
-          const buf = new Uint8Array(len);
-          await fh.read(buf, 0, len, start);
-          return c.body(buf.buffer as ArrayBuffer, 206, {
-            ...headers,
-            "Content-Range": `bytes ${start}-${end}/${size}`,
-            "Content-Length": String(len),
-          });
-        } finally {
-          await fh.close();
-        }
+    let start = 0;
+    let end = size - 1;
+    let partial = false;
+    if (m && (m[1] || m[2])) {
+      if (m[1] === "") {
+        start = Math.max(0, size - Number(m[2]));
+      } else {
+        start = Number(m[1]);
+        end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
       }
-      const data = await fsp.readFile(file);
-      return c.body(new Uint8Array(data).buffer as ArrayBuffer, 200, { ...headers, "Content-Length": String(size) });
+      if (start >= size || start > end) return c.body(null, 416, { "Content-Range": `bytes */${size}` });
+      partial = true;
+    }
+    try {
+      const fh = await fsp.open(file, "r");
+      let pos = start;
+      const stream = new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          const want = Math.min(512 * 1024, end - pos + 1);
+          if (want <= 0) {
+            await fh.close().catch(() => {});
+            controller.close();
+            return;
+          }
+          const buf = new Uint8Array(want);
+          const { bytesRead } = await fh.read(buf, 0, want, pos);
+          if (bytesRead === 0) {
+            await fh.close().catch(() => {});
+            controller.close();
+            return;
+          }
+          pos += bytesRead;
+          controller.enqueue(buf.subarray(0, bytesRead));
+        },
+        async cancel() {
+          await fh.close().catch(() => {});
+        },
+      });
+      return c.body(stream, partial ? 206 : 200, {
+        ...headers,
+        "Content-Length": String(end - start + 1),
+        ...(partial ? { "Content-Range": `bytes ${start}-${end}/${size}` } : {}),
+      });
     } catch {
       return c.json({ error: "not found" }, 404);
     }

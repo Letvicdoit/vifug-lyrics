@@ -103,7 +103,7 @@ async function startLeader(): Promise<Handler> {
 }
 
 /** Largest piece of an answer sent in one message. */
-const CHUNK = 48 * 1024;
+const CHUNK = 96 * 1024;
 
 async function answer(
   transport: Transport,
@@ -122,7 +122,7 @@ async function answer(
       signal: ctl.signal,
     });
     const res = await serve(req);
-    transport.send({
+    await transport.send({
       t: "head",
       id: m.id,
       status: res.status,
@@ -137,11 +137,14 @@ async function answer(
         if (done) break;
         // Small frames: one huge message can stall the page and the bridge to the app.
         for (let at = 0; at < value.length; at += CHUNK) {
-          transport.send({ t: "chunk", id: m.id, data: toB64(value.subarray(at, at + CHUNK)) });
+          // Waited on, so a long video is sent at the pace the network takes it
+          // instead of piling up inside the app.
+          await transport.send({ t: "chunk", id: m.id, data: toB64(value.subarray(at, at + CHUNK)) });
+          if (ctl.signal.aborted) return;
         }
       }
     }
-    transport.send({ t: "end", id: m.id });
+    await transport.send({ t: "end", id: m.id });
   } catch (err) {
     if (!ctl.signal.aborted) transport.send({ t: "err", id: m.id, message: String((err as Error)?.message ?? err) });
   } finally {
