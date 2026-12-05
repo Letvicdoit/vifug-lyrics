@@ -22,7 +22,8 @@ export type Msg =
   | { t: "note"; topic: string };
 
 export interface Transport {
-  send(msg: Msg): void;
+  /** May return a promise that settles once the message has been taken, so a long answer can pace itself. */
+  send(msg: Msg): void | Promise<void>;
   onMessage(fn: (msg: Msg) => void): void;
 }
 
@@ -92,7 +93,7 @@ export function nativeLeaderTransport(): Transport | null {
   }>("VifugDisplay");
   if (!plugin) return null;
   return {
-    send: (m) => void plugin.send({ message: JSON.stringify(m) }).catch(() => {}),
+    send: (m) => plugin.send({ message: JSON.stringify(m) }).catch(() => {}),
     onMessage: (fn) => {
       void plugin
         .addListener("message", (e) => {
