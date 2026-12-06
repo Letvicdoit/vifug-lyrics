@@ -17,7 +17,13 @@ function save(c: Cache) {
   try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* full or blocked: just re-read next time */ }
 }
 
-export const mediaTextOf = (id: string): string => load()[id] ?? "";
+const VKEY = "vifug.mediaVision.v1";
+function loadVision(): Cache {
+  try { return JSON.parse(localStorage.getItem(VKEY) ?? "{}") as Cache; } catch { return {}; }
+}
+
+/** Words read off the picture plus, when switched on, a description of what it shows. */
+export const mediaTextOf = (id: string): string => `${load()[id] ?? ""} ${loadVision()[id] ?? ""}`.trim();
 
 /** "/uploads/Welcome_to-Church.png" -> "welcome to church" */
 export function fileWords(uriOrName: string): string {
@@ -80,5 +86,59 @@ export async function indexImages(
     // No network for the language data, or no worker support: filenames still work.
   } finally {
     running = false;
+  }
+}
+
+/** A small JPEG copy of a picture, as base64: what is sent for description. */
+async function smallJpeg(url: string): Promise<string> {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  await new Promise<void>((ok, bad) => { img.onload = () => ok(); img.onerror = () => bad(new Error("load")); img.src = url; });
+  const scale = Math.min(1, 768 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.75).split(",")[1] ?? "";
+}
+
+let describing = false;
+
+/**
+ * Ask the vision AI what each new picture shows, one at a time, and keep the
+ * answer here. Stops at the first refusal (no key, bad key, switched off) so a
+ * wrong key is not retried for every picture.
+ */
+export async function describeImages(
+  images: { id: string; url: string }[],
+  opts: { max?: number; onDone?: (id: string) => void } = {},
+): Promise<"ok" | "off" | "no_key" | "bad_key" | "error"> {
+  if (describing) return "ok";
+  const cache = loadVision();
+  const todo = images.filter((i) => cache[i.id] === undefined).slice(0, opts.max ?? 30);
+  if (!todo.length) return "ok";
+  describing = true;
+  try {
+    for (const img of todo) {
+      let image: string;
+      try { image = await smallJpeg(img.url); } catch { cache[img.id] = ""; continue; }
+      const res = await fetch("/api/media/describe", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ image }),
+      });
+      if (!res.ok) {
+        const err = ((await res.json().catch(() => ({}))) as { error?: string }).error;
+        return err === "off" || err === "no_key" || err === "bad_key" ? err : "error";
+      }
+      cache[img.id] = ((await res.json()) as { description?: string }).description?.slice(0, 400) ?? "";
+      try { localStorage.setItem(VKEY, JSON.stringify(cache)); } catch { /* re-describe next time */ }
+      opts.onDone?.(img.id);
+    }
+    return "ok";
+  } catch {
+    return "error";
+  } finally {
+    describing = false;
   }
 }
