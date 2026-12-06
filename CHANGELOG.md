@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **a camera with a lower third on any screen.** Each extra screen has a Camera choice under Settings, Lyrics, Theme for each screen. Switch it on and the screen shows the main screen's camera or capture, kept in step as you change it, and "Words over it" picks how the words sit: the same as the main screen, a lower third band along the bottom, or full-screen words. So the audience can have full-screen words while the stage screen gets the camera with a lower third, or the reverse. The camera has to be on the same computer as the screen.
+
 ## [1.45.0] — 2026-12-06
 
 - NEW: **Find pictures by what they show (optional, off by default).** Settings, AI auto-follow, "Find pictures by what they show": with your own Anthropic API key, a small copy of each picture in the media library is sent once to Claude, which describes it ("a wooden cross at sunset"). The description is kept on this computer and is searched along with the filename and the words on the picture, so "look for the cross" or "find the Easter picture" finds it. Nothing is sent unless you switch this on and enter a key; usage is billed to your Anthropic account.

@@ -2140,7 +2140,7 @@ function LyricsSection({
               </label>
               <p className="mb-2 mt-1 text-[11px] text-[var(--v-text-faint)]">
                 {sc.follow
-                  ? "Everything you put live also appears here by itself, in the look chosen below. Untick a kind to keep it off this screen. Nothing to send."
+                  ? "Everything you put live also appears here by itself, in the look chosen below. Untick a kind to keep it off this screen. Nothing to send. For a camera with a lower third, set it up in the Capture panel, then choose Camera below."
                   : "Off: this screen shows only what you press Send for."}
               </p>
               {kinds.map((k) => (
@@ -2167,6 +2167,31 @@ function LyricsSection({
                   </select>
                 </div>
               ))}
+              <label className="mb-1.5 flex items-center gap-2 text-sm">
+                <span className="w-28 shrink-0 text-[var(--v-text-dim)]">Camera</span>
+                <select
+                  value={sc.showCapture ? "on" : ""}
+                  onChange={(e) => setScreen({ showCapture: e.target.value === "on" })}
+                  className="min-w-0 flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm outline-none focus:border-[var(--v-accent)]"
+                >
+                  <option value="">No camera on this screen</option>
+                  <option value="on">Show the main screen's camera and lower third</option>
+                </select>
+              </label>
+              {sc.showCapture && (
+                <label className="mb-1.5 flex items-center gap-2 text-sm">
+                  <span className="w-28 shrink-0 text-[var(--v-text-dim)]">Words over it</span>
+                  <select
+                    value={sc.captureLook ?? "main"}
+                    onChange={(e) => setScreen({ captureLook: e.target.value as "main" | "lower_third" | "fullscreen" })}
+                    className="min-w-0 flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm outline-none focus:border-[var(--v-accent)]"
+                  >
+                    <option value="main">Same as the main screen</option>
+                    <option value="lower_third">Lower third band along the bottom</option>
+                    <option value="fullscreen">Full-screen words</option>
+                  </select>
+                </label>
+              )}
               <label className="mb-1.5 flex items-center gap-2 text-sm">
                 <span className="w-28 shrink-0 text-[var(--v-text-dim)]">Timer</span>
                 <select

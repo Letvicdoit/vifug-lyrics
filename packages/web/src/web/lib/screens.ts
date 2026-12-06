@@ -56,6 +56,19 @@ export type Screen = {
    * switch says. undefined = do what that switch does.
    */
   showTimer?: boolean;
+  /**
+   * Show the main screen's camera or capture, with its lower third, on this
+   * screen too. undefined/false = this screen never shows the camera. Only
+   * reaches a screen on the same computer: a camera belongs to the machine it
+   * is plugged into.
+   */
+  showCapture?: boolean;
+  /**
+   * How the words sit over that camera on this screen: "main" = as the main
+   * screen has it; "lower_third" = a band along the bottom (the broadcast
+   * look); "fullscreen" = the words fill the frame. Needs showCapture.
+   */
+  captureLook?: "main" | "lower_third" | "fullscreen";
 };
 
 export function screenShows(sc: Screen | undefined, kind: string | undefined): boolean {
