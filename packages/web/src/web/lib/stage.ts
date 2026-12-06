@@ -78,6 +78,7 @@ export function stageToState(
     slideId: slide?.slideId ?? null,
     slideIndex: slide?.slideIndex ?? 0,
     slideCount: slide?.slideCount ?? 0,
+    kind: slide?.kind,
     theme: effectiveTheme,
   };
 }

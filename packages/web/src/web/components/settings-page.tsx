@@ -2099,7 +2099,6 @@ function LyricsSection({
         </p>
         {[
           { key: "stream", label: "Stream overlay", value: settings?.streamThemeId ?? "" },
-          ...(settings?.screens ?? []).map((sc) => ({ key: sc.id, label: sc.name, value: sc.themeId ?? "" })),
         ].map((row) => (
           <label key={row.key} className="mb-1.5 flex items-center gap-2 text-sm">
             <span className="w-28 shrink-0 truncate text-[var(--v-text-dim)]" title={row.label}>{row.label}</span>
@@ -2107,11 +2106,7 @@ function LyricsSection({
               value={row.value}
               onChange={(e) => {
                 const id = e.target.value || null;
-                if (row.key === "stream") patchSettings({ streamThemeId: id ?? undefined });
-                else
-                  patchSettings({
-                    screens: (settings?.screens ?? []).map((sc) => (sc.id === row.key ? { ...sc, themeId: id } : sc)),
-                  });
+                patchSettings({ streamThemeId: id ?? undefined });
               }}
               className="min-w-0 flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm outline-none focus:border-[var(--v-accent)]"
             >
@@ -2122,6 +2117,65 @@ function LyricsSection({
             </select>
           </label>
         ))}
+        {(settings?.screens ?? []).map((sc) => {
+          const setScreen = (patch: Partial<typeof sc>) =>
+            patchSettings({
+              screens: (settings?.screens ?? []).map((x) => (x.id === sc.id ? { ...x, ...patch } : x)),
+            });
+          const kinds = [
+            { kind: "lyric", label: "Lyrics", purpose: "lyrics" },
+            { kind: "bible", label: "Bible", purpose: "scripture" },
+            { kind: "presentation", label: "Presentations", purpose: "presentation" },
+          ] as const;
+          return (
+            <div key={sc.id} className="mb-3 rounded-md border border-[var(--v-border)] p-2.5">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={!!sc.follow}
+                  onChange={(e) => setScreen({ follow: e.target.checked })}
+                />
+                <span className="truncate" title={sc.name}>{sc.name}</span>
+                <span className="font-normal text-[var(--v-text-faint)]">follows the live screen</span>
+              </label>
+              <p className="mb-2 mt-1 text-[11px] text-[var(--v-text-faint)]">
+                {sc.follow
+                  ? "Everything you put live also appears here by itself, in the look chosen below. Nothing to send."
+                  : "Off: this screen shows only what you press Send for."}
+              </p>
+              {kinds.map((k) => (
+                <label key={k.kind} className="mb-1.5 flex items-center gap-2 text-sm">
+                  <span className="w-28 shrink-0 text-[var(--v-text-dim)]">{k.label}</span>
+                  <select
+                    value={sc.themeIds?.[k.kind] ?? ""}
+                    onChange={(e) => setScreen({ themeIds: { ...sc.themeIds, [k.kind]: e.target.value || null } })}
+                    className="min-w-0 flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm outline-none focus:border-[var(--v-accent)]"
+                  >
+                    <option value="">{sc.themeId ? "This screen's general look" : "Same as the main screen"}</option>
+                    {themes
+                      .filter((t) => t.id === sc.themeIds?.[k.kind] || themeSuits(t, k.purpose))
+                      .map((t) => (
+                        <option key={t.id} value={t.id}>{t.name}</option>
+                      ))}
+                  </select>
+                </label>
+              ))}
+              <label className="flex items-center gap-2 text-sm">
+                <span className="w-28 shrink-0 text-[var(--v-text-dim)]">Anything else</span>
+                <select
+                  value={sc.themeId ?? ""}
+                  onChange={(e) => setScreen({ themeId: e.target.value || null })}
+                  className="min-w-0 flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm outline-none focus:border-[var(--v-accent)]"
+                >
+                  <option value="">Same as what is sent</option>
+                  {themes.filter((t) => t.id === sc.themeId || t.purpose !== "speaker").map((t) => (
+                    <option key={t.id} value={t.id}>{t.name}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          );
+        })}
         {(settings?.screens ?? []).length === 0 && (
           <p className="mb-2 text-[11px] text-[var(--v-text-faint)]">
             Add more screens (stage, lobby, overflow) under Streaming &amp; output, and each gets a row here.

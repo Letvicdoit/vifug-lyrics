@@ -9,7 +9,7 @@ import { usePublishAudioOutput } from "../hooks/use-audio-output";
 import { useFullscreen } from "../hooks/use-fullscreen";
 import { useWakeLock } from "../hooks/use-wake-lock";
 import { canvasScale, parseOutputCanvas } from "../lib/output-canvas";
-import { MAIN_SCREEN } from "../lib/screens";
+import { MAIN_SCREEN, screenThemeFor } from "../lib/screens";
 import { useScreenTheme } from "../hooks/use-screen-theme";
 
 /**
@@ -47,7 +47,9 @@ export function LiveOutput({
   // each screen); the main screen always shows the operator's.
   const state = useScreenTheme(
     sent,
-    screenId === MAIN_SCREEN ? null : settings?.screens?.find((sc) => sc.id === screenId)?.themeId,
+    screenId === MAIN_SCREEN
+      ? null
+      : screenThemeFor(settings?.screens?.find((sc) => sc.id === screenId), sent.kind),
   );
   const announcement = settings?.announcement;
   // Sound from this surface goes to the operator's chosen speakers. Published

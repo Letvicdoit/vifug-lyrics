@@ -32,7 +32,29 @@ export type Screen = {
   displayId: number | null;
   /** A theme of this screen's own; null/undefined = whatever the operator sends. */
   themeId?: string | null;
+  /**
+   * Follow the live output. When on, whatever goes live on the main screen
+   * (every lyric, verse, slide, blank and clear) is mirrored here too, so the
+   * operator sets this screen up once and never has to send to it again. The
+   * words are the same; the LOOK is this screen's own (see themeIds).
+   */
+  follow?: boolean;
+  /**
+   * A look per kind of content, so the audience can have a lower third for
+   * Scripture while this screen shows the verse full screen. A kind left out
+   * uses `themeId`, then whatever the operator sent.
+   */
+  themeIds?: Partial<Record<ScreenKind, string | null>>;
 };
+
+export type ScreenKind = "lyric" | "bible" | "presentation" | "media";
+
+/** The theme this screen wears for a given kind of content, if it has one. */
+export function screenThemeFor(sc: Screen | undefined, kind: string | undefined): string | null {
+  if (!sc) return null;
+  const own = kind ? sc.themeIds?.[kind as ScreenKind] : undefined;
+  return own || sc.themeId || null;
+}
 
 export const DEFAULT_SCREENS: Screen[] = [
   { id: MAIN_SCREEN, name: "Main screen", displayId: null },
