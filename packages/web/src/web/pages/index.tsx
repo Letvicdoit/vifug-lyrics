@@ -1037,6 +1037,7 @@ export default function OperatorPage() {
     onAdvanceTo: (i) => stage.goLive(i),
     switchCare: settings?.autoFollowSwitchCare ?? "careful",
     liveChapter,
+    slideMode: (settings?.autoFollowSlides ?? true) && (stage.slides[stage.liveIndex]?.kind === "presentation" || (stage.liveIndex < 0 && mode === "presentation")),
     threshold: settings?.autoFollowThreshold ?? 0.34,
     lookahead: settings?.autoFollowLookahead ?? 3,
     inputDeviceId: settings?.audio?.inputDeviceId ?? null,
@@ -3205,6 +3206,8 @@ function ProjectorStatusLine({
  * operator deciding whether to keep their hands off the keyboard.
  */
 const WHY_LABEL: Record<FollowEvent["why"], string> = {
+  command: "spoken command",
+  spoken: "slide words",
   sung: "sung",
   reference: "read out",
   quoted: "quoted",
