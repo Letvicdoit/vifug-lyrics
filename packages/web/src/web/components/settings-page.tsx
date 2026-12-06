@@ -3362,6 +3362,24 @@ function AiSection({
           </span>
         </label>
 
+        <label className="mt-4 block">
+          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Changing to another passage</span>
+          <select
+            value={settings?.autoFollowSwitchCare ?? "careful"}
+            onChange={(e) => patchSettings({ autoFollowSwitchCare: e.target.value as "quick" | "careful" })}
+            className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm outline-none focus:border-[var(--v-accent)]"
+          >
+            <option value="careful">Careful - wait for more of the sentence before leaving the chapter on screen</option>
+            <option value="quick">Quick - switch on the first sign</option>
+          </select>
+          <span className="mt-1 block text-[12px] text-[var(--v-text-faint)]">
+            While the preacher reads a chapter, a passing mention of another verse, or a few words that match one,
+            will not change the screen. It moves when he says something like &ldquo;turn with me to Romans 8&rdquo;,
+            quotes a long stretch of another passage, or keeps coming back to it. The next verse in the chapter
+            you are in always follows at once.
+          </span>
+        </label>
+
         <div className="mt-4 grid grid-cols-2 gap-4">
           <label className="block">
             <div className="mb-1 flex items-center justify-between">

@@ -60,6 +60,11 @@ export type AppSettings = {
    */
   autoFollowThreshold?: number;
   /**
+   * How readily Auto-Follow leaves the chapter on screen for another passage.
+   * "careful" (default) waits for real evidence; "quick" jumps on the first sign.
+   */
+  autoFollowSwitchCare?: "quick" | "careful";
+  /**
    * Cue a scripture reference the preacher reads out loud. Separate from
    * autoFollow because it changes WHAT is on screen rather than which slide
    * of it, so it is a bigger thing to hand over and is off until asked for.

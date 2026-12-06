@@ -938,6 +938,12 @@ export default function OperatorPage() {
     const live = stage.status === "live" && stage.liveIndex >= 0 ? stage.slides[stage.liveIndex] : null;
     return (live?.kind === "bible" ? live.caption : null) ?? bibleSlides[0]?.caption ?? null;
   }, [stage.status, stage.liveIndex, stage.slides, bibleSlides]);
+  // The chapter actually on air, for the careful-switching guard: with nothing
+  // from the Bible live there is no chapter to protect from a passing mention.
+  const liveChapter = useMemo(() => {
+    const live = stage.status === "live" && stage.liveIndex >= 0 ? stage.slides[stage.liveIndex] : null;
+    return live?.kind === "bible" ? contextFromCaption(live.caption) : null;
+  }, [stage.status, stage.liveIndex, stage.slides]);
   const scriptureContext = useMemo(
     () => (followScripture ? contextFromCaption(showingCaption) : null),
     [followScripture, showingCaption],
@@ -1029,6 +1035,8 @@ export default function OperatorPage() {
     slides: stage.slides,
     currentIndex: stage.liveIndex,
     onAdvanceTo: (i) => stage.goLive(i),
+    switchCare: settings?.autoFollowSwitchCare ?? "careful",
+    liveChapter,
     threshold: settings?.autoFollowThreshold ?? 0.34,
     lookahead: settings?.autoFollowLookahead ?? 3,
     inputDeviceId: settings?.audio?.inputDeviceId ?? null,

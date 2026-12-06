@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { peakLevel, publishMicLevel } from "../lib/audio-taps";
 import { parseSpokenReference, spokenRefToQuery } from "../lib/spoken-ref";
+import { SwitchGuard, type SwitchCare } from "../lib/switch-guard";
 import { PHONE_MIC_WAITING, liveAudioTrack } from "../lib/phone-mic";
 import { LocalRecogniser, effectiveModel, pcmFromStream } from "../lib/local-stt";
 import { parseSpokenVersion } from "../lib/spoken-version";
@@ -153,6 +154,15 @@ export function useAutoFollow(opts: {
    */
   usePhoneMic?: boolean;
   phoneStream?: MediaStream | null;
+  /**
+   * "careful" (the default): leaving the chapter on screen for another one
+   * needs real evidence - an instruction to turn there, a long quotation, or
+   * the passage heard again - so a passing mention does not throw the screen
+   * away. "quick" switches on the first sign, as before.
+   */
+  switchCare?: SwitchCare;
+  /** The chapter that is LIVE right now (book, chapter), if a Bible passage is on air. */
+  liveChapter?: { book: string; chapter: number } | null;
 }) {
   const {
     slides, currentIndex, onAdvanceTo, threshold = 0.34, lookahead = 3,
@@ -163,6 +173,8 @@ export function useAutoFollow(opts: {
     rankVerses,
     usePhoneMic = false,
     phoneStream = null,
+    switchCare = "careful",
+    liveChapter = null,
   } = opts;
   const [status, setStatus] = useState<AutoFollowStatus>("off");
   const [heard, setHeard] = useState("");
@@ -209,6 +221,13 @@ export function useAutoFollow(opts: {
   const rankRef = useRef(rankVerses);
   rankRef.current = rankVerses;
   const trackerRef = useRef(new ParaphraseTracker());
+  const guardRef = useRef(new SwitchGuard());
+  const liveChapterRef = useRef(liveChapter);
+  liveChapterRef.current = liveChapter;
+  const careRef = useRef<SwitchCare>(switchCare);
+  careRef.current = switchCare;
+  /** Words in the stretch of speech the latest paraphrase ranking was made on. */
+  const windowWordsRef = useRef(0);
   const contextRef = useRef(scriptureContext ?? null);
   contextRef.current = scriptureContext ?? null;
   const engineRef = useRef(engine);
@@ -335,6 +354,7 @@ export function useAutoFollow(opts: {
     }
     transcriptRef.current = [];
     trackerRef.current.reset();
+    guardRef.current.reset();
     setEvents([]);
     setModelProgress(null);
     setErrorText(null);
@@ -400,8 +420,24 @@ export function useAutoFollow(opts: {
       // the Message" is two different things rather than a repeat.
       const key = `${query}|${version ?? ""}`;
       if (key === lastRefRef.current) return true; // already handled: still a reference, not a paraphrase
-      lastRefRef.current = key;
       const why = quoted ? "quoted" : "reference";
+      // Leaving the chapter on screen has to be earned. A hold is not logged
+      // and not remembered as handled, so hearing it again can still count.
+      const verdict = guardRef.current.decide(
+        {
+          why,
+          query,
+          // A quotation's confidence is its run length; a reference is judged by the sentence.
+          words: quoted ? Math.round(6 + ((confidence - 68) / 30) * 6) : sentence.trim().split(/\s+/).length,
+          confidence,
+          sentence,
+        },
+        liveChapterRef.current,
+        careRef.current,
+        Date.now(),
+      );
+      if (!verdict.go) return true;
+      lastRefRef.current = key;
       // Decided here, once, so the screen and the log can never disagree about
       // whether this one went out: the log says what the cue was told.
       const live = liveForRef.current[why];
@@ -446,6 +482,7 @@ export function useAutoFollow(opts: {
         own.length >= 8 ? own : final ? tail.slice(-12) : [...tail.slice(-(10 - own.length)), ...own]
       ).join(" ");
       if (window.split(" ").length < 5) return;
+      windowWordsRef.current = own.length >= 8 ? own.length : window.split(" ").length;
 
       const ranked = rank(window);
       if (Array.isArray(ranked)) handleRanked(ranked, final, now);
@@ -468,6 +505,17 @@ export function useAutoFollow(opts: {
       const query = `${hit.cue.name} ${hit.cue.chapter}:${hit.cue.verse}`;
       // The same verse just handled as a reference or a quotation is not news.
       if (lastRefRef.current?.startsWith(`${query}|`)) return;
+      const verdict = guardRef.current.decide(
+        { why: "paraphrased", query, words: windowWordsRef.current, confidence: hit.cue.confidence },
+        liveChapterRef.current,
+        careRef.current,
+        now,
+      );
+      if (!verdict.go) {
+        // Let the same verse be offered again, so a second sighting can confirm it.
+        trackerRef.current.reset();
+        return;
+      }
       const live = liveForRef.current.paraphrased;
       lastRefRef.current = `${query}|`;
       note("scripture", titleCase(query), "paraphrased", {
