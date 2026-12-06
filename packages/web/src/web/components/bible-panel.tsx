@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, BookOpen, Play, Eye } from "lucide-react";
+import { Search, BookOpen, Play, Eye, Columns2, X } from "lucide-react";
 import {
   useBibleManifest, useChapter, bookName, parseReference, searchVersion, versionAbbr,
   type BibleVersion, type SearchHit,
@@ -9,6 +9,7 @@ import { Spinner } from "./bits";
 import { FormattableText } from "./formattable-text";
 import { useVerseFormats } from "../hooks/use-verse-formats";
 import { toRunLines, type TextFormat } from "../lib/rich-text";
+import { passageLines, verseRange, verseSpan } from "../lib/bible-passage";
 
 /** Build a bible StageSlide for a single verse. */
 export function verseSlide(
@@ -21,21 +22,52 @@ export function verseSlide(
   slideIndex: number,
   slideCount: number,
   formats: TextFormat[] = [],
+  /** A second version shown under the first, for comparing wordings. */
+  compare?: { version: BibleVersion; text: string } | null,
 ): StageSlide {
+  const second = compare?.text.trim() ? compare : null;
   return {
     kind: "bible",
     sourceLines: [text],
-    translationLines: [],
+    translationLines: second ? [second.text] : [],
     caption: `${name} ${chapter}:${verse}`,
     // Abbreviation, not the full label: this is what SlideRender puts in
     // brackets after the reference - "John 3:16 (MSG)".
-    title: versionAbbr(version),
-    slideId: `${version.id}-${code}-${chapter}-${verse}`,
+    title: second ? `${versionAbbr(version)} / ${versionAbbr(second.version)}` : versionAbbr(version),
+    slideId: `${version.id}-${code}-${chapter}-${verse}${second ? `+${second.version.id}` : ""}`,
     slideIndex,
     slideCount,
     // A verse is one line, so its runs are a single-entry list. Omitted
     // entirely when unformatted so the output keeps rendering plain strings.
     ...(formats.length ? { sourceRuns: toRunLines(text, formats) } : {}),
+  };
+}
+
+const NO_VERSES: string[] = [];
+
+/** Several verses of a chapter as one slide ("1 Kings 1:1-3"), optionally with a second version under it. */
+export function passageSlide(
+  version: BibleVersion,
+  code: string,
+  name: string,
+  chapter: number,
+  nums: number[],
+  texts: string[],
+  slideIndex: number,
+  slideCount: number,
+  compare?: { version: BibleVersion; texts: string[] } | null,
+): StageSlide {
+  const second = compare ? passageLines(nums, compare.texts) : [];
+  const span = verseSpan(nums);
+  return {
+    kind: "bible",
+    sourceLines: passageLines(nums, texts),
+    translationLines: second,
+    caption: `${name} ${chapter}:${span}`,
+    title: second.length && compare ? `${versionAbbr(version)} / ${versionAbbr(compare.version)}` : versionAbbr(version),
+    slideId: `${version.id}-${code}-${chapter}-${span.replace(/,/g, "_")}${second.length && compare ? `+${compare.version.id}` : ""}`,
+    slideIndex,
+    slideCount,
   };
 }
 
@@ -97,6 +129,23 @@ export function BiblePanel({
 
   const chapterQ = useChapter(versionId || null, code, chapter);
   const verses = chapterQ.data ?? [];
+
+  /* ---- compare two versions / several verses on one slide ---- */
+  const [compareId, setCompareId] = useState<string>("");
+  const compareVersion = compareId && compareId !== versionId ? versions.find((v) => v.id === compareId) ?? null : null;
+  const compareQ = useChapter(compareVersion ? compareVersion.id : null, code, chapter);
+  const compareVerses = (compareVersion ? compareQ.data : undefined) ?? NO_VERSES;
+  // Verses ticked to share one slide. Tied to the chapter they were ticked in.
+  const chapterKey = `${code}-${chapter}`;
+  const [pickedState, setPickedState] = useState<{ key: string; nums: number[] }>({ key: "", nums: [] });
+  const picked = pickedState.key === chapterKey ? pickedState.nums : [];
+  const anchor = useRef<number | null>(null);
+  const setPicked = (nums: number[]) => setPickedState({ key: chapterKey, nums: [...new Set(nums)].sort((a, b) => a - b) });
+  const togglePick = (n: number) => { anchor.current = n; setPicked(picked.includes(n) ? picked.filter((x) => x !== n) : [...picked, n]); };
+  const pickTo = (n: number) => {
+    const from = anchor.current ?? n;
+    setPicked(verseRange(from, n, verses.length));
+  };
   const name = bookName(manifest.data, code);
 
   /* ---- search ---- */
@@ -140,6 +189,13 @@ export function BiblePanel({
       setChapter(ref.chapter);
       // Remember the verse so we scroll to it (and Enter can preview/send it).
       setTargetVerse(ref.verse);
+      // "1 kings 1:1-3": tick the whole run so it can go up as one slide.
+      if (ref.endVerse && ref.endVerse > ref.verse) {
+        anchor.current = ref.verse;
+        setPickedState({ key: `${ref.code}-${ref.chapter}`, nums: verseRange(ref.verse, ref.endVerse, 200) });
+      } else {
+        setPickedState({ key: "", nums: [] });
+      }
       return;
     }
     setTargetVerse(null);
@@ -187,6 +243,12 @@ export function BiblePanel({
       // verse cued, not the top of its chapter - but the chapter has to load
       // first, so it is remembered and acted on once the verses arrive.
       setTargetVerse(ref.verse);
+      if (ref.endVerse && ref.endVerse > ref.verse) {
+        anchor.current = ref.verse;
+        setPickedState({ key: `${ref.code}-${ref.chapter}`, nums: verseRange(ref.verse, ref.endVerse, 200) });
+      } else {
+        setPickedState({ key: "", nums: [] });
+      }
       cuedLive.current = cue.live === true;
       setCuedVerse(ref.verse);
     } else {
@@ -206,13 +268,26 @@ export function BiblePanel({
         ),
       );
     }
-    return verses.map((text, i) =>
+    const withPassage = picked.length > 0 && verses.length > 0;
+    const count = verses.length + (withPassage ? 1 : 0);
+    const list = verses.map((text, i) =>
       verseSlide(
-        version, code, name, chapter, i + 1, text, i, verses.length,
+        version, code, name, chapter, i + 1, text, i, count,
         formatsFor(`${version.id}-${code}-${chapter}-${i + 1}`),
+        compareVersion ? { version: compareVersion, text: compareVerses[i] ?? "" } : null,
       ),
     );
-  }, [version, hits, verses, code, name, chapter, formatsFor]);
+    // The ticked verses together, as one more slide at the end of the chapter.
+    if (withPassage) {
+      list.push(passageSlide(
+        version, code, name, chapter, picked, verses, verses.length, count,
+        compareVersion ? { version: compareVersion, texts: compareVerses } : null,
+      ));
+    }
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version, hits, verses, code, name, chapter, formatsFor, compareVersion, compareVerses, pickedState, chapterKey]);
+  const passageIndex = !hits && picked.length > 0 && verses.length > 0 ? verses.length : -1;
 
   // Lift the visible slide list so the shared stage previews/sends the same set.
   useEffect(() => {
@@ -233,7 +308,10 @@ export function BiblePanel({
   // they then move to another verse themselves.
   useEffect(() => {
     if (cuedVerse == null || hits || !verses.length) return;
-    const idx = Math.min(Math.max(cuedVerse - 1, 0), verses.length - 1);
+    // A range (1:1-3) is cued as the one combined slide; a single verse as itself.
+    const idx = passageIndex >= 0 && passageIndex < activeSlides.length
+      ? passageIndex
+      : Math.min(Math.max(cuedVerse - 1, 0), verses.length - 1);
     setCuedVerse(null);
     /*
      * Name the slide, not just its position.
@@ -265,7 +343,9 @@ export function BiblePanel({
     e.preventDefault();
     // The reference effect has already navigated to code/chapter, so the verse
     // list is (or will be) this chapter. Target index = verse number - 1.
-    const idx = Math.min(Math.max(ref.verse - 1, 0), Math.max(activeSlides.length - 1, 0));
+    const idx = ref.endVerse && ref.endVerse > ref.verse && passageIndex >= 0
+      ? passageIndex
+      : Math.min(Math.max(ref.verse - 1, 0), Math.max(verses.length - 1, 0));
     const targetSlideId = activeSlides[idx]?.slideId ?? null;
     if (targetSlideId && previewId === targetSlideId) onSendLive(idx);
     else onPreview(idx);
@@ -335,6 +415,21 @@ export function BiblePanel({
             ))}
           </select>
 
+          <label className="flex items-center gap-1.5 text-[12px] text-[var(--v-text-faint)]" title="Show a second version under the first">
+            <Columns2 className="h-3.5 w-3.5" />
+            Compare
+            <select
+              value={compareVersion?.id ?? ""}
+              onChange={(e) => setCompareId(e.target.value)}
+              className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] px-2 py-1.5 text-sm text-[var(--v-text)] outline-none focus:border-[var(--v-accent)]"
+            >
+              <option value="">Off</option>
+              {versions.filter((v) => v.id !== versionId).map((v) => (
+                <option key={v.id} value={v.id} title={v.label}>{versionAbbr(v)}</option>
+              ))}
+            </select>
+          </label>
+
           <span className="ml-auto text-[12px] text-[var(--v-text-faint)]">
             More versions in Settings → Bible
           </span>
@@ -355,6 +450,26 @@ export function BiblePanel({
 
       {/* Verse / result list */}
       <div ref={listRef} className="v-scroll min-h-0 flex-1 overflow-y-auto p-4">
+        {passageIndex >= 0 && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-[var(--v-accent)]/50 bg-[var(--v-accent-soft)]/50 px-3 py-2 text-sm">
+            <span className="font-medium">
+              {name} {chapter}:{verseSpan(picked)}
+              <span className="ml-2 text-[12px] font-normal text-[var(--v-text-faint)]">
+                {picked.length} verse{picked.length === 1 ? "" : "s"} on one slide
+              </span>
+            </span>
+            <span className="ml-auto flex items-center gap-1">
+              <button onClick={() => onPreview(passageIndex)} className="rounded px-2 py-1 text-[12px] hover:bg-[var(--v-surface-3)]">Preview</button>
+              <button onClick={() => onSendLive(passageIndex)} className="rounded px-2 py-1 text-[12px] text-[var(--v-live)] hover:bg-[var(--v-surface-3)]">Send live</button>
+              <button title="Clear selection" onClick={() => setPicked([])} className="grid h-6 w-6 place-items-center rounded hover:bg-[var(--v-surface-3)]"><X className="h-3.5 w-3.5" /></button>
+            </span>
+          </div>
+        )}
+        {!hits && picked.length === 0 && verses.length > 1 && (
+          <p className="mb-2 text-[11px] text-[var(--v-text-faint)]">
+            Tick verses (or Shift-click a range, or type &ldquo;1 kings 1:1-3&rdquo;) to show them together on one slide.
+          </p>
+        )}
         <div className="mb-2 flex items-center gap-2 text-sm font-medium text-[var(--v-text-dim)]">
           <BookOpen className="h-4 w-4" />
           {hits
@@ -367,6 +482,7 @@ export function BiblePanel({
         ) : (
           <ul className="space-y-1">
             {activeSlides.map((s, i) => {
+              if (i === passageIndex) return null; // shown above, in the selection bar
               const isLive = liveId === s.slideId;
               const isPreview = previewId === s.slideId;
               const isTarget = !hits && targetVerse === i + 1;
@@ -393,8 +509,10 @@ export function BiblePanel({
                       role="button"
                       tabIndex={0}
                       className="flex flex-1 cursor-pointer items-start gap-2 text-left"
-                      onClick={() => {
+                      onClick={(e) => {
                         if (window.getSelection()?.toString()) return;
+                        if (!hits && e.shiftKey) { pickTo(i + 1); return; }
+                        if (!hits && (e.ctrlKey || e.metaKey)) { togglePick(i + 1); return; }
                         onPreview(i);
                       }}
                       onDoubleClick={() => onSendLive(i)}
@@ -402,6 +520,16 @@ export function BiblePanel({
                         if (e.key === "Enter") onPreview(i);
                       }}
                     >
+                      {!hits && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Select verse ${i + 1}`}
+                          checked={picked.includes(i + 1)}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={() => togglePick(i + 1)}
+                          className="mt-1 shrink-0"
+                        />
+                      )}
                       <span className="mt-0.5 shrink-0 text-right text-[12px] font-semibold text-[var(--v-accent)]">
                         {hits ? `${s.caption}` : i + 1}
                       </span>
@@ -413,6 +541,12 @@ export function BiblePanel({
                           emphasis={hits?.[i]?.spans}
                           className="font-lyric text-sm leading-snug text-[var(--v-text)]"
                         />
+                        {!hits && s.translationLines[0] && (
+                          <span className="text-[12px] leading-snug text-[var(--v-text-dim)]">
+                            <b className="mr-1 text-[11px] text-[var(--v-text-faint)]">{compareVersion ? versionAbbr(compareVersion) : ""}</b>
+                            {s.translationLines[0]}
+                          </span>
+                        )}
                         {hits?.[i]?.kind && hits[i]!.kind !== "phrase" && (
                           <span className="text-[11px] text-[var(--v-text-faint)]">
                             {hits[i]!.kind === "similar" ? "Close wording" : "Has all these words"}

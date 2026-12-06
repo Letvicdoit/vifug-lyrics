@@ -75,7 +75,7 @@ import {
   type ServiceTimer,
 } from "../lib/timer";
 import { DEFAULT_THEME, liveBus, themeToLive, type LiveTheme, type LiveBackground, type LiveState, type LiveCapture } from "../lib/live-bus";
-import { stageToState, type StageSlide } from "../lib/stage";
+import { publishCaptureTo, stageToState, type StageSlide } from "../lib/stage";
 import { MEDIA_FITS, resolveFit, type MediaFit } from "../lib/media-fit";
 import { publishStageDisplay } from "../lib/stage-display";
 import { loadHistory, recordHistory, clearHistory, type LiveHistoryEntry } from "../lib/history";
@@ -756,6 +756,34 @@ export default function OperatorPage() {
   );
   const stage = useStage({ slides: stageSlides, theme: stageTheme, followScreens });
 
+  // Screens set to show the camera get the main screen's capture, lower third
+  // included, now and whenever it changes; ones that stop asking lose it.
+  const captureKey = (settings?.screens ?? [])
+    .filter((sc) => sc.showCapture)
+    .map((sc) => `${sc.id}:${sc.captureLook ?? "main"}`)
+    .join(",");
+  const prevCaptureScreens = useRef<string[]>([]);
+  useEffect(() => {
+    const want = (captureKey ? captureKey.split(",") : []).map((x) => {
+      const [id, look] = x.split(":");
+      return { id, look: look as "main" | "lower_third" | "fullscreen" };
+    });
+    const ids = want.map((w) => w.id);
+    for (const id of prevCaptureScreens.current) if (!ids.includes(id)) publishCaptureTo(id, null);
+    prevCaptureScreens.current = ids;
+    if (!ids.length) return;
+    const bus = liveBus();
+    let last = JSON.stringify(bus.snapshot().capture ?? null);
+    const apply = (c: LiveState["capture"] | null) => want.forEach((w) => publishCaptureTo(w.id, c, w.look));
+    apply(bus.snapshot().capture ?? null);
+    return bus.subscribe((s) => {
+      const k = JSON.stringify(s.capture ?? null);
+      if (k === last) return;
+      last = k;
+      apply(s.capture ?? null);
+    });
+  }, [captureKey]);
+
   const liveState = useLiveState();
 
   /**
@@ -1032,6 +1060,8 @@ export default function OperatorPage() {
   // make the phone send everything twice.
   const phoneMic = usePhoneMic(settings?.autoFollowPhoneMicRoom, settings?.autoFollowPhoneMic ?? false);
 
+  // Defined further down, where the library data it searches is loaded.
+  const runAppCommandRef = useRef<(c: AppCommand) => string | null>(() => null);
   const autoFollow = useAutoFollow({
     usePhoneMic: settings?.autoFollowPhoneMic ?? false,
     phoneStream: phoneMic.stream,
@@ -1040,7 +1070,7 @@ export default function OperatorPage() {
     onAdvanceTo: (i) => stage.goLive(i),
     switchCare: settings?.autoFollowSwitchCare ?? "careful",
     liveChapter,
-    onAppCommand: (settings?.autoFollowAppCommands ?? true) ? runAppCommand : undefined,
+    onAppCommand: (settings?.autoFollowAppCommands ?? true) ? (c) => runAppCommandRef.current(c) : undefined,
     slideMode: (settings?.autoFollowSlides ?? true) && (stage.slides[stage.liveIndex]?.kind === "presentation" || (stage.liveIndex < 0 && mode === "presentation")),
     threshold: settings?.autoFollowThreshold ?? 0.34,
     lookahead: settings?.autoFollowLookahead ?? 3,
@@ -1316,6 +1346,7 @@ export default function OperatorPage() {
     }
     return null;
   };
+  runAppCommandRef.current = runAppCommand;
 
   // --- Live history: every song / passage that reaches the live output ---
   const [history, setHistory] = useState<LiveHistoryEntry[]>(() => loadHistory());
