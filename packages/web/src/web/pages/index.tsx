@@ -1060,6 +1060,8 @@ export default function OperatorPage() {
   // make the phone send everything twice.
   const phoneMic = usePhoneMic(settings?.autoFollowPhoneMicRoom, settings?.autoFollowPhoneMic ?? false);
 
+  // Defined further down, where the library data it searches is loaded.
+  const runAppCommandRef = useRef<(c: AppCommand) => string | null>(() => null);
   const autoFollow = useAutoFollow({
     usePhoneMic: settings?.autoFollowPhoneMic ?? false,
     phoneStream: phoneMic.stream,
@@ -1068,7 +1070,7 @@ export default function OperatorPage() {
     onAdvanceTo: (i) => stage.goLive(i),
     switchCare: settings?.autoFollowSwitchCare ?? "careful",
     liveChapter,
-    onAppCommand: (settings?.autoFollowAppCommands ?? true) ? runAppCommand : undefined,
+    onAppCommand: (settings?.autoFollowAppCommands ?? true) ? (c) => runAppCommandRef.current(c) : undefined,
     slideMode: (settings?.autoFollowSlides ?? true) && (stage.slides[stage.liveIndex]?.kind === "presentation" || (stage.liveIndex < 0 && mode === "presentation")),
     threshold: settings?.autoFollowThreshold ?? 0.34,
     lookahead: settings?.autoFollowLookahead ?? 3,
@@ -1344,6 +1346,7 @@ export default function OperatorPage() {
     }
     return null;
   };
+  runAppCommandRef.current = runAppCommand;
 
   // --- Live history: every song / passage that reaches the live output ---
   const [history, setHistory] = useState<LiveHistoryEntry[]>(() => loadHistory());

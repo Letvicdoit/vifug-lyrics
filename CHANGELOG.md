@@ -7,6 +7,11 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.46.0] — 2026-12-06
+
+- FIXED: **the main screen failed to open in 1.44.0 and 1.45.0 (and on app.vifug.com).** A voice-command handler was used before it was set up, so the operator page showed an error instead of the app. If you updated to either version, update again.
+- NEW: **several verses on one slide, and two Bible versions side by side.** In the Bible tab, tick verses (or Shift-click a range, or type "1 kings 1:1-3") and they appear together as one slide, "1 Kings 1:1-3", with each verse numbered. Pick a second version in the new Compare box and every verse shows that version under the first, for comparing wordings; the reference reads "(KJV / NIV)". Works with ranges too, on every screen including screens that follow the live one.
+
 - NEW: **a camera with a lower third on any screen.** Each extra screen has a Camera choice under Settings, Lyrics, Theme for each screen. Switch it on and the screen shows the main screen's camera or capture, kept in step as you change it, and "Words over it" picks how the words sit: the same as the main screen, a lower third band along the bottom, or full-screen words. So the audience can have full-screen words while the stage screen gets the camera with a lower third, or the reverse. The camera has to be on the same computer as the screen.
 
 ## [1.45.0] — 2026-12-06
