@@ -346,6 +346,8 @@ export type LiveState = {
   slideId: string | null;
   slideIndex: number;
   slideCount: number;
+  /** What kind of content this is (lyric, bible, presentation, media): screens pick a look by it. */
+  kind?: "lyric" | "bible" | "presentation" | "media";
   theme: LiveTheme;
   rev: number; // monotonic revision, per publishing browser
   /**

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LiveTheme } from "../lib/live-bus";
 import { publishLive, stageToState, type StageSlide } from "../lib/stage";
+import { MAIN_SCREEN, screenShows, type Screen } from "../lib/screens";
 
 export type StageController = ReturnType<typeof useStage>;
 
@@ -37,8 +38,11 @@ function locateLiveSlide(slides: StageSlide[], liveId: string): number {
   );
 }
 
-export function useStage(opts: { slides: StageSlide[]; theme: LiveTheme }) {
+export function useStage(opts: { slides: StageSlide[]; theme: LiveTheme; followScreens?: Screen[] }) {
   const { slides, theme } = opts;
+  const followRef = useRef<Screen[]>(opts.followScreens ?? []);
+  followRef.current = opts.followScreens ?? [];
+  const followKey = JSON.stringify((opts.followScreens ?? []).map((s) => [s.id, s.show]));
   const [previewIndex, setPreviewIndex] = useState(-1);
   const [liveIndex, setLiveIndex] = useState(-1);
   const [status, setStatus] = useState<"idle" | "live" | "blank" | "clear">("idle");
@@ -56,7 +60,16 @@ export function useStage(opts: { slides: StageSlide[]; theme: LiveTheme }) {
   const publishAt = useCallback((index: number, st: "live" | "blank" | "clear" | "idle") => {
     const list = slidesRef.current;
     const slide = index >= 0 && index < list.length ? list[index] : null;
-    publishLive(stageToState(slide, st, themeRef.current));
+    const state = stageToState(slide, st, themeRef.current);
+    publishLive(state);
+    // Screens set to follow the live output get the same words; each one
+    // dresses them in its own theme, so nothing has to be sent to them by hand.
+    // A screen that leaves this kind of content off stays clear for it.
+    for (const sc of followRef.current) {
+      if (sc.id === MAIN_SCREEN) continue;
+      if (slide && !screenShows(sc, slide.kind)) publishLive(stageToState(null, "clear", themeRef.current), sc.id);
+      else publishLive(state, sc.id);
+    }
   }, []);
 
   /**
@@ -216,6 +229,15 @@ export function useStage(opts: { slides: StageSlide[]; theme: LiveTheme }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slides, theme]);
+
+  // Turning "follow" on for a screen (or opening one) should bring it up to
+  // date straight away rather than at the next change.
+  useEffect(() => {
+    if (!followKey) return;
+    if (status === "live" && liveIdRef.current) publishAt(liveRef.current, "live");
+    else if (status === "blank" || status === "clear") publishAt(status === "blank" ? liveRef.current : -1, status);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [followKey]);
 
   const previewSlide = useMemo(
     () => (previewIndex >= 0 && previewIndex < slides.length ? slides[previewIndex] : null),
