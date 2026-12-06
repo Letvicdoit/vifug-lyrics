@@ -56,6 +56,7 @@ import { useSemanticIndex } from "../hooks/use-semantic-index";
 import { useVerseCorpus } from "../hooks/use-verse-corpus";
 import { useAutoFollow, type FollowEvent } from "../hooks/use-autofollow";
 import { bestByName, type AppCommand, type AppTab } from "../lib/app-commands";
+import { bestByText, fileWords, indexImages, mediaTextOf } from "../lib/media-text";
 import { usePresentationList } from "../hooks/use-presentations";
 import { useMediaLevel } from "../hooks/use-media-level";
 import { useMicLevel, useMicMonitor } from "../hooks/use-mic-level";
@@ -1249,6 +1250,17 @@ export default function OperatorPage() {
   const tabLabel: Record<OperatorMode, string> = {
     lyrics: "Lyrics", bible: "Bible", presentation: "Presentations", media: "Media", plans: "Service plan", history: "History",
   };
+  // Read the words off pictures in the background so "look for the welcome flyer" can find one by what it says.
+  const voiceOn = settings?.autoFollowAppCommands ?? true;
+  const imageKey = (media.data ?? []).filter((x) => x.type === "image").map((x) => x.id).join(",");
+  useEffect(() => {
+    if (!voiceOn || !imageKey) return;
+    const t = setTimeout(() => {
+      void indexImages((media.data ?? []).filter((x) => x.type === "image").map((x) => ({ id: x.id, url: x.url })));
+    }, 8000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voiceOn, imageKey]);
   const runAppCommand = (cmd: AppCommand): string | null => {
     if (cmd.kind === "tab") {
       if (!allowedTabs.includes(cmd.tab)) return null;
@@ -1275,11 +1287,14 @@ export default function OperatorPage() {
           return `Presentation: ${deck.title}`;
         }
       } else if (tab === "media") {
-        const item = bestByName(media.data ?? [], (x) => x.name ?? "", cmd.query);
+        const pics = (media.data ?? []).filter((x) => x.type === "image" || x.type === "video");
+        const item =
+          bestByName(pics, (x) => x.name ? fileWords(x.name) : fileWords(x.uri), cmd.query) ??
+          bestByText(pics.map((t) => ({ t, text: mediaTextOf(t.id) })), cmd.query);
         if (item) {
           setMode("media");
           setMediaCue({ mediaId: item.id, nonce: Date.now() });
-          return `Media: ${item.name ?? "file"}`;
+          return `Media: ${fileWords(item.name ?? item.uri)}`;
         }
       } else if (tab === "bible") {
         // Only something that looks like a reference ("john 3 16"); the Bible tab says if it is not one.
