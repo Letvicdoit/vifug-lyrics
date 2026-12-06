@@ -55,6 +55,8 @@ import { mergeCandidates } from "../lib/semantic-verse";
 import { useSemanticIndex } from "../hooks/use-semantic-index";
 import { useVerseCorpus } from "../hooks/use-verse-corpus";
 import { useAutoFollow, type FollowEvent } from "../hooks/use-autofollow";
+import { bestByName, type AppCommand, type AppTab } from "../lib/app-commands";
+import { usePresentationList } from "../hooks/use-presentations";
 import { useMediaLevel } from "../hooks/use-media-level";
 import { useMicLevel, useMicMonitor } from "../hooks/use-mic-level";
 import { useRecorder } from "../hooks/use-recorder";
@@ -1037,6 +1039,7 @@ export default function OperatorPage() {
     onAdvanceTo: (i) => stage.goLive(i),
     switchCare: settings?.autoFollowSwitchCare ?? "careful",
     liveChapter,
+    onAppCommand: (settings?.autoFollowAppCommands ?? true) ? runAppCommand : undefined,
     slideMode: (settings?.autoFollowSlides ?? true) && (stage.slides[stage.liveIndex]?.kind === "presentation" || (stage.liveIndex < 0 && mode === "presentation")),
     threshold: settings?.autoFollowThreshold ?? 0.34,
     lookahead: settings?.autoFollowLookahead ?? 3,
@@ -1239,6 +1242,55 @@ export default function OperatorPage() {
     setBibleCue({ ref, versionId, nonce: Date.now(), live });
   }, []);
   cueScriptureRef.current = cueScripture;
+
+  // --- Voice commands for the app: "go to the Bible tab", "look for Amazing Grace" ---
+  const allSongsForVoice = useSongList("");
+  const presentationsForVoice = usePresentationList();
+  const tabLabel: Record<OperatorMode, string> = {
+    lyrics: "Lyrics", bible: "Bible", presentation: "Presentations", media: "Media", plans: "Service plan", history: "History",
+  };
+  const runAppCommand = (cmd: AppCommand): string | null => {
+    if (cmd.kind === "tab") {
+      if (!allowedTabs.includes(cmd.tab)) return null;
+      if (cmd.tab === mode) return null;
+      setMode(cmd.tab);
+      return `${tabLabel[cmd.tab]} tab`;
+    }
+    // Look for something: the tab it was named for (or the one open) first, then the rest.
+    // Everything lands in Preview / the editor - never live by itself.
+    const order: AppTab[] = [cmd.hint ?? mode, "lyrics", "presentation", "media", "bible"].filter(
+      (t, i, a) => a.indexOf(t as AppTab) === i,
+    ) as AppTab[];
+    for (const tab of order) {
+      if (!allowedTabs.includes(tab)) continue;
+      if (cmd.hint && tab !== cmd.hint) continue;
+      if (tab === "lyrics") {
+        const song = bestByName(allSongsForVoice.data ?? [], (x) => x.title, cmd.query);
+        if (song) { cueSong(song.id); return `Song: ${song.title}`; }
+      } else if (tab === "presentation") {
+        const deck = bestByName(presentationsForVoice.data ?? [], (x) => x.title, cmd.query);
+        if (deck) {
+          setMode("presentation");
+          setPresentationCue({ presentationId: deck.id, nonce: Date.now() });
+          return `Presentation: ${deck.title}`;
+        }
+      } else if (tab === "media") {
+        const item = bestByName(media.data ?? [], (x) => x.name ?? "", cmd.query);
+        if (item) {
+          setMode("media");
+          setMediaCue({ mediaId: item.id, nonce: Date.now() });
+          return `Media: ${item.name ?? "file"}`;
+        }
+      } else if (tab === "bible") {
+        // Only something that looks like a reference ("john 3 16"); the Bible tab says if it is not one.
+        if (/\d/.test(cmd.query) && (cmd.hint === "bible" || mode === "bible")) {
+          cueScripture(cmd.query);
+          return `Verse: ${cmd.query}`;
+        }
+      }
+    }
+    return null;
+  };
 
   // --- Live history: every song / passage that reaches the live output ---
   const [history, setHistory] = useState<LiveHistoryEntry[]>(() => loadHistory());
@@ -3206,7 +3258,7 @@ function ProjectorStatusLine({
  * operator deciding whether to keep their hands off the keyboard.
  */
 const WHY_LABEL: Record<FollowEvent["why"], string> = {
-  command: "spoken command",
+  command: "voice command",
   spoken: "slide words",
   sung: "sung",
   reference: "read out",
@@ -3355,6 +3407,8 @@ function AutoFollowPanel({
             <li key={e.id} className="flex items-center gap-1.5 text-[11px] leading-tight">
               {e.kind === "scripture" ? (
                 <BookOpen className="h-3 w-3 shrink-0 text-[var(--v-accent)]" />
+              ) : e.kind === "app" ? (
+                <Mic className="h-3 w-3 shrink-0 text-[var(--v-accent)]" />
               ) : (
                 <Music4 className="h-3 w-3 shrink-0 text-[var(--v-accent)]" />
               )}

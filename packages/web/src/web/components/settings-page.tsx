@@ -3378,6 +3378,23 @@ function AiSection({
             </span>
           </span>
         </label>
+
+        <label className="mt-4 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={settings?.autoFollowAppCommands ?? true}
+            onChange={(e) => patchSettings({ autoFollowAppCommands: e.target.checked })}
+          />
+          <span>
+            Voice commands for the app
+            <span className="block text-[12px] text-[var(--v-text-faint)]">
+              Say &ldquo;go to the Bible tab&rdquo;, &ldquo;go to the media tab&rdquo; (lyrics, presentation, history
+              work too) and the app switches. Say &ldquo;look for Amazing Grace&rdquo; or &ldquo;open the welcome
+              flyer&rdquo; and it finds it by name and puts it in Preview. It never goes live by itself.
+            </span>
+          </span>
+        </label>
         <label className="mt-4 block">
           <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Changing to another passage</span>
           <select

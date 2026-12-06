@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { peakLevel, publishMicLevel } from "../lib/audio-taps";
 import { parseSpokenReference, spokenRefToQuery } from "../lib/spoken-ref";
 import { SwitchGuard, type SwitchCare } from "../lib/switch-guard";
+import { parseAppCommands, type AppCommand } from "../lib/app-commands";
 import { commandTarget, findSpokenSlide, parseSlideCommands, tokens as slideTokensOf } from "../lib/slide-follow";
 import { PHONE_MIC_WAITING, liveAudioTrack } from "../lib/phone-mic";
 import { LocalRecogniser, effectiveModel, pcmFromStream } from "../lib/local-stt";
@@ -60,7 +61,7 @@ export type AutoFollowStatus = "off" | "connecting" | "listening" | "error" | "u
 export type FollowEvent = {
   id: number;
   at: number;
-  kind: "slide" | "scripture";
+  kind: "slide" | "scripture" | "app";
   /** The slide's first line, or the reference. */
   what: string;
   why: "sung" | "reference" | "quoted" | "paraphrased" | "version" | "command" | "spoken";
@@ -170,6 +171,12 @@ export function useAutoFollow(opts: {
    * only looks a few slides ahead.
    */
   slideMode?: boolean;
+  /**
+   * Obey spoken commands for the app itself ("go to the Bible tab", "look for
+   * Amazing Grace"). The handler does it and returns a short description of
+   * what it did, or null when it could not (nothing matched, tab not allowed).
+   */
+  onAppCommand?: (command: AppCommand, final: boolean) => string | null;
 }) {
   const {
     slides, currentIndex, onAdvanceTo, threshold = 0.34, lookahead = 3,
@@ -183,6 +190,7 @@ export function useAutoFollow(opts: {
     switchCare = "careful",
     liveChapter = null,
     slideMode = false,
+    onAppCommand,
   } = opts;
   const [status, setStatus] = useState<AutoFollowStatus>("off");
   const [heard, setHeard] = useState("");
@@ -230,6 +238,8 @@ export function useAutoFollow(opts: {
   rankRef.current = rankVerses;
   const trackerRef = useRef(new ParaphraseTracker());
   const guardRef = useRef(new SwitchGuard());
+  const appCmdRef = useRef(onAppCommand);
+  appCmdRef.current = onAppCommand;
   const slideModeRef = useRef(slideMode);
   slideModeRef.current = slideMode;
   const liveChapterRef = useRef(liveChapter);
@@ -565,6 +575,30 @@ export function useAutoFollow(opts: {
    * as a Bible reference.
    */
   const firedCommands = useRef(new Map<string, number>());
+  const firedApp = useRef(new Map<string, number>());
+  /** "Go to the Bible tab", "look for Amazing Grace". True when one was carried out. */
+  const listenForApp = useCallback(
+    (sentence: string, final: boolean): boolean => {
+      const handler = appCmdRef.current;
+      if (!handler) return false;
+      const now = Date.now();
+      let acted = false;
+      for (const { id, command } of parseAppCommands(sentence)) {
+        // A search is only trusted on a finished sentence; the name may not all be in yet.
+        if (command.kind === "find" && !final) continue;
+        const seen = firedApp.current.get(id);
+        if (seen !== undefined && now - seen < 15_000) continue;
+        firedApp.current.set(id, now);
+        for (const [k, t] of firedApp.current) if (now - t > 60_000) firedApp.current.delete(k);
+        const did = handler(command, final);
+        if (!did) continue;
+        acted = true;
+        note("app", did, "command");
+      }
+      return acted;
+    },
+    [note],
+  );
   const spokenJump = useRef({ idx: -1, n: 0 });
   const listenForSlide = useCallback(
     (sentence: string, final: boolean): boolean => {
@@ -617,10 +651,11 @@ export function useAutoFollow(opts: {
       if (now - interimRef.current.at < 250) return;
       interimRef.current.at = now;
       // A cited reference wins; only an unexplained sentence is tried as a paraphrase.
+      if (listenForApp(sentence, false)) return;
       if (listenForSlide(sentence, false)) return;
       if (!listenForScripture(sentence, false)) listenForParaphrase(sentence, false);
     },
-    [listenForScripture, listenForParaphrase, listenForSlide],
+    [listenForScripture, listenForParaphrase, listenForSlide, listenForApp],
   );
 
   /** The one place the room mic is opened, whichever engine is listening. */
@@ -720,6 +755,7 @@ export function useAutoFollow(opts: {
           if (!toks.length) return;
           transcriptRef.current = [...transcriptRef.current, ...toks].slice(-40);
           setHeard(transcriptRef.current.slice(-10).join(" "));
+          if (listenForApp(ev.text, true)) return;
           if (listenForSlide(ev.text, true)) return;
           if (!listenForScripture(ev.text, true)) listenForParaphrase(ev.text, true);
           if (!slideModeRef.current) evaluate();
@@ -793,6 +829,7 @@ export function useAutoFollow(opts: {
             if (toks.length) {
               transcriptRef.current = [...transcriptRef.current, ...toks].slice(-40);
               setHeard(transcriptRef.current.slice(-10).join(" "));
+              if (listenForApp(text, true)) return;
               if (listenForSlide(text, true)) return;
               if (!listenForScripture(text, true)) listenForParaphrase(text, true);
               if (!slideModeRef.current) evaluate();

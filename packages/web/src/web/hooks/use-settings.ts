@@ -69,6 +69,8 @@ export type AppSettings = {
    * five" and jumps to a slide whose words are said. Default on.
    */
   autoFollowSlides?: boolean;
+  /** Obey spoken commands for the app ("go to the Bible tab", "look for Amazing Grace"). Default on. */
+  autoFollowAppCommands?: boolean;
   /**
    * Cue a scripture reference the preacher reads out loud. Separate from
    * autoFollow because it changes WHAT is on screen rather than which slide
