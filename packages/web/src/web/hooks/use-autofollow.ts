@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { peakLevel, publishMicLevel } from "../lib/audio-taps";
 import { parseSpokenReference, spokenRefToQuery } from "../lib/spoken-ref";
+import { SwitchGuard, type SwitchCare } from "../lib/switch-guard";
+import { parseAppCommands, type AppCommand } from "../lib/app-commands";
+import { commandTarget, findSpokenSlide, parseSlideCommands, tokens as slideTokensOf } from "../lib/slide-follow";
 import { PHONE_MIC_WAITING, liveAudioTrack } from "../lib/phone-mic";
 import { LocalRecogniser, effectiveModel, pcmFromStream } from "../lib/local-stt";
 import { parseSpokenVersion } from "../lib/spoken-version";
@@ -58,10 +61,10 @@ export type AutoFollowStatus = "off" | "connecting" | "listening" | "error" | "u
 export type FollowEvent = {
   id: number;
   at: number;
-  kind: "slide" | "scripture";
+  kind: "slide" | "scripture" | "app";
   /** The slide's first line, or the reference. */
   what: string;
-  why: "sung" | "reference" | "quoted" | "paraphrased" | "version";
+  why: "sung" | "reference" | "quoted" | "paraphrased" | "version" | "command" | "spoken";
   /** Scripture only: what to cue to present it again, and in which version. */
   query?: string;
   versionId?: string;
@@ -153,6 +156,27 @@ export function useAutoFollow(opts: {
    */
   usePhoneMic?: boolean;
   phoneStream?: MediaStream | null;
+  /**
+   * "careful" (the default): leaving the chapter on screen for another one
+   * needs real evidence - an instruction to turn there, a long quotation, or
+   * the passage heard again - so a passing mention does not throw the screen
+   * away. "quick" switches on the first sign, as before.
+   */
+  switchCare?: SwitchCare;
+  /** The chapter that is LIVE right now (book, chapter), if a Bible passage is on air. */
+  liveChapter?: { book: string; chapter: number } | null;
+  /**
+   * A presentation is up: obey "next slide", "go back", "slide five", and jump
+   * to the slide whose words are being said. Replaces the lyric matcher, which
+   * only looks a few slides ahead.
+   */
+  slideMode?: boolean;
+  /**
+   * Obey spoken commands for the app itself ("go to the Bible tab", "look for
+   * Amazing Grace"). The handler does it and returns a short description of
+   * what it did, or null when it could not (nothing matched, tab not allowed).
+   */
+  onAppCommand?: (command: AppCommand, final: boolean) => string | null;
 }) {
   const {
     slides, currentIndex, onAdvanceTo, threshold = 0.34, lookahead = 3,
@@ -163,6 +187,10 @@ export function useAutoFollow(opts: {
     rankVerses,
     usePhoneMic = false,
     phoneStream = null,
+    switchCare = "careful",
+    liveChapter = null,
+    slideMode = false,
+    onAppCommand,
   } = opts;
   const [status, setStatus] = useState<AutoFollowStatus>("off");
   const [heard, setHeard] = useState("");
@@ -209,6 +237,17 @@ export function useAutoFollow(opts: {
   const rankRef = useRef(rankVerses);
   rankRef.current = rankVerses;
   const trackerRef = useRef(new ParaphraseTracker());
+  const guardRef = useRef(new SwitchGuard());
+  const appCmdRef = useRef(onAppCommand);
+  appCmdRef.current = onAppCommand;
+  const slideModeRef = useRef(slideMode);
+  slideModeRef.current = slideMode;
+  const liveChapterRef = useRef(liveChapter);
+  liveChapterRef.current = liveChapter;
+  const careRef = useRef<SwitchCare>(switchCare);
+  careRef.current = switchCare;
+  /** Words in the stretch of speech the latest paraphrase ranking was made on. */
+  const windowWordsRef = useRef(0);
   const contextRef = useRef(scriptureContext ?? null);
   contextRef.current = scriptureContext ?? null;
   const engineRef = useRef(engine);
@@ -335,6 +374,7 @@ export function useAutoFollow(opts: {
     }
     transcriptRef.current = [];
     trackerRef.current.reset();
+    guardRef.current.reset();
     setEvents([]);
     setModelProgress(null);
     setErrorText(null);
@@ -400,8 +440,24 @@ export function useAutoFollow(opts: {
       // the Message" is two different things rather than a repeat.
       const key = `${query}|${version ?? ""}`;
       if (key === lastRefRef.current) return true; // already handled: still a reference, not a paraphrase
-      lastRefRef.current = key;
       const why = quoted ? "quoted" : "reference";
+      // Leaving the chapter on screen has to be earned. A hold is not logged
+      // and not remembered as handled, so hearing it again can still count.
+      const verdict = guardRef.current.decide(
+        {
+          why,
+          query,
+          // A quotation's confidence is its run length; a reference is judged by the sentence.
+          words: quoted ? Math.round(6 + ((confidence - 68) / 30) * 6) : sentence.trim().split(/\s+/).length,
+          confidence,
+          sentence,
+        },
+        liveChapterRef.current,
+        careRef.current,
+        Date.now(),
+      );
+      if (!verdict.go) return true;
+      lastRefRef.current = key;
       // Decided here, once, so the screen and the log can never disagree about
       // whether this one went out: the log says what the cue was told.
       const live = liveForRef.current[why];
@@ -446,6 +502,7 @@ export function useAutoFollow(opts: {
         own.length >= 8 ? own : final ? tail.slice(-12) : [...tail.slice(-(10 - own.length)), ...own]
       ).join(" ");
       if (window.split(" ").length < 5) return;
+      windowWordsRef.current = own.length >= 8 ? own.length : window.split(" ").length;
 
       const ranked = rank(window);
       if (Array.isArray(ranked)) handleRanked(ranked, final, now);
@@ -468,6 +525,17 @@ export function useAutoFollow(opts: {
       const query = `${hit.cue.name} ${hit.cue.chapter}:${hit.cue.verse}`;
       // The same verse just handled as a reference or a quotation is not news.
       if (lastRefRef.current?.startsWith(`${query}|`)) return;
+      const verdict = guardRef.current.decide(
+        { why: "paraphrased", query, words: windowWordsRef.current, confidence: hit.cue.confidence },
+        liveChapterRef.current,
+        careRef.current,
+        now,
+      );
+      if (!verdict.go) {
+        // Let the same verse be offered again, so a second sighting can confirm it.
+        trackerRef.current.reset();
+        return;
+      }
       const live = liveForRef.current.paraphrased;
       lastRefRef.current = `${query}|`;
       note("scripture", titleCase(query), "paraphrased", {
@@ -500,6 +568,80 @@ export function useAutoFollow(opts: {
    * "John three sixteen" a moment later - which lands on the right verse one
    * step late rather than on the wrong one.
    */
+  /*
+   * A presentation, followed by voice: spoken commands first ("next slide",
+   * "go back", "slide five"), then the words of a slide said anywhere in the
+   * deck. Returns true when it acted, so the same sentence is not also tried
+   * as a Bible reference.
+   */
+  const firedCommands = useRef(new Map<string, number>());
+  const firedApp = useRef(new Map<string, number>());
+  /** "Go to the Bible tab", "look for Amazing Grace". True when one was carried out. */
+  const listenForApp = useCallback(
+    (sentence: string, final: boolean): boolean => {
+      const handler = appCmdRef.current;
+      if (!handler) return false;
+      const now = Date.now();
+      let acted = false;
+      for (const { id, command } of parseAppCommands(sentence)) {
+        // A search is only trusted on a finished sentence; the name may not all be in yet.
+        if (command.kind === "find" && !final) continue;
+        const seen = firedApp.current.get(id);
+        if (seen !== undefined && now - seen < 15_000) continue;
+        firedApp.current.set(id, now);
+        for (const [k, t] of firedApp.current) if (now - t > 60_000) firedApp.current.delete(k);
+        const did = handler(command, final);
+        if (!did) continue;
+        acted = true;
+        note("app", did, "command");
+      }
+      return acted;
+    },
+    [note],
+  );
+  const spokenJump = useRef({ idx: -1, n: 0 });
+  const listenForSlide = useCallback(
+    (sentence: string, final: boolean): boolean => {
+      if (!slideModeRef.current) return false;
+      const now = Date.now();
+      let cursor = idxRef.current;
+      let acted = false;
+      for (const { id, command } of parseSlideCommands(sentence)) {
+        const seen = firedCommands.current.get(id);
+        if (seen !== undefined && now - seen < 15_000) continue;
+        firedCommands.current.set(id, now);
+        for (const [k, t] of firedCommands.current) if (now - t > 60_000) firedCommands.current.delete(k);
+        const to = commandTarget(command, cursor, slidesRef.current.length);
+        if (to < 0) continue;
+        cursor = to;
+        acted = true;
+        lastAdvanceRef.current = now;
+        note("slide", `Slide ${to + 1}`, "command");
+        onAdvanceTo(to);
+      }
+      if (acted) return true;
+
+      // The presenter saying what is written on a slide, in any order of slides.
+      if (now - lastAdvanceRef.current < 1500) return false;
+      const spoken = final ? transcriptRef.current : [...transcriptRef.current, ...slideTokensOf(sentence)];
+      const at = findSpokenSlide(spoken, slidesRef.current, idxRef.current);
+      if (at < 0) {
+        spokenJump.current = { idx: -1, n: 0 };
+        return false;
+      }
+      // Heard on a finished sentence, or on two updates in a row of a live one.
+      spokenJump.current = spokenJump.current.idx === at ? { idx: at, n: spokenJump.current.n + 1 } : { idx: at, n: 1 };
+      if (!final && spokenJump.current.n < 2) return false;
+      spokenJump.current = { idx: -1, n: 0 };
+      lastAdvanceRef.current = now;
+      const first = slidesRef.current[at]?.sourceLines.find((l) => l.trim()) ?? `Slide ${at + 1}`;
+      note("slide", first.length > 42 ? `${first.slice(0, 42)}…` : first, "spoken");
+      onAdvanceTo(at);
+      return true;
+    },
+    [note, onAdvanceTo],
+  );
+
   const interimRef = useRef({ at: 0 });
   const listenForScriptureInterim = useCallback(
     (sentence: string) => {
@@ -509,9 +651,11 @@ export function useAutoFollow(opts: {
       if (now - interimRef.current.at < 250) return;
       interimRef.current.at = now;
       // A cited reference wins; only an unexplained sentence is tried as a paraphrase.
+      if (listenForApp(sentence, false)) return;
+      if (listenForSlide(sentence, false)) return;
       if (!listenForScripture(sentence, false)) listenForParaphrase(sentence, false);
     },
-    [listenForScripture, listenForParaphrase],
+    [listenForScripture, listenForParaphrase, listenForSlide, listenForApp],
   );
 
   /** The one place the room mic is opened, whichever engine is listening. */
@@ -611,8 +755,10 @@ export function useAutoFollow(opts: {
           if (!toks.length) return;
           transcriptRef.current = [...transcriptRef.current, ...toks].slice(-40);
           setHeard(transcriptRef.current.slice(-10).join(" "));
+          if (listenForApp(ev.text, true)) return;
+          if (listenForSlide(ev.text, true)) return;
           if (!listenForScripture(ev.text, true)) listenForParaphrase(ev.text, true);
-          evaluate();
+          if (!slideModeRef.current) evaluate();
         },
         localHostRef.current,
       );
@@ -683,8 +829,10 @@ export function useAutoFollow(opts: {
             if (toks.length) {
               transcriptRef.current = [...transcriptRef.current, ...toks].slice(-40);
               setHeard(transcriptRef.current.slice(-10).join(" "));
+              if (listenForApp(text, true)) return;
+              if (listenForSlide(text, true)) return;
               if (!listenForScripture(text, true)) listenForParaphrase(text, true);
-              evaluate();
+              if (!slideModeRef.current) evaluate();
             }
           }
         } catch {
