@@ -256,7 +256,7 @@
     background: linear-gradient(150deg, var(--live), var(--live-2)); box-shadow: 0 3px 14px var(--halo);
   }
   .brand-mark svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .nav-links { display: flex; gap: 30px; font-size: 14px; color: var(--dim); }
+  .nav-links { display: flex; flex: 1; justify-content: center; gap: 28px; margin: 0 20px; font-size: 14px; color: var(--dim); }
   .nav-links a { position: relative; padding: 4px 0; transition: color .15s; }
   .nav-links a:hover { color: var(--paper); }
   .nav-links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1.5px; background: var(--live); transform: scaleX(0); transform-origin: left; transition: transform .2s var(--ease-out); }
@@ -630,17 +630,13 @@
       </a>
       <div class="nav-links">
         <a href="#tour">Tour</a>
-        <a href="#who">Who it's for</a>
         <a href="#features">Features</a>
-        <a href="#ai-follow">AI follow</a>
-        <a href="#streaming">Streaming</a>
         <a href="#tablet">Tablet</a>
         <a href="#wifi">Over Wi-Fi</a>
+        <a href="#streaming">Streaming</a>
         <a href="guide.html">Guide</a>
-        <a href="blog/">Blog</a>
         <a href="#faq">FAQ</a>
         <a href="support.html">Support</a>
-        <a href="#contact">Contact</a>
       </div>
       <div class="nav-end">
         <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
@@ -654,9 +650,10 @@
       <a href="#who">Who it's for</a>
       <a href="#new">What's new</a>
       <a href="#features">Features</a>
+      <a href="#ai-follow">AI follow</a>
       <a href="#streaming">Streaming</a>
       <a href="#tablet">Tablet</a>
-        <a href="#wifi">Over Wi-Fi</a>
+      <a href="#wifi">Over Wi-Fi</a>
       <a href="guide.html">Guide</a>
       <a href="blog/">Blog</a>
       <a href="download.html">Download</a>
