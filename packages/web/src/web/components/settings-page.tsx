@@ -3395,6 +3395,35 @@ function AiSection({
             </span>
           </span>
         </label>
+
+        <label className="mt-4 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={settings?.visionSearch ?? false}
+            onChange={(e) => patchSettings({ visionSearch: e.target.checked })}
+          />
+          <span>
+            Find pictures by what they show (sends pictures to an AI service)
+            <span className="block text-[12px] text-[var(--v-text-faint)]">
+              Off by default. When on, a small copy of each picture in your media library is sent once to Anthropic&rsquo;s
+              Claude, which describes it (&ldquo;a wooden cross at sunset&rdquo;) so &ldquo;look for the cross&rdquo; finds it
+              even with no words on it. The descriptions are kept on this computer. It uses your own Anthropic key and is billed to you.
+            </span>
+          </span>
+        </label>
+        {settings?.visionSearch && (
+          <label className="mt-2 block">
+            <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Anthropic API key</span>
+            <input
+              type="password"
+              placeholder="sk-ant-..."
+              value={settings?.anthropicApiKey ?? ""}
+              onChange={(e) => patchSettings({ anthropicApiKey: e.target.value || null })}
+              className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm outline-none focus:border-[var(--v-accent)]"
+            />
+          </label>
+        )}
         <label className="mt-4 block">
           <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Changing to another passage</span>
           <select

@@ -1035,6 +1035,52 @@ const app = new Hono()
     return c.json({ ok: true }, 200);
   })
 
+  // ---------- PICTURE DESCRIPTIONS (opt-in vision AI) ----------
+  // Describes one picture so "look for the picture of the cross" can find it.
+  // Off unless the operator switched it on and gave a key: pictures leave this
+  // computer only then. The browser sends a small JPEG copy, not the original.
+  .post("/media/describe", async (c) => {
+    let key = process.env.ANTHROPIC_API_KEY;
+    let enabled = false;
+    const [row] = await db.select().from(schema.settings).where(eq(schema.settings.id, "app"));
+    if (row) {
+      try {
+        const cfg = JSON.parse(row.config) as { anthropicApiKey?: string | null; visionSearch?: boolean };
+        enabled = !!cfg.visionSearch;
+        if (!key) key = cfg.anthropicApiKey?.trim() || undefined;
+      } catch { /* ignore malformed config */ }
+    }
+    if (!enabled) return c.json({ error: "off" }, 403);
+    if (!key) return c.json({ error: "no_key" }, 400);
+    const body = (await c.req.json().catch(() => null)) as { image?: string } | null;
+    const image = body?.image;
+    if (!image || typeof image !== "string" || image.length > 4_000_000) return c.json({ error: "bad_image" }, 400);
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-haiku-5-5",
+          max_tokens: 120,
+          messages: [{
+            role: "user",
+            content: [
+              { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } },
+              { type: "text", text: "Describe this picture for a church media library search, in under 30 words: the main subjects, scene, colours and mood, plus the occasion if obvious (Easter, Christmas, baptism, worship). Plain words only, no sentences about what you cannot see." },
+            ],
+          }],
+        }),
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (!res.ok) return c.json({ error: res.status === 401 ? "bad_key" : "upstream" }, 502);
+      const data = (await res.json()) as { content?: { type: string; text?: string }[] };
+      const description = data.content?.find((b) => b.type === "text")?.text?.trim() ?? "";
+      return c.json({ description }, 200);
+    } catch {
+      return c.json({ error: "upstream" }, 502);
+    }
+  })
+
   // ---------- MEDIA / BACKGROUNDS ----------
   // List all backgrounds (images/videos/colors) in the library.
   .get("/media", async (c) => {

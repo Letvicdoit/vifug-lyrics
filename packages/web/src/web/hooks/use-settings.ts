@@ -71,6 +71,9 @@ export type AppSettings = {
   autoFollowSlides?: boolean;
   /** Obey spoken commands for the app ("go to the Bible tab", "look for Amazing Grace"). Default on. */
   autoFollowAppCommands?: boolean;
+  /** Opt in: describe pictures with a vision AI so they can be found by what they show. Default off. */
+  visionSearch?: boolean;
+  anthropicApiKey?: string | null;
   /**
    * Cue a scripture reference the preacher reads out loud. Separate from
    * autoFollow because it changes WHAT is on screen rather than which slide

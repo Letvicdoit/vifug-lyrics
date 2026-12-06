@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **Find pictures by what they show (optional, off by default).** Settings, AI auto-follow, "Find pictures by what they show": with your own Anthropic API key, a small copy of each picture in the media library is sent once to Claude, which describes it ("a wooden cross at sunset"). The description is kept on this computer and is searched along with the filename and the words on the picture, so "look for the cross" or "find the Easter picture" finds it. Nothing is sent unless you switch this on and enter a key; usage is billed to your Anthropic account.
+
 ## [1.44.0] — 2026-12-06
 
 - NEW: **Voice commands for the app.** With AI auto-follow listening, say "go to the lyrics tab", "go to the Bible tab", "go to the presentation tab", "go to the media tab", "go to the plan tab" or "go to the history tab" and the app switches (the word tab, page, section or screen is needed, so "go to the Bible" in a sermon does nothing). Say "look for Amazing Grace", "find the welcome flyer" or "open the Easter slide" and it finds the song, presentation or media file by name and puts it in Preview, never live. In the Bible tab, "look for John 3 16" cues that verse. Media is found by filename first, then by the words printed on the picture: images are read in the background (on-device OCR, English, each image once) so "find the welcome to church flyer" works even when the file is called IMG_2041. The reader and its English data ship with the app, so it works with no internet connection (about 15 MB added). A name that matches two items equally is ignored rather than guessed. Switch it off under Settings, AI auto-follow, "Voice commands for the app".

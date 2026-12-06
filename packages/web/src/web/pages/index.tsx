@@ -56,7 +56,7 @@ import { useSemanticIndex } from "../hooks/use-semantic-index";
 import { useVerseCorpus } from "../hooks/use-verse-corpus";
 import { useAutoFollow, type FollowEvent } from "../hooks/use-autofollow";
 import { bestByName, type AppCommand, type AppTab } from "../lib/app-commands";
-import { bestByText, fileWords, indexImages, mediaTextOf } from "../lib/media-text";
+import { bestByText, describeImages, fileWords, indexImages, mediaTextOf } from "../lib/media-text";
 import { usePresentationList } from "../hooks/use-presentations";
 import { useMediaLevel } from "../hooks/use-media-level";
 import { useMicLevel, useMicMonitor } from "../hooks/use-mic-level";
@@ -1261,6 +1261,16 @@ export default function OperatorPage() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voiceOn, imageKey]);
+  // Opt-in: a vision AI describes pictures that have no words on them.
+  const visionOn = voiceOn && !!settings?.visionSearch && !!settings?.anthropicApiKey;
+  useEffect(() => {
+    if (!visionOn || !imageKey) return;
+    const t = setTimeout(() => {
+      void describeImages((media.data ?? []).filter((x) => x.type === "image").map((x) => ({ id: x.id, url: x.url })));
+    }, 12000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visionOn, imageKey]);
   const runAppCommand = (cmd: AppCommand): string | null => {
     if (cmd.kind === "tab") {
       if (!allowedTabs.includes(cmd.tab)) return null;
