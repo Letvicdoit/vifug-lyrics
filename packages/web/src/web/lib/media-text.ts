@@ -2,7 +2,8 @@
  * Finding a picture by what it says. Filenames first (cheap, always there),
  * then the words read off the image itself by OCR, kept in this browser so
  * each image is read once. Reading happens in the background, one image at a
- * time, and quietly gives up when the language data cannot be fetched.
+ * time. The reader and its English data are bundled with the app, so no
+ * internet is needed.
  */
 
 const KEY = "vifug.mediaText.v1";
@@ -54,7 +55,13 @@ export async function indexImages(
   running = true;
   try {
     const { createWorker } = await import("tesseract.js");
-    const worker = await createWorker("eng");
+    // Everything the reader needs ships with the app (public/ocr), so it works offline.
+    const worker = await createWorker("eng", 1, {
+      workerPath: "/ocr/worker.min.js",
+      corePath: "/ocr",
+      langPath: "/ocr",
+      workerBlobURL: false,
+    });
     try {
       for (const img of todo) {
         try {

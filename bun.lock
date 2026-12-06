@@ -96,6 +96,7 @@
         "@radix-ui/react-slot": "^1.2.4",
         "@runablehq/website-runtime": "^0.10.0",
         "@tanstack/react-query": "^5.100.6",
+        "@tesseract.js-data/eng": "^1.0.0",
         "@types/sql.js": "^1.4.11",
         "@xmldom/xmldom": "^0.8.12",
         "buffer": "^6.0.3",
@@ -1014,6 +1015,8 @@
     "@template/mobile": ["@template/mobile@workspace:packages/mobile"],
 
     "@template/web": ["@template/web@workspace:packages/web"],
+
+    "@tesseract.js-data/eng": ["@tesseract.js-data/eng@1.0.0", "", {}, "sha512-mbTumm6KQPUHyzTPQaF3ObXYnx0SqqfV2nabqFVQBwD6Kl7PhGSLSzOlfFTWy0P3BjghaSKA2W9GB19Jk+ZcTg=="],
 
     "@tootallnate/once": ["@tootallnate/once@2.0.0", "", {}, "sha512-XCuKFP5PS55gnMVu3dty8KPatLqUoy/ZYzDzAGCQ8JNFCkLXzmI7vNHCR+XpbZaMWQK/vQubr7PkYq8g470J/A=="],
 
