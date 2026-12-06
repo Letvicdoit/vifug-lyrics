@@ -748,7 +748,7 @@ export default function OperatorPage() {
     [stageThemeBase, settings?.stream?.mediaVolume, settings?.stream?.mediaMuted],
   );
   const followScreens = useMemo(
-    () => (settings?.screens ?? []).filter((sc) => sc.follow).map((sc) => sc.id),
+    () => (settings?.screens ?? []).filter((sc) => sc.follow),
     [settings?.screens],
   );
   const stage = useStage({ slides: stageSlides, theme: stageTheme, followScreens });

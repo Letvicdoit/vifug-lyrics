@@ -45,7 +45,23 @@ export type Screen = {
    * uses `themeId`, then whatever the operator sent.
    */
   themeIds?: Partial<Record<ScreenKind, string | null>>;
+  /**
+   * Which kinds of content this screen shows while following. A kind set to
+   * false is left off (the screen stays clear for it); absent = shown. With
+   * the timer on and everything else off, a stage monitor is just a clock.
+   */
+  show?: Partial<Record<ScreenKind, boolean>>;
+  /**
+   * The service timer on THIS screen, whatever the timer's own "Main screen"
+   * switch says. undefined = do what that switch does.
+   */
+  showTimer?: boolean;
 };
+
+export function screenShows(sc: Screen | undefined, kind: string | undefined): boolean {
+  if (!sc || !kind) return true;
+  return sc.show?.[kind as ScreenKind] !== false;
+}
 
 export type ScreenKind = "lyric" | "bible" | "presentation" | "media";
 

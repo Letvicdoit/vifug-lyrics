@@ -52,6 +52,14 @@ export function LiveOutput({
       : screenThemeFor(settings?.screens?.find((sc) => sc.id === screenId), sent.kind),
   );
   const announcement = settings?.announcement;
+  // An extra screen can show the timer (or not) regardless of the timer's own
+  // "Main screen" switch: a clock on the stage monitor, none for the audience.
+  const ownScreen = screenId === MAIN_SCREEN ? undefined : settings?.screens?.find((sc) => sc.id === screenId);
+  const screenTimer = useMemo(() => {
+    const t = settings?.timer;
+    if (!t || ownScreen?.showTimer === undefined) return t;
+    return { ...t, screens: { ...t.screens, live: ownScreen.showTimer } };
+  }, [settings?.timer, ownScreen?.showTimer]);
   // Sound from this surface goes to the operator's chosen speakers. Published
   // here as well as on the operator screen because the projector is often its
   // own window (or its own browser tab) with its own copy of these elements.
@@ -138,7 +146,7 @@ export function LiveOutput({
     <>
       <CaptureStage state={state} scale={!!canvas} playAudio={playAudio} micDeviceId={settings?.audio?.inputDeviceId ?? null} />
       <LogoOverlay logo={settings?.logo} hasVideo={!!state.capture} />
-      <TimerOverlay timer={settings?.timer} screen="live" />
+      <TimerOverlay timer={screenTimer} screen="live" />
       {announcement?.enabled && (
         <AnnouncementTicker
           text={announcement.text}

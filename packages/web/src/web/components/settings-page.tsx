@@ -2140,12 +2140,19 @@ function LyricsSection({
               </label>
               <p className="mb-2 mt-1 text-[11px] text-[var(--v-text-faint)]">
                 {sc.follow
-                  ? "Everything you put live also appears here by itself, in the look chosen below. Nothing to send."
+                  ? "Everything you put live also appears here by itself, in the look chosen below. Untick a kind to keep it off this screen. Nothing to send."
                   : "Off: this screen shows only what you press Send for."}
               </p>
               {kinds.map((k) => (
-                <label key={k.kind} className="mb-1.5 flex items-center gap-2 text-sm">
-                  <span className="w-28 shrink-0 text-[var(--v-text-dim)]">{k.label}</span>
+                <div key={k.kind} className="mb-1.5 flex items-center gap-2 text-sm">
+                  <label className="flex w-28 shrink-0 items-center gap-1.5 text-[var(--v-text-dim)]" title={`Show ${k.label.toLowerCase()} on this screen`}>
+                    <input
+                      type="checkbox"
+                      checked={sc.show?.[k.kind] !== false}
+                      onChange={(e) => setScreen({ show: { ...sc.show, [k.kind]: e.target.checked } })}
+                    />
+                    {k.label}
+                  </label>
                   <select
                     value={sc.themeIds?.[k.kind] ?? ""}
                     onChange={(e) => setScreen({ themeIds: { ...sc.themeIds, [k.kind]: e.target.value || null } })}
@@ -2158,8 +2165,20 @@ function LyricsSection({
                         <option key={t.id} value={t.id}>{t.name}</option>
                       ))}
                   </select>
-                </label>
+                </div>
               ))}
+              <label className="mb-1.5 flex items-center gap-2 text-sm">
+                <span className="w-28 shrink-0 text-[var(--v-text-dim)]">Timer</span>
+                <select
+                  value={sc.showTimer === undefined ? "" : sc.showTimer ? "on" : "off"}
+                  onChange={(e) => setScreen({ showTimer: e.target.value === "" ? undefined : e.target.value === "on" })}
+                  className="min-w-0 flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm outline-none focus:border-[var(--v-accent)]"
+                >
+                  <option value="">As set in the Timer panel</option>
+                  <option value="on">Show the timer on this screen</option>
+                  <option value="off">Never show the timer here</option>
+                </select>
+              </label>
               <label className="flex items-center gap-2 text-sm">
                 <span className="w-28 shrink-0 text-[var(--v-text-dim)]">Anything else</span>
                 <select
