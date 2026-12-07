@@ -77,7 +77,8 @@ import {
 import { DEFAULT_THEME, liveBus, themeToLive, type LiveTheme, type LiveBackground, type LiveState, type LiveCapture } from "../lib/live-bus";
 import { publishCaptureTo, stageToState, type StageSlide } from "../lib/stage";
 import { MEDIA_FITS, resolveFit, type MediaFit } from "../lib/media-fit";
-import { publishStageDisplay } from "../lib/stage-display";
+import { publishStageDisplay, STAGE_IDLE, type StageDisplayPayload } from "../lib/stage-display";
+import { StagePeek } from "../components/stage-peek";
 import { loadHistory, recordHistory, clearHistory, type LiveHistoryEntry } from "../lib/history";
 import type { Slide } from "../lib/paginator";
 import type { DisplayInfo } from "../lib/desktop";
@@ -475,6 +476,20 @@ export default function OperatorPage() {
   // The OBS/vMix browser-source address. Same-origin: OBS is usually on this
   // machine, and Settings lists the LAN addresses for a separate stream PC.
   const streamUrl = typeof window !== "undefined" ? `${window.location.origin}/#/stream` : "/#/stream";
+  const stageUrl = typeof window !== "undefined" ? `${window.location.origin}/#/stage` : "/#/stage";
+  /*
+   * One click to put the stage display on a monitor.
+   *
+   * Setting it up used to mean copying an address out of Settings and opening
+   * it by hand on the other machine - fine for a tablet on a stand, silly for
+   * a monitor plugged into this very computer. Only the desktop app can do
+   * it, so in a browser the button is simply not offered.
+   */
+  const openStageMonitor = desktop?.openStageDisplay
+    ? () => {
+        void desktop.openStageDisplay?.({ fullscreen: true }).catch(() => {});
+      }
+    : undefined;
   const update = useUpdateCheck(desktop);
   // The menu listener is registered once against `desktop`, so it reads the
   // current handler through a ref rather than capturing a stale closure -
@@ -804,6 +819,14 @@ export default function OperatorPage() {
   // Service notes shown on the stage/confidence display.
   const [stageNotes, setStageNotes] = useState("");
 
+  /*
+   * The last thing sent to the stage monitor, kept so the operator can look
+   * at it without walking round the front. Set from the publishing effect
+   * rather than worked out again here: a preview derived separately is a
+   * preview that can be wrong, which is worse than not having one.
+   */
+  const [stagePayload, setStagePayload] = useState<StageDisplayPayload>(STAGE_IDLE);
+
   // --- Stage display: mirror current + next slide + notes to /#/stage ---
   useEffect(() => {
     const current =
@@ -812,13 +835,15 @@ export default function OperatorPage() {
       stage.liveIndex >= 0 && stage.liveIndex + 1 < stage.slides.length
         ? stage.slides[stage.liveIndex + 1]
         : null;
-    publishStageDisplay({
-      status: stage.status,
-      current,
-      next,
-      notes: stageNotes,
-      mode,
-    });
+    setStagePayload(
+      publishStageDisplay({
+        status: stage.status,
+        current,
+        next,
+        notes: stageNotes,
+        mode,
+      }),
+    );
   }, [stage.status, stage.liveIndex, stage.slides, stageNotes, mode]);
 
   // --- Remote control: execute commands from /#/remote over SSE ---
@@ -2039,6 +2064,9 @@ export default function OperatorPage() {
       }}
       onMedia={() => setMediaOpen(true)}
       onCast={() => setCastOpen(true)}
+      stagePayload={stagePayload}
+      stageUrl={stageUrl}
+      onOpenStageMonitor={openStageMonitor}
       update={update}
       mode={mode}
       onModeChange={setMode}
@@ -2498,6 +2526,9 @@ function TopBar({
   onSettings,
   onMedia,
   onCast,
+  stagePayload,
+  stageUrl,
+  onOpenStageMonitor,
   mode,
   onModeChange,
   update,
@@ -2512,6 +2543,10 @@ function TopBar({
   onSettings: () => void;
   onMedia: () => void;
   onCast: () => void;
+  /** The last payload sent to the stage monitor, for the preview of it. */
+  stagePayload: StageDisplayPayload;
+  stageUrl: string;
+  onOpenStageMonitor?: () => void;
   mode: OperatorMode;
   onModeChange: (m: OperatorMode) => void;
   update: ReturnType<typeof useUpdateCheck>;
@@ -2572,6 +2607,10 @@ function TopBar({
           <StatusPill status={liveStatus} />
         </span>
         <HelpMenu onCheckUpdates={update.checkNow} desktop={desktop} />
+        {/* The one screen the operator cannot see, because it faces the other
+            way. Here rather than in the rail: at the width the rail can spare
+            the clock would be a few pixels tall. */}
+        <StagePeek payload={stagePayload} stageUrl={stageUrl} onOpenOnMonitor={onOpenStageMonitor} />
         <VButton variant="ghost" size="sm" onClick={onCast} aria-label="Cast" title="Cast the live screen to a TV, tablet or phone">
           <Cast className="h-4 w-4" /> <span className="hidden lg:inline">Cast</span>
         </VButton>

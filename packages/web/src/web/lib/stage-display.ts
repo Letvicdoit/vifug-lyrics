@@ -22,6 +22,20 @@ export type StageDisplayPayload = {
   rev: number;
 };
 
+/**
+ * Nothing live yet. Exported because the operator's preview of this screen
+ * needs the same starting point the stage monitor has, or the two disagree
+ * before the first slide of the service.
+ */
+export const STAGE_IDLE: StageDisplayPayload = {
+  status: "idle",
+  current: null,
+  next: null,
+  notes: "",
+  mode: "lyrics",
+  rev: 0,
+};
+
 let rev = 0;
 
 function slideToBrief(s: StageSlide | null) {
@@ -41,7 +55,7 @@ export function publishStageDisplay(input: {
   next: StageSlide | null;
   notes: string;
   mode: "lyrics" | "bible";
-}): void {
+}): StageDisplayPayload {
   rev += 1;
   const payload: StageDisplayPayload = {
     status: input.status,
@@ -63,4 +77,8 @@ export function publishStageDisplay(input: {
   } catch {
     /* ignore */
   }
+  // Handed back so the operator's own preview of the stage monitor can render
+  // the very thing that was sent, rather than deriving it a second time and
+  // quietly disagreeing with the screen it claims to be showing.
+  return payload;
 }

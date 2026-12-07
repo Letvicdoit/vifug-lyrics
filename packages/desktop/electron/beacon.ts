@@ -24,7 +24,7 @@ export function broadcastAddress(ip: string, mask: string): string | null {
   const a = ip.split(".").map(Number);
   const m = mask.split(".").map(Number);
   if (a.length !== 4 || m.length !== 4 || [...a, ...m].some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return null;
-  return a.map((o, i) => (o | (~m[i] & 255)) & 255).join(".");
+  return a.map((o, i) => (o | (~m[i]! & 255)) & 255).join(".");
 }
 
 /** Where to send: every physical-looking IPv4 subnet's broadcast, plus the limited broadcast. */
