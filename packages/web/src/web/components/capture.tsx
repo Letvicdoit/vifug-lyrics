@@ -8,6 +8,8 @@ import type { LiveCapture, CaptureLayout } from "../lib/live-bus";
 import { useRoutedAudio } from "../hooks/use-audio-output";
 import { useDialog } from "../hooks/use-dialog";
 import QRCode from "qrcode";
+import { embedFor, isWebSource, parseWebSource, webSourceId } from "../lib/web-embed";
+import { checkUrl, loadLinks, openUrlStream, saveLinks, isUrlSource, urlOfSource, urlSourceId, type SavedLink } from "../lib/url-stream";
 import { castPageUrl, newRoomCode, senderPresent, isCastSource, castRoomOf, openCastStream, closeCastStream } from "../lib/cast";
 
 /**
@@ -42,6 +44,10 @@ async function openSourceStream(
   // device: this screen connects to the sender itself. The stream is empty
   // until the phone connects, then fills with its video and sound.
   if (isCastSource(sourceId)) return openCastStream(castRoomOf(sourceId));
+
+  // A camera or video given as a link (an IP-camera or phone-camera app, an
+  // HLS playlist, a video file). Silent: there is no sound from a link.
+  if (isUrlSource(sourceId)) return openUrlStream(urlOfSource(sourceId));
 
   const wantsCaptureAudio = audioSource === "capture";
   let stream: MediaStream;
@@ -205,8 +211,37 @@ function VideoFxCanvas({
   return <canvas ref={canvasRef} className="h-full w-full bg-black object-contain" />;
 }
 
-/** Renders a live capture full-bleed. Used on the projector and in previews. */
-export function CaptureView({
+/**
+ * Renders a live capture full-bleed. Used on the projector and in previews.
+ * A web page or live video link is shown as the page itself; everything else
+ * is a video stream.
+ */
+export function CaptureView(props: Parameters<typeof StreamView>[0]) {
+  if (isWebSource(props.sourceId)) return <WebView sourceId={props.sourceId} />;
+  return <StreamView {...props} />;
+}
+
+/** A web page or YouTube/Vimeo service, filling its box. */
+function WebView({ sourceId }: { sourceId: string }) {
+  const { url, muted } = parseWebSource(sourceId);
+  const e = embedFor(url, muted);
+  if ("error" in e) {
+    return <div className="grid h-full w-full place-items-center bg-black p-6 text-center text-sm text-white/70">{e.error}</div>;
+  }
+  return (
+    <iframe
+      key={e.src}
+      src={e.src}
+      title="Web page"
+      className="h-full w-full border-0 bg-black"
+      allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
+      allowFullScreen
+      referrerPolicy="strict-origin-when-cross-origin"
+    />
+  );
+}
+
+function StreamView({
   sourceId,
   muted = true,
   colorFilter,
@@ -430,6 +465,10 @@ export function CapturePicker({
           ))}
         </div>
 
+        <WebLinkCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
+
+        <LinkCameraCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
+
         <PhoneCameraCard
           open={phoneOpen}
           onToggle={() => setPhoneOpen((v) => !v)}
@@ -649,6 +688,215 @@ function PhoneCameraCard({
               Pairing uses the internet for a moment; the video itself goes straight over your Wi-Fi. Anyone with this code could send a picture, so make a new one if it was shared.
             </p>
           </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * A camera or video from a link: paste the address an IP-camera or phone
+ * camera app shows (or an .m3u8 / video file link), save it, and use it as a
+ * capture source like any other camera.
+ */
+function LinkCameraCard({ selected, onChoose }: { selected: string | null; onChoose: (s: CaptureSource) => void }) {
+  const [open, setOpen] = useState(false);
+  const [links, setLinks] = useState<SavedLink[]>(loadLinks);
+  const [url, setUrl] = useState("");
+  const [name, setName] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const secure = typeof window !== "undefined" && window.location.protocol === "https:";
+  const sourceOf = (l: SavedLink): CaptureSource => ({ id: urlSourceId(l.url), name: l.name || l.url, kind: "camera", thumbnail: "" });
+
+  const add = () => {
+    const trimmed = url.trim();
+    const bad = checkUrl(trimmed, secure);
+    if (bad) return setProblem(bad);
+    setProblem(null);
+    const link: SavedLink = { url: trimmed, name: name.trim() || (() => { try { return new URL(trimmed).host; } catch { return trimmed; } })() };
+    const next = [link, ...links.filter((l) => l.url !== link.url)];
+    setLinks(next);
+    saveLinks(next);
+    setUrl("");
+    setName("");
+    onChoose(sourceOf(link));
+  };
+  const remove = (l: SavedLink) => {
+    const next = links.filter((x) => x.url !== l.url);
+    setLinks(next);
+    saveLinks(next);
+  };
+
+  return (
+    <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left" aria-expanded={open}>
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
+          <Video className="h-3 w-3" /> Camera or video from a link
+          {links.length > 0 && <span className="font-normal normal-case">({links.length} saved)</span>}
+        </span>
+        <span className="text-[12px] text-[var(--v-accent)]">{open ? "Hide" : "Add a link"}</span>
+      </button>
+      {open && (
+        <div className="mt-3 text-[12px] text-[var(--v-text-faint)]">
+          <p>
+            Paste the web address of a camera&rsquo;s stream: a phone running an IP-camera app (it shows an address like
+            <span className="mx-1 rounded bg-[var(--v-surface-3)] px-1">http://192.168.1.20:8080/video</span>), a network camera&rsquo;s
+            MJPEG address, an HLS <b>.m3u8</b> link, or a video file link.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input
+              value={url}
+              onChange={(e) => { setUrl(e.target.value); setProblem(null); }}
+              onKeyDown={(e) => e.key === "Enter" && add()}
+              placeholder="http://192.168.1.20:8080/video"
+              aria-label="Camera link"
+              className="min-w-[16rem] flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-1.5 text-sm text-[var(--v-text)] outline-none focus:border-[var(--v-accent)]"
+            />
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && add()}
+              placeholder="Name (optional)"
+              aria-label="Name for this camera"
+              className="w-40 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-1.5 text-sm text-[var(--v-text)] outline-none focus:border-[var(--v-accent)]"
+            />
+            <button type="button" onClick={add} className="rounded-md bg-[var(--v-accent)] px-3 py-1.5 text-xs font-semibold text-black">
+              Add and use
+            </button>
+          </div>
+          {problem && <p role="alert" className="mt-2 text-[12px] text-red-400">{problem}</p>}
+          {links.length > 0 && (
+            <ul className="mt-3 space-y-1">
+              {links.map((l) => {
+                const src = sourceOf(l);
+                return (
+                  <li key={l.url} className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onChoose(src)}
+                      className={`min-w-0 flex-1 truncate rounded-md border px-3 py-1.5 text-left text-xs ${selected === src.id ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] text-[var(--v-text)] hover:bg-[var(--v-surface-3)]"}`}
+                      title={l.url}
+                    >
+                      <b>{l.name}</b> <span className="text-[var(--v-text-faint)]">{l.url}</span>
+                    </button>
+                    <button type="button" onClick={() => remove(l)} aria-label={`Remove ${l.name}`} className="rounded p-1 hover:text-white"><X className="h-3.5 w-3.5" /></button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="mt-3 text-[11px]">
+            The camera and this computer must be on the same Wi-Fi. A link carries picture only, no sound. Anyone who has the link can watch
+            that camera, so keep it to yourselves. For a phone with just a browser, use &ldquo;Phone camera over Wi-Fi&rdquo; below instead.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const WEB_KEY = "vifug.webLinks.v1";
+type WebLink = { url: string; name: string; muted: boolean };
+const loadWebLinks = (): WebLink[] => {
+  try { return (JSON.parse(localStorage.getItem(WEB_KEY) ?? "[]") as WebLink[]).filter((l) => l && typeof l.url === "string"); } catch { return []; }
+};
+
+/**
+ * A web page or live video from a link - a YouTube service, a Vimeo video, a
+ * web page - shown full screen like any other capture, on any screen.
+ */
+function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose: (s: CaptureSource) => void }) {
+  const [open, setOpen] = useState(false);
+  const [links, setLinks] = useState<WebLink[]>(loadWebLinks);
+  const [url, setUrl] = useState("");
+  const [name, setName] = useState("");
+  const [muted, setMuted] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const keep = (next: WebLink[]) => {
+    setLinks(next);
+    try { localStorage.setItem(WEB_KEY, JSON.stringify(next.slice(0, 20))); } catch { /* not kept */ }
+  };
+  const sourceOf = (l: WebLink): CaptureSource => ({ id: webSourceId(l.url, l.muted), name: l.name || l.url, kind: "window", thumbnail: "" });
+
+  const add = () => {
+    const trimmed = url.trim();
+    const e = embedFor(trimmed, muted);
+    if ("error" in e) return setProblem(e.error);
+    setProblem(null);
+    const link: WebLink = { url: trimmed, muted, name: name.trim() || (e.kind === "youtube" ? "YouTube" : e.kind === "vimeo" ? "Vimeo" : (() => { try { return new URL(trimmed).host; } catch { return trimmed; } })()) };
+    keep([link, ...links.filter((l) => l.url !== link.url)]);
+    setUrl("");
+    setName("");
+    onChoose(sourceOf(link));
+  };
+
+  return (
+    <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left" aria-expanded={open}>
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
+          <Monitor className="h-3 w-3" /> Web page or YouTube service from a link
+          {links.length > 0 && <span className="font-normal normal-case">({links.length} saved)</span>}
+        </span>
+        <span className="text-[12px] text-[var(--v-accent)]">{open ? "Hide" : "Add a link"}</span>
+      </button>
+      {open && (
+        <div className="mt-3 text-[12px] text-[var(--v-text-faint)]">
+          <p>
+            Copy the address of a live service from YouTube (the page of the video, with <b>watch?v=</b> or <b>/live/</b> in it) or Vimeo, or any web page,
+            paste it here, and it fills the screen. It starts by itself.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input
+              value={url}
+              onChange={(e) => { setUrl(e.target.value); setProblem(null); }}
+              onKeyDown={(e) => e.key === "Enter" && add()}
+              placeholder="https://www.youtube.com/watch?v=..."
+              aria-label="Web page or video link"
+              className="min-w-[16rem] flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-1.5 text-sm text-[var(--v-text)] outline-none focus:border-[var(--v-accent)]"
+            />
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && add()}
+              placeholder="Name (optional)"
+              aria-label="Name for this link"
+              className="w-40 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-1.5 text-sm text-[var(--v-text)] outline-none focus:border-[var(--v-accent)]"
+            />
+            <button type="button" onClick={add} className="rounded-md bg-[var(--v-accent)] px-3 py-1.5 text-xs font-semibold text-black">
+              Add and use
+            </button>
+          </div>
+          <label className="mt-2 flex items-center gap-2">
+            <input type="checkbox" checked={muted} onChange={(e) => setMuted(e.target.checked)} /> Start muted
+          </label>
+          {problem && <p role="alert" className="mt-2 text-[12px] text-red-400">{problem}</p>}
+          {links.length > 0 && (
+            <ul className="mt-3 space-y-1">
+              {links.map((l) => {
+                const src = sourceOf(l);
+                return (
+                  <li key={l.url} className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onChoose(src)}
+                      title={l.url}
+                      className={`min-w-0 flex-1 truncate rounded-md border px-3 py-1.5 text-left text-xs ${selected === src.id ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] text-[var(--v-text)] hover:bg-[var(--v-surface-3)]"}`}
+                    >
+                      <b>{l.name}</b> <span className="text-[var(--v-text-faint)]">{l.url}</span>
+                    </button>
+                    <button type="button" onClick={() => keep(links.filter((x) => x.url !== l.url))} aria-label={`Remove ${l.name}`} className="rounded p-1 hover:text-white"><X className="h-3.5 w-3.5" /></button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="mt-3 text-[11px]">
+            Needs an internet connection. Some web pages refuse to be shown inside another program and will stay blank; YouTube, Vimeo and most
+            live-stream pages are fine. A video that the owner has switched embedding off for will not play (YouTube says so on the screen).
+            The picture and sound come from the page itself, so layouts that put words over it work, but colour looks and chroma key do not.
+          </p>
         </div>
       )}
     </section>

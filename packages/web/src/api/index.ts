@@ -1081,6 +1081,43 @@ const app = new Hono()
     }
   })
 
+  // ---------- CAMERA / VIDEO LINKS ----------
+  // Fetches a camera's stream for the page, because cameras seldom send the
+  // headers a page needs to read their pictures. Only for cameras on this
+  // computer or its own network (private addresses), and never on the hosted
+  // deployment, so it cannot be used to reach anything else.
+  .get("/stream-proxy", async (c) => {
+    if (process.env.VERCEL) return c.json({ error: "not_available" }, 404);
+    let target: URL;
+    try { target = new URL(c.req.query("url") ?? ""); } catch { return c.json({ error: "bad_url" }, 400); }
+    if (target.protocol !== "http:" && target.protocol !== "https:") return c.json({ error: "bad_url" }, 400);
+    const h = target.hostname.toLowerCase();
+    const v4 = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+    const a = v4 ? Number(v4[1]) : -1;
+    const b = v4 ? Number(v4[2]) : -1;
+    const isPrivate =
+      h === "localhost" || h.endsWith(".local") ||
+      (v4 && (a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31)));
+    if (!isPrivate) return c.json({ error: "private_only" }, 403);
+    try {
+      const range = c.req.header("range");
+      const upstream = await fetch(target.toString(), {
+        headers: range ? { range } : undefined,
+        signal: c.req.raw.signal,
+      });
+      if (!upstream.ok && upstream.status !== 206) return c.json({ error: "upstream" }, 502);
+      const headers = new Headers();
+      for (const k of ["content-type", "content-length", "content-range", "accept-ranges"]) {
+        const val = upstream.headers.get(k);
+        if (val) headers.set(k, val);
+      }
+      headers.set("cache-control", "no-store");
+      return new Response(upstream.body, { status: upstream.status, headers });
+    } catch {
+      return c.json({ error: "unreachable" }, 502);
+    }
+  })
+
   // ---------- MEDIA / BACKGROUNDS ----------
   // List all backgrounds (images/videos/colors) in the library.
   .get("/media", async (c) => {

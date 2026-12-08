@@ -1103,6 +1103,10 @@ process.on("unhandledRejection", (err) => {
  * launch failed silently will click the icon again, and again; without a lock
  * each click leaves another dead process behind.
  */
+// A web page or YouTube service shown on the projector should start by itself,
+// with sound, without anyone clicking inside that window.
+app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
+
 const gotTheLock = app.requestSingleInstanceLock();
 
 if (!gotTheLock) {
