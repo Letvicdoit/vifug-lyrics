@@ -2067,6 +2067,7 @@ export default function OperatorPage() {
       stagePayload={stagePayload}
       stageUrl={stageUrl}
       onOpenStageMonitor={openStageMonitor}
+      stageParts={settings?.stageParts}
       update={update}
       mode={mode}
       onModeChange={setMode}
@@ -2529,6 +2530,7 @@ function TopBar({
   stagePayload,
   stageUrl,
   onOpenStageMonitor,
+  stageParts,
   mode,
   onModeChange,
   update,
@@ -2547,6 +2549,7 @@ function TopBar({
   stagePayload: StageDisplayPayload;
   stageUrl: string;
   onOpenStageMonitor?: () => void;
+  stageParts?: AppSettings["stageParts"];
   mode: OperatorMode;
   onModeChange: (m: OperatorMode) => void;
   update: ReturnType<typeof useUpdateCheck>;
@@ -2610,7 +2613,12 @@ function TopBar({
         {/* The one screen the operator cannot see, because it faces the other
             way. Here rather than in the rail: at the width the rail can spare
             the clock would be a few pixels tall. */}
-        <StagePeek payload={stagePayload} stageUrl={stageUrl} onOpenOnMonitor={onOpenStageMonitor} />
+        <StagePeek
+          payload={stagePayload}
+          stageUrl={stageUrl}
+          onOpenOnMonitor={onOpenStageMonitor}
+          parts={stageParts}
+        />
         <VButton variant="ghost" size="sm" onClick={onCast} aria-label="Cast" title="Cast the live screen to a TV, tablet or phone">
           <Cast className="h-4 w-4" /> <span className="hidden lg:inline">Cast</span>
         </VButton>

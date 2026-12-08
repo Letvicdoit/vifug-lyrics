@@ -48,7 +48,7 @@ export default function StagePage() {
   return (
     <>
       <TimerOverlay timer={settings?.timer} screen="stage" />
-      <StageView state={state} clock={clock} />
+      <StageView state={state} clock={clock} parts={settings?.stageParts} />
     </>
   );
 }

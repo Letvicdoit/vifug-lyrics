@@ -1,5 +1,9 @@
 import type { CSSProperties } from "react";
-import type { StageDisplayPayload } from "../lib/stage-display";
+import {
+  stageShows,
+  type StageDisplayPayload,
+  type StagePart,
+} from "../lib/stage-display";
 
 /**
  * What the band and the preacher see, drawn once and shown twice.
@@ -22,13 +26,26 @@ export function StageView({
   state,
   clock,
   scale = false,
+  parts,
 }: {
   state: StageDisplayPayload;
   /** Passed in rather than ticked here, so a preview and the monitor agree. */
   clock: string;
   /** Draw against the container instead of the viewport, for a thumbnail. */
   scale?: boolean;
+  /** Parts switched off in Settings. Absent = the whole display. */
+  parts?: Partial<Record<StagePart, boolean>> | null;
 }) {
+  const showReference = stageShows(parts, "reference");
+  const showClock = stageShows(parts, "clock");
+  const showCounter = stageShows(parts, "counter");
+  const showNext = stageShows(parts, "next");
+  const showNotes = stageShows(parts, "notes");
+  // With nothing left in a band, the band itself goes: the point of turning
+  // the clock and the reference off is to give the words that space, not to
+  // leave an empty strip where they used to be.
+  const showHeader = showReference || showClock || showCounter;
+  const showFooter = showNext || showNotes;
   const live = state.status === "live" && state.current;
   const blanked = state.status === "blank";
 
@@ -48,6 +65,7 @@ export function StageView({
       style={root}
     >
       {/* Reference / title, and the clock the platform actually watches */}
+      {showHeader && (
       <header
         className="flex items-center justify-between"
         style={{
@@ -55,27 +73,37 @@ export function StageView({
           padding: "calc(var(--u) * 1.25) calc(var(--u) * 2.5)",
         }}
       >
-        <div className="min-w-0">
-          <div className="truncate font-semibold text-white/80" style={size(1.875)}>
-            {state.current?.title || (state.mode === "bible" ? "Scripture" : "Vifug")}
+        {showReference ? (
+          <div className="min-w-0">
+            <div className="truncate font-semibold text-white/80" style={size(1.875)}>
+              {state.current?.title || (state.mode === "bible" ? "Scripture" : "Vifug")}
+            </div>
+            <div className="truncate text-[color:#ffc233]" style={size(1.40625)}>
+              {state.current?.caption || "-"}
+            </div>
           </div>
-          <div className="truncate text-[color:#ffc233]" style={size(1.40625)}>
-            {state.current?.caption || "-"}
-          </div>
-        </div>
+        ) : (
+          // Holds the right-hand side where it belongs when the left is off.
+          <div className="min-w-0" />
+        )}
         <div className="shrink-0 text-right">
-          <div className="font-mono font-bold tabular-nums" style={size(2.8125)}>
-            {clock}
-          </div>
-          <div className="uppercase tracking-widest text-white/55" style={size(1.09375)}>
-            {live
-              ? `Slide ${(state.current!.index ?? 0) + 1} / ${state.current!.count || 1}`
-              : blanked
-                ? "Blanked"
-                : "Standby"}
-          </div>
+          {showClock && (
+            <div className="font-mono font-bold tabular-nums" style={size(2.8125)}>
+              {clock}
+            </div>
+          )}
+          {showCounter && (
+            <div className="uppercase tracking-widest text-white/55" style={size(1.09375)}>
+              {live
+                ? `Slide ${(state.current!.index ?? 0) + 1} / ${state.current!.count || 1}`
+                : blanked
+                  ? "Blanked"
+                  : "Standby"}
+            </div>
+          )}
         </div>
       </header>
+      )}
 
       {/* CURRENT slide - big */}
       <main
@@ -102,13 +130,15 @@ export function StageView({
       </main>
 
       {/* NEXT slide + notes */}
+      {showFooter && (
       <footer
-        className="grid grid-cols-2 border-t border-white/10"
+        className={`grid border-t border-white/10 ${showNext && showNotes ? "grid-cols-2" : "grid-cols-1"}`}
         style={{
           gap: "calc(var(--u) * 1.875)",
           padding: "calc(var(--u) * 1.5625) calc(var(--u) * 2.5)",
         }}
       >
+        {showNext && (
         <div className="min-w-0">
           <div
             className="font-semibold uppercase tracking-widest text-white/55"
@@ -131,6 +161,8 @@ export function StageView({
             </div>
           )}
         </div>
+        )}
+        {showNotes && (
         <div className="min-w-0">
           <div
             className="font-semibold uppercase tracking-widest text-white/55"
@@ -145,7 +177,9 @@ export function StageView({
             {state.notes?.trim() ? state.notes : "-"}
           </div>
         </div>
+        )}
       </footer>
+      )}
     </div>
   );
 }

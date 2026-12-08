@@ -7,6 +7,13 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **see the stage display without walking onto the platform.** A **Stage** button in the top bar opens the confidence monitor's own picture in the corner of the operator's screen - the song title, the clock, the slide counter, the live words, the next slide and your notes, exactly as the band sees them. A dot on the button is green while something is live. Pin it and it stays open all service, through a reload; leave it unpinned and it closes as soon as you click away.
+- NEW: **put the stage display on a monitor in one click.** The preview has an **Open on a monitor** button in the desktop app, which opens the stage page full screen on the monitor the main output is not using - no address to copy. **Copy link** is there for a tablet or a spare laptop, and works in a browser too.
+- NEW: **turn off the parts of the stage display the platform does not need.** Settings, Streaming & output, "What the stage display shows" has a switch for the song title and reference, the clock, the slide counter, the next slide and the notes. Empty the top row or the bottom row and that strip disappears, so the words take the whole screen - the cheapest way to make a small stage screen readable. It changes the real monitor, any tablet on the stage page and the preview together, and does not touch the main screen or the stream.
+- FIXED: **a first run on a short window could not be finished.** The welcome questions centred their card with no way to scroll, so on a laptop at 150% Windows scaling the Next button sat below the bottom of the screen and could not be reached - the app looked blank apart from the menu along the top. The card now scrolls.
+- NEW: **an error page instead of a blank one.** If the operator page ever fails to start, it now shows what went wrong with Reload, Back to operator and Copy details buttons, rather than white space.
+- DOCS: new guide chapter 29, "The stage display, and seeing it from the desk": the preview and its pin, opening it on a monitor or a tablet, the five switches, and three settings that suit a preacher, a worship team and a small screen at the back of a big room.
+
 ## [1.46.0] — 2026-12-06
 
 - FIXED: **the main screen failed to open in 1.44.0 and 1.45.0 (and on app.vifug.com).** A voice-command handler was used before it was set up, so the operator page showed an error instead of the app. If you updated to either version, update again.

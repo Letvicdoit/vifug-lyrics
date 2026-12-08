@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Monitor, Pin, PinOff, X, Copy, Check, ExternalLink } from "lucide-react";
-import type { StageDisplayPayload } from "../lib/stage-display";
+import type { StageDisplayPayload, StagePart } from "../lib/stage-display";
 import { StageView } from "./stage-view";
 import { VButton } from "./bits";
 
@@ -27,12 +27,15 @@ export function StagePeek({
   payload,
   stageUrl,
   onOpenOnMonitor,
+  parts,
 }: {
   payload: StageDisplayPayload;
   /** Address of the stage display, for the people opening it on a tablet. */
   stageUrl: string;
   /** Desktop only: put it straight onto a monitor. Absent in a browser. */
   onOpenOnMonitor?: () => void;
+  /** Whatever the monitor is set to leave out, this leaves out too. */
+  parts?: Partial<Record<StagePart, boolean>> | null;
 }) {
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
@@ -155,7 +158,7 @@ export function StagePeek({
 
           {/* The picture itself, at the size the real screen draws it. */}
           <div className="relative aspect-video w-full overflow-hidden rounded-md border border-[var(--v-border)] bg-black">
-            <StageView state={payload} clock={clock} scale />
+            <StageView state={payload} clock={clock} scale parts={parts} />
           </div>
 
           <p className="mt-2 px-1 text-[11px] text-[var(--v-text-faint)]">
