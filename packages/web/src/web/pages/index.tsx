@@ -2337,9 +2337,9 @@ export default function OperatorPage() {
       {captureOpen && (
         <CapturePicker
           onClose={() => setCaptureOpen(false)}
-          onPick={(s, layout) => {
+          onPick={(s, layout, look) => {
             // Cue it, don't broadcast it: GO LIVE commits the capture.
-            setPendingCapture({ sourceId: s.id, name: s.name, kind: s.kind, layout });
+            setPendingCapture({ sourceId: s.id, name: s.name, kind: s.kind, layout, ...look });
             setCaptureOpen(false);
           }}
         />

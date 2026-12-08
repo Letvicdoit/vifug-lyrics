@@ -7,6 +7,7 @@ import { fetchCubeText } from "../hooks/use-luts";
 import type { LiveCapture, CaptureLayout } from "../lib/live-bus";
 import { useRoutedAudio } from "../hooks/use-audio-output";
 import { useDialog } from "../hooks/use-dialog";
+import { OverlaySlider, TextPlacementGrid } from "./overlay-controls";
 import QRCode from "qrcode";
 import { embedFor, isWebSource, parseWebSource, webSourceId } from "../lib/web-embed";
 import { checkUrl, loadLinks, openUrlStream, saveLinks, isUrlSource, urlOfSource, urlSourceId, type SavedLink } from "../lib/url-stream";
@@ -343,6 +344,25 @@ function StreamView({
   );
 }
 
+/** How the words sit over the video in the "Lyrics over video" layout. */
+export type LowerThirdLook = Pick<
+  NonNullable<LiveCapture>,
+  "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayTextVerticalPos" | "overlayTextAlign"
+>;
+const DEFAULT_LOOK: LowerThirdLook = {
+  overlayMode: "lower_third",
+  overlayHeightPct: 32,
+  overlayWidthPct: 100,
+  overlayBgEnabled: true,
+  overlayBgColor: "#0a0a0c",
+  overlayTextVerticalPos: "center",
+  overlayTextAlign: "center",
+};
+const LOOK_KEY = "vifug.lowerThirdLook.v1";
+function loadLook(): LowerThirdLook {
+  try { return { ...DEFAULT_LOOK, ...(JSON.parse(localStorage.getItem(LOOK_KEY) ?? "{}") as Partial<LowerThirdLook>) }; } catch { return DEFAULT_LOOK; }
+}
+
 /** Modal source picker - lists screens and windows with live thumbnails. */
 const LAYOUTS: { id: CaptureLayout; label: string; hint: string }[] = [
   { id: "full", label: "Full screen", hint: "Video only" },
@@ -354,10 +374,19 @@ export function CapturePicker({
   onPick,
   onClose,
 }: {
-  onPick: (source: CaptureSource, layout: CaptureLayout) => void;
+  /** `look` is how the words sit when the layout is "Lyrics over video". */
+  onPick: (source: CaptureSource, layout: CaptureLayout, look?: LowerThirdLook) => void;
   onClose: () => void;
 }) {
   const [layout, setLayout] = useState<CaptureLayout>("full");
+  // How the lower third looks. Remembered, so next week's service starts from it.
+  const [look, setLookState] = useState<LowerThirdLook>(loadLook);
+  const setLook = (patch: Partial<LowerThirdLook>) =>
+    setLookState((cur) => {
+      const next = { ...cur, ...patch };
+      try { localStorage.setItem(LOOK_KEY, JSON.stringify(next)); } catch { /* not kept */ }
+      return next;
+    });
   // The source being previewed before it is cued.
   const [chosen, setChosen] = useState<CaptureSource | null>(null);
   const [phoneOpen, setPhoneOpen] = useState(false);
@@ -466,6 +495,8 @@ export function CapturePicker({
           ))}
         </div>
 
+        {layout === "overlay" && <LowerThirdStyle look={look} onChange={setLook} />}
+
         <WebLinkCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
 
         <LinkCameraCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
@@ -483,7 +514,7 @@ export function CapturePicker({
               Layout preview: {LAYOUTS.find((l) => l.id === layout)?.label}
             </p>
             <div className="mx-auto w-full max-w-xl">
-              <LayoutThumb layout={layout} big />
+              <LayoutThumb layout={layout} look={look} big />
             </div>
             <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
               Where the video and the words will sit. Choose a camera, screen, window or link below to see your own picture here.
@@ -497,7 +528,7 @@ export function CapturePicker({
               How it will look on air
             </p>
             <div className="relative mx-auto aspect-video w-full max-w-xl overflow-hidden rounded bg-black" style={{ containerType: "size" }}>
-              <OnAirMock source={chosen} layout={layout} />
+              <OnAirMock source={chosen} layout={layout} look={look} />
             </div>
             <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
               A live look at &ldquo;{chosen.name}&rdquo; with sample text in the {LAYOUTS.find((l) => l.id === layout)?.label.toLowerCase()} layout.
@@ -513,7 +544,7 @@ export function CapturePicker({
               </button>
               <button
                 type="button"
-                onClick={() => onPick(chosen, layout)}
+                onClick={() => onPick(chosen, layout, layout === "overlay" ? look : undefined)}
                 className="rounded-md bg-[var(--v-accent)] px-3 py-1.5 text-xs font-semibold text-black"
               >
                 Cue to Preview
@@ -580,7 +611,7 @@ export function CapturePicker({
  * the live source composed with sample text the way the chosen layout will
  * place the real lyrics or scripture.
  */
-function OnAirMock({ source, layout }: { source: CaptureSource; layout: CaptureLayout }) {
+function OnAirMock({ source, layout, look }: { source: CaptureSource; layout: CaptureLayout; look: LowerThirdLook }) {
   const sample = "For God so loved the world, that he gave his only begotten Son";
   if (layout === "pip") {
     return (
@@ -597,15 +628,80 @@ function OnAirMock({ source, layout }: { source: CaptureSource; layout: CaptureL
   return (
     <div className="absolute inset-0">
       <CaptureView sourceId={source.id} />
-      {layout === "overlay" && (
-        <div
-          className="absolute inset-x-0 bottom-0 grid place-items-center bg-black/60 px-[5cqw] text-center text-white"
-          style={{ height: "30%", fontSize: "3.4cqw", lineHeight: 1.25, textShadow: "0 2px 8px #000" }}
-        >
-          {sample}
+      {layout === "overlay" && <LookBand look={look} text={sample} />}
+    </div>
+  );
+}
+
+/** The words over the video, as the chosen lower-third look will place them. */
+function LookBand({ look, text }: { look: LowerThirdLook; text: string }) {
+  const v = look.overlayTextVerticalPos ?? "center";
+  const h = look.overlayTextAlign ?? "center";
+  const items = v === "top" ? "items-start" : v === "bottom" ? "items-end" : "items-center";
+  const justify = h === "left" ? "justify-start text-left" : h === "right" ? "justify-end text-right" : "justify-center text-center";
+  const shadow = "0 2px 8px #000";
+  if (look.overlayMode === "fullscreen") {
+    return (
+      <div className="absolute inset-0 grid place-items-center px-[8cqw] text-center text-white" style={{ fontSize: "5cqw", lineHeight: 1.25, textShadow: shadow }}>
+        {text}
+      </div>
+    );
+  }
+  const bg = look.overlayBgEnabled === false ? "transparent" : look.overlayBgColor ?? "#0a0a0c";
+  return (
+    <div
+      className={`absolute bottom-0 left-1/2 flex -translate-x-1/2 px-[4cqw] py-[1.5cqh] text-white ${items} ${justify}`}
+      style={{ width: `${look.overlayWidthPct ?? 100}%`, height: `${look.overlayHeightPct ?? 32}%`, background: bg, fontSize: "3.4cqw", lineHeight: 1.25, textShadow: shadow }}
+    >
+      <span>{text}</span>
+    </div>
+  );
+}
+
+/** Choose how the lower third looks, before the capture is cued. */
+function LowerThirdStyle({ look, onChange }: { look: LowerThirdLook; onChange: (patch: Partial<LowerThirdLook>) => void }) {
+  const band = look.overlayMode !== "fullscreen";
+  const pill = (active: boolean) =>
+    `flex-1 rounded-md border px-2 py-1.5 text-[12px] transition-colors ${active ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"}`;
+  return (
+    <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
+      <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">How the lower third looks</p>
+      <div className="flex gap-1.5">
+        <button type="button" onClick={() => onChange({ overlayMode: "lower_third" })} className={pill(band)}>Lower third band</button>
+        <button type="button" onClick={() => onChange({ overlayMode: "fullscreen" })} className={pill(!band)}>Words fill the screen</button>
+      </div>
+      {band && (
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <OverlaySlider label="Band height" min={10} max={80} value={look.overlayHeightPct ?? 32} onChange={(v) => onChange({ overlayHeightPct: v })} />
+          <OverlaySlider label="Band width" min={20} max={100} value={look.overlayWidthPct ?? 100} onChange={(v) => onChange({ overlayWidthPct: v })} />
+          <TextPlacementGrid
+            vertical={look.overlayTextVerticalPos ?? "center"}
+            horizontal={look.overlayTextAlign ?? "center"}
+            onChange={(vp, hp) => onChange({ overlayTextVerticalPos: vp, overlayTextAlign: hp })}
+          />
+          <div className="space-y-2">
+            <div className="flex gap-1.5">
+              <button type="button" onClick={() => onChange({ overlayBgEnabled: true })} className={pill(look.overlayBgEnabled !== false)}>With background</button>
+              <button type="button" onClick={() => onChange({ overlayBgEnabled: false })} className={pill(look.overlayBgEnabled === false)}>No background</button>
+            </div>
+            {look.overlayBgEnabled !== false && (
+              <label className="flex items-center gap-1.5 text-[12px] text-[var(--v-text-faint)]">
+                Background colour
+                <input
+                  type="color"
+                  value={look.overlayBgColor ?? "#0a0a0c"}
+                  onChange={(e) => onChange({ overlayBgColor: e.target.value })}
+                  className="h-6 w-8 cursor-pointer rounded border border-[var(--v-border)] bg-transparent p-0"
+                />
+              </label>
+            )}
+          </div>
         </div>
       )}
-    </div>
+      <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
+        Seen in the preview below. You can still change these after the capture is cued, in the Media tab.
+      </p>
+    </section>
   );
 }
 
@@ -955,7 +1051,7 @@ function CameraTile({ source }: { source: CaptureSource }) {
 }
 
 /** A small picture of where the video and the words sit in each layout. */
-function LayoutThumb({ layout, big = false }: { layout: CaptureLayout; big?: boolean }) {
+function LayoutThumb({ layout, big = false, look }: { layout: CaptureLayout; big?: boolean; look?: LowerThirdLook }) {
   const video = "bg-gradient-to-br from-sky-700 to-indigo-900";
   const words = big ? (
     <span className="grid h-full w-full place-items-center px-[6%] text-center text-[clamp(10px,2.2vw,18px)] leading-snug text-white">
@@ -973,7 +1069,11 @@ function LayoutThumb({ layout, big = false }: { layout: CaptureLayout; big?: boo
       {layout === "overlay" && (
         <>
           <span className={`absolute inset-0 ${video}`} />
-          <span className="absolute inset-x-0 bottom-0 h-[34%] bg-black/65">{words}</span>
+          {big && look ? (
+            <span className="absolute inset-0 block"><LookBand look={look} text="For God so loved the world, that he gave his only begotten Son" /></span>
+          ) : (
+            <span className="absolute inset-x-0 bottom-0 h-[34%] bg-black/65">{words}</span>
+          )}
         </>
       )}
       {layout === "pip" && (
