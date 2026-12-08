@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **show a web page or a live YouTube service full screen from a link.** In the capture picker (Library, Capture screen / window) there is a new "Web page or YouTube service from a link" box. Copy the address of the video's page (a watch?v=, /live/, youtu.be, Shorts or a channel's /live address) or a Vimeo link, paste it and press Add and use: it fills the screen (or sits under a lower third, or beside the words) like any capture, on the main screen and on any extra screen, and it starts by itself. "Start muted" is a tick box. Any other web address is shown as a page, though some sites refuse to be shown inside another program and stay blank. Needs an internet connection. The desktop app now lets the projector window start playing without a click.
+
 - NEW: **use a camera or video from a link as a capture source.** In the capture picker (Library, Capture screen / window) there is a new "Camera or video from a link" box. Paste the address a phone IP-camera app or network camera shows (for example http://192.168.1.20:8080/video), an HLS .m3u8 link or a video file link, press Add and use, and it becomes a capture source like any camera, with the same layouts (full screen, lower third, side by side), looks and chroma key. Links are saved in the box for next time. Cameras that do not allow a web page to read them are fetched by the desktop app's own server instead (private network addresses only, and never on the hosted site). RTSP links cannot play in a browser and say so; http:// cameras cannot be opened from the secure website (use the desktop app). A link carries picture only, no sound.
 
 ## [1.47.0] — 2026-12-08
