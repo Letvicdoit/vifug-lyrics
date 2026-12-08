@@ -98,6 +98,7 @@ import { useCreateTheme, useUpdateTheme, useDeleteTheme, useThemes, themeSuits, 
 import { DOWNLOAD_PAGE } from "../hooks/use-update-check";
 import { useNetworkOrigin } from "../hooks/use-network-origin";
 import type { DisplayInfo, FirewallState } from "../lib/desktop";
+import { STAGE_PARTS, stageShows } from "../lib/stage-display";
 import { teleportToObs } from "../lib/obs";
 import { sendToVmix } from "../lib/vmix";
 import { useDialog } from "../hooks/use-dialog";
@@ -3626,6 +3627,33 @@ function StreamingSection({
             </span>
           </label>
         )}
+        {/* What the platform actually sees. Beside the notes rather than
+            buried with the screens: the person deciding the band should not
+            be shown the next line is the person typing the notes. */}
+        <div className="mb-3">
+          <span className="mb-1 flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">
+            <Monitor className="h-3 w-3" /> What the stage display shows
+          </span>
+          <div className="space-y-1.5 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] p-2.5">
+            {STAGE_PARTS.map((part) => (
+              <div key={part.id} className="flex items-center justify-between gap-3">
+                <span className="min-w-0">
+                  <span className="block text-[12px]">{part.label}</span>
+                  <span className="block text-[11px] text-[var(--v-text-faint)]">{part.hint}</span>
+                </span>
+                <Toggle
+                  label={part.label}
+                  checked={stageShows(settings?.stageParts, part.id)}
+                  onChange={(v) => patchSettings({ stageParts: { ...settings?.stageParts, [part.id]: v } })}
+                />
+              </div>
+            ))}
+          </div>
+          <span className="mt-1 block text-[12px] text-[var(--v-text-faint)]">
+            Turn the top row or the bottom row off entirely and the words take that space back.
+            The Stage button in the top bar previews the result.
+          </span>
+        </div>
         <RemotePinPanel settings={settings} patchSettings={patchSettings} />
         <ul className="space-y-1.5 text-sm">
           {[
@@ -5188,10 +5216,21 @@ function TeleportPanel({
 
 /* ---------------- tiny toggle ---------------- */
 
-function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+function Toggle({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  /** Accessible name. The switch has no text of its own, so without this a
+      screen reader announces it as an unnamed switch. */
+  label?: string;
+}) {
   return (
     <button
       onClick={() => onChange(!checked)}
+      aria-label={label}
       className={`relative h-5 w-9 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--v-surface)] ${checked ? "bg-[var(--v-accent)]" : "bg-[var(--v-surface-3)]"}`}
       role="switch"
       aria-checked={checked}

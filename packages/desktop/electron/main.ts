@@ -390,6 +390,15 @@ function watchDisplays() {
  * another projector, so adding a second screen with three monitors plugged in
  * does the obvious thing instead of stacking two windows on one display.
  */
+/*
+ * The stage display's window is keyed by something no screen id can be.
+ *
+ * Screen ids come from screenIdFrom(), which only ever produces
+ * [a-z0-9-] - so a church that adds an extra screen and calls it "Stage
+ * display" gets the id "stage-display" and still cannot collide with this.
+ */
+const STAGE_WINDOW = "!stage";
+
 function pickDisplay(screenId: string, displayId?: number) {
   const displays = screen.getAllDisplays();
   const primary = screen.getPrimaryDisplay();
@@ -409,8 +418,12 @@ function pickDisplay(screenId: string, displayId?: number) {
 
 ipcMain.handle(
   "projector:open",
-  (_e, opts: { displayId?: number; fullscreen?: boolean; screenId?: string }) => {
-    const screenId = opts?.screenId || MAIN_SCREEN;
+  (_e, opts: { displayId?: number; fullscreen?: boolean; screenId?: string; stage?: boolean }) => {
+    // The confidence monitor is a window like any other here - same display
+    // picking, same fullscreen dance, same Esc - and differs only in the
+    // route it loads and the key it is remembered under.
+    const isStage = !!opts?.stage;
+    const screenId = isStage ? STAGE_WINDOW : opts?.screenId || MAIN_SCREEN;
     const target = pickDisplay(screenId, opts?.displayId);
     const wantFullscreen = opts?.fullscreen ?? true;
     const existing = projectorFor(screenId);
@@ -485,7 +498,11 @@ ipcMain.handle(
     // route it has always had so an older bookmark or window still resolves.
     loadRoute(
       projectorWin,
-      screenId === MAIN_SCREEN ? "/projector" : `/projector?screen=${encodeURIComponent(screenId)}`,
+      isStage
+        ? "/stage"
+        : screenId === MAIN_SCREEN
+          ? "/projector"
+          : `/projector?screen=${encodeURIComponent(screenId)}`,
     );
     projectorWin.on("closed", () => {
       if (projectors.get(screenId) === projectorWin) projectors.delete(screenId);

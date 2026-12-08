@@ -33,6 +33,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
   },
   openProjector: (opts: { displayId?: number; fullscreen?: boolean; screenId?: string }) =>
     ipcRenderer.invoke("projector:open", opts),
+  // The stage/confidence display on a monitor of this machine, rather than
+  // an address somebody has to open by hand on another device.
+  openStageDisplay: (opts?: { displayId?: number; fullscreen?: boolean }) =>
+    ipcRenderer.invoke("projector:open", { ...opts, stage: true }),
+  closeStageDisplay: () => ipcRenderer.invoke("projector:close", { screenId: "!stage" }),
+
   closeProjector: (opts?: { dismissed?: boolean; screenId?: string }) =>
     ipcRenderer.invoke("projector:close", opts),
   projectorStatus: (opts?: { screenId?: string }) => ipcRenderer.invoke("projector:status", opts),

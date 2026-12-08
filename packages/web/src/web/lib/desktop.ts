@@ -38,6 +38,13 @@ export interface ElectronAPI {
     fullscreen?: boolean;
     screenId?: string;
   }) => Promise<{ ok: boolean; displayId: number; screenId?: string }>;
+  /**
+   * Put the stage / confidence display on a monitor of this machine. Desktop
+   * only: a browser cannot open a window on a chosen screen.
+   */
+  openStageDisplay?: (opts?: { displayId?: number; fullscreen?: boolean }) =>
+    Promise<{ ok: boolean; displayId: number; screenId?: string }>;
+  closeStageDisplay?: () => Promise<{ ok: boolean }>;
   /** `dismissed` marks a close the operator did at the projector itself. */
   closeProjector: (opts?: { dismissed?: boolean; screenId?: string }) => Promise<{ ok: boolean }>;
   /** `screens` lists every screen id with a projector window currently up. */

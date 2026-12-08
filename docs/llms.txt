@@ -1,6 +1,6 @@
 # llms.txt - Vifug
 # For more information, see: https://llmstxt.org/
-# Last updated: 2026-11-18
+# Last updated: 2026-12-08
 
 User-agent: *
 Allow: /
@@ -47,6 +47,9 @@ Allow: /
 # - Transparent lyrics overlay for OBS and vMix, and native NDI output
 # - AI auto-follow: advances lyrics and puts up Scripture by listening to the room
 # - Phone remote, stage display, service plans, countdown timer, announcement ticker, logo
+# - Stage display preview: a Stage button in the top bar shows the confidence monitor on the
+#   operator's own screen, opens it on a second monitor in one click, and each part of it
+#   (song title, clock, slide counter, next slide, notes) can be switched off
 # - Record the live output; live history; saved capture scenes
 # - Back up, restore, and import a library from another computer
 
@@ -68,6 +71,7 @@ Allow: /
 #   Two operator screen layouts   https://vifug.com/guide.html#layout
 #   Bible                         https://vifug.com/guide.html#bible
 #   Streaming and OBS / NDI       https://vifug.com/guide.html#streaming
+#   The stage display            https://vifug.com/guide.html#stage
 #   What's new                    https://vifug.com/guide.html#new
 #   Theme designer                https://vifug.com/guide.html#designer
 #   Back up, restore and move     https://vifug.com/guide.html#library-move

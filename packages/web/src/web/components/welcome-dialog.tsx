@@ -98,7 +98,8 @@ export function WelcomeDialog({
     }`;
 
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-center bg-black/80 p-6">
+    <div className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-black/80 p-6">
+      <div className="flex min-h-full items-center justify-center">
       <div ref={dialog.ref} {...dialog.dialogProps} aria-labelledby="welcome-title" className="focus:outline-none w-full max-w-xl rounded-xl border border-[var(--v-border)] bg-[var(--v-surface-2)] p-6 text-center">
         <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-[var(--v-accent)] to-[var(--v-accent-2)] text-black">
           <Music4 className="h-6 w-6" />
@@ -260,6 +261,7 @@ export function WelcomeDialog({
           <BookOpen className="h-3.5 w-3.5" />
           New here? Read the guide - setup, projector, remote and streaming
         </a>
+      </div>
       </div>
     </div>
   );

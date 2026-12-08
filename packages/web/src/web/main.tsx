@@ -9,6 +9,7 @@ import { useHashLocation } from "wouter/use-hash-location";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "./styles.css";
 import App from "./app.tsx";
+import { CrashScreen } from "./components/crash-screen";
 import { registerServiceWorker, watchInstallPrompt } from "./lib/pwa";
 import { hydrateSessionMedia } from "./lib/session-media";
 import { installNoMultiClickSelect } from "./lib/no-multiclick-select";
@@ -44,10 +45,14 @@ void hydrateSessionMedia();
 
 createRoot(document.getElementById("root")!).render(
 	<StrictMode>
-		<QueryClientProvider client={queryClient}>
-			<Router hook={useHashPath}>
-				<App />
-			</Router>
-		</QueryClientProvider>
+		{/* Outside the providers on purpose: a failure in one of them must
+		    still produce a page somebody can read, not a blank window. */}
+		<CrashScreen>
+			<QueryClientProvider client={queryClient}>
+				<Router hook={useHashPath}>
+					<App />
+				</Router>
+			</QueryClientProvider>
+		</CrashScreen>
 	</StrictMode>,
 );

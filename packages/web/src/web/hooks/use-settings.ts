@@ -2,6 +2,7 @@ import type { LogoSettings } from "../components/logo-overlay";
 import type { AppMode } from "../lib/app-mode";
 import type { ServiceTimer } from "../lib/timer";
 import type { Screen } from "../lib/screens";
+import type { StagePart } from "../lib/stage-display";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
 
@@ -251,6 +252,12 @@ export type AppSettings = {
    * and always exists; only the extras are stored.
    */
   screens?: Screen[] | null;
+  /**
+   * Which parts of the stage display are drawn - clock, next slide, notes and
+   * so on. A part set to false is left off; absent = shown, so an install
+   * that never touches this keeps the display it always had.
+   */
+  stageParts?: Partial<Record<StagePart, boolean>> | null;
   /**
    * Presentation display overrides (theme look) - same shape as lyricTheme/
    * bibleTheme, layered over the active theme when a presentation is live.
