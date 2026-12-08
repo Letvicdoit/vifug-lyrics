@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **use a camera or video from a link as a capture source.** In the capture picker (Library, Capture screen / window) there is a new "Camera or video from a link" box. Paste the address a phone IP-camera app or network camera shows (for example http://192.168.1.20:8080/video), an HLS .m3u8 link or a video file link, press Add and use, and it becomes a capture source like any camera, with the same layouts (full screen, lower third, side by side), looks and chroma key. Links are saved in the box for next time. Cameras that do not allow a web page to read them are fetched by the desktop app's own server instead (private network addresses only, and never on the hosted site). RTSP links cannot play in a browser and say so; http:// cameras cannot be opened from the secure website (use the desktop app). A link carries picture only, no sound.
+
 ## [1.47.0] — 2026-12-08
 
 - NEW: **see the stage display without walking onto the platform.** A **Stage** button in the top bar opens the confidence monitor's own picture in the corner of the operator's screen - the song title, the clock, the slide counter, the live words, the next slide and your notes, exactly as the band sees them. A dot on the button is green while something is live. Pin it and it stays open all service, through a reload; leave it unpinned and it closes as soon as you click away.
