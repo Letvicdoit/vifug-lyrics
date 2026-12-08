@@ -459,7 +459,8 @@ export function CapturePicker({
                   : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
               }`}
             >
-              <span className="block font-medium">{l.label}</span>
+              <LayoutThumb layout={l.id} />
+              <span className="mt-1.5 block font-medium">{l.label}</span>
               <span className="block text-[var(--v-text-faint)]">{l.hint}</span>
             </button>
           ))}
@@ -475,6 +476,20 @@ export function CapturePicker({
           selected={chosen?.id ?? null}
           onChoose={(src) => setChosen(src)}
         />
+
+        {!chosen && (
+          <div className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3">
+            <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
+              Layout preview: {LAYOUTS.find((l) => l.id === layout)?.label}
+            </p>
+            <div className="mx-auto w-full max-w-xl">
+              <LayoutThumb layout={layout} big />
+            </div>
+            <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
+              Where the video and the words will sit. Choose a camera, screen, window or link below to see your own picture here.
+            </p>
+          </div>
+        )}
 
         {chosen && (
           <div className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3">
@@ -937,4 +952,36 @@ function CameraTile({ source }: { source: CaptureSource }) {
     );
   }
   return <video ref={ref} autoPlay playsInline muted className="aspect-video w-full bg-black object-contain" />;
+}
+
+/** A small picture of where the video and the words sit in each layout. */
+function LayoutThumb({ layout, big = false }: { layout: CaptureLayout; big?: boolean }) {
+  const video = "bg-gradient-to-br from-sky-700 to-indigo-900";
+  const words = big ? (
+    <span className="grid h-full w-full place-items-center px-[6%] text-center text-[clamp(10px,2.2vw,18px)] leading-snug text-white">
+      For God so loved the world, that he gave his only begotten Son
+    </span>
+  ) : (
+    <span className="grid h-full w-full place-content-center gap-[3px] px-[8%]">
+      <span className="block h-[2px] rounded bg-white/90" />
+      <span className="block h-[2px] w-4/5 rounded bg-white/90" />
+    </span>
+  );
+  return (
+    <span className={`relative block aspect-video overflow-hidden rounded-sm border border-white/10 bg-black ${big ? "w-full" : "w-28"}`} aria-hidden="true">
+      {layout === "full" && <span className={`absolute inset-0 ${video}`} />}
+      {layout === "overlay" && (
+        <>
+          <span className={`absolute inset-0 ${video}`} />
+          <span className="absolute inset-x-0 bottom-0 h-[34%] bg-black/65">{words}</span>
+        </>
+      )}
+      {layout === "pip" && (
+        <>
+          <span className={`absolute inset-y-0 left-0 w-1/2 ${video}`} />
+          <span className="absolute inset-y-0 right-0 w-1/2 bg-[#0a0a0c]">{words}</span>
+        </>
+      )}
+    </span>
+  );
 }

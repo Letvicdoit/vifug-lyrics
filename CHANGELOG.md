@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **every layout shows a picture of itself in the capture picker.** Full screen, Lyrics over video (lower third) and Side by side each have a small drawing of where the video and the words sit, and before you choose a source a larger "Layout preview" shows the selected layout with sample words. Once you choose a source, the live "How it will look on air" preview shows your own picture in that layout, as before.
+
 - NEW: **a live preview of every camera in the capture picker.** Each camera and capture card in "Cameras & capture cards" now shows its live picture on its tile, so you can see what it is showing before you choose it. The one you choose moves to the larger "How it will look on air" preview. If another program is already using a device and it cannot be opened a second time, its tile shows the camera icon instead.
 
 ## [1.47.0] — 2026-12-08
