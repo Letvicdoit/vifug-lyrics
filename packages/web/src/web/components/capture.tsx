@@ -533,6 +533,12 @@ export function CapturePicker({
                   >
                     {s.thumbnail ? (
                       <img src={s.thumbnail} alt="" className="aspect-video w-full object-contain" />
+                    ) : s.kind === "camera" && chosen?.id !== s.id ? (
+                      // A live look at each camera, so the operator can see what
+                      // it shows before choosing. The chosen one is skipped: its
+                      // big preview below holds the device, and a second open of
+                      // the same capture card is often refused.
+                      <CameraTile source={s} />
                     ) : (
                       // Video inputs have no still to show without opening the
                       // device, which would fight the operator's own preview.
@@ -901,4 +907,34 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
       )}
     </section>
   );
+}
+
+/** A small live picture of a camera in the picker. Falls back to an icon if the device cannot be opened a second time. */
+function CameraTile({ source }: { source: CaptureSource }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let stream: MediaStream | null = null;
+    let cancelled = false;
+    setFailed(false);
+    openSourceStream(source.id)
+      .then((st) => {
+        if (cancelled) { st.getTracks().forEach((t) => t.stop()); return; }
+        stream = st;
+        if (ref.current) ref.current.srcObject = st;
+      })
+      .catch(() => { if (!cancelled) setFailed(true); });
+    return () => {
+      cancelled = true;
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+  }, [source.id]);
+  if (failed) {
+    return (
+      <span className="grid aspect-video w-full place-items-center text-[var(--v-text-faint)]" title="No preview: another program may be using this device">
+        <Video className="h-6 w-6" />
+      </span>
+    );
+  }
+  return <video ref={ref} autoPlay playsInline muted className="aspect-video w-full bg-black object-contain" />;
 }

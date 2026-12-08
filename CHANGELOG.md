@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **a live preview of every camera in the capture picker.** Each camera and capture card in "Cameras & capture cards" now shows its live picture on its tile, so you can see what it is showing before you choose it. The one you choose moves to the larger "How it will look on air" preview. If another program is already using a device and it cannot be opened a second time, its tile shows the camera icon instead.
+
 ## [1.47.0] — 2026-12-08
 
 - NEW: **show a web page or a live YouTube service full screen from a link.** In the capture picker (Library, Capture screen / window) there is a new "Web page or YouTube service from a link" box. Copy the address of the video's page (a watch?v=, /live/, youtu.be, Shorts or a channel's /live address) or a Vimeo link, paste it and press Add and use: it fills the screen (or sits under a lower third, or beside the words) like any capture, on the main screen and on any extra screen, and it starts by itself. "Start muted" is a tick box. Any other web address is shown as a page, though some sites refuse to be shown inside another program and stay blank. Needs an internet connection. The desktop app now lets the projector window start playing without a click.
