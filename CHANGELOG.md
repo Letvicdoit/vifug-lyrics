@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.47.0] — 2026-12-08
+
 - NEW: **see the stage display without walking onto the platform.** A **Stage** button in the top bar opens the confidence monitor's own picture in the corner of the operator's screen - the song title, the clock, the slide counter, the live words, the next slide and your notes, exactly as the band sees them. A dot on the button is green while something is live. Pin it and it stays open all service, through a reload; leave it unpinned and it closes as soon as you click away.
 - NEW: **put the stage display on a monitor in one click.** The preview has an **Open on a monitor** button in the desktop app, which opens the stage page full screen on the monitor the main output is not using - no address to copy. **Copy link** is there for a tablet or a spare laptop, and works in a browser too.
 - NEW: **turn off the parts of the stage display the platform does not need.** Settings, Streaming & output, "What the stage display shows" has a switch for the song title and reference, the clock, the slide counter, the next slide and the notes. Empty the top row or the bottom row and that strip disappears, so the words take the whole screen - the cheapest way to make a small stage screen readable. It changes the real monitor, any tablet on the stage page and the preview together, and does not touch the main screen or the stream.
