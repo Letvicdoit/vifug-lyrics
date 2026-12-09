@@ -200,10 +200,10 @@ export function MediaLibrary({
       {capturePickerOpen && (
         <CapturePicker
           onClose={() => setCapturePickerOpen(false)}
-          onPick={(s, layout) => {
+          onPick={(s, layout, look) => {
             // Cue rather than broadcast: the operator confirms framing in the
             // preview column, then GO LIVE puts it on the screen.
-            onCueCapture?.({ sourceId: s.id, name: s.name, kind: s.kind, layout });
+            onCueCapture?.({ sourceId: s.id, name: s.name, kind: s.kind, layout, ...look });
             setCapturePickerOpen(false);
           }}
         />

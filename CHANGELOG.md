@@ -7,6 +7,12 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.49.0] — 2026-12-09
+
+- FIX: **the tablet app now stays in landscape and never turns to portrait.** On Android 16 and newer, tablets ignore an app's "landscape only" setting when the app is built for the newest Android, so Vifug could still turn upright when the tablet was held that way. The Android app is now built so the landscape lock is respected, and landscape is also set from the app's code. Both landscape directions still follow how you hold the tablet. The iPad app was already landscape only.
+
+- NEW: **choose how the lower third looks when you capture a screen, window or camera.** Picking "Lyrics over video" now shows a "How the lower third looks" box: a lower-third band or words filling the screen, band height and width, with or without a background colour, and where the text sits (a nine-spot grid). The layout preview and the "How it will look on air" picture update as you change them, your choice is remembered for next time, and you can still fine-tune it in the Media tab after the capture is cued. Before, this layout always started with the default band.
+
 ## [1.48.0] — 2026-12-08
 
 - NEW: **every layout shows a picture of itself in the capture picker.** Full screen, Lyrics over video (lower third) and Side by side each have a small drawing of where the video and the words sit, and before you choose a source a larger "Layout preview" shows the selected layout with sample words. Once you choose a source, the live "How it will look on air" preview shows your own picture in that layout, as before.
