@@ -147,6 +147,25 @@ export function TimerSettings({
             >Clear all</button>
           )}
         </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--v-text-dim)]">
+          <span>Start the schedule by itself at</span>
+          <span className="flex items-center gap-2">
+            <input
+              type="time"
+              aria-label="Start the schedule at"
+              value={sched.autoStartAt ?? ""}
+              onChange={(e) => setSched({ autoStartAt: e.target.value || undefined, lastAutoDay: undefined })}
+              className={`${small} w-28`}
+            />
+            {sched.autoStartAt && (
+              <button type="button" onClick={() => setSched({ autoStartAt: undefined })} className="text-[12px] text-[var(--v-text-faint)] hover:text-[var(--v-text)]">Clear</button>
+            )}
+          </span>
+        </div>
+        <p className="mt-1 text-[12px] text-[var(--v-text-faint)]">
+          Runs once a day at that time, with no button to press - for a service that starts at the same time every week.
+          Vifug must be open on the operator screen then.
+        </p>
         <label className="mt-3 flex items-center justify-between text-sm text-[var(--v-text-dim)]">
           Move on to the next item by itself
           <input type="checkbox" checked={sched.auto} onChange={(e) => setSched({ auto: e.target.checked })} className="accent-[var(--v-accent)]" />

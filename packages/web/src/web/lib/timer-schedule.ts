@@ -86,8 +86,24 @@ export function stopSchedule(t: ServiceTimer): ServiceTimer {
  * The timer after moving on past anything that has reached zero, or null if
  * there is nothing to do. Safe to call as often as you like.
  */
+/** How long after its set time a scheduled start may still happen (a page opened late). */
+export const AUTO_START_WINDOW_MS = 10 * 60_000;
+
+export function dayKey(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export function tickSchedule(t: ServiceTimer, now: number): ServiceTimer | null {
   const first = t.schedule;
+  if (first && !first.active && first.autoStartAt && first.items.length > 0) {
+    const at = clockMs(first.autoStartAt, now);
+    if (at != null && now >= at && now < at + AUTO_START_WINDOW_MS && first.lastAutoDay !== dayKey(now)) {
+      const started = enterItem(t, 0, at);
+      return { ...started, schedule: { ...started.schedule!, lastAutoDay: dayKey(now) } };
+    }
+    return null;
+  }
   if (!first?.active || !t.running || t.anchor == null || t.mode !== "countdown") return null;
   let cur = t;
   let changed = false;

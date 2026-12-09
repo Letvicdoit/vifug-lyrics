@@ -82,3 +82,25 @@ describe("timer schedule", () => {
     expect(clockMs("9:30", T0)).toBe(T0 + 1_800_000);
   });
 });
+
+describe("scheduled start", () => {
+  const armed = (at: string): ServiceTimer => {
+    const t = base([{ title: "A", sec: 60 }, { title: "B", sec: 60 }]);
+    return { ...t, schedule: { ...t.schedule!, autoStartAt: at } };
+  };
+  test("starts by itself at the set time, from that moment", () => {
+    const t = armed("09:30");
+    expect(tickSchedule(t, T0 + 29 * 60_000)).toBeNull();
+    const s = tickSchedule(t, T0 + 30 * 60_000 + 2_000)!;
+    expect(s.schedule?.active).toBe(true);
+    expect(s.label).toBe("A");
+    expect(s.anchor).toBe(T0 + 31 * 60_000);
+  });
+  test("runs once a day, and not for a page opened hours late", () => {
+    const t = armed("09:30");
+    const s = tickSchedule(t, T0 + 30 * 60_000)!;
+    const stopped = { ...stopSchedule(s) };
+    expect(tickSchedule(stopped, T0 + 31 * 60_000)).toBeNull();
+    expect(tickSchedule(armed("09:30"), T0 + 3 * 3600_000)).toBeNull();
+  });
+});

@@ -72,6 +72,10 @@ export type TimerSchedule = {
   waiting: boolean;
   /** Move on by itself when an item reaches zero. */
   auto: boolean;
+  /** "HH:MM": start the schedule by itself at this time of day. */
+  autoStartAt?: string;
+  /** The day (YYYY-MM-DD) it last started by itself, so it runs once a day. */
+  lastAutoDay?: string;
 };
 
 export type ServiceTimer = {

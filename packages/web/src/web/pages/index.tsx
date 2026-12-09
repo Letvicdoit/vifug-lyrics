@@ -3575,7 +3575,7 @@ function TimerPanel({
 
   // The panel is the one surface that needs a live reading while paused too,
   // so it ticks whenever the timer is on rather than only while running.
-  const now = useServerNow(t.enabled);
+  const now = useServerNow(t.enabled || !!t.schedule?.autoStartAt);
   const ms = timerMs(t, now);
   const phase = timerPhase(t, ms);
 
@@ -3611,6 +3611,11 @@ function TimerPanel({
         </button>
       </div>
 
+      {!t.enabled && sched.autoStartAt && sched.items.length > 0 && (
+        <p className="mb-2 text-[12px] text-[var(--v-accent)]">
+          Schedule starts by itself at {sched.autoStartAt}.
+        </p>
+      )}
       {t.enabled ? (
         <>
           <div
@@ -3732,9 +3737,14 @@ function TimerPanel({
                   <VButton variant="subtle" size="sm" className="flex-1" onClick={() => set(stopSchedule(t))}>Stop</VButton>
                 </div>
               ) : (
-                <VButton variant="primary" size="sm" className="w-full" onClick={() => set(startSchedule(t, now))}>
-                  Start schedule
-                </VButton>
+                <>
+                  <VButton variant="primary" size="sm" className="w-full" onClick={() => set(startSchedule(t, now))}>
+                    Start schedule
+                  </VButton>
+                  {sched.autoStartAt && (
+                    <p className="mt-1.5 text-[11px] text-[var(--v-text-faint)]">Starts by itself at {sched.autoStartAt}.</p>
+                  )}
+                </>
               )}
             </div>
           )}
