@@ -1030,7 +1030,11 @@
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">The cued verse is outlined; Preview shows exactly what the congregation will see.</figcaption>
       </figure>
     
-      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Underline and highlight words in a verse</h3>
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Several verses on one screen, and two versions together</h3>
+      <p><b>A range:</b> type <span class="inline-code">1 Kings 1:1-3</span> or tick the verses you want in the chapter list (Shift-click to tick a whole range). A bar above the list shows the verses you picked as one slide, with <b>Preview</b> and <b>Send live</b> buttons.</p>
+      <p><b>Compare two versions:</b> beside the version picker, choose a second version under <b>Compare</b>. Each verse then shows the main version in full size and the other version beneath it, smaller and dimmer, on the same slide. Set it back to <b>None</b> to return to one version.</p>
+
+<h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Underline and highlight words in a verse</h3>
       <p>
         To make a phrase stand out, select the words in a verse. A small toolbar appears over them with
         <b>Bold</b>, <b>Italic</b>, <b>Underline</b>, <b>Highlight</b>, the size buttons and a text colour.
@@ -1136,9 +1140,9 @@
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">The announcement ticker</h3>
       <p class="lead">
-        A line of text that scrolls along the bottom of the screen - the notice that has to reach
+        A line of text that scrolls along the bottom or the top of the screen - the notice that has to reach
         everyone whatever else is showing. Set it in <span class="inline-code">Settings &rsaquo; General &rsaquo; Announcement ticker</span>:
-        type the message, choose the speed, and pick the bar and text colours. Step by step, with
+        type the message, choose whether it scrolls along the bottom or the top, set the speed, and pick the bar and text colours. Step by step, with
         screenshots, in <a href="#overlays">chapter 20</a>.
       </p>
       <div class="callout tip">
@@ -1494,7 +1498,15 @@
         <p>If your capture card is missing from the list, it is almost always in use by something else. Close OBS, Zoom, Teams or the manufacturer's own preview app and reopen the picker, which refreshes every few seconds.</p>
       </div>
 
-      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Three ways to share the screen</h3>
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">More ways to bring in a picture</h3>
+      <ul style="margin:10px 0 0 18px;line-height:1.75">
+        <li><b>Camera or video from a link</b> - in the picker, under <b>Camera or video from a link</b>, press <b>Add a link</b> and paste the address of an IP camera, an app that turns a phone into a camera, or a video stream (MJPEG, HLS or a video file). Vifug checks it and remembers it for next time. A link that only works inside your own building is opened through Vifug itself; one that needs a public internet address is opened straight from the browser.</li>
+        <li><b>Web page or YouTube service</b> - under <b>Web page or YouTube service from a link</b>, paste a live YouTube address and Vifug plays it full screen, muted at first, so it can be shown on a bigger screen without anyone clicking Play. Other web pages open the same way, if the site allows being shown inside another page.</li>
+        <li><b>Phone camera or screen cast</b> - under <b>Phone camera or screen cast over Wi-Fi</b>, press <b>Connect a phone</b>.</li>
+      </ul>
+      <p style="margin-top:12px">Every camera in the list shows its live picture on its own tile, so you can see what it is showing before you choose it. The one you pick moves into a larger <b>How it will look on air</b> preview, drawn in the layout you chose.</p>
+
+<h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Three ways to share the screen</h3>
       <p>Pick the layout <em>before</em> choosing the source. The buttons sit at the top of the picker.</p>
       <ol class="steps">
         <li>
@@ -1505,6 +1517,10 @@
           <h3>Lyrics over video</h3>
           <p>The video fills the screen and your lyrics or scripture sit on top of it. By default the words are centred over the whole picture. Cue a source with this layout and a settings panel appears in the <b>Capture</b> section of the Media tab where you switch to a sized <b>Lower third</b> band instead, with its own width, height and backdrop - see <a href="#media">Chapter 12</a> for that panel. (<span class="inline-code">Settings → Look &amp; feel → Display mode</span> still governs ordinary slides that aren't over live video.)</p>
           <p>The text colour and outline you already use still apply. Over a bright or busy picture, turn on the text outline or shadow so words stay readable when the shot changes.</p>
+        </li>
+        <li>
+          <p><b>Choose how the lower third looks.</b> As soon as you pick <b>Lyrics over video</b>, a <b>How the lower third looks</b> box appears in the picker. Choose a <b>Lower third band</b> or <b>Words fill the screen</b>, set the band's height and width, switch the background on or off and pick its colour, and place the text with the nine-spot grid (top left to bottom right). The preview below updates as you change things, and your choice is remembered for next time. After the capture is cued you can still adjust it in the <b>Capture</b> section of the Media tab.</p>
+          <p>Each layout also has a small drawing on its button, and a <b>Layout preview</b> shows the selected layout with sample words before you choose a source.</p>
         </li>
         <li>
           <h3>Side by side</h3>
@@ -2742,7 +2758,36 @@
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">The timer is also drawn on the Live thumbnail, in the corner where it will appear on the projector.</figcaption>
       </figure>
 
-      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Scroll an announcement along the bottom</h3>
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Plan the whole service with a timer schedule</h3>
+      <p>A single countdown covers one item. A <b>schedule</b> lists the whole service - welcome, worship, sermon, offering - each with its own length, and the timer runs them one after another with nothing else to start. It is the same idea as a stage timer, built into Vifug.</p>
+      <ol class="steps">
+        <li>
+          <h3>Write the schedule</h3>
+          <p>Press <b>Settings</b>, choose <b>Timer</b>, and use <b>Add item</b> under <b>Schedule</b>. Give each item a name and a length in minutes and seconds. The arrows move an item up or down and the bin removes it. The total length is shown under the list.</p>
+        </li>
+        <li>
+          <h3>Optionally give an item a start time</h3>
+          <p>Fill in <b>Start at</b> to hold an item until that time on the clock. If the item before it finishes early, the timer counts down to the start time and shows <b>Next: the item's name</b>. If the item before runs late, the item starts straight away rather than waiting.</p>
+        </li>
+        <li>
+          <h3>Start it</h3>
+          <p>Turn the timer on, then press <b>Start schedule</b> in the <b>Timer</b> panel. The panel lists every item with the time each one should start. The screens show the current item's name above the digits and <b>Next: ...</b> beneath them. When an item reaches zero the next one starts at that exact moment, so the schedule does not drift.</p>
+        </li>
+        <li>
+          <h3>Steer it on the day</h3>
+          <p><b>Next</b> and <b>Back</b> move between items, a click on any item jumps to it, <b>Pause</b> and <b>Reset</b> work as usual, and <b>Stop</b> ends the schedule but keeps what you wrote. Under <b>Move on to the next item by itself</b> you can turn automatic moving off, so each item runs past zero until you press Next.</p>
+        </li>
+        <li>
+          <h3>Or let it start by itself</h3>
+          <p>Set <b>Start the schedule by itself at</b> a time such as 9:30 and the schedule starts at that moment, once a day, with no button to press. If Vifug is only opened more than ten minutes after that time, it does not start.</p>
+        </li>
+      </ol>
+      <div class="callout">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        <p><b>Keep Vifug open on the operator screen.</b> Moving on, and starting at a set time, are done by the operator's window. The screens only draw what it tells them, so if that window is closed mid-service the current item runs past zero until it is open again, and then catches up to the right item. Try the schedule once on the computer you will use on Sunday.</p>
+      </div>
+
+<h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Scroll an announcement along the bottom or the top</h3>
       <p>A notice that has to reach everyone, whatever else is showing: a hall change, a car that needs moving, lunch after the service.</p>
       <ol class="steps">
         <li>
@@ -2751,7 +2796,11 @@
         </li>
         <li>
           <h3>Turn it on and type the message</h3>
-          <p>Switch on <b>Scroll a message across the bottom of the screen</b>, then type the words in the <b>Message</b> box. It starts scrolling straight away.</p>
+          <p>Switch on <b>Scroll a message across the bottom of the screen</b> (it reads <i>top</i> when you choose the top), then type the words in the <b>Message</b> box. It starts scrolling straight away.</p>
+        </li>
+        <li>
+          <h3>Choose the bottom or the top</h3>
+          <p>Under <b>Where it scrolls</b>, pick <b>Bottom of the screen</b> (the usual place) or <b>Top of the screen</b>. A logo or timer in a top corner moves down to sit below the bar, so nothing is covered.</p>
         </li>
         <li>
           <h3>Adjust the speed and colours</h3>
