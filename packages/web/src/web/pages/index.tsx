@@ -74,6 +74,7 @@ import {
   startedTimer, resumedTimer, pausedTimer, resetTimer,
   type ServiceTimer,
 } from "../lib/timer";
+import { clockText, nextItem, prevItem, scheduleOf, scheduleTimes, startSchedule, stopSchedule, tickSchedule, enterItem } from "../lib/timer-schedule";
 import { DEFAULT_THEME, liveBus, themeToLive, type LiveTheme, type LiveBackground, type LiveState, type LiveCapture } from "../lib/live-bus";
 import { publishCaptureTo, stageToState, type StageSlide } from "../lib/stage";
 import { MEDIA_FITS, resolveFit, type MediaFit } from "../lib/media-fit";
@@ -3578,6 +3579,15 @@ function TimerPanel({
   const ms = timerMs(t, now);
   const phase = timerPhase(t, ms);
 
+  // Moving on when a scheduled item reaches zero. Only a page that is open can
+  // do this, which is the operator's; every screen just draws what it finds.
+  const sched = scheduleOf(t);
+  useEffect(() => {
+    const next = tickSchedule(t, now);
+    if (next) patchSettings({ timer: next });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now]);
+
   const mins = Math.floor(t.durationSec / 60);
   const secs = t.durationSec % 60;
 
@@ -3683,13 +3693,58 @@ function TimerPanel({
               <option value="center">Centre (fills the screen)</option>
             </select>
           </div>
+          {sched.items.length > 0 && (
+            <div className="mb-2 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] p-2">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--v-text-faint)]">Schedule</span>
+                <span className="text-[11px] text-[var(--v-text-faint)]">
+                  {sched.active ? (sched.waiting ? "waiting for start time" : `${sched.index + 1} of ${sched.items.length}`) : `${sched.items.length} items`}
+                </span>
+              </div>
+              <ol className="mb-2 max-h-40 space-y-0.5 overflow-y-auto">
+                {(() => {
+                  const times = scheduleTimes(sched.items, now);
+                  return sched.items.map((it, i) => {
+                    const cur = sched.active && i === sched.index;
+                    return (
+                      <li key={it.id}>
+                        <button
+                          onClick={() => patchSettings({ timer: enterItem(t, i, now) })}
+                          title="Jump to this item"
+                          className={`flex w-full items-center justify-between gap-2 rounded px-1.5 py-1 text-left text-[12px] ${
+                            cur ? "bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "text-[var(--v-text-dim)] hover:bg-[var(--v-surface-3)]"
+                          }`}
+                        >
+                          <span className="min-w-0 truncate">{it.title}</span>
+                          <span className="shrink-0 tabular-nums text-[11px] opacity-75">
+                            {sched.active ? clockText(times[i].start) : formatTimer(it.durationSec * 1000)}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  });
+                })()}
+              </ol>
+              {sched.active ? (
+                <div className="flex gap-1.5">
+                  <VButton variant="subtle" size="sm" className="flex-1" onClick={() => set(prevItem(t, now))}>Back</VButton>
+                  <VButton variant="subtle" size="sm" className="flex-1" disabled={sched.index + 1 >= sched.items.length} onClick={() => set(nextItem(t, now))}>Next</VButton>
+                  <VButton variant="subtle" size="sm" className="flex-1" onClick={() => set(stopSchedule(t))}>Stop</VButton>
+                </div>
+              ) : (
+                <VButton variant="primary" size="sm" className="w-full" onClick={() => set(startSchedule(t, now))}>
+                  Start schedule
+                </VButton>
+              )}
+            </div>
+          )}
           {/* Everything else about the timer lives in Settings > Timer, so this
               panel stays the few controls used mid-service. */}
           <button
             onClick={onOpenSettings}
             className="w-full text-left text-[12px] text-[var(--v-text-faint)] hover:text-[var(--v-text-dim)]"
           >
-            More timer settings: screens, size, background...
+            More timer settings: schedule, screens, size, background...
           </button>
         </>
       ) : (

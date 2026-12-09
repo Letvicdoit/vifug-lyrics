@@ -1,3 +1,4 @@
+import { TICKER_HEIGHT } from "./announcement-ticker";
 import { useServerNow } from "../hooks/use-server-clock";
 import { useMedia } from "../hooks/use-media";
 import { useMediaUrl } from "../hooks/use-media-url";
@@ -71,11 +72,14 @@ export function TimerOverlay({
   timer,
   screen,
   scale,
+  tickerTop,
 }: {
   timer: ServiceTimer | null | undefined;
   screen: keyof TimerScreens;
   /** Drawn inside a scaled preview of a screen rather than on one. */
   scale?: boolean;
+  /** The announcement bar is along the top, so top corners sit below it. */
+  tickerTop?: boolean;
 }) {
   const visible = timerVisibleOn(timer, screen);
   // The hook must run every render, so the interval is gated rather than the
@@ -88,6 +92,8 @@ export function TimerOverlay({
   const color = phase === "over" ? "#ff5a5a" : phase === "warn" ? "#f4b740" : timer.color;
   const text = formatTimer(ms);
   const centred = timer.position === "center";
+  const sc = timer.schedule;
+  const upcoming = sc?.active && !sc.waiting ? sc.items[sc.index + 1]?.title : undefined;
   const hasBg = (timer.bg ?? DEFAULT_TIMER_BG).kind !== "none";
 
   let size = SIZES[timer.size][scale ? 1 : 0];
@@ -131,6 +137,19 @@ export function TimerOverlay({
       >
         {text}
       </div>
+      {upcoming ? (
+        <div
+          style={{
+            fontSize: `calc(${size} * ${centred ? 0.16 : 0.26})`,
+            fontWeight: 600,
+            color: timer.color,
+            opacity: 0.75,
+            marginTop: "0.2em",
+          }}
+        >
+          Next: {upcoming}
+        </div>
+      ) : null}
     </>
   );
 
@@ -166,6 +185,7 @@ export function TimerOverlay({
       style={{
         position: "absolute",
         ...CORNERS[timer.position as keyof typeof CORNERS],
+        ...(tickerTop && timer.position.startsWith("top") ? { top: `calc(4% + ${TICKER_HEIGHT})` } : null),
         zIndex: 40,
         pointerEvents: "none",
         textShadow: shadow,

@@ -8,8 +8,13 @@ export function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+export type TickerPosition = "bottom" | "top";
+
+/** The bar's height; also how far a top-corner logo or timer must drop to clear it. */
+export const TICKER_HEIGHT = "clamp(2.4rem, 5.5vh, 4rem)";
+
 /**
- * Scrolling announcement bar pinned to the bottom of the screen. Independent
+ * Scrolling announcement bar pinned to the bottom (or top, by setting) of the screen. Independent
  * of the live slide state - shows (or stays hidden) regardless of what's
  * live, so it can carry things like "Potluck after service" through the
  * whole gathering. Used on the projector and the /stream overlay; the
@@ -20,6 +25,7 @@ export function AnnouncementTicker({
   speed = 22,
   bgColor,
   textColor,
+  position = "bottom",
 }: {
   text: string;
   /** Seconds for one full loop - lower is faster. */
@@ -28,16 +34,20 @@ export function AnnouncementTicker({
   bgColor?: string | null;
   /** Scrolling message color; null/undefined = white. */
   textColor?: string | null;
+  /** Along the bottom of the screen (the default) or along the top. */
+  position?: TickerPosition;
 }) {
   const trimmed = text.trim();
   if (!trimmed) return null;
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex items-stretch overflow-hidden backdrop-blur-sm"
+      className={`pointer-events-none fixed inset-x-0 ${position === "top" ? "top-0" : "bottom-0"} z-[60] flex items-stretch overflow-hidden backdrop-blur-sm`}
       style={{
-        height: "clamp(2.4rem, 5.5vh, 4rem)",
-        borderTop: "2px solid var(--v-accent)",
+        height: TICKER_HEIGHT,
+        ...(position === "top"
+          ? { borderBottom: "2px solid var(--v-accent)" }
+          : { borderTop: "2px solid var(--v-accent)" }),
         backgroundColor: hexToRgba(bgColor || "#000000", 0.78),
       }}
       role="status"

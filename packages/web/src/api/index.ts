@@ -2100,7 +2100,7 @@ function defaultSettings() {
     presentationTheme: null as Record<string, unknown> | null,
     output: { displayId: null as number | null, resolution: "auto", autoProjector: true },
     ui: { language: "en" },
-    announcement: { enabled: false, text: "", speed: 22, bgColor: null as string | null, textColor: null as string | null },
+    announcement: { enabled: false, text: "", speed: 22, bgColor: null as string | null, textColor: null as string | null, position: "bottom" as "bottom" | "top" },
     mediaDefaults: { fit: "cover" as const, videoSound: true },
     // The companion Remote can drive the service from any phone on the Wi-Fi.
     // Locked by default: the embedded server listens on 0.0.0.0, so without a

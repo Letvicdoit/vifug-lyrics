@@ -106,14 +106,15 @@ export default function StreamPage() {
         {/* A browser source is an output of its own - OBS captures whatever
             it plays, so a video cued with sound has to actually make it. */}
         <SlideRender state={state} transparent playAudio />
-        <LogoOverlay logo={settings?.logo} hasVideo={!!state.capture} />
-        <TimerOverlay timer={settings?.timer} screen="stream" />
+        <LogoOverlay logo={settings?.logo} hasVideo={!!state.capture} tickerTop={announcement?.enabled && announcement.position === "top"} />
+        <TimerOverlay timer={settings?.timer} screen="stream" tickerTop={announcement?.enabled && announcement.position === "top"} />
         {announcement?.enabled && (
           <AnnouncementTicker
             text={announcement.text}
             speed={announcement.speed}
             bgColor={announcement.bgColor}
             textColor={announcement.textColor}
+          position={announcement.position}
           />
         )}
       </div>
