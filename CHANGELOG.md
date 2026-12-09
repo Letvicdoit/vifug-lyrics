@@ -10,7 +10,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 ## [1.50.0] — 2026-12-09
 
 - NEW: **a schedule for the timer.** In Settings > Timer, write the whole service as a list of items, each with a name and a length, and the timer runs them one after another. Press "Start schedule" in the Timer panel; it moves on by itself when an item reaches zero (or waits for you, if you turn that off), and Back, Next, Stop and a click on any item let you jump around. An item can have a start time: if the one before finishes early the timer counts down to that time, and if it runs late the item starts straight away. Every item's start time is shown in the panel, and the screens show the item's name above the digits and "Next: ..." beneath them. You can also have the schedule start by itself at a time of day (for example 9:30 every Sunday), with no button to press. The schedule starts and moves on while the Vifug operator screen is open.
-- NEW: **the announcement ticker can scroll along the top of the screen.** In Settings > Streaming & output > Announcement ticker, choose "Top of the screen" or "Bottom of the screen". A logo or timer in a top corner moves down to sit below the bar.
+- NEW: **the announcement ticker can scroll along the top of the screen.** In Settings > General > Announcement ticker, choose "Top of the screen" or "Bottom of the screen". A logo or timer in a top corner moves down to sit below the bar.
 
 ## [1.49.0] — 2026-12-09
 
