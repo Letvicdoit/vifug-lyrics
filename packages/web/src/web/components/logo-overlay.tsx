@@ -1,4 +1,5 @@
 import { MediaImg } from "./media-el";
+import { TICKER_HEIGHT } from "./announcement-ticker";
 
 /** Where on the screen the station logo sits. Corners at the top only: the
  * bottom of the frame belongs to lower thirds, nameplates and the ticker. */
@@ -37,7 +38,7 @@ export const DEFAULT_LOGO: LogoSettings = {
  * size is a share of the frame's width, so it stays in proportion whether the
  * output is a 1080p canvas, a 4K projector or a small preview.
  */
-export function LogoOverlay({ logo, hasVideo }: { logo?: LogoSettings | null; hasVideo: boolean }) {
+export function LogoOverlay({ logo, hasVideo, tickerTop }: { logo?: LogoSettings | null; hasVideo: boolean; tickerTop?: boolean }) {
   if (!logo?.enabled || !logo.url) return null;
   if (logo.onlyOverVideo && !hasVideo) return null;
 
@@ -50,7 +51,7 @@ export function LogoOverlay({ logo, hasVideo }: { logo?: LogoSettings | null; ha
       aria-hidden
       style={{
         position: "absolute",
-        top: "4%",
+        top: tickerTop ? `calc(4% + ${TICKER_HEIGHT})` : "4%",
         ...side,
         width: `${size}%`,
         // A tall logo must not run down the screen; the image is contained

@@ -40,13 +40,14 @@ export default function BroadcastPage() {
       <div style={{ position: "absolute", inset: 0 }}>
         <SlideRender state={state} transparent scale />
       </div>
-      <LogoOverlay logo={settings?.logo} hasVideo={!!camera} />
+      <LogoOverlay logo={settings?.logo} hasVideo={!!camera} tickerTop={announcement?.enabled && announcement.position === "top"} />
       {announcement?.enabled && (
         <AnnouncementTicker
           text={announcement.text}
           speed={announcement.speed}
           bgColor={announcement.bgColor}
           textColor={announcement.textColor}
+          position={announcement.position}
         />
       )}
     </div>

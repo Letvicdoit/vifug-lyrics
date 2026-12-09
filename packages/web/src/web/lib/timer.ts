@@ -44,6 +44,40 @@ export type TimerBackground = {
 
 export const DEFAULT_TIMER_BG: TimerBackground = { kind: "none", color: "#101018", mediaId: null };
 
+/** One line of a timer schedule: a name, how long it runs, and optionally when. */
+export type ScheduleItem = {
+  id: string;
+  title: string;
+  durationSec: number;
+  /**
+   * "HH:MM" on the clock. When set, the item never starts before this time: if
+   * the one before it ends early the timer waits (counting down to the start),
+   * if it ends late the item starts straight away.
+   */
+  startAt?: string;
+};
+
+/**
+ * A run of items played one after another on the timer. The schedule drives the
+ * same timer fields as a hand-started countdown, so every screen shows it with
+ * no extra work; see lib/timer-schedule.ts.
+ */
+export type TimerSchedule = {
+  items: ScheduleItem[];
+  /** The item the timer is on (or waiting for). */
+  index: number;
+  /** Running a schedule, as opposed to just having one written. */
+  active: boolean;
+  /** Counting down to a timed item's start rather than running it. */
+  waiting: boolean;
+  /** Move on by itself when an item reaches zero. */
+  auto: boolean;
+  /** "HH:MM": start the schedule by itself at this time of day. */
+  autoStartAt?: string;
+  /** The day (YYYY-MM-DD) it last started by itself, so it runs once a day. */
+  lastAutoDay?: string;
+};
+
 export type ServiceTimer = {
   enabled: boolean;
   /** Shown above the digits. Empty hides the line entirely. */
@@ -81,6 +115,8 @@ export type ServiceTimer = {
   bg?: TimerBackground;
   /** Turn amber with this many seconds left. 0 disables the warning. */
   warnAtSec: number;
+  /** A schedule of items to run on the timer. Absent on older timers. */
+  schedule?: TimerSchedule;
 };
 
 export const DEFAULT_TIMER: ServiceTimer = {

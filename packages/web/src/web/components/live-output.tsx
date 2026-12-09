@@ -145,14 +145,15 @@ export function LiveOutput({
   const picture = (
     <>
       <CaptureStage state={state} scale={!!canvas} playAudio={playAudio} micDeviceId={settings?.audio?.inputDeviceId ?? null} />
-      <LogoOverlay logo={settings?.logo} hasVideo={!!state.capture} />
-      <TimerOverlay timer={screenTimer} screen="live" />
+      <LogoOverlay logo={settings?.logo} hasVideo={!!state.capture} tickerTop={announcement?.enabled && announcement.position === "top"} />
+      <TimerOverlay timer={screenTimer} screen="live" tickerTop={announcement?.enabled && announcement.position === "top"} />
       {announcement?.enabled && (
         <AnnouncementTicker
           text={announcement.text}
           speed={announcement.speed}
           bgColor={announcement.bgColor}
           textColor={announcement.textColor}
+          position={announcement.position}
         />
       )}
     </>

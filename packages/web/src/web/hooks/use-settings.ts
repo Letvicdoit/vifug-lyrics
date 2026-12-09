@@ -227,6 +227,8 @@ export type AppSettings = {
     speed: number;
     bgColor?: string | null;
     textColor?: string | null;
+    /** Which edge the bar sits on. Absent on older installs = bottom. */
+    position?: "bottom" | "top";
   } | null;
   /**
    * What this Vifug is for: church (the default, and what every existing
