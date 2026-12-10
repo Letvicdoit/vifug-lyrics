@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnnouncementTicker } from "./announcement-ticker";
 import { TimerOverlay } from "./timer-overlay";
+import { SafeGuide } from "./safe-guide";
 import { LogoOverlay } from "./logo-overlay";
 import { CaptureStage } from "./capture-stage";
 import { useLiveState } from "../hooks/use-live";
@@ -145,6 +146,7 @@ export function LiveOutput({
   const picture = (
     <>
       <CaptureStage state={state} scale={!!canvas} playAudio={playAudio} micDeviceId={settings?.audio?.inputDeviceId ?? null} />
+      {settings?.safeGuide?.output && <SafeGuide theme={state.theme} />}
       <LogoOverlay logo={settings?.logo} hasVideo={!!state.capture} tickerTop={announcement?.enabled && announcement.position === "top"} />
       <TimerOverlay timer={screenTimer} screen="live" tickerTop={announcement?.enabled && announcement.position === "top"} />
       {announcement?.enabled && (

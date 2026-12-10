@@ -7,6 +7,9 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **a safe-area guide on the live screen.** Turn on the **Safe area** button above the Live picture (or Settings > General > Safe-area guide) and a **red line** shows where the words stop - the text margin - with a dashed **amber line** at the broadcast title-safe edge (the inner 90% of the picture) for reference, so you can see at a glance whether your margin is inside the industry standard. It draws on both the Preview and Live pictures, and can also be shown on the projector itself while you set a screen up. Beside every text-margin slider there are now one-click presets: Edge to edge 2%, Action safe 3.5%, Title safe 5% and Comfortable 8%. Lower the margin and more words fit; raise it for a screen that crops its edges.
+- FIX: the small margin picture in Settings drew the top and bottom margins too thin. It now matches what is really on screen.
+
 ## [1.50.0] — 2026-12-09
 
 - NEW: **a schedule for the timer.** In Settings > Timer, write the whole service as a list of items, each with a name and a length, and the timer runs them one after another. Press "Start schedule" in the Timer panel; it moves on by itself when an item reaches zero (or waits for you, if you turn that off), and Back, Next, Stop and a click on any item let you jump around. An item can have a start time: if the one before finishes early the timer counts down to that time, and if it runs late the item starts straight away. Every item's start time is shown in the panel, and the screens show the item's name above the digits and "Next: ..." beneath them. You can also have the schedule start by itself at a time of day (for example 9:30 every Sunday), with no button to press. The schedule starts and moves on while the Vifug operator screen is open.

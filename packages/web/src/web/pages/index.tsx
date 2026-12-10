@@ -36,6 +36,7 @@ import { matchAction, resolveShortcuts, formatCombo } from "../lib/shortcuts";
 import { CapturePicker } from "../components/capture";
 import { CaptureStage } from "../components/capture-stage";
 import { TimerOverlay } from "../components/timer-overlay";
+import { SafeGuide } from "../components/safe-guide";
 import { useLiveController } from "../hooks/use-live-controller";
 import { useStage, type StageController } from "../hooks/use-stage";
 import { useLiveState } from "../hooks/use-live";
@@ -1675,6 +1676,7 @@ export default function OperatorPage() {
           onContextMenu={(e) => { e.preventDefault(); setScreenMenu({ x: e.clientX, y: e.clientY }); }}
         >
           <CaptureStage state={previewState} scale />
+          {settings?.safeGuide?.operator && <SafeGuide theme={previewState.theme} />}
           {pendingCapture && (
             /* Un-cueing lived only in Media -> Capture, three clicks
                away from the pane the operator is staring at, so a
@@ -1729,7 +1731,19 @@ export default function OperatorPage() {
               Idle are worth a pill because the label cannot say them:
               grey "Live" does not distinguish "nothing cued" from
               "deliberately blanked mid-sermon". */}
-          {liveState.status !== "live" && <StatusPill status={liveState.status} />}
+          <span className="flex items-center gap-1.5">
+            <button
+              onClick={() => patchSettings({ safeGuide: { ...(settings?.safeGuide ?? {}), operator: !settings?.safeGuide?.operator } })}
+              aria-pressed={!!settings?.safeGuide?.operator}
+              title="Show the safe-area guide: the red line is where the words stop. Change the margin in Settings."
+              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                settings?.safeGuide?.operator ? "bg-red-500 text-white" : "bg-black/20 text-[var(--v-text-faint)] hover:text-[var(--v-text)]"
+              }`}
+            >
+              Safe area
+            </button>
+            {liveState.status !== "live" && <StatusPill status={liveState.status} />}
+          </span>
         </div>
         <div
           className={`relative aspect-video w-full overflow-hidden rounded-b-lg border-2 ${
@@ -1753,6 +1767,7 @@ export default function OperatorPage() {
             scale
             playAudio={!projector.open && !fullScreenOutput}
           />
+          {settings?.safeGuide?.operator && <SafeGuide theme={liveState.theme} />}
           {/* The timer as the projector draws it. Without this the
               operator ticks "Main screen" and nothing here changes,
               which reads as a setting that did not take - and the only
