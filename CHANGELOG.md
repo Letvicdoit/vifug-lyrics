@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **a red "do not cross" line and draggable margins for the text.** In Settings, the Text margin now shows a larger picture of the screen with a red line at the broadcast safe edge (5% in from each side), the strip beyond it hatched, and a box showing where the words sit. Drag any side of the box to move that margin (or all of them together), and it turns red with a warning if you go past the line, where many TVs and projectors cut words off. The small picture also drew the top and bottom margins too thin; that is fixed.
+
 ## [1.50.0] — 2026-12-09
 
 - NEW: **a schedule for the timer.** In Settings > Timer, write the whole service as a list of items, each with a name and a length, and the timer runs them one after another. Press "Start schedule" in the Timer panel; it moves on by itself when an item reaches zero (or waits for you, if you turn that off), and Back, Next, Stop and a click on any item let you jump around. An item can have a start time: if the one before finishes early the timer counts down to that time, and if it runs late the item starts straight away. Every item's start time is shown in the panel, and the screens show the item's name above the digits and "Next: ..." beneath them. You can also have the schedule start by itself at a time of day (for example 9:30 every Sunday), with no button to press. The schedule starts and moves on while the Vifug operator screen is open.

@@ -2,7 +2,7 @@ import {
   WHISPER_MODELS, DEFAULT_WHISPER_MODEL, whisperModel, WHISPER_LANGS,
   WHISPER_CANNOT_HEAR, modelSwapReason,
 } from "../lib/local-stt";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   isTabletShell, isEmbeddedApp, tabletShellHome, canUseExternalDisplay, getDisplays, showProjector,
   hideProjector, onDisplayChanged, networkOrigin, networkProblem, autoProjectorEnabled, setAutoProjector, type TabletDisplay,
@@ -1181,6 +1181,115 @@ const MARGIN_EDGES = [
   { key: "left", label: "Left" },
 ] as const;
 
+/** Broadcast "title safe" inset: 90% of the picture, so 5% in from every edge. */
+const TITLE_SAFE = 5;
+
+/**
+ * A screen with the red line the words should not cross, and the box the
+ * words are kept in. Drag a side of the box to move that margin; the red line
+ * is the broadcast title-safe edge, past which many TVs and projectors crop.
+ * Percentages are of the edge each one sits on, as the slide itself applies them.
+ */
+function MarginGuide({
+  shown,
+  perEdge,
+  onEdge,
+}: {
+  shown: { top: number; right: number; bottom: number; left: number };
+  perEdge: boolean;
+  onEdge: (key: "top" | "right" | "bottom" | "left", value: number) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const crossed = MARGIN_EDGES.filter((e) => shown[e.key] < TITLE_SAFE);
+
+  const drag = (key: "top" | "right" | "bottom" | "left") => (ev: ReactPointerEvent) => {
+    const box = ref.current?.getBoundingClientRect();
+    if (!box) return;
+    ev.preventDefault();
+    const move = (e: PointerEvent) => {
+      const px =
+        key === "left" ? e.clientX - box.left
+        : key === "right" ? box.right - e.clientX
+        : key === "top" ? e.clientY - box.top
+        : box.bottom - e.clientY;
+      const size = key === "left" || key === "right" ? box.width : box.height;
+      onEdge(key, Math.min(25, Math.max(2, Math.round((px / size) * 100))));
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const handle = (key: "top" | "right" | "bottom" | "left") => {
+    const horiz = key === "top" || key === "bottom";
+    return (
+      <div
+        key={key}
+        onPointerDown={drag(key)}
+        title={`Drag to move the ${key} margin`}
+        className={`absolute z-10 flex items-center justify-center ${horiz ? "h-4 cursor-ns-resize" : "w-4 cursor-ew-resize"}`}
+        style={{
+          ...(horiz ? { left: `${shown.left}%`, right: `${shown.right}%` } : { top: `${shown.top}%`, bottom: `${shown.bottom}%` }),
+          [key]: `calc(${shown[key]}% - 8px)`,
+          touchAction: "none",
+        }}
+      >
+        <span className={`rounded-full bg-[var(--v-accent)] ${horiz ? "h-1 w-8" : "h-8 w-1"}`} />
+      </div>
+    );
+  };
+
+  return (
+    <div>
+      <div
+        ref={ref}
+        className="relative aspect-video w-full max-w-md select-none overflow-hidden rounded border border-[var(--v-border)] bg-black"
+      >
+        {/* Beyond the red line: the strip a TV or projector may cut off. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: "repeating-linear-gradient(45deg, rgba(239,68,68,0.18) 0 6px, transparent 6px 12px)",
+            clipPath: `polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${TITLE_SAFE}% ${TITLE_SAFE}%, ${TITLE_SAFE}% ${100 - TITLE_SAFE}%, ${100 - TITLE_SAFE}% ${100 - TITLE_SAFE}%, ${100 - TITLE_SAFE}% ${TITLE_SAFE}%, ${TITLE_SAFE}% ${TITLE_SAFE}%)`,
+          }}
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute border border-red-500"
+          style={{ inset: `${TITLE_SAFE}%` }}
+        />
+        <span className="pointer-events-none absolute left-[5.5%] top-[5.5%] text-[10px] font-medium text-red-400">
+          Do not cross
+        </span>
+
+        {/* The box the words stay inside, with stand-in lines of text. */}
+        <div
+          aria-hidden
+          className={`pointer-events-none absolute flex flex-col items-center justify-center gap-[6%] rounded-sm border border-dashed ${
+            crossed.length ? "border-red-400 bg-red-500/10" : "border-[var(--v-accent)] bg-[var(--v-accent-soft)]"
+          }`}
+          style={{ top: `${shown.top}%`, bottom: `${shown.bottom}%`, left: `${shown.left}%`, right: `${shown.right}%` }}
+        >
+          <span className="h-[8%] w-4/5 rounded-full bg-white/60" />
+          <span className="h-[8%] w-3/5 rounded-full bg-white/60" />
+        </div>
+        {MARGIN_EDGES.map((e) => handle(e.key))}
+      </div>
+      <p className={`mt-1.5 text-[12px] ${crossed.length ? "text-red-400" : "text-[var(--v-text-faint)]"}`}>
+        {crossed.length
+          ? `Past the red line on the ${crossed.map((e) => e.label.toLowerCase()).join(", ")}: many TVs and projectors will cut words off there.`
+          : perEdge
+            ? "Drag any side of the box to set its margin. Keep it inside the red line."
+            : "Drag any side of the box to move the margin on all edges. Keep it inside the red line."}
+      </p>
+    </div>
+  );
+}
+
 /**
  * How much screen edge the words keep clear.
  *
@@ -1236,24 +1345,16 @@ function MarginField({
         </div>
       </div>
 
-      <div className="flex items-start gap-4">
-        {/* What the numbers mean, at a glance: the screen, and the box the
-            words are kept inside it. Reading four percentages and picturing
-            the result is the part nobody should have to do in their head. */}
-        <div
-          aria-hidden
-          className="relative aspect-video w-28 shrink-0 rounded border border-[var(--v-border)] bg-[var(--v-surface-3)]"
-        >
-          <div
-            className="absolute rounded-sm border border-dashed border-[var(--v-accent)] bg-[var(--v-accent-soft)]"
-            style={{
-              top: `${shown.top * (9 / 16)}%`,
-              bottom: `${shown.bottom * (9 / 16)}%`,
-              left: `${shown.left}%`,
-              right: `${shown.right}%`,
-            }}
-          />
-        </div>
+      <div className="flex flex-col gap-3">
+        <MarginGuide
+          shown={shown}
+          perEdge={perEdge}
+          onEdge={(key, v) =>
+            perEdge
+              ? onChange({ safeMarginEdges: { ...shown, [key]: v } })
+              : onChange({ safeMargin: v, safeMarginEdges: null })
+          }
+        />
 
         <div className="min-w-0 flex-1">
           {perEdge ? (
