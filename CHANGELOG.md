@@ -7,7 +7,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
-- NEW: **a red "do not cross" line and draggable margins for the text.** In Settings, the Text margin now shows a larger picture of the screen with a red line at the broadcast safe edge (5% in from each side), the strip beyond it hatched, and a box showing where the words sit. Drag any side of the box to move that margin (or all of them together), and it turns red with a warning if you go past the line, where many TVs and projectors cut words off. The small picture also drew the top and bottom margins too thin; that is fixed.
+- NEW: **a red "do not cross" line and draggable margins for the text.** In Settings, the Text margin now shows a larger picture of the screen with a red line at the broadcast safe edge (5% in from each side), the strip beyond it hatched, and a box showing where the words sit. The picture stays hidden until you press "Show safe-area guide" or move a margin slider, and it never appears on the live screen, the preview or the home page. Drag any side of the box to move that margin (or all of them together), and it turns red with a warning if you go past the line, where many TVs and projectors cut words off. The small picture also drew the top and bottom margins too thin; that is fixed.
 
 ## [1.50.0] — 2026-12-09
 

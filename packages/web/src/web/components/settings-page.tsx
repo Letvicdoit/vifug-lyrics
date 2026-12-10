@@ -1316,12 +1316,21 @@ function MarginField({
   const perEdge = !!edges;
   const shown = edges ?? { top: all ?? inherited, right: all ?? inherited, bottom: all ?? inherited, left: all ?? inherited };
   const set = all ?? inherited;
+  // The guide is a tool for setting the margin, not part of the screen: it is
+  // closed until asked for, and opens when a margin slider is used.
+  const [guideOpen, setGuideOpen] = useState(false);
 
   return (
     <div>
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Text margin</span>
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => setGuideOpen((o) => !o)}
+            className="text-[11px] text-[var(--v-accent)] underline-offset-2 hover:underline"
+          >
+            {guideOpen ? "Hide safe-area guide" : "Show safe-area guide"}
+          </button>
           <button
             onClick={() =>
               onChange(
@@ -1346,7 +1355,7 @@ function MarginField({
       </div>
 
       <div className="flex flex-col gap-3">
-        <MarginGuide
+        {guideOpen && <MarginGuide
           shown={shown}
           perEdge={perEdge}
           onEdge={(key, v) =>
@@ -1354,7 +1363,7 @@ function MarginField({
               ? onChange({ safeMarginEdges: { ...shown, [key]: v } })
               : onChange({ safeMargin: v, safeMarginEdges: null })
           }
-        />
+        />}
 
         <div className="min-w-0 flex-1">
           {perEdge ? (
@@ -1366,6 +1375,7 @@ function MarginField({
                   </span>
                   <input
                     type="range"
+                    onPointerDown={() => setGuideOpen(true)}
                     aria-label={`${e.label} margin, percent`}
                     min={2}
                     max={25}
@@ -1388,6 +1398,7 @@ function MarginField({
               </span>
               <input
                 type="range"
+                onPointerDown={() => setGuideOpen(true)}
                 aria-label="Text margin on all edges, percent"
                 min={2}
                 max={25}
