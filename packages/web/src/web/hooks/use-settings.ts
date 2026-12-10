@@ -216,11 +216,11 @@ export type AppSettings = {
   output: { displayId: number | null; resolution: string; autoProjector?: boolean };
   ui: { language: string };
   /**
-   * The red safe-area guide: where the words stop, with the broadcast
-   * title-safe line for reference. `operator` draws it over the Preview and
-   * Live pictures; `output` draws it on the real projector, to set a screen up.
+   * The red safe-area guide drawn on the real projector while a screen is
+   * being set up. (In Settings the margin controls show it on their own
+   * preview; it is never drawn on the operator's Preview and Live pictures.)
    */
-  safeGuide?: { operator?: boolean; output?: boolean } | null;
+  safeGuide?: { output?: boolean } | null;
   /**
    * Scrolling announcement bar pinned to the bottom of the projector and
    * stream outputs (not the operator's own preview thumbnails). Independent
