@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.51.0] — 2026-12-10
+
 - NEW: **a margin guide in Settings, where you set the text margin.** The Live preview at the top of Settings > Lyrics now draws a **red line** where the words stop - the text margin - and a dashed **amber line** at the broadcast title-safe edge (the inner 90% of the picture), so you can see whether your margin is inside the industry standard while you move the slider. Switch it off with the "Margin guide" button on the preview. It is never drawn on the Preview and Live pictures on the home screen. Beside every text-margin slider there are now one-click presets: Edge to edge 2%, Action safe 3.5%, Title safe 5% and Comfortable 8%. Lower the margin and more words fit; raise it for a screen that crops its edges. To check the real wall, Settings > General > "Margin guide on the projector" draws the same lines on the projector while you set it up.
 - FIX: the small margin picture in Settings drew the top and bottom margins too thin. It now matches what is really on screen.
 
