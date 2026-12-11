@@ -213,6 +213,8 @@ export type AppSettings = {
    * without waiting to be asked. Defaults on - a plugged-in projector is
    * always meant for projecting.
    */
+  /** Setup aid: draw the margin lines on the real projector. Off by default. */
+  marginGuideOnProjector?: boolean;
   output: { displayId: number | null; resolution: string; autoProjector?: boolean };
   ui: { language: string };
   /**

@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **margin guide while you set the text margin.** In Settings, the Live preview draws a red line where the words stop and an amber dashed line at the broadcast title-safe edge, while you move a margin slider or press a preset. A "Margin guide" button on the preview turns it off. One-click presets sit beside the sliders: Edge to edge 2%, Action safe 3.5%, Title safe 5%, Comfortable 8% (a smaller margin fits more words, a larger one keeps them off a cropped edge). Settings > General has a switch, "Margin guide on the projector", to draw the same lines on the real screen while you set it up; it is off by default, so turn it off before the service. Nothing is drawn on the home screen.
+
 - NEW: **a red "do not cross" line and draggable margins for the text.** In Settings, the Text margin now shows a larger picture of the screen with a red line at the broadcast safe edge (5% in from each side), the strip beyond it hatched, and a box showing where the words sit. The picture stays hidden until you press "Show safe-area guide" or move a margin slider, and it never appears on the live screen, the preview or the home page. Drag any side of the box to move that margin (or all of them together), and it turns red with a warning if you go past the line, where many TVs and projectors cut words off. The small picture also drew the top and bottom margins too thin; that is fixed.
 
 ## [1.50.0] — 2026-12-09
