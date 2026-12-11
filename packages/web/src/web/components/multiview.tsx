@@ -21,8 +21,9 @@ import type { LiveState } from "../lib/live-bus";
  * The screen is split into 4, 8 or 16 views (8 puts two large views across
  * the top with eight smaller ones under them, as OBS does). Each view is a
  * slot the operator fills from a menu on it: Preview, Program, any extra
- * output screen, the stream overlay, the stage display, a clock, or a camera
- * or capture card plugged into this computer. It is a monitor and nothing
+ * output screen, the stream overlay, the stage display, a clock, one kind of
+ * content (lyrics, Bible, presentation, media), or a camera or capture card
+ * plugged into this computer. It is a monitor and nothing
  * more - silent, and it changes nothing on air - so it is safe to leave open
  * on a spare screen for a whole service.
  *
@@ -45,7 +46,7 @@ const SLOTS_KEY = "vifug:multiview-slots";
 /**
  * What a slot shows, as a string so it stores and compares simply:
  * "preview" | "program" | "stream" | "stage" | "clock" | "screen:<id>" |
- * "camera:<deviceId>" | "" (empty).
+ * "kind:lyric|bible|presentation|media" | "camera:<deviceId>" | "" (empty).
  */
 type SourceKey = string;
 
@@ -256,6 +257,84 @@ function ClockTile({ clock, settings, solo, onSelect }: { clock: string; setting
   );
 }
 
+/* ---------------- one kind of content: lyrics, Bible, slides, media ---------------- */
+
+type ContentKind = "lyric" | "bible" | "presentation" | "media";
+const KINDS: { kind: ContentKind; label: string; empty: string }[] = [
+  { kind: "lyric", label: "Lyrics", empty: "No lyrics yet" },
+  { kind: "bible", label: "Bible", empty: "No scripture yet" },
+  { kind: "presentation", label: "Presentation", empty: "No slides yet" },
+  { kind: "media", label: "Media", empty: "No media yet" },
+];
+const lastKey = (kind: ContentKind) => `vifug:multiview-last:${kind}`;
+
+/**
+ * The last frame of each kind that went on air, remembered so a Bible view
+ * keeps the last verse up while a song is on, and so a multiview opened later
+ * on this computer starts with it too.
+ */
+function useLastShown(live: LiveState): Partial<Record<ContentKind, LiveState>> {
+  const [last, setLast] = useState<Partial<Record<ContentKind, LiveState>>>(() => {
+    const out: Partial<Record<ContentKind, LiveState>> = {};
+    for (const k of KINDS) {
+      const v = readLocal<LiveState | null>(lastKey(k.kind), null);
+      if (v) out[k.kind] = v;
+    }
+    return out;
+  });
+  useEffect(() => {
+    const kind = live.kind as ContentKind | undefined;
+    if (live.status !== "live" || !kind) return;
+    setLast((prev) => (prev[kind] === live ? prev : { ...prev, [kind]: live }));
+    writeLocal(lastKey(kind), live);
+  }, [live]);
+  return last;
+}
+
+function KindTile({
+  kind,
+  label,
+  empty,
+  live,
+  preview,
+  last,
+  solo,
+  onSelect,
+}: {
+  kind: ContentKind;
+  label: string;
+  empty: string;
+  live: LiveState;
+  preview: LiveState;
+  last?: LiveState;
+  solo: boolean;
+  onSelect: () => void;
+}) {
+  // On air beats cued beats last shown: the view answers "what is the
+  // congregation seeing from this", then "what is about to go up".
+  const onAir = live.status === "live" && live.kind === kind;
+  const cued = !onAir && preview.status === "live" && preview.kind === kind;
+  const state = onAir ? live : cued ? preview : last;
+  return (
+    <Tile
+      label={label}
+      tone={onAir ? "program" : cued ? "preview" : "plain"}
+      lit={onAir}
+      badge={onAir ? "On air" : cued ? "Cued" : state ? "Last shown" : undefined}
+      solo={solo}
+      onSelect={onSelect}
+    >
+      {state ? (
+        <Picture state={state} />
+      ) : (
+        <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "rgba(255,255,255,0.35)", fontSize: 13 }}>
+          {empty}
+        </div>
+      )}
+    </Tile>
+  );
+}
+
 /* ---------------- cameras and capture cards ---------------- */
 
 type Camera = { deviceId: string; label: string };
@@ -349,9 +428,20 @@ function EmptyTile({ solo, onSelect }: { solo: boolean; onSelect: () => void }) 
 
 /* ---------------- the multiview itself ---------------- */
 
-/** Preview, Program, every output, then the rest, then empty slots. */
+/** Preview, Program, every output, each kind of content, then the rest, then empty slots. */
 function defaultSlots(screens: Screen[]): SourceKey[] {
-  const keys = ["preview", "program", ...screens.map((sc) => `screen:${sc.id}`), "stream", "stage", "clock"];
+  const keys = [
+    "preview",
+    "program",
+    ...screens.map((sc) => `screen:${sc.id}`),
+    "kind:lyric",
+    "kind:bible",
+    "kind:presentation",
+    "kind:media",
+    "stream",
+    "stage",
+    "clock",
+  ];
   return [...keys, ...Array(MAX_SLOTS).fill("")].slice(0, MAX_SLOTS);
 }
 
@@ -370,6 +460,7 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
   const clock = useClock();
   const fullscreen = useFullscreen();
   const [cameras, refreshCameras] = useCameras();
+  const lastShown = useLastShown(live);
 
   const screens = useMemo(() => (settings?.screens ?? []).filter((sc) => sc.id !== MAIN_SCREEN), [settings?.screens]);
 
@@ -452,6 +543,7 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
     { key: "stream", label: "Stream overlay", group: "Vifug" },
     { key: "stage", label: "Stage display", group: "Vifug" },
     { key: "clock", label: "Clock and timer", group: "Vifug" },
+    ...KINDS.map((k) => ({ key: `kind:${k.kind}`, label: k.label, group: "Content" })),
     ...cameras.map((c) => ({ key: `camera:${c.deviceId}`, label: c.label, group: "Cameras & capture cards" })),
   ];
   const labelOf = (key: SourceKey) => options.find((o) => o.key === key)?.label ?? "Empty";
@@ -478,6 +570,22 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
     if (key.startsWith("screen:")) {
       const sc = screens.find((x) => `screen:${x.id}` === key);
       if (sc) return <ScreenTile sc={sc} settings={settings} solo={isSolo} onSelect={sel} />;
+    }
+    if (key.startsWith("kind:")) {
+      const k = KINDS.find((x) => `kind:${x.kind}` === key);
+      if (k)
+        return (
+          <KindTile
+            kind={k.kind}
+            label={k.label}
+            empty={k.empty}
+            live={live}
+            preview={preview.state}
+            last={lastShown[k.kind]}
+            solo={isSolo}
+            onSelect={sel}
+          />
+        );
     }
     if (key.startsWith("camera:")) {
       const deviceId = key.slice("camera:".length);
@@ -515,7 +623,7 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
       >
         <option value="">{i + 1}. Empty</option>
         {!known && <option value={key}>{i + 1}. (not connected)</option>}
-        {["Vifug", "Cameras & capture cards"].map((g) => {
+        {["Vifug", "Content", "Cameras & capture cards"].map((g) => {
           const items = options.filter((o) => o.group === g);
           if (!items.length) return null;
           return (
