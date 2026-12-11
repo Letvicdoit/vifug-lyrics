@@ -398,6 +398,8 @@ function watchDisplays() {
  * display" gets the id "stage-display" and still cannot collide with this.
  */
 const STAGE_WINDOW = "!stage";
+/** The multiview window, keyed the same way so no screen id can collide. */
+const MULTIVIEW_WINDOW = "!multiview";
 
 function pickDisplay(screenId: string, displayId?: number) {
   const displays = screen.getAllDisplays();
@@ -418,12 +420,13 @@ function pickDisplay(screenId: string, displayId?: number) {
 
 ipcMain.handle(
   "projector:open",
-  (_e, opts: { displayId?: number; fullscreen?: boolean; screenId?: string; stage?: boolean }) => {
+  (_e, opts: { displayId?: number; fullscreen?: boolean; screenId?: string; stage?: boolean; multiview?: boolean }) => {
     // The confidence monitor is a window like any other here - same display
     // picking, same fullscreen dance, same Esc - and differs only in the
     // route it loads and the key it is remembered under.
     const isStage = !!opts?.stage;
-    const screenId = isStage ? STAGE_WINDOW : opts?.screenId || MAIN_SCREEN;
+    const isMultiview = !!opts?.multiview;
+    const screenId = isMultiview ? MULTIVIEW_WINDOW : isStage ? STAGE_WINDOW : opts?.screenId || MAIN_SCREEN;
     const target = pickDisplay(screenId, opts?.displayId);
     const wantFullscreen = opts?.fullscreen ?? true;
     const existing = projectorFor(screenId);
@@ -498,7 +501,9 @@ ipcMain.handle(
     // route it has always had so an older bookmark or window still resolves.
     loadRoute(
       projectorWin,
-      isStage
+      isMultiview
+        ? "/multiview"
+        : isStage
         ? "/stage"
         : screenId === MAIN_SCREEN
           ? "/projector"

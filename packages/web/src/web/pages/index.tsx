@@ -20,6 +20,9 @@ import { usePublishAudioOutput } from "../hooks/use-audio-output";
 import { useLayoutMode } from "../hooks/use-layout-mode";
 import { createPortal } from "react-dom";
 import { LiveOutput } from "../components/live-output";
+import { Multiview } from "../components/multiview";
+import { MultiviewMenu } from "../components/multiview-menu";
+import { publishPreview } from "../lib/preview-bus";
 import { usePictureInPicture } from "../hooks/use-pip";
 import { SongEditor } from "../components/song-editor";
 import { ImportModal } from "../components/import-modal";
@@ -458,6 +461,8 @@ export default function OperatorPage() {
    * tablet, or a laptop plugged into the projector with no second display.
    */
   const [fullScreenOutput, setFullScreenOutput] = useState(false);
+  // The multiview drawn over this window (it can also be a window of its own).
+  const [multiviewOpen, setMultiviewOpen] = useState(false);
   const pip = usePictureInPicture();
   const updateMedia = useUpdateMedia();
 
@@ -925,6 +930,12 @@ export default function OperatorPage() {
     [stage.previewSlide, stageTheme, pendingCapture],
   );
 
+  // A multiview window shows Preview too, so the cued slide is shared with
+  // the other windows on this computer.
+  useEffect(() => {
+    publishPreview(previewState);
+  }, [previewState]);
+
   /**
    * Sending live also commits whatever capture is cued, so one action moves
    * both the words and the video. Clearing `pendingCapture` afterwards keeps
@@ -1244,6 +1255,13 @@ export default function OperatorPage() {
         exitFullScreenOutput();
         return;
       }
+      // Same for the multiview over this window: Esc closes it, and never
+      // clears the screen on the way.
+      if (multiviewOpen && e.key === "Escape") {
+        e.preventDefault();
+        setMultiviewOpen(false);
+        return;
+      }
       const action = matchAction(e, shortcutMap);
       if (!action) return;
       e.preventDefault();
@@ -1257,7 +1275,7 @@ export default function OperatorPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [stage, editorOpen, importOpen, settingsOpen, translateOpen, screenMenu, mediaOpen, captureOpen, shortcutMap, projector, fullScreenOutput, exitFullScreenOutput]);
+  }, [stage, editorOpen, importOpen, settingsOpen, translateOpen, screenMenu, mediaOpen, captureOpen, shortcutMap, projector, fullScreenOutput, exitFullScreenOutput, multiviewOpen]);
 
   // Close the preview/live right-click menu on outside click or Escape.
   useEffect(() => {
@@ -2068,6 +2086,7 @@ export default function OperatorPage() {
       stagePayload={stagePayload}
       stageUrl={stageUrl}
       onOpenStageMonitor={openStageMonitor}
+      onOpenMultiview={() => setMultiviewOpen(true)}
       stageParts={settings?.stageParts}
       update={update}
       mode={mode}
@@ -2360,6 +2379,8 @@ export default function OperatorPage() {
           pip.pipWindow.document.body,
         )}
 
+      {multiviewOpen && <Multiview onExit={() => setMultiviewOpen(false)} exitLabel="Back to controls" />}
+
       {fullScreenOutput && (
         <LiveOutput
           // The desktop projector window is already the audible surface; two
@@ -2531,6 +2552,7 @@ function TopBar({
   stagePayload,
   stageUrl,
   onOpenStageMonitor,
+  onOpenMultiview,
   stageParts,
   mode,
   onModeChange,
@@ -2550,6 +2572,7 @@ function TopBar({
   stagePayload: StageDisplayPayload;
   stageUrl: string;
   onOpenStageMonitor?: () => void;
+  onOpenMultiview: () => void;
   stageParts?: AppSettings["stageParts"];
   mode: OperatorMode;
   onModeChange: (m: OperatorMode) => void;
@@ -2620,6 +2643,7 @@ function TopBar({
           onOpenOnMonitor={onOpenStageMonitor}
           parts={stageParts}
         />
+        <MultiviewMenu desktop={desktop} onOpenHere={onOpenMultiview} />
         <VButton variant="ghost" size="sm" onClick={onCast} aria-label="Cast" title="Cast the live screen to a TV, tablet or phone">
           <Cast className="h-4 w-4" /> <span className="hidden lg:inline">Cast</span>
         </VButton>

@@ -38,6 +38,10 @@ contextBridge.exposeInMainWorld("electronAPI", {
   openStageDisplay: (opts?: { displayId?: number; fullscreen?: boolean }) =>
     ipcRenderer.invoke("projector:open", { ...opts, stage: true }),
   closeStageDisplay: () => ipcRenderer.invoke("projector:close", { screenId: "!stage" }),
+  // Every output on one screen, OBS-style, on a monitor of this machine.
+  openMultiview: (opts?: { displayId?: number; fullscreen?: boolean }) =>
+    ipcRenderer.invoke("projector:open", { ...opts, multiview: true }),
+  closeMultiview: () => ipcRenderer.invoke("projector:close", { screenId: "!multiview" }),
 
   closeProjector: (opts?: { dismissed?: boolean; screenId?: string }) =>
     ipcRenderer.invoke("projector:close", opts),
