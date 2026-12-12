@@ -3,6 +3,9 @@ import {
   WHISPER_CANNOT_HEAR, modelSwapReason,
 } from "../lib/local-stt";
 import { useEffect, useMemo, useState } from "react";
+import { SafeAreaLines } from "./safe-area-lines";
+import { marginEdges } from "./slide-render";
+import { MARGIN_PRESETS, pulseMarginGuide, setMarginGuideHidden, useMarginGuide } from "../lib/margin-guide";
 import {
   isTabletShell, isEmbeddedApp, tabletShellHome, canUseExternalDisplay, getDisplays, showProjector,
   hideProjector, onDisplayChanged, networkOrigin, networkProblem, autoProjectorEnabled, setAutoProjector, type TabletDisplay,
@@ -771,9 +774,12 @@ function ThemeEditor({
   activeId,
   onActivate,
   previewBackground,
+  previewMargins,
   onOpenDesigner,
 }: {
   onOpenDesigner: () => void;
+  /** The margins actually in force (a Look & feel override wins over the theme row). */
+  previewMargins?: { safeMargin: number; safeMarginEdges?: LiveTheme["safeMarginEdges"] };
   themes: ThemeRow[];
   activeId: string | null;
   onActivate: (id: string) => void;
@@ -804,6 +810,7 @@ function ThemeEditor({
   const preview: LiveTheme = {
     ...themeToLive(theme as unknown as Record<string, unknown>),
     background: previewBackground ?? null,
+    ...(previewMargins ? { safeMargin: previewMargins.safeMargin, safeMarginEdges: previewMargins.safeMarginEdges ?? null } : null),
   };
 
   return (
@@ -1164,12 +1171,26 @@ function parseOutline(raw: string | null | undefined): { color: string; width: n
 
 
 function PreviewStrip({ theme, lines, caption }: { theme: LiveTheme; lines: string[]; caption?: string }) {
+  const guide = useMarginGuide();
   return (
     <div className="relative mb-6 aspect-[21/6] w-full overflow-hidden rounded-xl border border-[var(--v-border)]" style={{ background: "#000" }}>
       <SlideRender state={sampleState(theme, lines, caption)} scale />
+      {guide.visible && <SafeAreaLines edges={marginEdges(theme)} />}
       <span className="absolute right-2 top-1.5 rounded bg-black/50 px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-white/60">
         Live preview
       </span>
+      <button
+        onClick={() => setMarginGuideHidden(!guide.hidden)}
+        aria-pressed={!guide.hidden}
+        title="Draw the red line where the words stop while you move a margin"
+        className={`absolute bottom-1.5 left-2 rounded border px-1.5 py-0.5 text-[11px] ${
+          guide.hidden
+            ? "border-white/20 bg-black/50 text-white/50"
+            : "border-red-400/70 bg-black/60 text-red-300"
+        }`}
+      >
+        Margin guide
+      </button>
     </div>
   );
 }
@@ -1236,23 +1257,29 @@ function MarginField({
         </div>
       </div>
 
-      <div className="flex items-start gap-4">
-        {/* What the numbers mean, at a glance: the screen, and the box the
-            words are kept inside it. Reading four percentages and picturing
-            the result is the part nobody should have to do in their head. */}
-        <div
-          aria-hidden
-          className="relative aspect-video w-28 shrink-0 rounded border border-[var(--v-border)] bg-[var(--v-surface-3)]"
-        >
-          <div
-            className="absolute rounded-sm border border-dashed border-[var(--v-accent)] bg-[var(--v-accent-soft)]"
-            style={{
-              top: `${shown.top * (9 / 16)}%`,
-              bottom: `${shown.bottom * (9 / 16)}%`,
-              left: `${shown.left}%`,
-              right: `${shown.right}%`,
-            }}
-          />
+      <div className="flex flex-col gap-3">
+        {/* One-click margins. The red line on the preview above moves as
+            these (or the sliders) change, so the effect is seen, not guessed. */}
+        <div className="flex flex-wrap gap-1.5">
+          {MARGIN_PRESETS.map((p) => {
+            const on = !perEdge && set === p.value;
+            return (
+              <button
+                key={p.label}
+                onClick={() => {
+                  onChange({ safeMargin: p.value, safeMarginEdges: null });
+                  pulseMarginGuide();
+                }}
+                className={`rounded-md border px-2 py-1 text-[11px] transition-colors ${
+                  on
+                    ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+                    : "border-[var(--v-border)] bg-[var(--v-surface-3)] text-[var(--v-text-dim)] hover:text-[var(--v-text)]"
+                }`}
+              >
+                {p.label} {p.value}%
+              </button>
+            );
+          })}
         </div>
 
         <div className="min-w-0 flex-1">
@@ -1265,12 +1292,14 @@ function MarginField({
                   </span>
                   <input
                     type="range"
+                    onPointerDown={pulseMarginGuide}
                     aria-label={`${e.label} margin, percent`}
+                    step={0.5}
                     min={2}
                     max={25}
                     value={shown[e.key]}
                     onChange={(ev) =>
-                      onChange({ safeMarginEdges: { ...shown, [e.key]: Number(ev.target.value) } })
+                      { onChange({ safeMarginEdges: { ...shown, [e.key]: Number(ev.target.value) } }); pulseMarginGuide(); }
                     }
                     className="w-full accent-[var(--v-accent)]"
                   />
@@ -1287,11 +1316,13 @@ function MarginField({
               </span>
               <input
                 type="range"
+                onPointerDown={pulseMarginGuide}
                 aria-label="Text margin on all edges, percent"
+                step={0.5}
                 min={2}
                 max={25}
                 value={set}
-                onChange={(e) => onChange({ safeMargin: Number(e.target.value), safeMarginEdges: null })}
+                onChange={(e) => { onChange({ safeMargin: Number(e.target.value), safeMarginEdges: null }); pulseMarginGuide(); }}
                 className="w-full accent-[var(--v-accent)]"
               />
             </div>
@@ -2044,6 +2075,7 @@ function LyricsSection({
         themes={themes}
         activeId={settings?.activeThemeId ?? null}
         previewBackground={previewTheme.background}
+        previewMargins={{ safeMargin: previewTheme.safeMargin, safeMarginEdges: previewTheme.safeMarginEdges }}
         onActivate={activateTheme}
         onOpenDesigner={onOpenDesigner}
       />
@@ -2761,6 +2793,21 @@ function GeneralSection({
             way and nothing is cut off. A screen of a different shape gets black bars.
             Screen size fills each display instead, and lets them differ.
           </span>
+        </label>
+
+        <label className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--v-border)] pt-4">
+          <span className="min-w-0">
+            <span className="block text-sm">Margin guide on the projector</span>
+            <span className="block text-[12px] text-[var(--v-text-faint)]">
+              Draws the red line where the words stop and the amber title-safe line on the real
+              screen, so you can see what the wall crops while you set it up. Turn it off before
+              the service: the congregation would see the lines.
+            </span>
+          </span>
+          <Toggle
+            checked={settings?.marginGuideOnProjector ?? false}
+            onChange={(v) => patchSettings({ marginGuideOnProjector: v })}
+          />
         </label>
       </Group>
 

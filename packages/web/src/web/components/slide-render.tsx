@@ -103,7 +103,7 @@ function clampMargin(safeMargin: number | null | undefined): number {
  * edges that were fine. With none set, all four are the single margin, which
  * is what every theme carries.
  */
-function marginEdges(t: LiveTheme): { top: number; right: number; bottom: number; left: number } {
+export function marginEdges(t: LiveTheme): { top: number; right: number; bottom: number; left: number } {
   const all = clampMargin(t.safeMargin);
   const e = t.safeMarginEdges;
   const screen = e

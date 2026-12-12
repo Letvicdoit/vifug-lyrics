@@ -45,6 +45,10 @@ export interface ElectronAPI {
   openStageDisplay?: (opts?: { displayId?: number; fullscreen?: boolean }) =>
     Promise<{ ok: boolean; displayId: number; screenId?: string }>;
   closeStageDisplay?: () => Promise<{ ok: boolean }>;
+  /** The multiview (every output on one screen) on a monitor of this machine. */
+  openMultiview?: (opts?: { displayId?: number; fullscreen?: boolean }) =>
+    Promise<{ ok: boolean; displayId: number; screenId?: string }>;
+  closeMultiview?: () => Promise<{ ok: boolean }>;
   /** `dismissed` marks a close the operator did at the projector itself. */
   closeProjector: (opts?: { dismissed?: boolean; screenId?: string }) => Promise<{ ok: boolean }>;
   /** `screens` lists every screen id with a projector window currently up. */

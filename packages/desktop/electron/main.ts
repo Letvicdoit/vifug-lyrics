@@ -326,7 +326,47 @@ function buildAppMenu() {
     },
     {
       label: "Window",
-      submenu: [{ role: "minimize" }, { role: "close" }],
+      submenu: [
+        // Every output window in one place, the multiview first.
+        {
+          label: "Multiview",
+          submenu: [
+            {
+              label: "Open in This Window",
+              accelerator: `${cmdOrCtrl}+Shift+M`,
+              click: () => sendMenuAction("multiview"),
+            },
+            { type: "separator" },
+            ...serializeDisplays().map((d) => ({
+              label: `Send to ${d.label}${d.isPrimary ? " (main)" : ""} - ${d.size.width}x${d.size.height}`,
+              click: () => {
+                openOutputWindow({ multiview: true, displayId: d.id, fullscreen: true });
+              },
+            })),
+            { type: "separator" },
+            {
+              label: "Close Multiview Window",
+              click: () => {
+                projectorFor(MULTIVIEW_WINDOW)?.close();
+                projectors.delete(MULTIVIEW_WINDOW);
+              },
+            },
+          ],
+        },
+        // No accelerator: F9 already toggles it inside the app, and a menu key
+        // as well would toggle it twice.
+        { label: "Projector On / Off", click: () => sendMenuAction("projector") },
+        {
+          label: "Stage Display on a Monitor",
+          click: () => {
+            openOutputWindow({ stage: true, fullscreen: true });
+          },
+        },
+        { label: "Cast to a TV or Device…", click: () => sendMenuAction("cast") },
+        { type: "separator" },
+        { role: "minimize" },
+        { role: "close" },
+      ],
     },
     {
       label: "Help",
@@ -378,6 +418,8 @@ ipcMain.handle("displays:list", () => serializeDisplays());
 function watchDisplays() {
   const broadcastDisplays = () => {
     win?.webContents.send("displays:changed", serializeDisplays());
+    // The Window > Multiview menu lists the monitors by name.
+    buildAppMenu();
   };
   screen.on("display-added", broadcastDisplays);
   screen.on("display-removed", broadcastDisplays);
@@ -398,6 +440,8 @@ function watchDisplays() {
  * display" gets the id "stage-display" and still cannot collide with this.
  */
 const STAGE_WINDOW = "!stage";
+/** The multiview window, keyed the same way so no screen id can collide. */
+const MULTIVIEW_WINDOW = "!multiview";
 
 function pickDisplay(screenId: string, displayId?: number) {
   const displays = screen.getAllDisplays();
@@ -416,14 +460,22 @@ function pickDisplay(screenId: string, displayId?: number) {
   );
 }
 
-ipcMain.handle(
-  "projector:open",
-  (_e, opts: { displayId?: number; fullscreen?: boolean; screenId?: string; stage?: boolean }) => {
+type OpenOutputOpts = { displayId?: number; fullscreen?: boolean; screenId?: string; stage?: boolean; multiview?: boolean };
+
+ipcMain.handle("projector:open", (_e, opts: OpenOutputOpts) => openOutputWindow(opts));
+
+/*
+ * Open (or move) an output window: a projector screen, the stage display or
+ * the multiview. Named so the Window menu can call it as well as the renderer.
+ */
+function openOutputWindow(opts: OpenOutputOpts) {
+  {
     // The confidence monitor is a window like any other here - same display
     // picking, same fullscreen dance, same Esc - and differs only in the
     // route it loads and the key it is remembered under.
     const isStage = !!opts?.stage;
-    const screenId = isStage ? STAGE_WINDOW : opts?.screenId || MAIN_SCREEN;
+    const isMultiview = !!opts?.multiview;
+    const screenId = isMultiview ? MULTIVIEW_WINDOW : isStage ? STAGE_WINDOW : opts?.screenId || MAIN_SCREEN;
     const target = pickDisplay(screenId, opts?.displayId);
     const wantFullscreen = opts?.fullscreen ?? true;
     const existing = projectorFor(screenId);
@@ -498,7 +550,9 @@ ipcMain.handle(
     // route it has always had so an older bookmark or window still resolves.
     loadRoute(
       projectorWin,
-      isStage
+      isMultiview
+        ? "/multiview"
+        : isStage
         ? "/stage"
         : screenId === MAIN_SCREEN
           ? "/projector"
@@ -519,8 +573,8 @@ ipcMain.handle(
     }
     win?.webContents.send("projector:state", { open: true, displayId: target.id, screenId });
     return { ok: true, displayId: target.id, screenId };
-  },
-);
+  }
+}
 
 ipcMain.handle("projector:close", (_e, opts?: { dismissed?: boolean; screenId?: string }) => {
   // The operator page closing it already knows it did, so the default is not a

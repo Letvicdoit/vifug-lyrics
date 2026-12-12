@@ -6,6 +6,7 @@ import BroadcastPage from "./pages/broadcast";
 import StagePage from "./pages/stage";
 import RemotePage from "./pages/remote";
 import CastPage from "./pages/cast";
+import MultiviewPage from "./pages/multiview";
 import { EntitlementGate } from "./components/entitlement-gate";
 import { Provider } from "./components/provider";
 import { CustomFontFaces } from "./hooks/use-fonts";
@@ -26,6 +27,7 @@ function App() {
         <Route path="/stage" component={StagePage} />
         <Route path="/remote" component={RemotePage} />
         <Route path="/cast" component={CastPage} />
+        <Route path="/multiview" component={MultiviewPage} />
       </Switch>
       {/* Off unless the owner switches the subscription policy on; operator screen only. */}
       <EntitlementGate />

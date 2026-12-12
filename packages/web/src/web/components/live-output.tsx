@@ -11,6 +11,8 @@ import { useWakeLock } from "../hooks/use-wake-lock";
 import { canvasScale, parseOutputCanvas } from "../lib/output-canvas";
 import { MAIN_SCREEN, screenThemeFor } from "../lib/screens";
 import { useScreenTheme } from "../hooks/use-screen-theme";
+import { SafeAreaLines } from "./safe-area-lines";
+import { marginEdges } from "./slide-render";
 
 /**
  * The live output itself: words, background, announcement bar, nothing else.
@@ -147,6 +149,7 @@ export function LiveOutput({
       <CaptureStage state={state} scale={!!canvas} playAudio={playAudio} micDeviceId={settings?.audio?.inputDeviceId ?? null} />
       <LogoOverlay logo={settings?.logo} hasVideo={!!state.capture} tickerTop={announcement?.enabled && announcement.position === "top"} />
       <TimerOverlay timer={screenTimer} screen="live" tickerTop={announcement?.enabled && announcement.position === "top"} />
+      {settings?.marginGuideOnProjector && <SafeAreaLines edges={marginEdges(state.theme)} />}
       {announcement?.enabled && (
         <AnnouncementTicker
           text={announcement.text}
