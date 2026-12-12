@@ -502,9 +502,11 @@ export default function OperatorPage() {
   // the same pattern the remote's command listener uses below.
   const checkUpdatesRef = useRef(update.checkNow);
   checkUpdatesRef.current = update.checkNow;
+  const projectorRef = useRef(projector);
+  projectorRef.current = projector;
   const shortcutMap = useMemo(() => resolveShortcuts(settings?.shortcuts), [settings?.shortcuts]);
 
-  // File/View/Help menu actions (desktop app only) - main.ts owns the menu
+  // File/Media/Window/Help menu actions (desktop app only) - main.ts owns the menu
   // bar itself, the renderer owns what each action actually does.
   useEffect(() => {
     if (!desktop?.onMenuAction) return;
@@ -518,6 +520,10 @@ export default function OperatorPage() {
       else if (action === "media" || action === "media-add") setMediaOpen(true);
       else if (action === "capture") setCaptureOpen(true);
       else if (action === "check-updates") checkUpdatesRef.current();
+      // Window menu
+      else if (action === "multiview") setMultiviewOpen(true);
+      else if (action === "projector") projectorRef.current.toggle();
+      else if (action === "cast") setCastOpen(true);
     });
   }, [desktop]);
 
