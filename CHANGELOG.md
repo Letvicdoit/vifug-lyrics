@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- FIX: **closing Vifug now takes everything off the screens.** Closing the Vifug window (or choosing Quit) used to leave the projector, extra screens, stage display and multiview windows up with the last slide still showing, and on a Mac the app kept running. Now closing the main window quits Vifug on every computer, every output window on this computer closes at once, and screens that show Vifug over the network (tablets, phones, TVs, the Vifug Receiver, a projector page in a browser) go black instead of freezing on the last slide.
+
 ## [1.51.0] — 2026-12-12
 
 - NEW: **a Window menu for every output, in the desktop app.** Window now holds Multiview (open it in this window with Ctrl+Shift+M, or Cmd+Shift+M on a Mac; send it to any connected monitor, listed by name; or close the multiview window), Projector on/off, Stage display on a monitor, and Cast to a TV or device, alongside Minimize and Close. The list of monitors updates by itself when one is plugged in or removed.
