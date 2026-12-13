@@ -455,152 +455,172 @@ export function CapturePicker({
   const screens = sources?.filter((s) => s.kind === "screen") ?? [];
   const windows = sources?.filter((s) => s.kind === "window") ?? [];
 
+  // Under the preview on a wide screen; at the top of the list on a narrow one.
+  const layoutChoices = (
+    <>
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {LAYOUTS.map((l) => (
+          <button
+            key={l.id}
+            onClick={() => setLayout(l.id)}
+            className={`rounded-md border px-2.5 py-1.5 text-left text-[12px] transition-colors ${
+              layout === l.id
+                ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+                : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
+            }`}
+          >
+            <LayoutThumb layout={l.id} />
+            <span className="mt-1.5 block font-medium">{l.label}</span>
+            <span className="block text-[var(--v-text-faint)]">{l.hint}</span>
+          </button>
+        ))}
+      </div>
+
+      {layout === "overlay" && <LowerThirdStyle look={look} onChange={setLook} />}
+    </>
+  );
+
   const dialog = useDialog();
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 sm:p-6" onClick={onClose}>
       <div
         ref={dialog.ref}
         {...dialog.dialogProps}
         aria-labelledby="capture-picker-title"
         onClick={(e) => e.stopPropagation()}
-        className="focus:outline-none max-h-[80vh] w-full max-w-3xl overflow-y-auto rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-4"
+        className="focus:outline-none flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)]"
       >
-        <div className="mb-3 flex items-center justify-between">
-          <h2 id="capture-picker-title" className="text-sm font-semibold">Capture a screen or window</h2>
-          <button
-            onClick={onClose}
-            aria-label="Close capture picker"
-            className="rounded p-1 text-[var(--v-text-faint)] hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="mb-3 flex flex-wrap gap-1.5">
-          {LAYOUTS.map((l) => (
+        <div className="border-b border-[var(--v-border)] px-4 pt-3">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 id="capture-picker-title" className="text-sm font-semibold">Capture a screen or window</h2>
             <button
-              key={l.id}
-              onClick={() => setLayout(l.id)}
-              className={`rounded-md border px-2.5 py-1.5 text-left text-[12px] transition-colors ${
-                layout === l.id
-                  ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                  : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
-              }`}
+              onClick={onClose}
+              aria-label="Close capture picker"
+              className="rounded p-1 text-[var(--v-text-faint)] hover:text-white"
             >
-              <LayoutThumb layout={l.id} />
-              <span className="mt-1.5 block font-medium">{l.label}</span>
-              <span className="block text-[var(--v-text-faint)]">{l.hint}</span>
+              <X className="h-4 w-4" />
             </button>
-          ))}
+          </div>
         </div>
+        {/* The picture comes first. The preview sits at the top (on the left on
+            a wide screen) and never scrolls away, so a link, camera, screen or
+            window shows in it the moment it is picked, with the layout choices
+            right under it and the sources beside or below. */}
+        <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <div className="shrink-0 border-b border-[var(--v-border)] p-4 lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+            <div className="mx-auto w-full max-w-md lg:max-w-none">
+              {!chosen && (
+                <div className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3">
+                  <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
+                    Layout preview: {LAYOUTS.find((l) => l.id === layout)?.label}
+                  </p>
+                  <div className="mx-auto w-full">
+                    <LayoutThumb layout={layout} look={look} big />
+                  </div>
+                  <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
+                    Where the video and the words will sit. Choose a camera, screen, window or link and your own picture shows here straight away.
+                  </p>
+                </div>
+              )}
 
-        {layout === "overlay" && <LowerThirdStyle look={look} onChange={setLook} />}
+              {chosen && (
+                <div className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3">
+                  <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
+                    How it will look on air: {chosen.name}
+                  </p>
+                  <div className="relative mx-auto aspect-video w-full overflow-hidden rounded bg-black" style={{ containerType: "size" }}>
+                    <OnAirMock source={chosen} layout={layout} look={look} />
+                  </div>
+                  <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
+                    A live look at &ldquo;{chosen.name}&rdquo; with sample text in the {LAYOUTS.find((l) => l.id === layout)?.label.toLowerCase()} layout.
+                    Nothing goes to the screen until you press GO LIVE.
+                  </p>
+                  <div className="mt-2 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setChosen(null)}
+                      className="rounded-md border border-[var(--v-border)] px-3 py-1.5 text-xs hover:bg-[var(--v-surface-3)]"
+                    >
+                      Choose another
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onPick(chosen, layout, layout === "overlay" ? look : undefined)}
+                      className="rounded-md bg-[var(--v-accent)] px-3 py-1.5 text-xs font-semibold text-black"
+                    >
+                      Cue to Preview
+                    </button>
+                  </div>
+                </div>
+              )}
 
-        <WebLinkCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
-
-        <LinkCameraCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
-
-        <PhoneCameraCard
-          open={phoneOpen}
-          onToggle={() => setPhoneOpen((v) => !v)}
-          selected={chosen?.id ?? null}
-          onChoose={(src) => setChosen(src)}
-        />
-
-        {!chosen && (
-          <div className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3">
-            <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
-              Layout preview: {LAYOUTS.find((l) => l.id === layout)?.label}
-            </p>
-            <div className="mx-auto w-full max-w-xl">
-              <LayoutThumb layout={layout} look={look} big />
             </div>
-            <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
-              Where the video and the words will sit. Choose a camera, screen, window or link below to see your own picture here.
-            </p>
+            <div className="hidden lg:block">{layoutChoices}</div>
           </div>
-        )}
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div className="lg:hidden">{layoutChoices}</div>
+            <WebLinkCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
 
-        {chosen && (
-          <div className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3">
-            <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
-              How it will look on air
-            </p>
-            <div className="relative mx-auto aspect-video w-full max-w-xl overflow-hidden rounded bg-black" style={{ containerType: "size" }}>
-              <OnAirMock source={chosen} layout={layout} look={look} />
-            </div>
-            <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
-              A live look at &ldquo;{chosen.name}&rdquo; with sample text in the {LAYOUTS.find((l) => l.id === layout)?.label.toLowerCase()} layout.
-              Nothing goes to the screen until you press GO LIVE.
-            </p>
-            <div className="mt-2 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setChosen(null)}
-                className="rounded-md border border-[var(--v-border)] px-3 py-1.5 text-xs hover:bg-[var(--v-surface-3)]"
-              >
-                Choose another
-              </button>
-              <button
-                type="button"
-                onClick={() => onPick(chosen, layout, layout === "overlay" ? look : undefined)}
-                className="rounded-md bg-[var(--v-accent)] px-3 py-1.5 text-xs font-semibold text-black"
-              >
-                Cue to Preview
-              </button>
-            </div>
+            <LinkCameraCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
+
+            <PhoneCameraCard
+              open={phoneOpen}
+              onToggle={() => setPhoneOpen((v) => !v)}
+              selected={chosen?.id ?? null}
+              onChoose={(src) => setChosen(src)}
+            />
+
+            {error && <p className="py-6 text-center text-xs text-[var(--v-text-faint)]">{error}</p>}
+            {!error && !sources && (
+              <p className="flex items-center justify-center gap-2 py-10 text-xs text-[var(--v-text-faint)]">
+                <Loader2 className="h-4 w-4 animate-spin" /> Finding screens and windows…
+              </p>
+            )}
+
+            {[
+              { label: "Cameras & capture cards", icon: Video, items: cameras },
+              { label: "Screens", icon: Monitor, items: screens },
+              { label: "Windows", icon: AppWindow, items: windows },
+            ].map(({ label, icon: Icon, items }) =>
+              items.length ? (
+                <section key={label} className="mb-4">
+                  <h3 className="mb-2 flex items-center gap-1.5 text-[12px] uppercase tracking-wide text-[var(--v-text-faint)]">
+                    <Icon className="h-3 w-3" /> {label}
+                  </h3>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {items.map((s) => (
+                      <button
+                        key={s.id}
+                        onClick={() => setChosen(s)}
+                        className={`group overflow-hidden rounded-md border-2 bg-black text-left transition-colors hover:border-[var(--v-accent)] ${chosen?.id === s.id ? "border-[var(--v-accent)]" : "border-[var(--v-border)]"}`}
+                      >
+                        {s.thumbnail ? (
+                          <img src={s.thumbnail} alt="" className="aspect-video w-full object-contain" />
+                        ) : s.kind === "camera" && chosen?.id !== s.id ? (
+                          // A live look at each camera, so the operator can see what
+                          // it shows before choosing. The chosen one is skipped: its
+                          // big preview below holds the device, and a second open of
+                          // the same capture card is often refused.
+                          <CameraTile source={s} />
+                        ) : (
+                          // Video inputs have no still to show without opening the
+                          // device, which would fight the operator's own preview.
+                          <span className="grid aspect-video w-full place-items-center text-[var(--v-text-faint)]">
+                            <Video className="h-6 w-6" />
+                          </span>
+                        )}
+                        <span className="block truncate px-2 py-1.5 text-[12px] text-[var(--v-text)]" title={s.name}>
+                          {s.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ) : null,
+            )}
           </div>
-        )}
-
-        {error && <p className="py-6 text-center text-xs text-[var(--v-text-faint)]">{error}</p>}
-        {!error && !sources && (
-          <p className="flex items-center justify-center gap-2 py-10 text-xs text-[var(--v-text-faint)]">
-            <Loader2 className="h-4 w-4 animate-spin" /> Finding screens and windows…
-          </p>
-        )}
-
-        {[
-          { label: "Cameras & capture cards", icon: Video, items: cameras },
-          { label: "Screens", icon: Monitor, items: screens },
-          { label: "Windows", icon: AppWindow, items: windows },
-        ].map(({ label, icon: Icon, items }) =>
-          items.length ? (
-            <section key={label} className="mb-4">
-              <h3 className="mb-2 flex items-center gap-1.5 text-[12px] uppercase tracking-wide text-[var(--v-text-faint)]">
-                <Icon className="h-3 w-3" /> {label}
-              </h3>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {items.map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => setChosen(s)}
-                    className={`group overflow-hidden rounded-md border-2 bg-black text-left transition-colors hover:border-[var(--v-accent)] ${chosen?.id === s.id ? "border-[var(--v-accent)]" : "border-[var(--v-border)]"}`}
-                  >
-                    {s.thumbnail ? (
-                      <img src={s.thumbnail} alt="" className="aspect-video w-full object-contain" />
-                    ) : s.kind === "camera" && chosen?.id !== s.id ? (
-                      // A live look at each camera, so the operator can see what
-                      // it shows before choosing. The chosen one is skipped: its
-                      // big preview below holds the device, and a second open of
-                      // the same capture card is often refused.
-                      <CameraTile source={s} />
-                    ) : (
-                      // Video inputs have no still to show without opening the
-                      // device, which would fight the operator's own preview.
-                      <span className="grid aspect-video w-full place-items-center text-[var(--v-text-faint)]">
-                        <Video className="h-6 w-6" />
-                      </span>
-                    )}
-                    <span className="block truncate px-2 py-1.5 text-[12px] text-[var(--v-text)]" title={s.name}>
-                      {s.name}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          ) : null,
-        )}
+        </div>
       </div>
     </div>
   );

@@ -16,6 +16,7 @@ import { startBeacon, stopBeacon } from "./beacon";
 import { ndiStatus, ndiStart, ndiStop, ndiRebind } from "./ndi";
 import { streamStart, streamChunk, streamStop, streamStatus, onStreamState, type StreamStartOptions } from "./stream";
 import { tvDiscover, tvCastStart, tvCastChunk, tvCastStop, tvCastStatus, onTvCastState, type TvCastOptions } from "./tvcast";
+import { findEasyWorshipLibraries, readEasyWorshipLibrary } from "./easyworship";
 import { beginStartupLog, logStartup, logStartupError, startupLogPath } from "./startup-log";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -647,6 +648,9 @@ ipcMain.handle("ndi:stop", () => ndiStop());
 // Only enumerates sources and hands back their ids; the actual stream is
 // acquired in the renderer that will display it (a MediaStream can't be passed
 // across windows), so the projector grabs its own feed from the same id.
+// EasyWorship library: found on this computer and read here, so the import is one click.
+ipcMain.handle("easyworship:find", () => findEasyWorshipLibraries());
+ipcMain.handle("easyworship:read", (_e, dir: string) => readEasyWorshipLibrary(dir));
 ipcMain.handle("capture:sources", async () => {
   const sources = await desktopCapturer.getSources({
     types: ["screen", "window"],

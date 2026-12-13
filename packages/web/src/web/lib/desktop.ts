@@ -79,6 +79,10 @@ export interface ElectronAPI {
 
   /** Pickable screens and windows for live capture (desktop only). */
   listCaptureSources?: () => Promise<CaptureSource[]>;
+  /** EasyWorship 6/7 libraries found on this computer, newest first. */
+  findEasyWorship?: () => Promise<{ dir: string; profile: string; modified: number; size: number }[]>;
+  /** The two databases of a library findEasyWorship returned. */
+  readEasyWorship?: (dir: string) => Promise<{ songs: Uint8Array; words: Uint8Array }>;
 
   /**
    * Window title to record, standing up an offscreen 1080p surface first if

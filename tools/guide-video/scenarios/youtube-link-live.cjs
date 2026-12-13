@@ -3,7 +3,7 @@
 // "live service" stand-in picture; everything else is the real app.
 const { installDesktopStub } = require("./_desktop-stub.cjs");
 const { showCard, hideCard } = require("./_cards-bullets.cjs");
-const LINK = "https://www.youtube.com/watch?v=Kx7Sunday01";
+const LINK = "https://www.youtube.com/live/-0ExCiIW86o?si=8Ykqa2qPCmSFL2Gw";
 const STANDIN = `<!doctype html><html><body style="margin:0;background:#000;overflow:hidden;font-family:system-ui,sans-serif">
 <style>@keyframes d{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}</style><div style="position:fixed;inset:0;background:radial-gradient(circle at 25% 20%,rgba(255,196,120,.55),transparent 45%),radial-gradient(circle at 78% 25%,rgba(140,120,255,.5),transparent 45%),linear-gradient(120deg,#1b1030,#3a1d4a,#12324a,#1b1030);background-size:200% 200%;animation:d 9s ease-in-out infinite"></div><div style="position:fixed;left:0;right:0;bottom:0;height:38%;background:linear-gradient(transparent,#000c)"></div>
 <div style="position:fixed;left:6%;bottom:12%;color:#fff">
@@ -32,14 +32,14 @@ module.exports = {
       run: async (h) => { await hideCard(h); await h.sleep(0.3); await h.click(btn(h, /^Media/).first()); } },
     { caption: "3. Click Capture.", say: "Click Capture.",
       run: async (h) => { await h.click(btn(h, /^Capture$/).first()); } },
-    { caption: "4. Click Choose source.", say: "Then click Choose source.",
-      run: async (h) => { await h.click(btn(h, /Choose source/).first(), { after: 0.9 }); } },
+    { caption: "4. Click Choose source. The preview is at the top.", say: "Click Choose source. The preview is at the top, so whatever you pick shows there straight away, with the layouts right under it.",
+      run: async (h) => { await h.click(btn(h, /Choose source/).first(), { after: 0.9 }); await h.glide(370, 300, 900); }, minHold: 7 },
     { caption: "5. Pick a layout. Full screen shows the video only.", say: "Pick a layout. Full screen shows the video only. Lyrics over video puts your words on top, and Side by side puts the video beside the words.",
       run: async (h) => {
-        await h.glide(480, 180, 700); await h.sleep(0.6); await h.glide(640, 180, 600); await h.sleep(0.6);
+        await h.glide(300, 600, 700); await h.sleep(0.6); await h.glide(450, 600, 600); await h.sleep(0.6);
         await h.click(btn(h, /^Full screen/).first());
       }, minHold: 8 },
-    { caption: "6. Open \"Web page or YouTube service from a link\".", say: "Open the box called Web page or YouTube service from a link.",
+    { caption: "6. Open \"Web page or YouTube service from a link\".", say: "On the right, open Web page or YouTube service from a link.",
       run: async (h) => { await h.click(btn(h, /Web page or YouTube service/).first(), { fx: 0.85, after: 0.8 }); } },
     { caption: "7. Paste the link. Give it a name if you like.", say: "Paste the link into the first box. You can give it a name, such as Sunday service, so it is easy to find next week.",
       run: async (h) => {
@@ -48,13 +48,8 @@ module.exports = {
         await h.press("Control+V", 0.8);
         await h.type(h.page.getByLabel("Name for this link"), "Sunday service", 70);
       }, minHold: 7 },
-    { caption: "Tick \"Start muted\" if the sound should start off.", say: "If you want the sound to start off, tick Start muted.",
-      run: async (h) => { await h.glide(...await (async () => { const b = await h.page.getByText("Start muted", { exact: true }).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; })(), 700); } },
-    { caption: "8. Click \"Add and use\". You see how it will look on air.", say: "Click Add and use. The link is saved, and Vifug shows how it will look on air. Nothing goes to the screen yet.",
-      run: async (h) => {
-        await h.click(btn(h, "Add and use"), { after: 0.8 });
-        await h.page.getByRole("button", { name: "Cue to Preview" }).scrollIntoViewIfNeeded(); await h.sleep(0.4);
-      }, minHold: 7 },
+    { caption: "8. Click \"Add and use\". It loads in the preview at once.", say: "Click Add and use. The service loads in the preview straight away, in the layout you chose. Nothing goes to the screen yet.",
+      run: async (h) => { await h.click(btn(h, "Add and use"), { after: 0.8 }); await h.glide(370, 300, 900); }, minHold: 7 },
     { caption: "9. Click \"Cue to Preview\".", say: "Click Cue to Preview. It goes into the Preview panel, so you can check it first.",
       run: async (h) => { await h.click(btn(h, "Cue to Preview"), { after: 1.0 }); }, minHold: 5 },
     { caption: "10. Press GO LIVE. The service fills the screen.", say: "When you are ready, press GO LIVE. The service fills the screen, and it starts by itself.",
