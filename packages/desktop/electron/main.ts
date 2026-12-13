@@ -1,5 +1,5 @@
 /**
- * Vifug - free, offline-first worship presentation software.
+ * Vifug - free, offline-first live presentation software.
  * Created by Victor Abah.
  */
 import {

@@ -101,7 +101,8 @@ export function useUpdateCheck(desktop: ReturnType<typeof useDesktop>) {
         return;
       }
 
-      setStatus({ kind: "checking" });
+      // A quiet check keeps what is shown (an Update banner, say) until it has an answer.
+      if (manual) setStatus({ kind: "checking" });
       if (manual) setDialogOpen(true);
 
       try {
@@ -161,7 +162,9 @@ export function useUpdateCheck(desktop: ReturnType<typeof useDesktop>) {
         const silenced = localStorage.getItem(DISMISS_KEY) === tag || localStorage.getItem(SKIP_KEY) === tag;
         if (manual || !silenced) setDialogOpen(true);
       } catch (e) {
-        setStatus({ kind: "error", message: (e as Error).message });
+        // A quiet check that fails (no network on Sunday morning) keeps the
+        // last answer, so an Update banner does not vanish with the Wi-Fi.
+        if (manual) setStatus({ kind: "error", message: (e as Error).message });
         // An offline-first app must never nag about having no network. Only a
         // check the operator asked for reports that it failed.
         if (!manual) setDialogOpen(false);
@@ -178,6 +181,14 @@ export function useUpdateCheck(desktop: ReturnType<typeof useDesktop>) {
     if (!hasVersion) return;
     startedRef.current = true;
     void check(false);
+  }, [desktop, check]);
+
+  // An app left open all week (a media desk, a church's always-on PC) would
+  // otherwise only hear about a release at its next launch.
+  useEffect(() => {
+    if (!startedRef.current) return;
+    const t = setInterval(() => void check(false), 6 * 60 * 60 * 1000);
+    return () => clearInterval(t);
   }, [desktop, check]);
 
   /** "Remind Me Later" - mute the dialog for this exact version until a newer one ships. */

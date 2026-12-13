@@ -7,6 +7,7 @@ import { fetchCubeText } from "../hooks/use-luts";
 import type { LiveCapture, CaptureLayout } from "../lib/live-bus";
 import { useRoutedAudio } from "../hooks/use-audio-output";
 import { useDialog } from "../hooks/use-dialog";
+import { SendToMultiview } from "./send-to-multiview";
 import { OverlaySlider, TextPlacementGrid } from "./overlay-controls";
 import QRCode from "qrcode";
 import { embedFor, isWebSource, parseWebSource, webSourceId } from "../lib/web-embed";
@@ -536,7 +537,10 @@ export function CapturePicker({
                     A live look at &ldquo;{chosen.name}&rdquo; with sample text in the {LAYOUTS.find((l) => l.id === layout)?.label.toLowerCase()} layout.
                     Nothing goes to the screen until you press GO LIVE.
                   </p>
-                  <div className="mt-2 flex justify-end gap-2">
+                  <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+                    <div className="mr-auto">
+                      <SendToMultiview align="left" item={() => ({ kind: "capture", label: chosen.name, sourceId: chosen.id })} />
+                    </div>
                     <button
                       type="button"
                       onClick={() => setChosen(null)}
@@ -940,7 +944,7 @@ const loadWebLinks = (): WebLink[] => {
 };
 
 /**
- * A web page or live video from a link - a YouTube service, a Vimeo video, a
+ * A web page or video from a link - any YouTube video or live stream, a Vimeo video, a
  * web page - shown full screen like any other capture, on any screen.
  */
 function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose: (s: CaptureSource) => void }) {
@@ -973,7 +977,7 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
     <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
       <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left" aria-expanded={open}>
         <span className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
-          <Monitor className="h-3 w-3" /> Web page or YouTube service from a link
+          <Monitor className="h-3 w-3" /> YouTube video or web page from a link
           {links.length > 0 && <span className="font-normal normal-case">({links.length} saved)</span>}
         </span>
         <span className="text-[12px] text-[var(--v-accent)]">{open ? "Hide" : "Add a link"}</span>
@@ -981,8 +985,8 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
       {open && (
         <div className="mt-3 text-[12px] text-[var(--v-text-faint)]">
           <p>
-            Copy the address of a live service from YouTube (the page of the video, with <b>watch?v=</b> or <b>/live/</b> in it) or Vimeo, or any web page,
-            paste it here, and it fills the screen. It starts by itself.
+            Copy the link of any YouTube video or live stream (from the browser bar, or YouTube&rsquo;s Share button), a Vimeo video, or any web page,
+            paste it here, and it fills the screen. It starts by itself, from the start time in the link if it has one.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <input

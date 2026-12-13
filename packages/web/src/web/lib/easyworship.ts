@@ -34,8 +34,24 @@ const IGNORED_DESTINATIONS = new Set([
 
 const cp1252 = new TextDecoder("windows-1252");
 
-/** Strip RTF down to its text, keeping paragraph breaks as line breaks. */
-export function rtfToText(rtf: string): string {
+/** A decoder for a Windows code page ("windows-1250", or 1250), falling back to Windows-1252. */
+export function windowsDecoder(codepage: string | number | undefined): TextDecoder {
+  if (codepage == null || codepage === "") return cp1252;
+  const label = typeof codepage === "number" ? `windows-${codepage}` : codepage;
+  try {
+    return new TextDecoder(label);
+  } catch {
+    return cp1252;
+  }
+}
+
+/**
+ * Strip RTF down to its text, keeping paragraph breaks as line breaks.
+ * `\'xx` bytes are read in `codepage` (Windows-1252 unless told otherwise),
+ * or in the code page the RTF names itself with `\ansicpgN`.
+ */
+export function rtfToText(rtf: string, codepage?: string | number): string {
+  let bytes = windowsDecoder(codepage);
   const out: string[] = [];
   const stack: boolean[] = [];
   let skip = false;
@@ -59,7 +75,7 @@ export function rtfToText(rtf: string): string {
       } else if (next === "'") {
         const hex = rtf.slice(i + 2, i + 4);
         if (!skip && /^[0-9a-fA-F]{2}$/.test(hex)) {
-          out.push(cp1252.decode(Uint8Array.of(parseInt(hex, 16))));
+          out.push(bytes.decode(Uint8Array.of(parseInt(hex, 16))));
         }
         i += 4;
       } else if (next === "*") {
@@ -86,7 +102,9 @@ export function rtfToText(rtf: string): string {
           numStr = rtf.slice(k, j);
         }
         if (rtf[j] === " ") j++; // the delimiter space belongs to the control word
-        if (IGNORED_DESTINATIONS.has(word)) {
+        if (word === "ansicpg" && numStr && Number(numStr) > 0) {
+          bytes = windowsDecoder(Number(numStr));
+        } else if (IGNORED_DESTINATIONS.has(word)) {
           skip = true;
         } else if (!skip) {
           if (word === "par" || word === "line" || word === "sect" || word === "page") out.push("\n");
@@ -122,25 +140,25 @@ export function rtfToText(rtf: string): string {
     .trim();
 }
 
-/** A `words` cell as text: UTF-8 when it is, Windows-1252 when it is not. */
-function decodeCell(value: unknown): string {
+/** A `words` cell as text: UTF-8 when it is, Windows-1252 (or `fallback`) when it is not. */
+export function decodeCell(value: unknown, fallback: TextDecoder = cp1252): string {
   if (value == null) return "";
   if (typeof value === "string") return value;
   if (value instanceof Uint8Array) {
     try {
       return new TextDecoder("utf-8", { fatal: true }).decode(value);
     } catch {
-      return cp1252.decode(value);
+      return fallback.decode(value);
     }
   }
   return String(value);
 }
 
 /** The words of one song as lines, whether stored as RTF or as plain text. */
-export function wordsToText(value: unknown): string {
-  const raw = decodeCell(value).trim();
+export function wordsToText(value: unknown, codepage?: string | number): string {
+  const raw = decodeCell(value, windowsDecoder(codepage)).trim();
   if (!raw) return "";
-  return /^\{\\rtf/i.test(raw) ? rtfToText(raw) : raw.replace(/\r\n?/g, "\n");
+  return /^\{\\rtf/i.test(raw) ? rtfToText(raw, codepage) : raw.replace(/\r\n?/g, "\n");
 }
 
 /** "A / B", "A; B" and "A, B" all mean two people. */

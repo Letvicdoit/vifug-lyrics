@@ -39,8 +39,8 @@ module.exports = {
         await h.glide(300, 600, 700); await h.sleep(0.6); await h.glide(450, 600, 600); await h.sleep(0.6);
         await h.click(btn(h, /^Full screen/).first());
       }, minHold: 8 },
-    { caption: "6. Open \"Web page or YouTube service from a link\".", say: "On the right, open Web page or YouTube service from a link.",
-      run: async (h) => { await h.click(btn(h, /Web page or YouTube service/).first(), { fx: 0.85, after: 0.8 }); } },
+    { caption: "6. Open \"YouTube video or web page from a link\".", say: "On the right, open YouTube video or web page from a link.",
+      run: async (h) => { await h.click(btn(h, /YouTube video or web page/).first(), { fx: 0.85, after: 0.8 }); } },
     { caption: "7. Paste the link. Give it a name if you like.", say: "Paste the link into the first box. You can give it a name, such as Sunday service, so it is easy to find next week.",
       run: async (h) => {
         await h.page.evaluate((t) => navigator.clipboard.writeText(t), LINK);
@@ -58,7 +58,7 @@ module.exports = {
       run: async (h) => { const b = await btn(h, /Stop capture/).first().boundingBox(); await h.glide(b.x + b.width / 2, b.y + b.height / 2, 800); }, minHold: 5 },
     { caption: "Next week, the saved link is one click away.", say: "Next week, open Choose source again, and your saved link is waiting, one click away. Remember, this needs an internet connection.",
       run: async (h) => { await showCard(h, { kicker: "Good to know", title: "Showing a YouTube service", lines: [
-        "Saved links are listed under \"Web page or YouTube service from a link\".",
+        "Saved links are listed under \"YouTube video or web page from a link\".",
         "It needs an internet connection.",
         "If the video's owner has switched embedding off, YouTube says so on the screen and it will not play.",
         "Lyrics over video works with a link; colour looks and chroma key do not."] }); }, minHold: 10 },

@@ -32,9 +32,10 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
   } | null>(null);
   const ewRef = useRef<HTMLInputElement>(null);
   const ewFolderRef = useRef<HTMLInputElement>(null);
+  const ewScheduleRef = useRef<HTMLInputElement>(null);
   /** Which way in is open at the top: nothing (just paste), or one of the tiles. */
   const [source, setSource] = useState<"easyworship" | "link" | "search" | null>(null);
-  type EwLib = { dir: string; profile: string; modified: number; size: number };
+  type EwLib = { dir: string; kind?: "6/7" | "2009"; profile: string; modified: number; size: number };
   /** Where the one-click EasyWorship import has got to. */
   const [ew, setEw] = useState<
     | { phase: "idle" | "searching" | "importing" | "done" }
@@ -189,34 +190,41 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
     runBulk(files.map((f) => ({ name: f.name, run: () => uploadFile(f) })));
 
   /**
-   * An EasyWorship 6/7 library: Songs.db and SongWords.db, read on this
-   * computer (nothing is uploaded but the songs themselves), then filed
-   * through the same text import as a pasted song. Songs already in the
+   * An EasyWorship library, read on this computer (nothing is uploaded but
+   * the songs themselves), then filed through the same text import as a
+   * pasted song: Songs.db + SongWords.db (6/7), Songs.DB + Songs.MB (2007 /
+   * 2009), or the songs of schedule files (.ewsx, .ews). Songs already in the
    * library, by title and first author, are skipped - so moving the library
    * twice does not double it. Every song goes in one run: there is never a
    * song-by-song step.
    */
   type EwBytes = ArrayBuffer | Uint8Array;
+  type EwSource =
+    | { kind: "6/7"; songs: EwBytes; words: EwBytes }
+    | { kind: "2009"; songs: EwBytes; memo: EwBytes };
+  type EwRead = Awaited<ReturnType<typeof import("../lib/easyworship")["readEasyWorshipLibrary"]>>;
+
   /**
    * `candidates` are libraries to try in order (newest first): the first that
    * reads and holds songs is imported. A computer can keep an old or empty
    * profile beside the one in use, and that must not stop the import.
    */
-  const importEasyWorshipData = async (candidates: (() => Promise<[EwBytes, EwBytes]>)[]) => {
-    setEw({ phase: "importing" });
-    setBulk({ total: 0, done: 0, ok: 0, skipped: 0, failed: [], running: true });
-    try {
-      const [{ loadSqlJs }, { readEasyWorshipLibrary }] = await Promise.all([
+  const importEasyWorshipData = (candidates: (() => Promise<EwSource>)[]) =>
+    importEasyWorshipSongs(async () => {
+      const [{ loadSqlJs }, { readEasyWorshipLibrary }, { readEasyWorshipLegacyLibrary }] = await Promise.all([
         import("../lib/sqljs-loader"),
         import("../lib/easyworship"),
+        import("../lib/easyworship-legacy"),
       ]);
-      const SQL = await loadSqlJs();
-      let lib: ReturnType<typeof readEasyWorshipLibrary> | null = null;
+      let lib: EwRead | null = null;
       let firstError: unknown = null;
       for (const load of candidates) {
         try {
-          const [songsBuf, wordsBuf] = await load();
-          const read = readEasyWorshipLibrary(SQL, songsBuf, wordsBuf);
+          const src = await load();
+          const read =
+            src.kind === "2009"
+              ? readEasyWorshipLegacyLibrary(src.songs, src.memo)
+              : readEasyWorshipLibrary(await loadSqlJs(), src.songs, src.words);
           if (read.songs.length > 0) { lib = read; break; }
           lib ??= read;
         } catch (e) {
@@ -224,6 +232,37 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
         }
       }
       if (!lib) throw firstError ?? new Error("could not read the library");
+      return lib;
+    });
+
+  /** The songs of one or more EasyWorship schedule files (.ewsx, .ews), all together. */
+  const importEasyWorshipSchedules = (files: File[]) =>
+    importEasyWorshipSongs(async () => {
+      const [{ loadSqlJs }, { readEasyWorshipSchedule }] = await Promise.all([
+        import("../lib/sqljs-loader"),
+        import("../lib/easyworship-schedule"),
+      ]);
+      const all: EwRead & { unreadable: { name: string; reason: string }[] } = { songs: [], skipped: 0, unreadable: [] };
+      for (const f of files) {
+        try {
+          const read = await readEasyWorshipSchedule(loadSqlJs, await f.arrayBuffer());
+          all.songs.push(...read.songs);
+          all.skipped += read.skipped;
+        } catch (e) {
+          if (files.length === 1) throw e;
+          all.unreadable.push({ name: f.name, reason: e instanceof Error ? e.message : "could not be read" });
+        }
+      }
+      if (!all.songs.length && !all.skipped && !all.unreadable.length) throw new Error("There are no songs in that schedule.");
+      return all;
+    });
+
+  /** Files that could not be read are listed with the outcome, not fatal. */
+  const importEasyWorshipSongs = async (read: () => Promise<EwRead & { unreadable?: { name: string; reason: string }[] }>) => {
+    setEw({ phase: "importing" });
+    setBulk({ total: 0, done: 0, ok: 0, skipped: 0, failed: [], running: true });
+    try {
+      const lib = await read();
 
       const key = (title: string, author: string | undefined) =>
         `${title}|${author ?? ""}`.toLowerCase().replace(/[^\p{L}\p{N}|]+/gu, "");
@@ -254,11 +293,9 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
           },
         })),
       );
-      if (lib.skipped > 0) {
-        setBulk((b) =>
-          b ? { ...b, failed: [...b.failed, { name: `${lib.skipped} songs with no words`, reason: "left out" }] } : b,
-        );
-      }
+      const notes = [...(lib.unreadable ?? [])];
+      if (lib.skipped > 0) notes.push({ name: `${lib.skipped} songs with no words`, reason: "left out" });
+      if (notes.length) setBulk((b) => (b ? { ...b, failed: [...b.failed, ...notes] } : b));
       setEw({ phase: "done" });
     } catch (e) {
       setEw({ phase: "done" });
@@ -269,10 +306,16 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
     }
   };
 
-  /** Songs.db and SongWords.db picked by hand, or found inside a picked folder. */
+  /**
+   * Library files picked by hand, or found inside a picked folder: Songs.db
+   * with SongWords.db (6/7), or Songs.DB with Songs.MB (2007/2009). Schedule
+   * files in the pick are imported as schedules.
+   */
   const importEasyWorship = async (list: FileList | null) => {
     const files = Array.from(list ?? []);
     if (!files.length) return;
+    const schedules = files.filter((f) => /\.ewsx?$/i.test(f.name));
+    if (schedules.length && schedules.length === files.length) return importEasyWorshipSchedules(schedules);
     // In a picked folder the two files can be anywhere below it, and there can
     // be more than one library (one per EasyWorship profile): take the pair
     // whose words changed last, which is the library in use.
@@ -280,25 +323,32 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
       const rel = (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name;
       return rel.slice(0, Math.max(0, rel.lastIndexOf("/")));
     };
-    const pairs = new Map<string, { songs?: File; words?: File }>();
+    // Songs.db (6/7) and Songs.DB (2009) share a name; the file beside it tells them apart.
+    const groups = new Map<string, { songs?: File; words?: File; memo?: File }>();
     for (const f of files) {
       const n = f.name.toLowerCase();
-      if (n !== "songs.db" && n !== "songwords.db") continue;
-      const p = pairs.get(dirOf(f)) ?? {};
-      if (n === "songs.db") p.songs = f;
-      else p.words = f;
-      pairs.set(dirOf(f), p);
+      const slot = n === "songs.db" ? "songs" : n === "songwords.db" ? "words" : n === "songs.mb" ? "memo" : null;
+      if (!slot) continue;
+      const g = groups.get(dirOf(f)) ?? {};
+      g[slot] = f;
+      groups.set(dirOf(f), g);
     }
-    const found = [...pairs.values()]
-      .filter((p): p is { songs: File; words: File } => Boolean(p.songs && p.words))
-      .sort((a, b) => b.words.lastModified - a.words.lastModified);
+    const found: { other: File; load: () => Promise<EwSource> }[] = [];
+    for (const g of groups.values()) {
+      const { songs, words, memo } = g;
+      if (!songs) continue;
+      if (words) found.push({ other: words, load: async () => ({ kind: "6/7", songs: await songs.arrayBuffer(), words: await words.arrayBuffer() }) });
+      else if (memo) found.push({ other: memo, load: async () => ({ kind: "2009", songs: await songs.arrayBuffer(), memo: await memo.arrayBuffer() }) });
+    }
+    found.sort((a, b) => b.other.lastModified - a.other.lastModified);
     if (!found.length) {
-      setEw({ phase: "notfound", message: "No EasyWorship song library (Songs.db and SongWords.db together) was found in what you picked." });
+      setEw({
+        phase: "notfound",
+        message: "No EasyWorship song library (Songs.db and SongWords.db, or Songs.DB and Songs.MB, together) was found in what you picked.",
+      });
       return;
     }
-    await importEasyWorshipData(
-      found.map((p) => async () => [await p.songs.arrayBuffer(), await p.words.arrayBuffer()] as [EwBytes, EwBytes]),
-    );
+    await importEasyWorshipData(found.map((f) => f.load));
   };
 
   /**
@@ -335,8 +385,10 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
     try {
       await importEasyWorshipData([
         async () => {
-          const { songs, words } = await desktop.readEasyWorship!(dir);
-          return [songs, words];
+          const got = await desktop.readEasyWorship!(dir);
+          return got.kind === "2009"
+            ? { kind: "2009", songs: got.songs, memo: got.memo }
+            : { kind: "6/7", songs: got.songs, words: got.words };
         },
       ]);
     } catch (e) {
@@ -347,6 +399,13 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
   const onFiles = (list: FileList | null) => {
     const files = Array.from(list ?? []);
     if (!files.length) return;
+    // EasyWorship schedules are read here, for the songs in them.
+    const schedules = files.filter((f) => /\.ewsx?$/i.test(f.name));
+    const rest = files.filter((f) => !schedules.includes(f));
+    if (schedules.length) {
+      void importEasyWorshipSchedules(schedules).then(() => (rest.length ? importMany(rest) : undefined));
+      return;
+    }
     // One plain-text file still opens in the editor for review; everything
     // else (several files, or ProPresenter / Word documents) imports directly.
     if (files.length === 1 && files[0].name.toLowerCase().endsWith(".txt")) void onFile(files[0]);
@@ -373,6 +432,7 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
         ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)]"
         : "border-[var(--v-border)] bg-[var(--v-surface-2)] hover:border-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)]"
     }`;
+  const ewLink = "text-xs text-[var(--v-text-faint)] underline-offset-2 hover:text-[var(--v-text)] hover:underline";
   const tileIcon = "grid h-9 w-9 shrink-0 place-items-center rounded-md bg-[var(--v-surface)] text-[var(--v-accent)]";
   const pct = bulk && bulk.total ? Math.round((bulk.done / bulk.total) * 100) : 0;
   const added = bulk && !bulk.running && bulk.ok > 0;
@@ -398,14 +458,14 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
               <span className={tileIcon}><Database className="h-5 w-5" /></span>
               <span className="min-w-0">
                 <span className="block text-sm font-semibold">From EasyWorship</span>
-                <span className="block text-xs text-[var(--v-text-faint)]">Every song in your EasyWorship 6 or 7 library, in one go</span>
+                <span className="block text-xs text-[var(--v-text-faint)]">Every song in your EasyWorship 2009, 6 or 7 library, or in a schedule</span>
               </span>
             </button>
             <button type="button" onClick={() => { setSource(null); fileRef.current?.click(); }} className={tile(false)}>
               <span className={tileIcon}><Files className="h-5 w-5" /></span>
               <span className="min-w-0">
                 <span className="block text-sm font-semibold">From files</span>
-                <span className="block text-xs text-[var(--v-text-faint)]">ProPresenter, Word or text files, as many as you like</span>
+                <span className="block text-xs text-[var(--v-text-faint)]">ProPresenter, Word, text or EasyWorship schedule files</span>
               </span>
             </button>
             <button type="button" onClick={() => setSource((v) => (v === "link" ? null : "link"))} className={tile(source === "link")}>
@@ -427,7 +487,7 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
             ref={fileRef}
             type="file"
             aria-label="Song files to import"
-            accept=".txt,.docx,.pro6,.pro"
+            accept=".txt,.docx,.pro6,.pro,.ewsx,.ews"
             multiple
             className="hidden"
             onChange={(e) => {
@@ -439,12 +499,24 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
           <input
             ref={ewRef}
             type="file"
-            aria-label="EasyWorship Songs.db and SongWords.db"
-            accept=".db"
+            aria-label="EasyWorship library files"
+            accept=".db,.mb"
             multiple
             className="hidden"
             onChange={(e) => {
               void importEasyWorship(e.target.files);
+              e.target.value = "";
+            }}
+          />
+          <input
+            ref={ewScheduleRef}
+            type="file"
+            aria-label="EasyWorship schedule files"
+            accept=".ewsx,.ews"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              void importEasyWorshipSchedules(Array.from(e.target.files ?? []));
               e.target.value = "";
             }}
           />
@@ -475,7 +547,7 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium">{l.profile}{i === 0 && <span className="ml-2 text-xs font-normal text-[var(--v-accent)]">most recently used</span>}</p>
                           <p className="truncate text-[11px] text-[var(--v-text-faint)]" title={l.dir}>
-                            {l.dir} · changed {new Date(l.modified).toLocaleDateString()}
+                            {l.kind === "2009" ? "EasyWorship 2009" : "EasyWorship 6 or 7"} · {l.dir} · changed {new Date(l.modified).toLocaleDateString()}
                           </p>
                         </div>
                         <VButton variant={i === 0 ? "primary" : "subtle"} size="sm" onClick={() => void importFoundLibrary(l.dir)}>
@@ -484,6 +556,9 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
                       </li>
                     ))}
                   </ul>
+                  <button type="button" onClick={() => ewScheduleRef.current?.click()} className={`mt-2 ${ewLink}`}>
+                    or import a schedule file (.ewsx, .ews)
+                  </button>
                 </>
               )}
               {ew.phase === "notfound" && (
@@ -491,15 +566,19 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
                   {ew.message && <p className="mb-2 text-amber-400">{ew.message}</p>}
                   <p className="mb-1 font-medium">Choose the EasyWorship folder</p>
                   <p className="mb-3 text-xs text-[var(--v-text-faint)]">
-                    Pick the <b>EasyWorship</b> folder (or the <b>Softouch</b> folder above it) and Vifug finds the song library inside it by itself.
+                    Pick the <b>EasyWorship</b> folder (or the <b>Softouch</b> folder above it) and Vifug finds the song library inside it by itself,
+                    from EasyWorship 2009, 6 or 7.
                     It is usually in Documents, under Softouch. Every song comes across in one go.
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
                     <VButton variant="primary" size="sm" onClick={() => ewFolderRef.current?.click()}>
                       <FolderOpen className="h-4 w-4" /> Choose the EasyWorship folder
                     </VButton>
-                    <button type="button" onClick={() => ewRef.current?.click()} className="text-xs text-[var(--v-text-faint)] underline-offset-2 hover:text-[var(--v-text)] hover:underline">
-                      or pick Songs.db and SongWords.db yourself
+                    <button type="button" onClick={() => ewRef.current?.click()} className={ewLink}>
+                      or pick the two library files yourself
+                    </button>
+                    <button type="button" onClick={() => ewScheduleRef.current?.click()} className={ewLink}>
+                      or import a schedule file (.ewsx, .ews)
                     </button>
                   </div>
                 </>

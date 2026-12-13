@@ -22,6 +22,8 @@ import { createPortal } from "react-dom";
 import { LiveOutput } from "../components/live-output";
 import { Multiview } from "../components/multiview";
 import { MultiviewMenu } from "../components/multiview-menu";
+import { SendToMultiview } from "../components/send-to-multiview";
+import { previewLabel } from "../lib/multiview-send";
 import { publishPreview } from "../lib/preview-bus";
 import { usePictureInPicture } from "../hooks/use-pip";
 import { SongEditor } from "../components/song-editor";
@@ -48,6 +50,7 @@ import { readyDestinations } from "../lib/stream-destinations";
 import { useDesktop } from "../hooks/use-desktop";
 import { useUpdateCheck, DOWNLOAD_PAGE } from "../hooks/use-update-check";
 import { UpdateDialog } from "../components/update-dialog";
+import { UpdateBanner } from "../components/update-banner";
 import { CastDialog } from "../components/cast-dialog";
 import { useMedia, useAddMediaUrl, useDeleteMedia, useUploadMedia, useUpdateMedia, type MediaItem } from "../hooks/use-media";
 import { useTranslations, useSaveTranslation, LANGS, langLabel } from "../hooks/use-translations";
@@ -1689,8 +1692,19 @@ export default function OperatorPage() {
           <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--v-accent)]">
             <Eye className="h-3.5 w-3.5" /> Preview
           </span>
-          <span className="text-[11px] text-[var(--v-text-faint)]">
+          <span className="flex items-center gap-2 text-[11px] text-[var(--v-text-faint)]">
             {mode === "bible" ? "Scripture" : mode === "presentation" ? "Slides" : mode === "media" ? "Media" : "Lyrics"}
+            <SendToMultiview
+              compact
+              disabled={!pendingCapture && !stage.previewSlide}
+              item={() =>
+                pendingCapture
+                  ? { kind: "capture", label: pendingCapture.name, sourceId: pendingCapture.sourceId }
+                  : stage.previewSlide
+                    ? { kind: "pin", label: previewLabel(previewState), state: { ...previewState, capture: null } }
+                    : null
+              }
+            />
           </span>
         </div>
         <div
@@ -2105,6 +2119,7 @@ export default function OperatorPage() {
   return (
     <div className="flex h-screen flex-col overflow-x-hidden bg-[var(--v-bg)] text-[var(--v-text)]">
       {topBar}
+      <UpdateBanner update={update} />
 
       {layout === "broadcast" ? (
         /*
