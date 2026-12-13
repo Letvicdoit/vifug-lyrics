@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.51.1] — 2026-12-13
+
 - FIX: **closing Vifug now takes everything off the screens.** Closing the Vifug window (or choosing Quit) used to leave the projector, extra screens, stage display and multiview windows up with the last slide still showing, and on a Mac the app kept running. Now closing the main window quits Vifug on every computer, every output window on this computer closes at once, and screens that show Vifug over the network (tablets, phones, TVs, the Vifug Receiver, a projector page in a browser) go black instead of freezing on the last slide.
 
 ## [1.51.0] — 2026-12-12
