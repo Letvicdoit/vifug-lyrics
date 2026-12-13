@@ -217,6 +217,13 @@ function createWindow() {
     if (url.startsWith("http://") || url.startsWith("https://")) shell.openExternal(url);
     return { action: "deny" };
   });
+  // The operator window IS Vifug: closing it quits, on every platform, so
+  // nothing is left on a projector or a stage monitor with no way to drive it.
+  // (A Mac would otherwise keep the app, and its output windows, running.)
+  win.on("closed", () => {
+    win = null;
+    app.quit();
+  });
   /*
    * A window that opens on a blank page is the same silent failure wearing a
    * frame - the server answered on the port, or did not, and either way the
@@ -826,7 +833,87 @@ ipcMain.handle("tvcast:status", () => tvCastStatus());
 ipcMain.handle("tvcast:start", (_e, opts: TvCastOptions) => tvCastStart(opts));
 ipcMain.handle("tvcast:stop", () => tvCastStop());
 ipcMain.on("tvcast:chunk", (_e, data: ArrayBuffer) => tvCastChunk(data));
-app.on("before-quit", () => { streamStop(); void tvCastStop(); stopBeacon(); });
+/*
+ * Closing Vifug takes everything it is showing off every screen.
+ *
+ * Before this, closing the operator window left the projector, extra screens,
+ * stage display and multiview windows up with the last slide still on the
+ * wall - the app only quit once every window was gone, and on a Mac not even
+ * then. Screens reached over the network (tablets, phones, TVs, the Vifug
+ * Receiver, a browser projector page) kept the last frame too, because the
+ * server simply stopped talking to them.
+ *
+ * So the first quit is held for a moment: the output windows on this
+ * computer are closed at once, every screen on the network is sent a black
+ * frame, then the quit goes ahead. Never longer than about two seconds, even
+ * when nothing answers.
+ */
+let screensCleared = false;
+
+const BLANK_FRAME = {
+  status: "blank",
+  sourceLines: [],
+  translationLines: [],
+  sectionLabel: "",
+  songTitle: "",
+  slideId: null,
+  slideIndex: 0,
+  slideCount: 0,
+  origin: "vifug-shutdown",
+};
+
+async function blankNetworkScreens() {
+  if (!baseUrl.startsWith("http://127.0.0.1")) return;
+  const signal = AbortSignal.timeout(1800);
+  const post = (url: string, body: unknown) =>
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    }).catch(() => {});
+  let screenIds: string[] = [];
+  try {
+    const res = await fetch(`${baseUrl}/api/settings`, { signal });
+    const data = (await res.json()) as { config?: { screens?: { id?: string }[] } };
+    screenIds = (data.config?.screens ?? [])
+      .map((sc) => sc.id ?? "")
+      .filter((id) => id && id !== MAIN_SCREEN);
+  } catch {
+    /* no settings: the main screen is still cleared */
+  }
+  const frame = { ...BLANK_FRAME, rev: Date.now() };
+  await Promise.all([
+    post(`${baseUrl}/api/live/state`, frame),
+    ...screenIds.map((id) => post(`${baseUrl}/api/live/state?screen=${encodeURIComponent(id)}`, frame)),
+    post(`${baseUrl}/api/stage/state`, {
+      status: "idle",
+      current: null,
+      next: null,
+      notes: "",
+      mode: "lyrics",
+      rev: Date.now(),
+    }),
+  ]);
+}
+
+app.on("before-quit", (e) => {
+  if (screensCleared) return;
+  e.preventDefault();
+  screensCleared = true;
+  // This computer's own screens go dark straight away.
+  for (const [id, w] of projectors) {
+    if (!w.isDestroyed()) w.destroy();
+    projectors.delete(id);
+  }
+  ndiRebind(null);
+  void blankNetworkScreens().finally(() => {
+    streamStop();
+    void tvCastStop();
+    stopBeacon();
+    app.quit();
+  });
+});
 
 /**
  * Backup and restore.
