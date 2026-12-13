@@ -136,6 +136,9 @@ export interface ElectronAPI {
   onDeepLink: (cb: (url: string) => void) => () => void;
   /** Menu actions ("new-song", "import", "settings", "about", "media", "media-add", "capture"). */
   onMenuAction?: (cb: (action: string) => void) => () => void;
+  /** Download the newest installer, close Vifug, install, and reopen (Windows). */
+  installUpdate?: () => Promise<{ ok: boolean; reason?: string }>;
+  onUpdateProgress?: (cb: (pct: number) => void) => () => void;
 }
 
 export interface TvDevice {

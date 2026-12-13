@@ -96,7 +96,9 @@ export function UpdateDialog({
   onDismiss,
   onSkip,
   onClose,
+  desktop,
 }: {
+  desktop?: ReturnType<typeof useDesktop>;
   status: UpdateStatus;
   /** "Remind Me Later" - mutes the dialog for this version until a newer one ships. */
   onDismiss: () => void;
@@ -115,6 +117,29 @@ export function UpdateDialog({
   const available = status.kind === "available" ? status.release : null;
 
   const dialog = useDialog();
+
+  // One-click install in the desktop app: Vifug downloads the update, closes
+  // itself, runs the installer and comes back up - no need to quit first.
+  const [installing, setInstalling] = useState<null | number>(null);
+  const [installError, setInstallError] = useState<string | null>(null);
+  useEffect(() => desktop?.onUpdateProgress?.((p) => setInstalling(p)), [desktop]);
+
+  const updateNow = async () => {
+    if (!desktop?.installUpdate) {
+      openExternalUrl(available?.url ?? DOWNLOAD_PAGE);
+      return;
+    }
+    setInstallError(null);
+    setInstalling(0);
+    const r = await desktop.installUpdate();
+    if (r.ok) return; // the app is about to close itself
+    setInstalling(null);
+    if (r.reason === "unsupported") {
+      openExternalUrl(available?.url ?? DOWNLOAD_PAGE);
+    } else {
+      setInstallError(`Could not install automatically (${r.reason}). Use the download page instead.`);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center bg-black/70 p-4" onClick={onClose}>
@@ -185,6 +210,14 @@ export function UpdateDialog({
           </div>
         )}
 
+        {installError && (
+          <p className="border-t border-[var(--v-border)] px-5 py-2 text-[12px] text-amber-400">{installError}</p>
+        )}
+        {installing !== null && (
+          <p className="px-5 pb-1 pt-2 text-[12px] text-[var(--v-text-dim)]">
+            Vifug will close, update, and reopen by itself. Your songs and settings are kept.
+          </p>
+        )}
         <div className="flex items-center justify-end gap-2 border-t border-[var(--v-border)] px-5 py-3">
           {available ? (
             <>
@@ -194,11 +227,17 @@ export function UpdateDialog({
               <VButton variant="subtle" onClick={onDismiss}>
                 Remind Me Later
               </VButton>
-              <VButton
-                variant="primary"
-                onClick={() => openExternalUrl(available.url)}
-              >
-                <Download className="h-4 w-4" /> Update Now
+              <VButton variant="primary" disabled={installing !== null} onClick={() => void updateNow()}>
+                {installing !== null ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {installing >= 100 ? "Closing Vifug…" : `Downloading ${installing}%`}
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-4 w-4" /> Update Now
+                  </>
+                )}
               </VButton>
             </>
           ) : (

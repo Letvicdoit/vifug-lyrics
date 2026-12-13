@@ -3,9 +3,11 @@
  * Created by Victor Abah.
  */
 import {
-  app, BrowserWindow, ipcMain, dialog, Notification, screen, shell, Menu, desktopCapturer, session,
+  app, BrowserWindow, ipcMain, dialog, Notification, screen, shell, Menu, desktopCapturer, session, net,
 } from "electron";
 import { fileURLToPath } from "node:url";
+import os from "node:os";
+import { spawn } from "node:child_process";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
@@ -1094,6 +1096,70 @@ ipcMain.handle("notification:show", (_, title: string, body: string) => {
 // App version - the renderer's update check compares this to the newest
 // GitHub release tag.
 ipcMain.handle("app:version", () => app.getVersion());
+
+/**
+ * One-click update (Windows).
+ *
+ * Downloads the installer, then closes Vifug and hands over to it. Closing
+ * first matters: an installer run over a live Vifug hits locked files, which
+ * is the "I can't update while it's open" problem. The installer relaunches
+ * Vifug when it finishes (see build/installer.nsh), so the operator clicks
+ * once and ends up in the new version.
+ *
+ * Other platforms return { ok: false } and the renderer falls back to the
+ * download page.
+ */
+const UPDATE_INSTALLER_URL =
+  "https://github.com/abahvictor360-sketch/vifug-lyrics/releases/latest/download/VifugLyrics-Windows-Setup.exe";
+let updating = false;
+
+ipcMain.handle("update:install", async () => {
+  if (process.platform !== "win32" || isDev) return { ok: false, reason: "unsupported" };
+  if (updating) return { ok: false, reason: "busy" };
+  updating = true;
+  const dest = path.join(os.tmpdir(), `VifugUpdate-${Date.now()}.exe`);
+  try {
+    const res = await net.fetch(UPDATE_INSTALLER_URL, { redirect: "follow" });
+    if (!res.ok || !res.body) throw new Error(`download failed (${res.status})`);
+    const total = Number(res.headers.get("content-length") ?? 0);
+    const out = fsSync.createWriteStream(dest);
+    let got = 0;
+    let lastPct = -1;
+    const reader = res.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      got += value.byteLength;
+      if (!out.write(value)) await new Promise((r) => out.once("drain", r));
+      if (total) {
+        const pct = Math.floor((got / total) * 100);
+        if (pct !== lastPct) {
+          lastPct = pct;
+          win?.webContents.send("update:progress", pct);
+        }
+      }
+    }
+    await new Promise<void>((r, j) => out.end((e: Error | null | undefined) => (e ? j(e) : r())));
+
+    // A saved error page or a cut-off download must never be run as a program.
+    const head = Buffer.alloc(2);
+    const fd = fsSync.openSync(dest, "r");
+    fsSync.readSync(fd, head, 0, 2, 0);
+    fsSync.closeSync(fd);
+    if (got < 1_000_000 || head.toString("latin1") !== "MZ") throw new Error("the downloaded file is not a valid installer");
+    if (total && got !== total) throw new Error("the download was cut short");
+
+    spawn(dest, [], { detached: true, stdio: "ignore" }).unref();
+    // Give the installer a moment to start, then get out of its way.
+    setTimeout(() => app.quit(), 600);
+    return { ok: true };
+  } catch (err) {
+    updating = false;
+    logStartupError("update download", err);
+    fs.rm(dest, { force: true }).catch(() => {});
+    return { ok: false, reason: (err as Error).message };
+  }
+});
 
 // Window controls
 ipcMain.handle("window:minimize", () => win?.minimize());
