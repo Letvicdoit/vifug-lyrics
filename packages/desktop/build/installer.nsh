@@ -1,3 +1,31 @@
+; Updating while Vifug is open.
+;
+; Running the installer over a live Vifug used to fail or leave a half-replaced
+; install: the files are locked, and electron-builder's own "please close it"
+; prompt is easy to miss and cannot see every helper process. So the installer
+; closes Vifug itself - politely first (so it can save), then by force if it
+; has not gone after a few seconds - and, having done so, starts it again when
+; the update finishes. If Vifug was not open, nothing is started: a fresh
+; install should not launch on its own.
+Var vifugWasRunning
+
+!macro customCheckAppRunning
+  StrCpy $vifugWasRunning "0"
+  nsExec::ExecToStack 'cmd /c tasklist /FI "IMAGENAME eq Vifug.exe" /NH | find /I "Vifug.exe"'
+  Pop $R0
+  Pop $R1
+  ${If} $R0 == 0
+    StrCpy $vifugWasRunning "1"
+    DetailPrint "Closing Vifug..."
+    ; Ask nicely: this lets Vifug finish writing its database.
+    nsExec::Exec 'taskkill /IM Vifug.exe'
+    Sleep 4000
+    ; Anything still alive (including helper processes) is closed by force.
+    nsExec::Exec 'taskkill /F /T /IM Vifug.exe'
+    Sleep 1500
+  ${EndIf}
+!macroend
+
 ; Let companion screens (stage display, phone remote, OBS overlay) reach this
 ; machine. Without an inbound rule Windows Firewall silently refuses the
 ; connection and a phone on the same Wi-Fi just times out, which is the single
@@ -17,6 +45,10 @@
   nsExec::Exec 'netsh advfirewall firewall delete rule name="Vifug companion screens"'
   nsExec::Exec 'netsh advfirewall firewall add rule name="Vifug companion screens" dir=in action=allow program="$INSTDIR\Vifug.exe" enable=yes profile=any remoteip=localsubnet'
   !insertmacro vifugEnsureVcRuntime
+  ; Put Vifug back the way the operator had it.
+  ${If} $vifugWasRunning == "1"
+    Exec '"$INSTDIR\Vifug.exe"'
+  ${EndIf}
 !macroend
 
 ; Microsoft Visual C++ runtime.

@@ -3,6 +3,12 @@ import { ipcRenderer, contextBridge } from "electron";
 contextBridge.exposeInMainWorld("electronAPI", {
   platform: process.platform,
   getAppVersion: () => ipcRenderer.invoke("app:version"),
+  installUpdate: () => ipcRenderer.invoke("update:install"),
+  onUpdateProgress: (cb: (pct: number) => void) => {
+    const listener = (_: unknown, pct: number) => cb(pct);
+    ipcRenderer.on("update:progress", listener);
+    return () => ipcRenderer.removeListener("update:progress", listener);
+  },
 
   // Dialog
   showOpenDialog: (opts: Electron.OpenDialogOptions) =>
