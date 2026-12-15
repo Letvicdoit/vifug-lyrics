@@ -11,7 +11,7 @@ import { MAIN_SCREEN } from "../lib/screens";
 import { StageView } from "./stage-view";
 import { CaptureStage } from "./capture-stage";
 import { LowerThirdStyle, SAMPLE_SOURCE } from "./capture";
-import { SideBySideStyle, pipBoxesOf } from "./side-by-side-style";
+import { SideBySideStyle, cornerLayout, cornerSizeOf, nearestCorner, pipBoxesOf } from "./side-by-side-style";
 import { useCaptureList } from "../lib/capture-list";
 import { parseCaptureLooks, type CaptureLooks, type PipBox } from "../lib/live-bus";
 import type { StageDisplayPayload } from "../lib/stage-display";
@@ -168,13 +168,32 @@ export function ThemeDesigner({
   // Side by side, placed by hand: the video and the words dragged on the canvas.
   const [livePip, setLivePip] = useState<{ video: PipBox; text: PipBox } | null>(null);
   const pipDrag = useRef<{ which: "video" | "text"; mode: "move" | "size"; sx: number; sy: number; start: { video: PipBox; text: PipBox } } | null>(null);
-  const pipShown = livePip ?? pipBoxesOf(looks.pip ?? {});
-  const shownLooks: CaptureLooks = livePip ? { ...looks, pip: { ...looks.pip, pipVideoBox: livePip.video, pipTextBox: livePip.text } } : looks;
+  // Corner style: the video snaps to the corner it is dragged towards, and
+  // the words' box (worked out, not dragged) steps aside for it.
+  const cornerMode = !!looks.pip?.pipCorner;
+  const [liveCorner, setLiveCorner] = useState<{ pipCorner: "tl" | "tr" | "bl" | "br"; pipCornerSize: number } | null>(null);
+  const pipStart = () => {
+    const p = looks.pip ?? {};
+    if (!cornerMode) return pipBoxesOf(p);
+    const c = cornerLayout(p, parseTextFrame(row.textFrame));
+    return { video: c.video, text: c.text };
+  };
+  const shownLooks: CaptureLooks = cornerMode
+    ? liveCorner
+      ? { ...looks, pip: { ...looks.pip, ...liveCorner } }
+      : looks
+    : livePip
+      ? { ...looks, pip: { ...looks.pip, pipVideoBox: livePip.video, pipTextBox: livePip.text } }
+      : looks;
+  const cornerNow = cornerMode ? cornerLayout(shownLooks.pip ?? {}, parseTextFrame(row.textFrame)) : null;
+  const pipShown = cornerNow
+    ? { video: livePip && pipDrag.current?.mode === "move" ? livePip.video : cornerNow.video, text: cornerNow.text }
+    : (livePip ?? pipBoxesOf(looks.pip ?? {}));
   function pipBegin(e: React.PointerEvent, which: "video" | "text", mode: "move" | "size") {
     e.preventDefault();
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    pipDrag.current = { which, mode, sx: e.clientX, sy: e.clientY, start: pipBoxesOf(looks.pip ?? {}) };
+    pipDrag.current = { which, mode, sx: e.clientX, sy: e.clientY, start: pipStart() };
   }
   function pipMove(e: React.PointerEvent) {
     const d = pipDrag.current;
@@ -190,13 +209,22 @@ export function ThemeDesigner({
         ? { ...st, x: round(Math.min(100 - st.w, Math.max(0, st.x + dx))), y: round(Math.min(100 - st.h, Math.max(0, st.y + dy))) }
         : { ...st, w: round(Math.min(100 - st.x, Math.max(10, st.w + dx))), h: round(Math.min(100 - st.y, Math.max(10, st.h + dy))) };
     setLivePip({ ...d.start, [d.which]: next });
+    if (cornerMode) {
+      setLiveCorner({
+        pipCorner: d.mode === "move" ? nearestCorner(next.x + next.w / 2, next.y + next.h / 2) : (looks.pip?.pipCorner ?? "br"),
+        pipCornerSize: d.mode === "size" ? Math.min(0.5, Math.max(0.15, next.w / 100)) : cornerSizeOf(looks.pip ?? {}),
+      });
+    }
   }
   function pipEnd(e: React.PointerEvent) {
     if (!pipDrag.current) return;
     e.stopPropagation();
     pipDrag.current = null;
-    if (livePip) setCaptureLook("pip", { pipVideoBox: livePip.video, pipTextBox: livePip.text });
+    if (cornerMode) {
+      if (liveCorner) setCaptureLook("pip", liveCorner);
+    } else if (livePip) setCaptureLook("pip", { pipVideoBox: livePip.video, pipTextBox: livePip.text });
     setLivePip(null);
+    setLiveCorner(null);
   }
   // Arrow keys nudge a box that has focus; Shift moves it further.
   function pipKey(e: React.KeyboardEvent, which: "video" | "text") {
@@ -205,6 +233,14 @@ export function ThemeDesigner({
     if (!d) return;
     e.preventDefault();
     e.stopPropagation();
+    if (cornerMode) {
+      // Arrows send the video to the neighbouring corner.
+      const c = looks.pip?.pipCorner ?? "br";
+      const v = d[1] ? (d[1] < 0 ? "t" : "b") : c[0];
+      const h = d[0] ? (d[0] < 0 ? "l" : "r") : c[1];
+      setCaptureLook("pip", { pipCorner: `${v}${h}` });
+      return;
+    }
     const cur = pipBoxesOf(looks.pip ?? {});
     const b = cur[which];
     const moved = { ...b, x: round(Math.min(100 - b.w, Math.max(0, b.x + d[0]))), y: round(Math.min(100 - b.h, Math.max(0, b.y + d[1]))) };
@@ -603,12 +639,23 @@ export function ThemeDesigner({
                 (["video", "text"] as const).map((which) => {
                   const b = pipShown[which];
                   const label = which === "video" ? "Video" : "Words";
+                  if (cornerMode && which === "text")
+                    return (
+                      <div
+                        key={which}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute border border-dashed border-white/30 transition-all duration-200"
+                        style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` }}
+                      >
+                        <span className="absolute left-0 top-0 bg-white/70 px-1.5 text-[10px] font-semibold text-black">Words stay here</span>
+                      </div>
+                    );
                   return (
                     <div
                       key={which}
                       role="group"
                       tabIndex={0}
-                      aria-label={`${label} box. Drag to move, arrow keys to nudge.`}
+                      aria-label={cornerMode ? "Video. Drag it to a corner, arrow keys to change corner." : `${label} box. Drag to move, arrow keys to nudge.`}
                       onPointerDown={(e) => pipBegin(e, which, "move")}
                       onPointerMove={pipMove}
                       onPointerUp={pipEnd}
@@ -693,7 +740,7 @@ export function ThemeDesigner({
                 </button>
               ))}
               <span className="ml-auto text-[11px] text-[var(--v-text-faint)]">
-                {stageMode || layoutTab === "overlay" ? "Saved as you go." : layoutTab === "pip" ? "Drag the video and the words to place them, the corner to resize. Saved as you go." : "Drag the box to move it, its edges to resize. Saved as you go."}
+                {stageMode || layoutTab === "overlay" ? "Saved as you go." : layoutTab === "pip" ? (cornerMode ? "Drag the video to any corner, its handle to resize. The words move clear of it. Saved as you go." : "Drag the video and the words to place them, the corner to resize. Saved as you go.") : "Drag the box to move it, its edges to resize. Saved as you go."}
               </span>
             </div>
             {!stageMode && layoutTab !== "words" && (

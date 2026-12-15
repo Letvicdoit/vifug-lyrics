@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ImageIcon } from "lucide-react";
-import type { LiveCapture, PipBox } from "../lib/live-bus";
+import type { CaptureShape, LiveCapture, PipBox, TextFrame } from "../lib/live-bus";
 import { useMedia } from "../hooks/use-media";
 import { useMediaUrl } from "../hooks/use-media-url";
 import { OverlaySlider } from "./overlay-controls";
@@ -28,17 +28,86 @@ export type PipLook = Pick<
   | "pipBgImage"
   | "pipVideoBox"
   | "pipTextBox"
+  | "pipCorner"
+  | "pipCornerSize"
+  | "pipCornerShape"
+  | "pipFrame"
 >;
 
-export type PipStyle = "split" | "clean" | "broadcast";
+export type PipStyle = "split" | "clean" | "broadcast" | "corner";
 
-export const pipStyleOf = (l: PipLook): PipStyle => (l.pipBroadcast ? "broadcast" : l.pipClean ? "clean" : "split");
+export const pipStyleOf = (l: PipLook): PipStyle =>
+  l.pipCorner ? "corner" : l.pipBroadcast ? "broadcast" : l.pipClean ? "clean" : "split";
 /** The defaults capture-stage.tsx uses, so the controls show what is on screen. */
 export const pipSideOf = (l: PipLook) => l.pipVideoSide ?? (pipStyleOf(l) === "clean" ? "right" : "left");
 export const pipWidthOf = (l: PipLook) => Math.min(0.8, Math.max(0.2, l.pipVideoWidth ?? (pipStyleOf(l) === "clean" ? 0.4 : 0.5)));
 
 /** Placed by hand: the video and the words where the operator dragged them. */
-export const pipIsFree = (l: PipLook) => !!(l.pipVideoBox || l.pipTextBox);
+export const pipIsFree = (l: PipLook) => !l.pipCorner && !!(l.pipVideoBox || l.pipTextBox);
+
+/* ---- Corner: the words full screen, the video in a corner, clear of them ---- */
+
+export type CornerShape = NonNullable<PipLook["pipCornerShape"]>;
+export const CORNER_SHAPES: { id: CornerShape; label: string; ratio: number }[] = [
+  { id: "wide", label: "Wide", ratio: 16 / 9 },
+  { id: "square", label: "Square", ratio: 1 },
+  { id: "circle", label: "Circle", ratio: 1 },
+  { id: "tall", label: "Tall", ratio: 3 / 4 },
+];
+export const CORNERS = [
+  { id: "tl", label: "Top left" },
+  { id: "tr", label: "Top right" },
+  { id: "bl", label: "Bottom left" },
+  { id: "br", label: "Bottom right" },
+] as const;
+export const cornerSizeOf = (l: PipLook) => Math.min(0.5, Math.max(0.15, l.pipCornerSize ?? 0.3));
+export const cornerShapeOf = (l: PipLook): CornerShape => l.pipCornerShape ?? "wide";
+
+/** The capture's shape for the corner: the chosen outline, keeping its own zoom and pan. */
+export function cornerVideoShape(l: PipLook, own?: CaptureShape | null): CaptureShape {
+  const s = cornerShapeOf(l);
+  const aspect = s === "wide" ? "16:9" : s === "tall" ? "custom" : "1:1";
+  return { ...own, aspect, ratio: s === "tall" ? 3 / 4 : undefined, fit: "cover", radius: s === "circle" ? 50 : 6 };
+}
+
+/** Nearest corner to a point given in percent of the frame. */
+export function nearestCorner(cx: number, cy: number): NonNullable<PipLook["pipCorner"]> {
+  return `${cy < 50 ? "t" : "b"}${cx < 50 ? "l" : "r"}` as NonNullable<PipLook["pipCorner"]>;
+}
+
+/**
+ * Where the video goes, and the box the words get so the video never covers
+ * them: the theme's own text box, cut back either beside the video or above
+ * (below) it, whichever leaves the words more room. Percent of a 16:9 frame.
+ */
+export function cornerLayout(l: PipLook, frame?: TextFrame | null): { video: PipBox; text: TextFrame } {
+  const corner = l.pipCorner ?? "br";
+  const ratio = CORNER_SHAPES.find((c) => c.id === cornerShapeOf(l))!.ratio;
+  const m = 3;
+  const gap = 2;
+  let w = cornerSizeOf(l) * 100;
+  let h = (w * (16 / 9)) / ratio;
+  if (h > 60) {
+    h = 60;
+    w = (h * ratio * 9) / 16;
+  }
+  const right = corner.endsWith("r");
+  const bottom = corner.startsWith("b");
+  const video = { x: right ? 100 - m - w : m, y: bottom ? 100 - m - h : m, w, h };
+  const f = frame ?? { x: 8, y: 8, w: 84, h: 84 };
+  const overlaps = video.x < f.x + f.w && video.x + w > f.x && video.y < f.y + f.h && video.y + h > f.y;
+  if (!overlaps) return { video, text: f };
+  // Beside the video: the words' box loses a column.
+  const besideL = right ? f.x : Math.max(f.x, video.x + w + gap);
+  const besideR = right ? Math.min(f.x + f.w, video.x - gap) : f.x + f.w;
+  const beside = { x: besideL, y: f.y, w: Math.max(10, besideR - besideL), h: f.h };
+  // Above or below it: the words' box loses a band, and keeps its long lines.
+  const stackT = bottom ? f.y : Math.max(f.y, video.y + h + gap);
+  const stackB = bottom ? Math.min(f.y + f.h, video.y - gap) : f.y + f.h;
+  const stacked = { x: f.x, y: stackT, w: f.w, h: Math.max(10, stackB - stackT) };
+  const text = stacked.w * stacked.h >= beside.w * beside.h * 0.85 ? stacked : beside;
+  return { video, text };
+}
 /** Where the two boxes are: the ones dragged, else where the style's side and width put them. */
 export function pipBoxesOf(l: PipLook): { video: PipBox; text: PipBox } {
   const w = pipWidthOf(l) * 100;
@@ -49,6 +118,7 @@ export function pipBoxesOf(l: PipLook): { video: PipBox; text: PipBox } {
 }
 
 const STYLES: { id: PipStyle; label: string; hint: string }[] = [
+  { id: "corner", label: "Corner", hint: "The words keep the full screen and the video sits in a corner, in any shape, without covering them" },
   { id: "split", label: "Split", hint: "Video and words share the screen, edge to edge" },
   { id: "clean", label: "Clean card", hint: "Words on a card, video inset beside them, Bible reference under the verse" },
   { id: "broadcast", label: "Broadcast", hint: "Framed video with coloured bars and your text at top and bottom" },
@@ -76,14 +146,14 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
     <div className="space-y-3">
       <fieldset>
         <legend className={`${heading} mb-1.5`}>Style</legend>
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
           {STYLES.map((s) => (
             <button
               key={s.id}
               type="button"
               aria-pressed={style === s.id}
               title={s.hint}
-              onClick={() => onChange({ pipBroadcast: s.id === "broadcast", pipClean: s.id === "clean" })}
+              onClick={() => onChange({ pipBroadcast: s.id === "broadcast", pipClean: s.id === "clean", pipCorner: s.id === "corner" ? (look.pipCorner ?? "br") : null })}
               className={`rounded-md border p-1.5 text-left text-[12px] transition-colors ${
                 style === s.id
                   ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
@@ -91,7 +161,7 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
               }`}
             >
               <span className="relative block aspect-video overflow-hidden rounded-sm border border-white/10" aria-hidden="true">
-                <PipMock look={{ ...look, pipBroadcast: s.id === "broadcast", pipClean: s.id === "clean" }} tiny />
+                <PipMock look={{ ...look, pipBroadcast: s.id === "broadcast", pipClean: s.id === "clean", pipCorner: s.id === "corner" ? (look.pipCorner ?? "br") : null }} tiny />
               </span>
               <span className="mt-1 block font-medium">{s.label}</span>
             </button>
@@ -100,6 +170,10 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
         <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">{STYLES.find((s) => s.id === style)?.hint}.</p>
       </fieldset>
 
+      {style === "corner" && <CornerControls look={look} onChange={onChange} />}
+
+      {style !== "corner" && (
+      <>
       <fieldset>
         <legend className={`${heading} mb-1.5`}>Video on the</legend>
         <div className="flex gap-1.5">
@@ -122,9 +196,12 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
           onChange={(c) => onChange({ pipBgColor: c ?? undefined })}
         />
       )}
+      </>
+      )}
 
       <BackgroundPicture value={look.pipBgImage ?? null} onChange={(url) => onChange({ pipBgImage: url })} />
 
+      {style !== "corner" && (
       <div className="rounded-md border border-[var(--v-border)] p-2.5">
         <p className={heading}>Placement</p>
         {pipIsFree(look) ? (
@@ -144,6 +221,7 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
           </p>
         )}
       </div>
+      )}
 
       {style === "clean" && (
         <>
@@ -185,6 +263,54 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
         </>
       )}
     </div>
+  );
+}
+
+/** Corner: which corner, how big, what shape, and a ring round it. */
+function CornerControls({ look, onChange }: { look: PipLook; onChange: (patch: Partial<PipLook>) => void }) {
+  const corner = look.pipCorner ?? "br";
+  const shape = cornerShapeOf(look);
+  return (
+    <>
+      <fieldset>
+        <legend className={`${heading} mb-1.5`}>Video in the</legend>
+        <div className="grid grid-cols-2 gap-1.5">
+          {CORNERS.map((c) => (
+            <button key={c.id} type="button" aria-pressed={corner === c.id} onClick={() => onChange({ pipCorner: c.id })} className={pill(corner === c.id)}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className={`${heading} mb-1.5`}>Shape</legend>
+        <div className="grid grid-cols-4 gap-1.5">
+          {CORNER_SHAPES.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              aria-pressed={shape === c.id}
+              onClick={() => onChange({ pipCornerShape: c.id })}
+              className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-md border px-1 text-[11px] transition-colors ${
+                shape === c.id ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="block border-2 border-current"
+                style={{ height: 18, width: 18 * c.ratio, borderRadius: c.id === "circle" ? "50%" : 3 }}
+              />
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <OverlaySlider label="Video size" min={15} max={50} value={Math.round(cornerSizeOf(look) * 100)} onChange={(v) => onChange({ pipCornerSize: v / 100 })} />
+      <Swatches label="Ring round the video" value={look.pipFrame ?? null} colours={["#ffffff", ...ACCENTS.slice(0, 5)]} fallback="None" onChange={(c) => onChange({ pipFrame: c })} />
+      <p className="text-[11px] text-[var(--v-text-faint)]">
+        The words keep the theme&rsquo;s full screen look and move clear of the video. In the theme designer you can also drag the video to a corner.
+      </p>
+    </>
   );
 }
 
@@ -313,6 +439,24 @@ export function PipMock({ look, video, tiny }: { look: PipLook; video?: ReactNod
       </span>
     );
   const textOn = (bg: string) => (isLight(bg) ? "#111" : "#fff");
+
+  if (style === "corner") {
+    const { video: vb, text: tb } = cornerLayout(look);
+    const circle = cornerShapeOf(look) === "circle";
+    const at = (b: PipBox) => ({ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` });
+    return (
+      <div className="absolute inset-0 bg-gradient-to-br from-[#1b1530] to-[#0b0b0d]" style={{ containerType: "size" }}>
+        {backdrop}
+        <div className="absolute" style={at(tb)}>{words(3.4, "#fff")}</div>
+        <div
+          className="absolute overflow-hidden bg-black"
+          style={{ ...at(vb), borderRadius: circle ? "50%" : tiny ? 2 : 6, boxShadow: look.pipFrame ? `0 0 0 ${tiny ? 1 : 3}px ${look.pipFrame}` : undefined }}
+        >
+          {pic}
+        </div>
+      </div>
+    );
+  }
 
   if (pipIsFree(look)) {
     const { video: vb, text: tb } = pipBoxesOf(look);

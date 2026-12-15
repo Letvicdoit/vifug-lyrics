@@ -209,7 +209,7 @@ export type CaptureLooks = {
   >;
   pip?: Pick<
     NonNullable<LiveCapture>,
-    "pipVideoSide" | "pipVideoWidth" | "pipClean" | "pipBroadcast" | "pipAccent" | "pipTopText" | "pipBottomText" | "pipRefAlign" | "pipRefPos" | "pipBgColor" | "pipBgImage" | "pipVideoBox" | "pipTextBox"
+    "pipVideoSide" | "pipVideoWidth" | "pipClean" | "pipBroadcast" | "pipAccent" | "pipTopText" | "pipBottomText" | "pipRefAlign" | "pipRefPos" | "pipBgColor" | "pipBgImage" | "pipVideoBox" | "pipTextBox" | "pipCorner" | "pipCornerSize" | "pipCornerShape" | "pipFrame"
   >;
 };
 
@@ -295,6 +295,19 @@ export type LiveCapture = {
    */
   pipVideoBox?: PipBox | null;
   pipTextBox?: PipBox | null;
+  /**
+   * pip "Corner" style: the words keep the full screen (the theme's own
+   * background and text box) and the video sits in this corner, cut to
+   * pipCornerShape. The words' box shrinks so the video never covers them.
+   * Set = the Corner style, ahead of every other pip style.
+   */
+  pipCorner?: "tl" | "tr" | "bl" | "br" | null;
+  /** Corner: the video's width as a fraction of the frame (0.15-0.5). */
+  pipCornerSize?: number;
+  /** Corner: the video's shape. Absent = wide (16:9). */
+  pipCornerShape?: "wide" | "square" | "circle" | "tall";
+  /** Corner: a coloured ring round the video. Absent = none. */
+  pipFrame?: string | null;
   /**
    * This capture keeps its own lower-third / side-by-side look instead of the
    * one the theme on screen designs. Set when its look is changed by hand.

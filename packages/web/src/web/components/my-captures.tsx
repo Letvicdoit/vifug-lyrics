@@ -16,12 +16,15 @@ import {
   Trash2,
   Video,
   X,
+  Film,
+  ImageIcon,
 } from "lucide-react";
 import { captureList, useCaptureList, youtubeThumb, type CaptureItem } from "../lib/capture-list";
 import { liveBus, type LiveCapture } from "../lib/live-bus";
 import { getDesktopAPI } from "../lib/desktop";
 import { isWebSource, parseWebSource } from "../lib/web-embed";
 import { isUrlSource } from "../lib/url-stream";
+import { isMediaSource, parseMediaSource } from "../lib/media-source";
 import { isCastSource } from "../lib/cast";
 import { SendToMultiview } from "./send-to-multiview";
 
@@ -38,6 +41,7 @@ const LAYOUT_LABEL = { full: "Full screen", overlay: "Words over video", pip: "S
 function kindOf(c: NonNullable<LiveCapture>): { label: string; Icon: typeof Video } {
   if (isWebSource(c.sourceId)) return { label: "Web link", Icon: Globe };
   if (isUrlSource(c.sourceId)) return { label: "Camera link", Icon: Link2 };
+  if (isMediaSource(c.sourceId)) return parseMediaSource(c.sourceId).kind === "image" ? { label: "Picture", Icon: ImageIcon } : { label: "Video", Icon: Film };
   if (isCastSource(c.sourceId)) return { label: "Phone", Icon: Smartphone };
   if (c.kind === "screen") return { label: "Screen", Icon: Monitor };
   if (c.kind === "window") return { label: "Window", Icon: AppWindow };
@@ -451,7 +455,7 @@ function useMissingSources(items: CaptureItem[]): Set<string> {
   const [missing, setMissing] = useState<Set<string>>(new Set());
   const desktop = getDesktopAPI();
   const desktopIds = items
-    .filter((i) => i.capture.kind !== "camera" && !isWebSource(i.capture.sourceId) && !isUrlSource(i.capture.sourceId) && !isCastSource(i.capture.sourceId))
+    .filter((i) => i.capture.kind !== "camera" && !isWebSource(i.capture.sourceId) && !isUrlSource(i.capture.sourceId) && !isMediaSource(i.capture.sourceId) && !isCastSource(i.capture.sourceId))
     .map((i) => i.capture.sourceId);
   const key = desktopIds.join("|");
   useEffect(() => {

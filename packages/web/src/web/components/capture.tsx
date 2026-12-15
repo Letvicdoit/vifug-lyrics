@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Monitor, AppWindow, X, Video, Check, Plus } from "lucide-react";
+import { Loader2, Monitor, AppWindow, X, Video, Check, Plus, Film } from "lucide-react";
 import { getDesktopAPI, type CaptureSource } from "../lib/desktop";
 import { colorFilterCss } from "../lib/color-filters";
 import { applyLutToImageData, cacheLut, getCachedLut, parseCubeFile, type Lut3D } from "../lib/lut";
@@ -13,6 +13,9 @@ import { PipMock, SideBySideStyle, type PipLook } from "./side-by-side-style";
 import { OverlaySlider, TextPlacementGrid } from "./overlay-controls";
 import QRCode from "qrcode";
 import { embedFor, isWebSource, parseWebSource, webSourceId } from "../lib/web-embed";
+import { isMediaSource, mediaSourceId, parseMediaSource } from "../lib/media-source";
+import { useMedia } from "../hooks/use-media";
+import { useMediaUrl } from "../hooks/use-media-url";
 import { checkUrl, loadLinks, openUrlStream, saveLinks, isUrlSource, urlOfSource, urlSourceId, type SavedLink } from "../lib/url-stream";
 import { youtubeThumb } from "../lib/capture-list";
 import { castPageUrl, newRoomCode, senderPresent, isCastSource, castRoomOf, openCastStream, closeCastStream } from "../lib/cast";
@@ -227,7 +230,25 @@ export const SAMPLE_SOURCE = "sample:";
 export function CaptureView(props: Parameters<typeof StreamView>[0]) {
   if (props.sourceId.startsWith(SAMPLE_SOURCE)) return <SamplePicture />;
   if (isWebSource(props.sourceId)) return <WebView sourceId={props.sourceId} />;
+  if (isMediaSource(props.sourceId)) return <MediaFileView {...props} />;
   return <StreamView {...props} />;
+}
+
+/** A picture or video from the media library, filling its box like a camera would. */
+function MediaFileView({ sourceId, fit = "contain", muted = true, audioSource = "none", colorFilter }: Parameters<typeof StreamView>[0]) {
+  const { url, kind } = parseMediaSource(sourceId);
+  const src = useMediaUrl(url);
+  const ref = useRef<HTMLVideoElement>(null);
+  // Its sound plays only when the capture's sound is set to come from it.
+  const silent = muted || audioSource !== "capture";
+  useRoutedAudio(ref, src, silent);
+  const style: React.CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: fit, filter: colorFilterCss(colorFilter) || undefined };
+  if (!src) return null;
+  return kind === "image" ? (
+    <img src={src} alt="" style={style} draggable={false} />
+  ) : (
+    <video ref={ref} src={src} style={style} autoPlay loop playsInline muted={silent} />
+  );
 }
 
 /** A person at a lectern against a stage wash: a camera shot, drawn. */
@@ -700,6 +721,8 @@ export function CapturePicker({
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
             <div className="lg:hidden">{layoutChoices}</div>
             <WebLinkCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
+
+            <MediaFileCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
 
             <LinkCameraCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
 
@@ -1236,6 +1259,67 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
   );
 }
 
+/**
+ * A picture or video from the media library, used like a camera: beside the
+ * words, under a lower third, or in a corner while the Scripture fills the screen.
+ */
+function MediaFileCard({ selected, onChoose }: { selected: string | null; onChoose: (s: CaptureSource) => void }) {
+  const [open, setOpen] = useState(false);
+  const files = (useMedia().data ?? []).filter((m) => m.type === "image" || m.type === "video");
+  const sourceOf = (m: (typeof files)[number]): CaptureSource => ({
+    id: mediaSourceId(m.url, m.type === "image" ? "image" : "video"),
+    name: m.name || (m.type === "image" ? "Picture" : "Video"),
+    kind: "window",
+    thumbnail: m.type === "image" ? m.url : "",
+  });
+  return (
+    <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left" aria-expanded={open}>
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
+          <Film className="h-3 w-3" /> Picture or video from Media
+          {files.length > 0 && <span className="font-normal normal-case">({files.length})</span>}
+        </span>
+        <span className="text-[12px] text-[var(--v-accent)]">{open ? "Hide" : "Choose one"}</span>
+      </button>
+      {open && (
+        <div className="mt-3 text-[12px] text-[var(--v-text-faint)]">
+          <p>Use a picture or video from the media library like a camera: beside the words, under a lower third, or in a corner.</p>
+          {files.length ? (
+            <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {files.map((m) => {
+                const src = sourceOf(m);
+                const on = selected === src.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => onChoose(src)}
+                    aria-pressed={on}
+                    title={src.name}
+                    className={`overflow-hidden rounded-md border text-left ${on ? "border-[var(--v-accent)] ring-2 ring-[var(--v-accent)]" : "border-[var(--v-border)] hover:border-[var(--v-text-faint)]"}`}
+                  >
+                    <span className="relative block aspect-video bg-black">
+                      {m.type === "image" ? (
+                        <img src={m.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                      ) : (
+                        <video src={m.url} className="h-full w-full object-cover" muted preload="metadata" />
+                      )}
+                      <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[10px] text-white">{m.type === "image" ? "Picture" : "Video"}</span>
+                    </span>
+                    <span className="block truncate px-1.5 py-1 text-[11px] text-[var(--v-text)]">{src.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="mt-2">Nothing in the media library yet. Add pictures or videos in the Media tab first.</p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /** A small live picture of a camera in the picker. Falls back to an icon if the device cannot be opened a second time. */
 function CameraTile({ source }: { source: CaptureSource }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -1293,6 +1377,24 @@ function toThumb(el: CanvasImageSource, w: number, h: number): string | null {
  */
 export async function snapshotSource(source: CaptureSource): Promise<string | null> {
   if (isWebSource(source.id)) return youtubeThumb(parseWebSource(source.id).url);
+  if (isMediaSource(source.id) && !source.thumbnail) {
+    // A video from the library: one frame from a second in.
+    const v = document.createElement("video");
+    v.muted = true;
+    v.preload = "auto";
+    v.src = parseMediaSource(source.id).url;
+    try {
+      await new Promise<void>((res, rej) => {
+        const t = setTimeout(() => rej(new Error("no frame")), 4000);
+        v.onloadeddata = () => { v.currentTime = Math.min(1, (v.duration || 2) / 2); };
+        v.onseeked = () => { clearTimeout(t); res(); };
+        v.onerror = () => { clearTimeout(t); rej(new Error("unreadable")); };
+      });
+      return toThumb(v, v.videoWidth, v.videoHeight);
+    } catch {
+      return null;
+    }
+  }
   if (source.thumbnail) {
     const img = new Image();
     img.src = source.thumbnail;

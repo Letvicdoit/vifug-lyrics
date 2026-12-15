@@ -1,4 +1,4 @@
-import { isLight, pipBoxesOf, pipIsFree } from "./side-by-side-style";
+import { cornerLayout, cornerVideoShape, isLight, pipBoxesOf, pipIsFree } from "./side-by-side-style";
 import { SlideRender } from "./slide-render";
 import { CaptureView } from "./capture";
 import { withThemeLook, type LiveState, type LiveCapture } from "../lib/live-bus";
@@ -254,6 +254,36 @@ export function CaptureStage({
   const videoPct = `${videoWidth * 100}%`;
   const textPct = `${(1 - videoWidth) * 100}%`;
 
+  // Corner: the words keep the full screen and the theme's look; their box
+  // steps aside so the video in the corner never covers them.
+  if (capture.pipCorner) {
+    const { video: vb, text } = cornerLayout(capture, state.theme.textFrame);
+    const shaped = { ...capture, shape: cornerVideoShape(capture, capture.shape) };
+    const radius = `${shaped.shape!.radius}%`;
+    return (
+      <div style={{ position: "absolute", inset: 0, containerType: "size" }}>
+        {capture.pipBgImage ? (
+          <PipBackdrop url={capture.pipBgImage} />
+        ) : (
+          // The theme's own full-screen background (and logo), without the words.
+          <SlideRender state={{ ...state, sourceLines: [], sourceRuns: undefined, translationLines: [], sectionLabel: "" }} scale />
+        )}
+        {/* The words in their own box: a box of its own, not a text frame,
+            so a crowded verse cannot borrow margin back from under the video. */}
+        <div style={{ position: "absolute", left: `${text.x}%`, top: `${text.y}%`, width: `${text.w}%`, height: `${text.h}%`, containerType: "size" }}>
+          <SlideRender state={{ ...state, theme: cornerWordsTheme(state.theme, text.w) }} transparent scale playAudio={playAudio} />
+        </div>
+        <div style={{ position: "absolute", left: `${vb.x}%`, top: `${vb.y}%`, width: `${vb.w}%`, height: `${vb.h}%`, containerType: "size" }}>
+          <ShapedVideo capture={shaped} av={av} clear />
+          {capture.pipFrame && (
+            <div style={{ position: "absolute", inset: 0, borderRadius: radius, boxShadow: `inset 0 0 0 0.5cqmin ${capture.pipFrame}, 0 0 0 0.5cqmin ${capture.pipFrame}`, pointerEvents: "none" }} />
+          )}
+        </div>
+        {nameplate}
+      </div>
+    );
+  }
+
   // Placed by hand: the video and the words wherever they were dragged,
   // over the background colour or picture.
   if (pipIsFree(capture)) {
@@ -479,6 +509,25 @@ export function CaptureStage({
   );
 }
 
+/**
+ * The theme for words drawn in a box narrower than the screen: no margins or
+ * text frame of its own (the box is already the room they have), no layers
+ * (the full-screen layer behind draws those), and typed sizes scaled up so
+ * they match the full screen, since a box sizes pixels by its own width.
+ */
+function cornerWordsTheme(t: LiveState["theme"], boxW: number): LiveState["theme"] {
+  const k = 100 / Math.max(10, boxW);
+  return {
+    ...t,
+    textFrame: null,
+    safeMargin: 0,
+    safeMarginEdges: null,
+    layers: [],
+    fontSize: t.fontSize ? t.fontSize * k : t.fontSize,
+    textOutline: t.textOutline ? { ...t.textOutline, width: t.textOutline.width * k } : t.textOutline,
+  };
+}
+
 /** A picture behind a side-by-side layout, filling whatever box it is in. */
 function PipBackdrop({ url }: { url: string | null | undefined }) {
   const src = useMediaUrl(url);
@@ -537,9 +586,12 @@ function LowerThirdBand({
 function ShapedVideo({
   capture,
   av,
+  clear,
 }: {
   capture: NonNullable<LiveCapture>;
   av: Omit<React.ComponentProps<typeof CaptureView>, "sourceId" | "fit">;
+  /** No black behind the shape, so the words' background shows round a circle. */
+  clear?: boolean;
 }) {
   const shape = capture.shape;
   const ratio = shapeRatio(shape);
@@ -553,11 +605,12 @@ function ShapedVideo({
     ? { width: `min(100cqw, calc(100cqh * ${ratio}))`, aspectRatio: String(ratio), margin: "auto", position: "absolute", inset: 0 }
     : { position: "absolute", inset: 0 };
   return (
-    <div style={{ position: "absolute", inset: 0, containerType: "size", background: "#000" }}>
+    <div style={{ position: "absolute", inset: 0, containerType: "size", background: clear ? undefined : "#000" }}>
       <div
         style={{
           ...frame,
           overflow: "hidden",
+          background: "#000",
           borderRadius: `${Math.min(50, Math.max(0, shape.radius ?? 0))}%`,
         }}
       >
