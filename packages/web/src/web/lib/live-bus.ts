@@ -201,11 +201,14 @@ export type CaptureLayout = "full" | "overlay" | "pip";
 
 export type PipBox = { x: number; y: number; w: number; h: number };
 
+/** Which verses a Bible slide shows, and in which translation. */
+export type BibleRef = { versionId: string; code: string; chapter: number; verses: number[] };
+
 /** The parts of a capture that say how the words sit with the video. */
 export type CaptureLooks = {
   overlay?: Pick<
     NonNullable<LiveCapture>,
-    "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayTextVerticalPos" | "overlayTextAlign" | "overlayBandPos" | "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox"
+    "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayTextVerticalPos" | "overlayTextAlign" | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox"
   >;
   pip?: Pick<
     NonNullable<LiveCapture>,
@@ -354,6 +357,20 @@ export type LiveCapture = {
   /** overlay + lower_third: where the text sits within the band. undefined = bottom/center. */
   overlayTextVerticalPos?: "top" | "center" | "bottom";
   overlayTextAlign?: "left" | "center" | "right";
+  /**
+   * overlay + lower_third: the Bible translation a verse is shown in on the
+   * band, by version id, e.g. English on the stream while the room reads it in
+   * Yoruba. null/absent = the translation the verse went out in.
+   */
+  overlayBibleVersion?: string | null;
+  /**
+   * overlay + lower_third: where a verse's reference sits on the band. "top" =
+   * above the verse, "bottom" = below it, "hide" = left off. null/absent = as
+   * the theme puts it.
+   */
+  overlayRefPos?: "top" | "bottom" | "hide" | null;
+  /** overlay + lower_third: the reference's alignment when overlayRefPos places it. */
+  overlayRefAlign?: "left" | "center" | "right";
   /** Preacher/speaker nameplate shown over the capture, any layout. null/absent = hidden. */
   nameplate?: {
     name: string;
@@ -431,6 +448,8 @@ export type LiveState = {
   slideCount: number;
   /** What kind of content this is (lyric, bible, presentation, media): screens pick a look by it. */
   kind?: "lyric" | "bible" | "presentation" | "media";
+  /** A verse's place in the Bible, so a screen can show it in another translation. */
+  bibleRef?: BibleRef | null;
   theme: LiveTheme;
   rev: number; // monotonic revision, per publishing browser
   /**

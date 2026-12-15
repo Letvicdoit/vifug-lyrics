@@ -4,6 +4,7 @@ import { ImageIcon, Loader2, Upload } from "lucide-react";
 import type { CaptureShape, LiveCapture, PipBox, TextFrame } from "../lib/live-bus";
 import { useMedia, useUploadMedia } from "../hooks/use-media";
 import { useMediaUrl } from "../hooks/use-media-url";
+import { useBibleManifest, versionAbbr } from "../hooks/use-bible";
 import { OverlaySlider } from "./overlay-controls";
 
 /*
@@ -352,6 +353,68 @@ function CornerControls({ look, onChange }: { look: PipLook; onChange: (patch: P
 /** A logo and a short tag on top of the picture, each put in a corner (or dragged in the designer). */
 export type BrandLook = Pick<NonNullable<LiveCapture>, "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox">;
 
+/** The lower third's say over a Bible verse: which translation it shows, and where the reference goes. */
+export type BandBibleLook = Pick<NonNullable<LiveCapture>, "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign">;
+
+export function BandBible({ look, onChange }: { look: BandBibleLook; onChange: (patch: Partial<BandBibleLook>) => void }) {
+  const versions = useBibleManifest().data?.versions ?? [];
+  const byLanguage = new Map<string, typeof versions>();
+  for (const v of versions) byLanguage.set(v.language, [...(byLanguage.get(v.language) ?? []), v]);
+  const pos = look.overlayRefPos ?? null;
+  return (
+    <fieldset className="space-y-2">
+      <legend className={`${heading} mb-1.5`}>Bible verses on the lower third</legend>
+      <label className="block">
+        <span className={heading}>Translation</span>
+        <select
+          aria-label="Bible translation on the lower third"
+          value={look.overlayBibleVersion ?? ""}
+          onChange={(e) => onChange({ overlayBibleVersion: e.target.value || null })}
+          className={`${input} mt-1`}
+        >
+          <option value="">The one on screen</option>
+          {[...byLanguage].map(([language, list]) => (
+            <optgroup key={language} label={language}>
+              {list.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.label === versionAbbr(v) ? v.label : `${v.label} (${versionAbbr(v)})`}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <div>
+        <span className={heading}>Reference</span>
+        <div className="mt-1 grid grid-cols-2 gap-1.5">
+          {([
+            [null, "As the theme has it"],
+            ["top", "Above the verse"],
+            ["bottom", "Below the verse"],
+            ["hide", "Hide it"],
+          ] as const).map(([v, label]) => (
+            <button key={String(v)} type="button" aria-pressed={pos === v} onClick={() => onChange({ overlayRefPos: v })} className={pill(pos === v)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {(pos === "top" || pos === "bottom") && (
+          <div className="mt-1.5 flex gap-1.5" role="group" aria-label="Reference alignment">
+            {(["left", "center", "right"] as const).map((a) => (
+              <button key={a} type="button" aria-pressed={(look.overlayRefAlign ?? "center") === a} onClick={() => onChange({ overlayRefAlign: a })} className={pill((look.overlayRefAlign ?? "center") === a)}>
+                {a === "left" ? "Left" : a === "center" ? "Centre" : "Right"}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <p className="text-[11px] text-[var(--v-text-faint)]">
+        A verse shows here in this translation, whichever one the screen shows it in. Songs are not changed.
+      </p>
+    </fieldset>
+  );
+}
+
 export function LogoAndTag({ look, onChange }: { look: BrandLook; onChange: (patch: Partial<BrandLook>) => void }) {
   const images = (useMedia().data ?? []).filter((m) => m.type === "image").slice(0, 24);
   const ring = (on: boolean) => (on ? "ring-2 ring-[var(--v-accent)] ring-offset-2 ring-offset-[var(--v-surface-2)]" : "");
@@ -466,7 +529,7 @@ function UploadPicture({ label, onUploaded }: { label: string; onUploaded: (url:
 }
 
 /** A picture from the media library behind the words (or the whole frame when placed by hand). */
-function BackgroundPicture({ value, onChange }: { value: string | null; onChange: (url: string | null) => void }) {
+export function BackgroundPicture({ value, onChange }: { value: string | null; onChange: (url: string | null) => void }) {
   const images = (useMedia().data ?? []).filter((m) => m.type === "image").slice(0, 24);
   const ring = (on: boolean) => (on ? "ring-2 ring-[var(--v-accent)] ring-offset-2 ring-offset-[var(--v-surface-2)]" : "");
   return (

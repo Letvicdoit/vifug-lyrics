@@ -602,12 +602,16 @@ export function ThemeDesigner({
   };
   const s = SAMPLES[sample]!;
   const bar = liveTheme.textBar ?? null;
+  // The Scripture sample is a real verse, so the lower third can show it in
+  // another translation, as it would a verse sent from the Bible tab.
+  const scripture = s.label === "Scripture";
   const state: LiveState = {
     status: "live",
     sourceLines: s.lines,
     translationLines: s.sub ? [s.sub] : [],
-    sectionLabel: s.caption,
-    songTitle: "",
+    sectionLabel: scripture ? "John 3:16" : s.caption,
+    songTitle: scripture ? "KJV" : "",
+    ...(scripture ? { kind: "bible" as const, bibleRef: { versionId: "kjv", code: "JHN", chapter: 3, verses: [16] } } : {}),
     slideId: `sample-${sample}-${replay}`,
     slideIndex: 0,
     slideCount: 1,

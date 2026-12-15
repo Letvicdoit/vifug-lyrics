@@ -37,6 +37,7 @@ export function verseSlide(
     slideId: `${version.id}-${code}-${chapter}-${verse}${second ? `+${second.version.id}` : ""}`,
     slideIndex,
     slideCount,
+    bibleRef: { versionId: version.id, code, chapter, verses: [verse] },
     // A verse is one line, so its runs are a single-entry list. Omitted
     // entirely when unformatted so the output keeps rendering plain strings.
     ...(formats.length ? { sourceRuns: toRunLines(text, formats) } : {}),
@@ -68,6 +69,7 @@ export function passageSlide(
     slideId: `${version.id}-${code}-${chapter}-${span.replace(/,/g, "_")}${second.length && compare ? `+${compare.version.id}` : ""}`,
     slideIndex,
     slideCount,
+    bibleRef: { versionId: version.id, code, chapter, verses: [...new Set(nums)].sort((a, b) => a - b) },
   };
 }
 

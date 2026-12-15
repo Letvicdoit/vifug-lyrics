@@ -4,6 +4,8 @@ import { CaptureView } from "./capture";
 import { withThemeLook, type LiveState, type LiveCapture } from "../lib/live-bus";
 import { shapeRatio } from "../lib/capture-shape";
 import { useMediaUrl } from "../hooks/use-media-url";
+import { useBibleManifest, useChapter, versionAbbr } from "../hooks/use-bible";
+import { passageLines } from "../lib/bible-passage";
 import { useAudioOutputMuted } from "../hooks/use-audio-output";
 
 /** Preacher/speaker nameplate (lower third), composited over any capture layout. */
@@ -264,33 +266,7 @@ function CaptureStageBody({
              * regardless of whether the OUTER stage itself is scaled (a
              * shrunk operator preview) or full-size (the real projector).
              */}
-            <SlideRender
-              state={{
-                ...state,
-                theme: {
-                  ...state.theme,
-                  displayMode: "fullscreen",
-                  // No backdrop bar behind the words - so they need a heavy
-                  // black shadow/outline of their own to read over live video,
-                  // regardless of whatever outline the operator has set for
-                  // ordinary slides.
-                  ...(capture.overlayBgEnabled === false
-                    ? {
-                        textShadow: { color: "rgba(0,0,0,0.85)", blur: 14, x: 0, y: 3 },
-                        textOutline: { color: "rgba(0,0,0,0.8)", width: 3 },
-                      }
-                    : {}),
-                },
-              }}
-              transparent
-              scale
-             
-              playAudio={playAudio}
-              textPosition={{
-                vertical: capture.overlayTextVerticalPos ?? "bottom",
-                horizontal: capture.overlayTextAlign ?? "center",
-              }}
-            />
+            <BandWords capture={capture} state={state} playAudio={playAudio} />
           </LowerThirdBand>
         ) : (
           // transparent: the video is the backdrop, so the slide must not paint
@@ -599,6 +575,103 @@ function PipBackdrop({ url }: { url: string | null | undefined }) {
  * the slide's auto-fit font math measure against THIS box rather than the
  * viewport, so text fills a short band the same way it fills a tall one.
  */
+/**
+ * A verse in the translation the lower third asks for. The verse that went out
+ * says where it is in the Bible, so its words are looked up in that
+ * translation; until they load, or if that translation lacks the book, the
+ * verse stays as it went out.
+ */
+function useBandTranslation(state: LiveState, versionId: string | null | undefined): LiveState {
+  const ref = state.kind === "bible" ? state.bibleRef ?? null : null;
+  const want = ref && versionId && versionId !== ref.versionId ? versionId : null;
+  const manifest = useBibleManifest();
+  const version = want ? manifest.data?.versions.find((v) => v.id === want) ?? null : null;
+  const has = !!version && version.books.includes(ref!.code);
+  const chapter = useChapter(has ? want : null, has ? ref!.code : null, has ? ref!.chapter : null);
+  if (!version || !has || !chapter.data?.length) return state;
+  const lines = passageLines(ref!.verses, chapter.data);
+  if (!lines.length) return state;
+  return {
+    ...state,
+    sourceLines: lines,
+    sourceRuns: undefined,
+    translationLines: [],
+    songTitle: versionAbbr(version),
+    bibleRef: { ...ref!, versionId: version.id },
+  };
+}
+
+/** The words on the lower third band: the slide, with a verse's translation and reference as the band asks. */
+function BandWords({ capture, state: given, playAudio }: { capture: NonNullable<LiveCapture>; state: LiveState; playAudio?: boolean }) {
+  const state = useBandTranslation(given, capture.overlayBibleVersion);
+  const noBar = capture.overlayBgEnabled === false;
+  // No backdrop bar behind the words - so they need a heavy black shadow/
+  // outline of their own to read over live video, regardless of whatever
+  // outline the operator has set for ordinary slides.
+  const shadow = noBar
+    ? {
+        textShadow: { color: "rgba(0,0,0,0.85)", blur: 14, x: 0, y: 3 },
+        textOutline: { color: "rgba(0,0,0,0.8)", width: 3 },
+      }
+    : {};
+  const refPos = state.kind === "bible" && state.sectionLabel ? capture.overlayRefPos ?? null : null;
+  const reference =
+    state.songTitle && !state.sectionLabel.includes(state.songTitle) ? `${state.sectionLabel} (${state.songTitle})` : state.sectionLabel;
+  const words = (
+    <SlideRender
+      state={{
+        ...state,
+        theme: {
+          ...state.theme,
+          displayMode: "fullscreen",
+          ...shadow,
+          // The band places the reference itself, or leaves it off.
+          ...(refPos ? { showCaption: false } : {}),
+        },
+      }}
+      transparent
+      scale
+      playAudio={playAudio}
+      textPosition={{
+        vertical: capture.overlayTextVerticalPos ?? "bottom",
+        horizontal: capture.overlayTextAlign ?? "center",
+      }}
+    />
+  );
+  if (!refPos || refPos === "hide") return words;
+  const top = refPos === "top";
+  return (
+    <>
+      {/* The verse gets the band below (or above) the reference line, so a
+          long passage shrinks to fit rather than running into it. */}
+      <div style={{ position: "absolute", inset: top ? "22% 0 0 0" : "0 0 22% 0", containerType: "size" }}>{words}</div>
+      <div
+        style={{
+          position: "absolute",
+          left: "3%",
+          right: "3%",
+          ...(top ? { top: "4%" } : { bottom: "4%" }),
+          height: "16%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: { left: "flex-start", center: "center", right: "flex-end" }[capture.overlayRefAlign ?? "center"],
+          color: state.theme.captionColor || "#f4c025",
+          fontWeight: 700,
+          fontSize: "min(12cqh, 3.2cqw)",
+          letterSpacing: "0.02em",
+          fontFamily: "var(--font-lyric), system-ui, sans-serif",
+          textShadow: noBar ? "0 2px 10px rgba(0,0,0,0.9)" : undefined,
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+        }}
+      >
+        {reference}
+      </div>
+    </>
+  );
+}
+
 function LowerThirdBand({
   capture,
   children,

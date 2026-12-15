@@ -7,6 +7,13 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **choose the Bible translation on the lower third.** How the lower third looks has **Bible verses on the lower third**: a **Translation** list (or "The one on screen"), so the stream's lower third can show a verse in English while the room reads it in Yoruba, or the other way round. Every verse sent from the Bible tab knows its book, chapter and verses, and the lower third looks it up in the translation chosen. Songs are not changed.
+- NEW: **place the Bible reference on the lower third:** above or below the verse, left, centre or right, or hidden; **As the theme has it** keeps the theme's own.
+- NEW: **a background picture for the lower third in the theme designer and the capture picker,** with **Upload** from the device, as side by side has. It is saved with the theme. The Capture tab uses the same picture row.
+- FIX: AI auto-follow no longer moves a presentation on by words that only resemble a song line while the preacher is mid-sentence (the cloud engine's in-progress speech); finished sentences already worked this way.
+- FIX: a spoken language picked for the on-device engine that Deepgram does not offer (Yoruba, Hausa and others) made the cloud engine ask Deepgram for it. The cloud engine now auto-detects instead, and its list says so.
+- CHANGED: Settings > AI auto-follow says that following a presentation by the words on its slides works with PowerPoint decks; a PDF comes in as pictures and follows the spoken commands only.
+
 ## [1.52.0] — 2026-12-15
 
 - Tablet 2.11.0: the tablet app carries everything in desktop 1.52.0 that the web app has (captures, side by side and Corner, logo and tag, the theme designer's layouts and dragging, Send to Multiview, EasyWorship 2009 and schedules).

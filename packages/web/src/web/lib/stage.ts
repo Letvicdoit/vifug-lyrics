@@ -5,7 +5,7 @@
  * StageSlide, then SENDS it to live. Live output (projector, /stream) only ever
  * sees LiveState, so lyrics and scripture render through the exact same engine.
  */
-import { liveBus, type LiveBackground, type LiveState, type LiveTheme } from "./live-bus";
+import { liveBus, type BibleRef, type LiveBackground, type LiveState, type LiveTheme } from "./live-bus";
 import { MAIN_SCREEN, stateEndpoint } from "./screens";
 import type { TextAlign, TextRun } from "./rich-text";
 
@@ -40,6 +40,8 @@ export type StageSlide = {
   sourceRuns?: TextRun[][];
   /** Per-slide alignment override. undefined/null = inherit the theme's. */
   textAlign?: TextAlign | null;
+  /** Bible slides: the verses and translation, so a screen can show another translation. */
+  bibleRef?: BibleRef | null;
 };
 
 export function stageToState(
@@ -79,6 +81,7 @@ export function stageToState(
     slideIndex: slide?.slideIndex ?? 0,
     slideCount: slide?.slideCount ?? 0,
     kind: slide?.kind,
+    bibleRef: live ? slide.bibleRef ?? null : null,
     theme: effectiveTheme,
   };
 }

@@ -9,7 +9,7 @@ import { useRoutedAudio } from "../hooks/use-audio-output";
 import { useDialog } from "../hooks/use-dialog";
 import { useThemeLooks } from "../hooks/use-theme-looks";
 import { SendToMultiview } from "./send-to-multiview";
-import { LogoAndTag, PipMock, SideBySideStyle, type PipLook } from "./side-by-side-style";
+import { BackgroundPicture, BandBible, LogoAndTag, PipMock, SideBySideStyle, type PipLook } from "./side-by-side-style";
 import { OverlaySlider, TextPlacementGrid } from "./overlay-controls";
 import QRCode from "qrcode";
 import { embedFor, isWebSource, parseWebSource, webSourceId } from "../lib/web-embed";
@@ -402,8 +402,8 @@ function StreamView({
 /** How the words sit over the video in the "Lyrics over video" layout. */
 export type LowerThirdLook = Pick<
   NonNullable<LiveCapture>,
-  | "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayTextVerticalPos" | "overlayTextAlign"
-  | "overlayBandPos" | "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox"
+  | "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayTextVerticalPos" | "overlayTextAlign"
+  | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox"
 >;
 const DEFAULT_LOOK: LowerThirdLook = {
   overlayMode: "lower_third",
@@ -931,12 +931,22 @@ export function LowerThirdStyle({ look, onChange, hint }: { look: LowerThirdLook
                 <input
                   type="color"
                   value={look.overlayBgColor ?? "#0a0a0c"}
-                  onChange={(e) => onChange({ overlayBgColor: e.target.value })}
+                  onChange={(e) => onChange({ overlayBgColor: e.target.value, overlayBgImage: null })}
                   className="h-6 w-8 cursor-pointer rounded border border-[var(--v-border)] bg-transparent p-0"
                 />
               </label>
             )}
           </div>
+        </div>
+      )}
+      {band && look.overlayBgEnabled !== false && (
+        <div className="mt-3">
+          <BackgroundPicture value={look.overlayBgImage ?? null} onChange={(url) => onChange({ overlayBgImage: url })} />
+        </div>
+      )}
+      {band && (
+        <div className="mt-3">
+          <BandBible look={look} onChange={onChange} />
         </div>
       )}
       {band && look.overlayBandPos && (
