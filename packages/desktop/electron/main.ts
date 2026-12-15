@@ -1130,7 +1130,7 @@ ipcMain.handle("update:install", async () => {
       const { done, value } = await reader.read();
       if (done) break;
       got += value.byteLength;
-      if (!out.write(value)) await new Promise((r) => out.once("drain", r));
+      if (!out.write(value)) await new Promise<void>((r) => out.once("drain", () => r()));
       if (total) {
         const pct = Math.floor((got / total) * 100);
         if (pct !== lastPct) {
