@@ -10,6 +10,7 @@ import { useOnlineLook } from "../hooks/use-online-look";
 import { useFullscreen } from "../hooks/use-fullscreen";
 import { usePreviewState, requestTake } from "../lib/preview-bus";
 import { subscribeSnapshot } from "../lib/realtime";
+import { resolveShortcuts, comboFromEvent, formatCombo } from "../lib/shortcuts";
 import { MAIN_SCREEN, screenThemeFor, type Screen } from "../lib/screens";
 import { STAGE_IDLE, type StageDisplayPayload } from "../lib/stage-display";
 import type { LiveState } from "../lib/live-bus";
@@ -557,19 +558,28 @@ export function Multiview({ onExit, exitLabel = "Close", onTake }: { onExit?: ()
     if (onTake) onTake();
     else requestTake();
   }, [onTake]);
-  // Enter takes too, in a multiview window of its own. Drawn over the
-  // operator window the operator's own GO LIVE shortcut already answers Enter.
+  // The take key (T unless rebound in Settings). A multiview window of its own
+  // also answers the Go live key (Enter), since it has no other use for it.
+  // Drawn over the operator window, the operator's own shortcut handler does
+  // both, so this one stands down there rather than taking twice.
+  const shortcuts = useMemo(() => resolveShortcuts(settings?.shortcuts), [settings?.shortcuts]);
+  const takeKey = shortcuts.take[0];
   useEffect(() => {
     if (onTake) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Enter" || e.defaultPrevented || e.repeat) return;
+      if (e.defaultPrevented || e.repeat) return;
       const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "SELECT" || t.tagName === "BUTTON" || t.tagName === "INPUT")) return;
-      if (canTake) take();
+      if (t && (t.tagName === "SELECT" || t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      const combo = comboFromEvent(e);
+      if (!combo) return;
+      if (shortcuts.take.includes(combo) || shortcuts.goLive.includes(combo)) {
+        e.preventDefault();
+        if (canTake) take();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onTake, canTake, take]);
+  }, [onTake, canTake, take, shortcuts]);
 
   // Everything a slot can show, for its menu.
   const options: { key: SourceKey; label: string; group: string }[] = [
@@ -777,7 +787,7 @@ export function Multiview({ onExit, exitLabel = "Close", onTake }: { onExit?: ()
           disabled={!canTake}
           title={
             canTake
-              ? "Send what is in Preview to Program (Enter)"
+              ? `Send what is in Preview to Program (${takeKey ? formatCombo(takeKey) : "no key set"})`
               : preview.available || onTake
                 ? "Nothing is cued in Preview"
                 : "Take works from a multiview on the same computer as the controls"
@@ -792,7 +802,7 @@ export function Multiview({ onExit, exitLabel = "Close", onTake }: { onExit?: ()
             letterSpacing: "0.05em",
           }}
         >
-          TAKE: Preview to Program
+          TAKE: Preview to Program{takeKey ? ` (${formatCombo(takeKey)})` : ""}
         </button>
         <span style={{ color: "rgba(255,255,255,0.45)", fontSize: 12 }}>Views</span>
         <div title="Number of views" style={{ display: "flex", borderRadius: 8, overflow: "hidden", border: "1px solid rgba(255,255,255,0.25)" }}>

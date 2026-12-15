@@ -1273,10 +1273,12 @@ export default function OperatorPage() {
       }
       const action = matchAction(e, shortcutMap);
       if (!action) return;
+      // "Take" belongs to the multiview; with none open the key stays a plain key.
+      if (action === "take" && !multiviewOpen) return;
       e.preventDefault();
       if (action === "next") advanceNext();
       else if (action === "prev") advancePrev();
-      else if (action === "goLive") sendLive();
+      else if (action === "goLive" || action === "take") sendLive();
       else if (action === "blank") stage.blank();
       else if (action === "clear") stage.clear();
       else if (action === "projector") projector.toggle();
