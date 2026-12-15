@@ -5,6 +5,8 @@ import { useSettings } from "../hooks/use-settings";
 import { TimerOverlay } from "../components/timer-overlay";
 import { StageView } from "../components/stage-view";
 import { STAGE_IDLE } from "../lib/stage-display";
+import { useThemes } from "../hooks/use-songs";
+import { themeToLive } from "../lib/live-bus";
 
 /**
  * Stage / confidence display for the worship team.
@@ -31,6 +33,11 @@ export default function StagePage() {
   const [state, setState] = useState<StageDisplayPayload>(STAGE_IDLE);
   const now = useClock();
   const settings = useSettings({ refetchInterval: 4000 }).data;
+  const themes = useThemes().data;
+  const stageTheme = useMemo(() => {
+    const row = settings?.stageThemeId ? themes?.find((t) => t.id === settings.stageThemeId) : null;
+    return row ? themeToLive(row as unknown as Record<string, unknown>) : null;
+  }, [settings?.stageThemeId, themes]);
 
   useEffect(() => {
     document.title = "Vifug Stage Display";
@@ -48,7 +55,7 @@ export default function StagePage() {
   return (
     <>
       <TimerOverlay timer={settings?.timer} screen="stage" />
-      <StageView state={state} clock={clock} parts={settings?.stageParts} />
+      <StageView state={state} clock={clock} parts={settings?.stageParts} theme={stageTheme} />
     </>
   );
 }

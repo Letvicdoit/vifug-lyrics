@@ -1,7 +1,7 @@
 import { isLight } from "./side-by-side-style";
 import { SlideRender } from "./slide-render";
 import { CaptureView } from "./capture";
-import type { LiveState, LiveCapture } from "../lib/live-bus";
+import { withThemeLook, type LiveState, type LiveCapture } from "../lib/live-bus";
 import { shapeRatio } from "../lib/capture-shape";
 import { useMediaUrl } from "../hooks/use-media-url";
 import { useAudioOutputMuted } from "../hooks/use-audio-output";
@@ -168,7 +168,8 @@ export function CaptureStage({
   // Hooks before the early return: a slide with no capture is the common
   // case and still needs the same mute state.
   const outputMuted = useAudioOutputMuted();
-  const capture = state.capture;
+  // The theme on screen designs the lower third and side by side, unless this capture has its own look.
+  const capture = withThemeLook(state.capture, state.theme);
   if (!capture) return <SlideRender state={state} scale={scale} playAudio={playAudio} />;
 
   const layout = capture.layout ?? "full";

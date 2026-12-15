@@ -7,6 +7,7 @@ import { fetchCubeText } from "../hooks/use-luts";
 import type { LiveCapture, CaptureLayout } from "../lib/live-bus";
 import { useRoutedAudio } from "../hooks/use-audio-output";
 import { useDialog } from "../hooks/use-dialog";
+import { useThemeLooks } from "../hooks/use-theme-looks";
 import { SendToMultiview } from "./send-to-multiview";
 import { PipMock, SideBySideStyle, type PipLook } from "./side-by-side-style";
 import { OverlaySlider, TextPlacementGrid } from "./overlay-controls";
@@ -220,9 +221,38 @@ function VideoFxCanvas({
  * A web page or live video link is shown as the page itself; everything else
  * is a video stream.
  */
+/** A stand-in for a camera, for designing a look without opening a real one. */
+export const SAMPLE_SOURCE = "sample:";
+
 export function CaptureView(props: Parameters<typeof StreamView>[0]) {
+  if (props.sourceId.startsWith(SAMPLE_SOURCE)) return <SamplePicture />;
   if (isWebSource(props.sourceId)) return <WebView sourceId={props.sourceId} />;
   return <StreamView {...props} />;
+}
+
+/** A person at a lectern against a stage wash: a camera shot, drawn. */
+function SamplePicture() {
+  return (
+    <svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
+      <defs>
+        <linearGradient id="vf-sample-bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#1e3a8a" />
+          <stop offset="0.6" stopColor="#4c1d95" />
+          <stop offset="1" stopColor="#0f172a" />
+        </linearGradient>
+        <radialGradient id="vf-sample-spot" cx="0.5" cy="0.35" r="0.5">
+          <stop offset="0" stopColor="#fde68a" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#fde68a" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="160" height="90" fill="url(#vf-sample-bg)" />
+      <rect width="160" height="90" fill="url(#vf-sample-spot)" />
+      <circle cx="80" cy="34" r="9" fill="#e5c3a5" />
+      <path d="M58 90 C58 62 66 48 80 48 C94 48 102 62 102 90 Z" fill="#1f2937" />
+      <path d="M76 48 L80 60 L84 48 Z" fill="#f8fafc" />
+      <rect x="64" y="66" width="32" height="24" rx="2" fill="#78350f" />
+    </svg>
+  );
 }
 
 /** A web page or YouTube/Vimeo service, filling its box. */
@@ -425,7 +455,21 @@ export function CapturePicker({
       try { localStorage.setItem(FULL_KEY, JSON.stringify(next)); } catch { /* not kept */ }
       return next;
     });
-  const lookFor = (l: CaptureLayout): Partial<CaptureLook> => (l === "overlay" ? look : l === "pip" ? pip : full);
+  // The theme on screen may already design the lower third and side by side.
+  // Then that is the default, and "Custom" gives this capture a look of its own.
+  const themeLooks = useThemeLooks();
+  const [custom, setCustom] = useState<{ overlay: boolean; pip: boolean }>(() => ({
+    overlay: !themeLooks?.overlay,
+    pip: !themeLooks?.pip,
+  }));
+  const overlayShown: LowerThirdLook = custom.overlay ? look : { ...look, ...themeLooks?.overlay };
+  const pipShown: PipLook = custom.pip ? pip : { ...pip, ...themeLooks?.pip };
+  const lookFor = (l: CaptureLayout): Partial<CaptureLook> & { ownLook?: boolean } =>
+    l === "overlay"
+      ? custom.overlay ? { ...look, ownLook: true } : { ownLook: false }
+      : l === "pip"
+        ? custom.pip ? { ...pip, ownLook: true } : { ownLook: false }
+        : full;
   // The source being previewed before it is cued.
   const [chosen, setChosen] = useState<CaptureSource | null>(null);
   const [phoneOpen, setPhoneOpen] = useState(false);
@@ -518,8 +562,15 @@ export function CapturePicker({
         ))}
       </div>
 
-      {layout === "overlay" && <LowerThirdStyle look={look} onChange={setLook} />}
-      {layout === "pip" && (
+      {(layout === "overlay" || layout === "pip") && (
+        <LookChoice
+          custom={custom[layout]}
+          designed={!!themeLooks?.[layout]}
+          onChange={(c) => setCustom((cur) => ({ ...cur, [layout]: c }))}
+        />
+      )}
+      {layout === "overlay" && custom.overlay && <LowerThirdStyle look={look} onChange={setLook} />}
+      {layout === "pip" && custom.pip && (
         <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
           <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">How side by side looks</p>
           <SideBySideStyle look={pip} onChange={setPip} />
@@ -584,10 +635,10 @@ export function CapturePicker({
                   <div className="mx-auto w-full">
                     {layout === "pip" ? (
                       <span className="relative block aspect-video w-full overflow-hidden rounded-sm border border-white/10 bg-black" style={{ containerType: "size" }} aria-hidden="true">
-                        <PipMock look={pip} />
+                        <PipMock look={pipShown} />
                       </span>
                     ) : (
-                      <LayoutThumb layout={layout} look={look} big />
+                      <LayoutThumb layout={layout} look={overlayShown} big />
                     )}
                   </div>
                   <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
@@ -602,7 +653,7 @@ export function CapturePicker({
                     How it will look on air: {chosen.name}
                   </p>
                   <div className="relative mx-auto aspect-video w-full overflow-hidden rounded bg-black" style={{ containerType: "size" }}>
-                    <OnAirMock source={chosen} layout={layout} look={look} pip={pip} full={full} />
+                    <OnAirMock source={chosen} layout={layout} look={overlayShown} pip={pipShown} full={full} />
                   </div>
                   <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
                     A live look at &ldquo;{chosen.name}&rdquo; with sample text in the {LAYOUTS.find((l) => l.id === layout)?.label.toLowerCase()} layout.
@@ -740,6 +791,31 @@ function OnAirMock({ source, layout, look, pip, full }: { source: CaptureSource;
   );
 }
 
+/** Theme's design, or a look of this capture's own. */
+function LookChoice({ custom, designed, onChange }: { custom: boolean; designed: boolean; onChange: (custom: boolean) => void }) {
+  const pill = (active: boolean) =>
+    `flex-1 min-h-9 rounded-md border px-2 text-[12px] transition-colors ${active ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"}`;
+  return (
+    <div className="mb-3 text-left">
+      <div className="flex gap-1.5" role="group" aria-label="Whose design">
+        <button type="button" aria-pressed={!custom} onClick={() => onChange(false)} className={pill(!custom)}>
+          Theme&rsquo;s design
+        </button>
+        <button type="button" aria-pressed={custom} onClick={() => onChange(true)} className={pill(custom)}>
+          Custom for this capture
+        </button>
+      </div>
+      <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
+        {!custom
+          ? designed
+            ? "Looks the way the theme on screen designs it. Change it in Settings, Themes, and every capture using it follows."
+            : "The theme on screen has no design for this yet, so the standard look is used. Design one in Settings, Themes."
+          : "Only this capture looks like this."}
+      </p>
+    </div>
+  );
+}
+
 /** Full screen: whether the picture fills the screen or shows all of it, and how far it is zoomed. */
 function FullScreenStyle({ look, onChange }: { look: FullLook; onChange: (patch: Partial<FullLook>) => void }) {
   const fill = (look.shape?.fit ?? (look.shape ? "cover" : "contain")) === "cover";
@@ -799,7 +875,7 @@ function LookBand({ look, text }: { look: LowerThirdLook; text: string }) {
 }
 
 /** Choose how the lower third looks, before the capture is cued. */
-function LowerThirdStyle({ look, onChange }: { look: LowerThirdLook; onChange: (patch: Partial<LowerThirdLook>) => void }) {
+export function LowerThirdStyle({ look, onChange, hint }: { look: LowerThirdLook; onChange: (patch: Partial<LowerThirdLook>) => void; hint?: string }) {
   const band = look.overlayMode !== "fullscreen";
   const pill = (active: boolean) =>
     `flex-1 rounded-md border px-2 py-1.5 text-[12px] transition-colors ${active ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"}`;
@@ -839,7 +915,7 @@ function LowerThirdStyle({ look, onChange }: { look: LowerThirdLook; onChange: (
         </div>
       )}
       <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
-        Seen in the preview below. You can still change these after the capture is cued, in the Media tab.
+        {hint ?? "Seen in the preview below. You can still change these after the capture is cued, in the Media tab."}
       </p>
     </section>
   );

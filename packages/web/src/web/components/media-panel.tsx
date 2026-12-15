@@ -9,10 +9,11 @@ import { UploadError } from "./upload-error";
 import { CapturePicker, snapshotSource } from "./capture";
 import { MyCaptures } from "./my-captures";
 import { SideBySideStyle } from "./side-by-side-style";
+import { useThemeLooks } from "../hooks/use-theme-looks";
 import { captureList, useCaptureList } from "../lib/capture-list";
 import type { CaptureSource } from "../lib/desktop";
 import { useLiveState } from "../hooks/use-live";
-import { liveBus, themeToLive, type LiveCapture } from "../lib/live-bus";
+import { liveBus, themeToLive, withThemeLook, type LiveCapture } from "../lib/live-bus";
 import type { StageSlide } from "../lib/stage";
 import type { LiveBackground } from "../lib/live-bus";
 import { MEDIA_FITS, fitLabel, resolveFit } from "../lib/media-fit";
@@ -109,11 +110,18 @@ export function MediaPanel({
   // LIVE (pending) - overlay/nameplate controls edit this one. Live edits go
   // straight to the bus so the change shows immediately, mirroring how the
   // Stream panel's video-volume slider updates the projector without a resend.
-  const currentCapture = live.capture ?? pendingCapture;
+  const rawCapture = live.capture ?? pendingCapture;
+  // As it is drawn: the theme on screen designs the lower third and side by
+  // side unless this capture has a look of its own.
+  const themeLooks = useThemeLooks();
+  const currentCapture = rawCapture ? withThemeLook(rawCapture, { ...live.theme, captureLooks: themeLooks }) : rawCapture;
   const speakerThemes = (useThemes().data ?? []).filter((t) => t.purpose === "speaker");
   const updateCapture = (patch: Partial<NonNullable<LiveCapture>>) => {
-    if (!currentCapture) return;
-    const updated = { ...currentCapture, ...patch };
+    if (!rawCapture || !currentCapture) return;
+    // Changing the look by hand gives this capture its own, starting from
+    // what it showed; anything else leaves the theme in charge of the look.
+    const touchesLook = Object.keys(patch).some((k) => k.startsWith("overlay") || k.startsWith("pip"));
+    const updated = touchesLook ? { ...currentCapture, ...patch, ownLook: true } : { ...rawCapture, ...patch };
     if (live.capture) liveBus().setCapture(updated);
     else onCueCapture(updated);
     // Each saved capture keeps the set-up last used with it.
@@ -325,6 +333,11 @@ export function MediaPanel({
                   <p className="text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
                     Lyrics / Bible over video
                   </p>
+                  <LookSource
+                    own={!!rawCapture?.ownLook}
+                    designed={!!themeLooks?.[currentCapture.layout === "pip" ? "pip" : "overlay"]}
+                    onTheme={() => updateCapture({ ownLook: false })}
+                  />
                   <div className="flex gap-1.5">
                     {(["fullscreen", "lower_third"] as const).map((m) => (
                       <button
@@ -452,6 +465,13 @@ export function MediaPanel({
                 {currentCapture.layout === "pip" && (
                   <div className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] p-2.5">
                     <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">How side by side looks</p>
+                    <div className="mb-2">
+                      <LookSource
+                    own={!!rawCapture?.ownLook}
+                    designed={!!themeLooks?.[currentCapture.layout === "pip" ? "pip" : "overlay"]}
+                    onTheme={() => updateCapture({ ownLook: false })}
+                  />
+                    </div>
                     <SideBySideStyle look={currentCapture} onChange={updateCapture} />
                   </div>
                 )}
@@ -1206,6 +1226,30 @@ function SessionMediaNote() {
       reach anything that is not this browser: an OBS source and a phone are separate browsers, so{" "}
       {held === 1 ? "it will not show" : "they will not show"} there. Install the desktop app if you need media
       every device can see.
+    </p>
+  );
+}
+
+/**
+ * Whose look this capture wears: the theme's design (Settings > Themes) or its
+ * own. Changing any look control below makes it its own; this takes it back.
+ */
+function LookSource({ own, designed, onTheme }: { own: boolean; designed: boolean; onTheme: () => void }) {
+  if (own) {
+    return (
+      <p className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
+        This capture has its own look.
+        <button type="button" onClick={onTheme} className="min-h-7 rounded-md border border-[var(--v-border)] px-2 text-[12px] text-[var(--v-text)] hover:bg-[var(--v-surface-3)]">
+          Use the theme&rsquo;s design
+        </button>
+      </p>
+    );
+  }
+  return (
+    <p className="text-[12px] text-[var(--v-text-faint)]">
+      {designed
+        ? "Using the design from the theme on screen. Change anything below to give this capture its own look."
+        : "The theme on screen has no design for this yet (Settings, Themes). Change anything below to set this capture's own look."}
     </p>
   );
 }

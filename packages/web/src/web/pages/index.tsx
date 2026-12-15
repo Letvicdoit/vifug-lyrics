@@ -816,6 +816,15 @@ export default function OperatorPage() {
 
   const liveState = useLiveState();
 
+  // A capture carries the main theme's lower-third and side-by-side design,
+  // so it wears it even when no song or verse is on screen to bring a theme.
+  const mainLooks = activeTheme.captureLooks ?? null;
+  useEffect(() => {
+    const same = (c: NonNullable<LiveCapture>) => JSON.stringify(c.themeLooks ?? null) === JSON.stringify(mainLooks);
+    if (liveState.capture && !same(liveState.capture)) liveBus().setCapture({ ...liveState.capture, themeLooks: mainLooks });
+    if (pendingCapture && !same(pendingCapture)) setPendingCapture({ ...pendingCapture, themeLooks: mainLooks });
+  }, [mainLooks, liveState.capture, pendingCapture]);
+
   /**
    * The library row behind the picture currently on the live screen.
    *

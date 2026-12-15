@@ -134,6 +134,10 @@ export type ThemeDraft = {
   purpose?: string | null;
   /** {color,radius} as JSON: a backdrop bar behind the words. */
   textBar?: string | null;
+  /** "audience", "stage" or an output screen's id; null = the audience screen. */
+  screen?: string | null;
+  /** {overlay, pip} as JSON: how the words sit over or beside a camera. */
+  captureLooks?: string | null;
 };
 
 /** Whether a theme belongs in a picker for this kind of content. */

@@ -4,7 +4,17 @@ import {
   AlignStartVertical, AlignCenterVertical, AlignEndVertical,
   AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
   ArrowDownToLine, ArrowDown, ArrowUp, ArrowUpToLine, Play,
+  Monitor, MonitorSpeaker, Type, PanelBottom, Columns2, Check,
 } from "lucide-react";
+import { useSettings, useUpdateSettings } from "../hooks/use-settings";
+import { MAIN_SCREEN } from "../lib/screens";
+import { StageView } from "./stage-view";
+import { CaptureStage } from "./capture-stage";
+import { LowerThirdStyle, SAMPLE_SOURCE } from "./capture";
+import { SideBySideStyle } from "./side-by-side-style";
+import { useCaptureList } from "../lib/capture-list";
+import { parseCaptureLooks, type CaptureLooks } from "../lib/live-bus";
+import type { StageDisplayPayload } from "../lib/stage-display";
 import { SlideRender } from "./slide-render";
 import { FontPicker } from "./font-picker";
 import { MediaPicker } from "./media-picker";
@@ -123,6 +133,42 @@ export function ThemeDesigner({
     [patch],
   );
   useEffect(() => setDraft({}), [theme.id]);
+
+  // Which screen this design is for. Stored on the theme, so it opens on the
+  // same screen next time; using it on that screen is a separate, explicit step.
+  const settings = useSettings().data;
+  const saveSettings = useUpdateSettings();
+  const extraScreens = (settings?.screens ?? []).filter((sc) => sc.id !== MAIN_SCREEN);
+  const target = row.screen && (row.screen === "stage" || extraScreens.some((sc) => sc.id === row.screen)) ? row.screen : "audience";
+  const stageMode = target === "stage";
+  const targetName = target === "audience" ? "the audience screen" : stageMode ? "the stage display" : extraScreens.find((sc) => sc.id === target)?.name ?? "";
+  const usedOnTarget =
+    target === "audience" ? null : stageMode ? settings?.stageThemeId === theme.id : extraScreens.find((sc) => sc.id === target)?.themeId === theme.id;
+  const applyOnTarget = (on: boolean) => {
+    if (!settings || target === "audience") return;
+    if (stageMode) saveSettings.mutate({ ...settings, stageThemeId: on ? theme.id : null });
+    else
+      saveSettings.mutate({
+        ...settings,
+        screens: (settings.screens ?? []).map((sc) => (sc.id === target ? { ...sc, themeId: on ? theme.id : null } : sc)),
+      });
+  };
+
+  // How the words sit with a camera: on their own, over it, or beside it.
+  const [layoutTab, setLayoutTab] = useState<"words" | "overlay" | "pip">("words");
+  useEffect(() => setLayoutTab("words"), [theme.id]);
+  const looks: CaptureLooks = parseCaptureLooks(row.captureLooks) ?? {};
+  const setCaptureLook = (k: "overlay" | "pip", p: Record<string, unknown>) =>
+    change({ captureLooks: JSON.stringify({ ...looks, [k]: { ...looks[k], ...p } }) });
+  const resetCaptureLook = (k: "overlay" | "pip") => {
+    const next = { ...looks };
+    delete next[k];
+    change({ captureLooks: Object.keys(next).length ? JSON.stringify(next) : null });
+  };
+  // The video in the preview: a drawn stand-in, or one of the operator's own captures.
+  const captureItems = useCaptureList();
+  const [videoId, setVideoId] = useState<string>(SAMPLE_SOURCE);
+  const video = captureItems.find((c) => c.capture.sourceId === videoId)?.capture ?? null;
 
   const [sample, setSample] = useState(sampleFor(theme.purpose));
   // A Scripture theme is judged on a verse, a lyric theme on lines of a song,
@@ -384,6 +430,15 @@ export function ThemeDesigner({
     rev: 0,
   };
 
+  const stageSample: StageDisplayPayload = {
+    status: "live",
+    current: { lines: s.lines, caption: s.caption || "Verse 1", title: sample === 2 ? "Scripture" : "Amazing Grace", index: 0, count: 4 },
+    next: { lines: ["’Twas grace that taught my heart to fear", "And grace my fears relieved"], caption: "Verse 2" },
+    notes: "Key of G. Slow down for the last chorus.",
+    mode: sample === 2 ? "bible" : "lyrics",
+    rev: 0,
+  };
+
   useEffect(() => {
     if (embedded || !onClose) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -395,6 +450,79 @@ export function ThemeDesigner({
         <div className={embedded ? "grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]" : "grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 lg:grid-cols-[minmax(0,1fr)_320px]"}>
           {/* The slide, with the text box on top of it. */}
           <div className={embedded ? "min-w-0 self-start xl:sticky xl:top-0" : "min-w-0"}>
+            <div className="mb-3 space-y-2.5 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-3">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Screen this design is for">
+                <span className="w-20 shrink-0 text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Design for</span>
+                {[
+                  { id: "audience", name: "Audience screen", Icon: Monitor },
+                  { id: "stage", name: "Stage display", Icon: MonitorSpeaker },
+                  ...extraScreens.map((sc) => ({ id: sc.id, name: sc.name, Icon: Monitor })),
+                ].map(({ id, name, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={target === id}
+                    onClick={() => change({ screen: id === "audience" ? null : id })}
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3 text-[12px] transition-colors ${
+                      target === id
+                        ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+                        : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" /> {name}
+                  </button>
+                ))}
+                {usedOnTarget !== null && (
+                  <button
+                    type="button"
+                    onClick={() => applyOnTarget(!usedOnTarget)}
+                    className={`ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-[12px] font-semibold ${
+                      usedOnTarget ? "border border-emerald-600/50 text-emerald-400 hover:bg-emerald-600/10" : "bg-[var(--v-accent)] text-black hover:opacity-90"
+                    }`}
+                    title={usedOnTarget ? `Stop using this theme on ${targetName}` : undefined}
+                  >
+                    {usedOnTarget ? <><Check className="h-4 w-4" aria-hidden="true" /> On {targetName}</> : <>Use on {targetName}</>}
+                  </button>
+                )}
+              </div>
+              {!stageMode && (
+                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Layout to design">
+                  <span className="w-20 shrink-0 text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Layout</span>
+                  {([
+                    { id: "words", name: "Full screen", Icon: Type, hint: "The words on their own" },
+                    { id: "overlay", name: "Lower third", Icon: PanelBottom, hint: "The words over a camera or video" },
+                    { id: "pip", name: "Side by side", Icon: Columns2, hint: "The words beside a camera or video" },
+                  ] as const).map(({ id, name, Icon, hint }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      title={hint}
+                      aria-pressed={layoutTab === id}
+                      onClick={() => setLayoutTab(id)}
+                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3 text-[12px] transition-colors ${
+                        layoutTab === id
+                          ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+                          : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" /> {name}
+                      {id !== "words" && looks[id] && <span className="h-1.5 w-1.5 rounded-full bg-[var(--v-accent)]" aria-label="designed" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <p className="text-[11px] text-[var(--v-text-faint)]">
+                {stageMode
+                  ? "The band and preacher's monitor. The theme's font, colours, outline, shadow and alignment dress the words; the clock, next slide and notes stay where they are."
+                  : layoutTab === "words"
+                    ? target === "audience"
+                      ? "How the words look on their own. Choose which songs, Scripture or slides use this theme with the Use for buttons above."
+                      : `How the words look on ${targetName}.`
+                    : layoutTab === "overlay"
+                      ? "How the words sit over a camera, capture card or YouTube video. Every capture shown with this theme uses this, unless it is given its own look."
+                      : "How the words sit beside a camera, capture card or YouTube video. Every capture shown with this theme uses this, unless it is given its own look."}
+              </p>
+            </div>
             <div
               ref={canvasRef}
               className="relative aspect-video w-full select-none overflow-hidden rounded-lg border border-[var(--v-border)] bg-black outline-none focus-visible:border-[var(--v-accent)]"
@@ -406,6 +534,25 @@ export function ThemeDesigner({
               onPointerUp={end}
               onPointerCancel={end}
             >
+              {stageMode ? (
+                <StageView state={stageSample} clock="10:30:00" scale theme={liveTheme} />
+              ) : layoutTab !== "words" ? (
+                <CaptureStage
+                  key={replay}
+                  scale
+                  state={{
+                    ...state,
+                    theme: { ...state.theme, captureLooks: looks },
+                    capture: {
+                      sourceId: video?.sourceId ?? SAMPLE_SOURCE,
+                      name: video?.name ?? "Sample camera",
+                      kind: video?.kind ?? "camera",
+                      layout: layoutTab,
+                    },
+                  }}
+                />
+              ) : (
+              <>
               <SlideRender key={replay} state={state} scale />
               {/* Guides appear while a box edge is on the middle or an edge. */}
               {guides.x !== null && <span className="pointer-events-none absolute inset-y-0 w-px bg-[var(--v-accent)]" style={{ left: `${guides.x}%` }} />}
@@ -453,6 +600,8 @@ export function ThemeDesigner({
                   />
                 </div>
               ))}
+              </>
+              )}
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Sample</span>
@@ -465,12 +614,61 @@ export function ThemeDesigner({
                   {x.label}
                 </button>
               ))}
-              <span className="ml-auto text-[11px] text-[var(--v-text-faint)]">Drag the box to move it, its edges to resize. Saved as you go.</span>
+              <span className="ml-auto text-[11px] text-[var(--v-text-faint)]">
+                {stageMode || layoutTab !== "words" ? "Saved as you go." : "Drag the box to move it, its edges to resize. Saved as you go."}
+              </span>
             </div>
+            {!stageMode && layoutTab !== "words" && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Video</span>
+                {[{ id: SAMPLE_SOURCE, name: "Sample picture" }, ...captureItems.map((c) => ({ id: c.capture.sourceId, name: c.capture.name }))].map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    aria-pressed={videoId === v.id}
+                    onClick={() => setVideoId(v.id)}
+                    className={`max-w-[180px] truncate rounded-md border px-2.5 py-1 text-xs ${videoId === v.id ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)]"}`}
+                  >
+                    {v.name}
+                  </button>
+                ))}
+                {!captureItems.length && (
+                  <span className="text-[11px] text-[var(--v-text-faint)]">Add cameras in Media, Capture to see your own picture here.</span>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Everything else about the look. */}
           <div className="space-y-4">
+            {!stageMode && layoutTab === "overlay" && (
+              <div>
+                <LowerThirdStyle
+                  look={looks.overlay ?? { overlayMode: "lower_third", overlayHeightPct: 32, overlayWidthPct: 100, overlayBgEnabled: true, overlayBgColor: "#0a0a0c", overlayTextVerticalPos: "center", overlayTextAlign: "center" }}
+                  onChange={(p) => setCaptureLook("overlay", p)}
+                  hint="Seen in the preview. The font, colour, outline and shadow below are the words' own, in every layout."
+                />
+                {looks.overlay && (
+                  <button type="button" onClick={() => resetCaptureLook("overlay")} className="-mt-2 inline-flex items-center gap-1.5 text-[11px] text-[var(--v-text-faint)] underline">
+                    <RotateCcw className="h-3 w-3" /> Back to the standard lower third
+                  </button>
+                )}
+              </div>
+            )}
+            {!stageMode && layoutTab === "pip" && (
+              <section className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3">
+                <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">How side by side looks</p>
+                <SideBySideStyle look={looks.pip ?? {}} onChange={(p) => setCaptureLook("pip", p)} />
+                {looks.pip && (
+                  <button type="button" onClick={() => resetCaptureLook("pip")} className="mt-3 inline-flex items-center gap-1.5 text-[11px] text-[var(--v-text-faint)] underline">
+                    <RotateCcw className="h-3 w-3" /> Back to the standard side by side
+                  </button>
+                )}
+              </section>
+            )}
+            {/* The stage display places its own words: no box to move there. */}
+            {!stageMode && (
+            <>
             <section>
               <p className={label}>Align &amp; position</p>
               <div className="mb-2 flex flex-wrap gap-1">
@@ -606,6 +804,8 @@ export function ThemeDesigner({
               </div>
               <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">Where the words sit inside the box.</p>
             </section>
+            </>
+            )}
 
             <section>
               <p className={label}>Font</p>

@@ -180,6 +180,11 @@ export const themes = sqliteTable("themes", {
   fontFamily: text("font_family"),
   // Drop shadow behind the words, JSON {color,blur,x,y}.
   textShadow: text("text_shadow"),
+  // Which screen the theme is designed for: "audience", "stage" or an output
+  // screen's id; null = the audience screen.
+  screen: text("screen"),
+  // How the words sit beside or over a camera: JSON {overlay, pip}, see LiveTheme.captureLooks.
+  captureLooks: text("capture_looks"),
 });
 
 export const fonts = sqliteTable("fonts", {

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { LiveTheme } from "../lib/live-bus";
 import {
   stageShows,
   type StageDisplayPayload,
@@ -27,6 +28,7 @@ export function StageView({
   clock,
   scale = false,
   parts,
+  theme,
 }: {
   state: StageDisplayPayload;
   /** Passed in rather than ticked here, so a preview and the monitor agree. */
@@ -35,6 +37,13 @@ export function StageView({
   scale?: boolean;
   /** Parts switched off in Settings. Absent = the whole display. */
   parts?: Partial<Record<StagePart, boolean>> | null;
+  /**
+   * A theme designed for the stage display (Settings, Themes, Design for:
+   * Stage display). Its font, weight, colours, outline, shadow and alignment
+   * dress the current slide; the layout around it stays fixed, so the clock
+   * and the next slide are always where the band expects them.
+   */
+  theme?: LiveTheme | null;
 }) {
   const showReference = stageShows(parts, "reference");
   const showClock = stageShows(parts, "clock");
@@ -57,7 +66,22 @@ export function StageView({
   const root: CSSProperties = {
     ["--u" as string]: u,
     ...(scale ? { containerType: "size" } : {}),
+    ...(theme?.bgColor ? { background: theme.bgColor } : {}),
   };
+  const words: CSSProperties = theme
+    ? {
+        ...(theme.fontFamily ? { fontFamily: theme.fontFamily } : {}),
+        fontWeight: theme.fontWeight ?? 700,
+        color: theme.textColor,
+        ...(theme.textOutline?.width
+          ? { WebkitTextStroke: `calc(var(--u) * ${theme.textOutline.width / 12}) ${theme.textOutline.color}`, paintOrder: "stroke fill" }
+          : {}),
+        ...(theme.textShadow
+          ? { textShadow: `calc(var(--u) * ${theme.textShadow.x / 12}) calc(var(--u) * ${theme.textShadow.y / 12}) calc(var(--u) * ${theme.textShadow.blur / 12}) ${theme.textShadow.color}` }
+          : {}),
+      }
+    : {};
+  const align = theme?.textAlign ?? "center";
 
   return (
     <div
@@ -115,9 +139,9 @@ export function StageView({
             ● Screen blanked
           </div>
         ) : live ? (
-          <div className="w-full text-center">
+          <div className="w-full" style={{ textAlign: align }}>
             {state.current!.lines.map((l, i) => (
-              <div key={i} className="font-lyric font-bold leading-tight" style={size(4.5)}>
+              <div key={i} className="font-lyric font-bold leading-tight" style={{ ...size(4.5), ...words }}>
                 {l}
               </div>
             ))}
