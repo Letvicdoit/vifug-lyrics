@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { ImageIcon } from "lucide-react";
+import { useRef, useState } from "react";
+import { ImageIcon, Loader2, Upload } from "lucide-react";
 import type { CaptureShape, LiveCapture, PipBox, TextFrame } from "../lib/live-bus";
-import { useMedia } from "../hooks/use-media";
+import { useMedia, useUploadMedia } from "../hooks/use-media";
 import { useMediaUrl } from "../hooks/use-media-url";
 import { OverlaySlider } from "./overlay-controls";
 
@@ -381,8 +382,9 @@ function LogoAndTag({ look, onChange }: { look: PipLook; onChange: (patch: Parti
               <img src={m.url} alt="" className="h-full w-full object-contain" loading="lazy" />
             </button>
           ))}
+          <UploadPicture label="Upload a logo" onUploaded={(url) => onChange({ pipLogo: url })} />
         </div>
-        {!images.length && <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">Add your logo in Media, Images to use it here.</p>}
+        {!images.length && <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">Upload your logo from this device. A PNG with a clear background looks best.</p>}
         {look.pipLogo && place("logo", logoBoxOf(look))}
       </fieldset>
       <label className="block">
@@ -405,6 +407,50 @@ function LogoAndTag({ look, onChange }: { look: PipLook; onChange: (patch: Parti
       )}
       <p className="text-[11px] text-[var(--v-text-faint)]">In the theme designer, drag the logo or the tag anywhere, and pull a corner to resize.</p>
     </div>
+  );
+}
+
+/**
+ * A picture from this device, straight into the media library and chosen at
+ * once, so a logo does not need a trip to the Media tab first.
+ */
+function UploadPicture({ label, onUploaded }: { label: string; onUploaded: (url: string) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const upload = useUploadMedia();
+  const [problem, setProblem] = useState<string | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => ref.current?.click()}
+        disabled={upload.isPending}
+        aria-label={label}
+        title={label}
+        className="inline-flex h-10 items-center gap-1.5 rounded-md border border-dashed border-[var(--v-border)] px-2.5 text-[11px] text-[var(--v-text)] hover:bg-[var(--v-surface-3)] disabled:opacity-60"
+      >
+        {upload.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Upload className="h-3.5 w-3.5" aria-hidden="true" />}
+        {upload.isPending ? "Uploading" : "Upload"}
+      </button>
+      <input
+        ref={ref}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          setProblem(null);
+          try {
+            const item = await upload.mutateAsync(file);
+            onUploaded(item.url);
+          } catch (err) {
+            setProblem(err instanceof Error ? err.message : "The picture could not be uploaded.");
+          }
+        }}
+      />
+      {problem && <p role="alert" className="basis-full text-[11px] text-red-400">{problem}</p>}
+    </>
   );
 }
 
@@ -437,10 +483,11 @@ function BackgroundPicture({ value, onChange }: { value: string | null; onChange
             <img src={m.url} alt="" className="h-full w-full object-cover" loading="lazy" />
           </button>
         ))}
+        <UploadPicture label="Upload a picture" onUploaded={onChange} />
       </div>
       {!images.length && (
         <p className="mt-1 flex items-center gap-1.5 text-[11px] text-[var(--v-text-faint)]">
-          <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Add pictures in Media, Images to use one here.
+          <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Upload a picture from this device, or add some in Media, Images.
         </p>
       )}
     </fieldset>
