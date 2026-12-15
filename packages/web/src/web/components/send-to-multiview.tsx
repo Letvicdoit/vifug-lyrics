@@ -100,7 +100,7 @@ export function SendToMultiview({
             </button>
           ))}
           <p className="mt-1 border-t border-[var(--v-border)] px-2.5 pt-2 text-[12px] text-[var(--v-text-faint)]">
-            Open Multiview from the top bar to see it.
+            To see it, open Multiview from Menu, Window (in the desktop app, the Window menu).
           </p>
         </div>
       )}

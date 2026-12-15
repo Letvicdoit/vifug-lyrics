@@ -3,10 +3,13 @@ import { isTabletShell } from "../lib/tablet-shell";
 import { MediaImg, MediaVideo } from "./media-el";
 import { SendToScreen } from "./send-to-screen";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Upload, Loader2, Trash2, Image as ImageIcon, Film, MonitorPlay, Square, X, Frame, Repeat, Volume2, VolumeX } from "lucide-react";
+import { Upload, Loader2, Trash2, Image as ImageIcon, Film, Frame, Repeat, Volume2, VolumeX } from "lucide-react";
 import { useSessionMedia, useMedia, useUploadMedia, useDeleteMedia, useUpdateMedia, type MediaItem, type MediaKind } from "../hooks/use-media";
 import { UploadError } from "./upload-error";
-import { CapturePicker } from "./capture";
+import { CapturePicker, snapshotSource } from "./capture";
+import { MyCaptures } from "./my-captures";
+import { captureList, useCaptureList } from "../lib/capture-list";
+import type { CaptureSource } from "../lib/desktop";
 import { useLiveState } from "../hooks/use-live";
 import { liveBus, themeToLive, type LiveCapture } from "../lib/live-bus";
 import type { StageSlide } from "../lib/stage";
@@ -112,6 +115,16 @@ export function MediaPanel({
     const updated = { ...currentCapture, ...patch };
     if (live.capture) liveBus().setCapture(updated);
     else onCueCapture(updated);
+    // Each saved capture keeps the set-up last used with it.
+    captureList.remember(updated);
+  };
+  const captures = useCaptureList();
+  const addCapture = (c: NonNullable<LiveCapture>, s: CaptureSource) => {
+    const id = captureList.add(c);
+    // A still for its tile, taken once the picker has let go of the device.
+    setTimeout(() => {
+      void snapshotSource(s).then((t) => t && captureList.setThumb(id, t));
+    }, 400);
   };
   const bgImages = (media.data ?? []).filter((m) => m.type === "image");
 
@@ -230,70 +243,35 @@ export function MediaPanel({
       <UploadError error={upload.error} />
 
       {tab === "capture" ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-5 text-center">
-          {live.capture ? (
-            <>
-              <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--v-live-soft)]">
-                <MonitorPlay className="h-8 w-8 text-[var(--v-live)]" />
-              </div>
-              <div>
-                <p className="font-display text-lg font-semibold">Live: {live.capture.name}</p>
-                <p className="text-sm text-[var(--v-text-faint)]">This capture is on the screen right now.</p>
-              </div>
-              <button
-                onClick={() => liveBus().setCapture(null)}
-                className="flex items-center gap-1.5 rounded-md border border-[var(--v-live)] px-3 py-1.5 text-xs font-medium text-[var(--v-live)] hover:bg-[var(--v-live-soft)]"
-              >
-                <Square className="h-3.5 w-3.5" /> Stop capture
-              </button>
-            </>
-          ) : pendingCapture ? (
-            <>
-              <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--v-accent-soft)]">
-                <MonitorPlay className="h-8 w-8 text-[var(--v-accent)]" />
-              </div>
-              <div>
-                <p className="font-display text-lg font-semibold">Previewing: {pendingCapture.name}</p>
-                <p className="text-sm text-[var(--v-text-faint)]">
-                  Check the Preview panel, then press GO LIVE to send it to the screen.
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => setCapturePickerOpen(true)}
-                  className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-1.5 text-xs hover:bg-[var(--v-surface)]"
-                >
-                  Change source
-                </button>
-                {/* Cueing a capture used to be one-way: nothing dropped it
-                    again short of sending it live, so a source picked by
-                    mistake sat in Preview for the rest of the service. */}
-                <button
-                  onClick={() => onCueCapture(null)}
-                  className="flex items-center gap-1.5 rounded-md border border-[var(--v-border)] px-3 py-1.5 text-xs text-[var(--v-text-faint)] hover:bg-[var(--v-surface)] hover:text-[var(--v-text)]"
-                >
-                  <X className="h-3.5 w-3.5" /> Remove from preview
-                </button>
-              </div>
-            </>
+        /* Captures on the left, the chosen one's settings on the right - the
+           same shape as the images and videos tabs. */
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          <div className="v-scroll min-h-[40vh] flex-1 overflow-y-auto p-5 lg:min-h-0">
+            <MyCaptures
+              live={live.capture}
+              pending={pendingCapture}
+              onCue={(c) => onCueCapture(c)}
+              onAdd={() => setCapturePickerOpen(true)}
+            />
+          </div>
+
+          <aside className="v-scroll flex w-full shrink-0 flex-col gap-3 overflow-y-auto border-t border-[var(--v-border)] bg-[var(--v-surface-2)] p-4 lg:w-80 lg:border-l lg:border-t-0 xl:w-96">
+          {currentCapture ? (
+            <div>
+              <p className="text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
+                Settings for {live.capture ? "the live capture" : "Preview"}
+              </p>
+              <p className="truncate font-display text-base font-semibold" title={currentCapture.name}>{currentCapture.name}</p>
+              <p className="text-[12px] text-[var(--v-text-faint)]">
+                {live.capture
+                  ? "Changes show on the screen straight away."
+                  : "Check the Preview panel, then press GO LIVE."}
+              </p>
+            </div>
           ) : (
-            <>
-              <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--v-surface-2)]">
-                <MonitorPlay className="h-8 w-8 text-[var(--v-text-faint)]" />
-              </div>
-              <div>
-                <p className="font-display text-lg font-semibold">No source chosen</p>
-                <p className="text-sm text-[var(--v-text-faint)]">
-                  Pick a camera, capture card, screen or window to preview before sending it live.
-                </p>
-              </div>
-              <button
-                onClick={() => setCapturePickerOpen(true)}
-                className="flex items-center gap-1.5 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-1.5 text-xs hover:bg-[var(--v-surface)]"
-              >
-                <MonitorPlay className="h-3.5 w-3.5" /> Choose source
-              </button>
-            </>
+            <p className="text-[13px] text-[var(--v-text-faint)]">
+              Click a capture to cue it to Preview. Its sound, layout, name bar and green screen settings show here.
+            </p>
           )}
 
           <CaptureScenes
@@ -305,7 +283,7 @@ export function MediaPanel({
           />
 
           {currentCapture && (
-            <div className="w-full max-w-sm space-y-3 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-3 text-left">
+            <div className="w-full space-y-3 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
               {/* Sound. A camera or capture card can use the room mic, since
                   the thing being filmed is usually speaking into a PA the
                   camera's own mic hears badly. A screen or window has no mic
@@ -904,12 +882,18 @@ export function MediaPanel({
             </div>
           )}
 
+          </aside>
+
           {capturePickerOpen && (
             <CapturePicker
               onClose={() => setCapturePickerOpen(false)}
+              addedIds={captures.map((c) => c.capture.sourceId)}
+              onAdd={(s, layout, look) => addCapture({ sourceId: s.id, name: s.name, kind: s.kind, layout, ...look }, s)}
               onPick={(s, layout, look) => {
                 // Cue it, don't broadcast it: GO LIVE commits the capture.
-                onCueCapture({ sourceId: s.id, name: s.name, kind: s.kind, layout, ...look });
+                const c = { sourceId: s.id, name: s.name, kind: s.kind, layout, ...look };
+                addCapture(c, s);
+                onCueCapture(c);
                 setCapturePickerOpen(false);
               }}
             />

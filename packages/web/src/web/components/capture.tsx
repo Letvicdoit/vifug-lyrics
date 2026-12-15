@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Monitor, AppWindow, X, Video } from "lucide-react";
+import { Loader2, Monitor, AppWindow, X, Video, Check, Plus } from "lucide-react";
 import { getDesktopAPI, type CaptureSource } from "../lib/desktop";
 import { colorFilterCss } from "../lib/color-filters";
 import { applyLutToImageData, cacheLut, getCachedLut, parseCubeFile, type Lut3D } from "../lib/lut";
@@ -12,6 +12,7 @@ import { OverlaySlider, TextPlacementGrid } from "./overlay-controls";
 import QRCode from "qrcode";
 import { embedFor, isWebSource, parseWebSource, webSourceId } from "../lib/web-embed";
 import { checkUrl, loadLinks, openUrlStream, saveLinks, isUrlSource, urlOfSource, urlSourceId, type SavedLink } from "../lib/url-stream";
+import { youtubeThumb } from "../lib/capture-list";
 import { castPageUrl, newRoomCode, senderPresent, isCastSource, castRoomOf, openCastStream, closeCastStream } from "../lib/cast";
 
 /**
@@ -373,10 +374,19 @@ const LAYOUTS: { id: CaptureLayout; label: string; hint: string }[] = [
 
 export function CapturePicker({
   onPick,
+  onAdd,
+  addedIds,
   onClose,
 }: {
   /** `look` is how the words sit when the layout is "Lyrics over video". */
   onPick: (source: CaptureSource, layout: CaptureLayout, look?: LowerThirdLook) => void;
+  /**
+   * Given, the picker adds to "My captures" and stays open, so several
+   * cameras and screens can be added in one go.
+   */
+  onAdd?: (source: CaptureSource, layout: CaptureLayout, look?: LowerThirdLook) => void;
+  /** Sources already in "My captures", marked on their tiles. */
+  addedIds?: string[];
   onClose: () => void;
 }) {
   const [layout, setLayout] = useState<CaptureLayout>("full");
@@ -391,6 +401,9 @@ export function CapturePicker({
   // The source being previewed before it is cued.
   const [chosen, setChosen] = useState<CaptureSource | null>(null);
   const [phoneOpen, setPhoneOpen] = useState(false);
+  // The last one added, named in the line that confirms it.
+  const [justAdded, setJustAdded] = useState<string | null>(null);
+  const added = new Set(addedIds ?? []);
   const [sources, setSources] = useState<CaptureSource[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const desktop = getDesktopAPI();
@@ -494,7 +507,9 @@ export function CapturePicker({
       >
         <div className="border-b border-[var(--v-border)] px-4 pt-3">
           <div className="mb-3 flex items-center justify-between">
-            <h2 id="capture-picker-title" className="text-sm font-semibold">Capture a screen or window</h2>
+            <h2 id="capture-picker-title" className="text-sm font-semibold">
+              {onAdd ? "Add cameras, screens and links" : "Capture a screen or window"}
+            </h2>
             <button
               onClick={onClose}
               aria-label="Close capture picker"
@@ -511,6 +526,21 @@ export function CapturePicker({
         <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <div className="shrink-0 border-b border-[var(--v-border)] p-4 lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
             <div className="mx-auto w-full max-w-md lg:max-w-none">
+              {onAdd && justAdded && !chosen && (
+                <div role="status" className="mb-3 flex items-center gap-2 rounded-md border border-emerald-600/40 bg-emerald-600/10 px-3 py-2 text-[13px]">
+                  <Check className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    Added &ldquo;<span className="font-medium">{justAdded}</span>&rdquo;. {added.size} in your captures. Pick another, or close when you are done.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="shrink-0 rounded-md bg-[var(--v-accent)] px-3 py-1.5 text-xs font-semibold text-black"
+                  >
+                    Done
+                  </button>
+                </div>
+              )}
               {!chosen && (
                 <div className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3">
                   <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
@@ -548,12 +578,25 @@ export function CapturePicker({
                     >
                       Choose another
                     </button>
+                    {onAdd && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onAdd(chosen, layout, layout === "overlay" ? look : undefined);
+                          setJustAdded(chosen.name);
+                          setChosen(null);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-[var(--v-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--v-accent)] hover:bg-[var(--v-accent-soft)]"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> {added.has(chosen.id) ? "Update in my captures" : "Add to my captures"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onPick(chosen, layout, layout === "overlay" ? look : undefined)}
                       className="rounded-md bg-[var(--v-accent)] px-3 py-1.5 text-xs font-semibold text-black"
                     >
-                      Cue to Preview
+                      {onAdd ? "Add and cue to Preview" : "Cue to Preview"}
                     </button>
                   </div>
                 </div>
@@ -597,8 +640,14 @@ export function CapturePicker({
                       <button
                         key={s.id}
                         onClick={() => setChosen(s)}
-                        className={`group overflow-hidden rounded-md border-2 bg-black text-left transition-colors hover:border-[var(--v-accent)] ${chosen?.id === s.id ? "border-[var(--v-accent)]" : "border-[var(--v-border)]"}`}
+                        aria-pressed={chosen?.id === s.id}
+                        className={`group relative overflow-hidden rounded-md border-2 bg-black text-left transition-colors hover:border-[var(--v-accent)] ${chosen?.id === s.id ? "border-[var(--v-accent)]" : "border-[var(--v-border)]"}`}
                       >
+                        {added.has(s.id) && (
+                          <span className="absolute right-1 top-1 z-10 inline-flex items-center gap-1 rounded bg-emerald-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                            <Check className="h-3 w-3" aria-hidden="true" /> Added
+                          </span>
+                        )}
                         {s.thumbnail ? (
                           <img src={s.thumbnail} alt="" className="aspect-video w-full object-contain" />
                         ) : s.kind === "camera" && chosen?.id !== s.id ? (
@@ -1072,6 +1121,67 @@ function CameraTile({ source }: { source: CaptureSource }) {
     );
   }
   return <video ref={ref} autoPlay playsInline muted className="aspect-video w-full bg-black object-contain" />;
+}
+
+/** Draw a picture (a video frame or an image) into a small JPEG. */
+function toThumb(el: CanvasImageSource, w: number, h: number): string | null {
+  if (!w || !h) return null;
+  const c = document.createElement("canvas");
+  c.width = 192;
+  c.height = 108;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, 192, 108);
+  const k = Math.min(192 / w, 108 / h);
+  ctx.drawImage(el, (192 - w * k) / 2, (108 - h * k) / 2, w * k, h * k);
+  try {
+    return c.toDataURL("image/jpeg", 0.72);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A small still of a source, for its tile in "My captures". Screens and
+ * windows come with one; a camera is opened for a moment and one frame kept;
+ * a YouTube link uses the video's own picture. Links, phones and cards that
+ * are busy elsewhere get none, and their tile shows an icon instead.
+ */
+export async function snapshotSource(source: CaptureSource): Promise<string | null> {
+  if (isWebSource(source.id)) return youtubeThumb(parseWebSource(source.id).url);
+  if (source.thumbnail) {
+    const img = new Image();
+    img.src = source.thumbnail;
+    try {
+      await img.decode();
+      return toThumb(img, img.naturalWidth, img.naturalHeight);
+    } catch {
+      return null;
+    }
+  }
+  if (!source.id.startsWith(CAMERA_PREFIX)) return null;
+  let stream: MediaStream | null = null;
+  try {
+    stream = await openSourceStream(source.id);
+    const v = document.createElement("video");
+    v.muted = true;
+    v.playsInline = true;
+    v.srcObject = stream;
+    await v.play();
+    await new Promise<void>((res, rej) => {
+      const t = setTimeout(() => rej(new Error("no frame")), 2500);
+      const tick = () => (v.videoWidth ? (clearTimeout(t), res()) : requestAnimationFrame(tick));
+      tick();
+    });
+    // The first frame from many cameras is dark while exposure settles.
+    await new Promise((r) => setTimeout(r, 350));
+    return toThumb(v, v.videoWidth, v.videoHeight);
+  } catch {
+    return null;
+  } finally {
+    stream?.getTracks().forEach((t) => t.stop());
+  }
 }
 
 /** A small picture of where the video and the words sit in each layout. */
