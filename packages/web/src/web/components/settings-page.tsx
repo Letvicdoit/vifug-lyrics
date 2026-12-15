@@ -88,6 +88,7 @@ import {
 import { ThemeDesigner } from "./theme-designer";
 import { getDesktopAPI } from "../lib/desktop";
 import { AddBibleVersion } from "./add-bible-version";
+import { SupportGive } from "./support-give";
 import { APP_MODES, appModeOf, type AppMode } from "../lib/app-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { LogoOverlay, DEFAULT_LOGO, type LogoSettings, type LogoPosition } from "./logo-overlay";
@@ -4446,17 +4447,17 @@ function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
               ) : null}
             </p>
             <p className="text-[12px] text-[var(--v-text-dim)]">
-              Free, offline-first worship presentation software.
+              Free, offline-first live presentation software for churches, media houses and presenters.
             </p>
           </div>
         </div>
 
         <p className="mt-4 text-[14px] leading-relaxed text-[var(--v-text-dim)]">
-          Vifug puts song lyrics, scripture and slide decks on the screen behind
-          your service. It was built for churches that need presentation software to be dependable and
-          free, not expensive and complicated, and it is designed around the way a live service actually
-          runs: you cue what is coming next in preview, then send it to the screen when the moment
-          arrives, so nothing reaches the congregation before you mean it to.
+          Vifug puts song lyrics, scripture, slides, cameras and video on the screen and on the stream.
+          It began in churches and is now used by media houses and presenters too: anyone who needs
+          presentation software to be dependable and free, not expensive and complicated. It is designed
+          around the way a live event actually runs: you cue what is coming next in preview, then send it
+          to the screen when the moment arrives, so nothing reaches the audience before you mean it to.
         </p>
         <p className="mt-3 text-[14px] leading-relaxed text-[var(--v-text-dim)]">
           Everything lives on your computer. Your songs, Bible versions, media and service plans are
@@ -4571,6 +4572,7 @@ function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
             </div>
           ))}
         </div>
+        <SupportGive />
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <a
             href="https://vifug.com/support.html"
@@ -4589,7 +4591,7 @@ function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
         </div>
         <p className="mt-2 text-[12px] text-[var(--v-text-faint)]">
           The button opens the support form on vifug.com, where you choose how you would like to help and we get back
-          to you. Nothing is charged from inside the app.
+          to you. Nothing is charged from inside the app: gifts are paid on vifug.com, in your browser.
         </p>
       </Group>
 

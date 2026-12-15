@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { embedFor, isWebSource, parseWebSource, webSourceId } from "./web-embed";
+import { embedFor, isWebSource, parseWebSource, webSourceId, youtubeStart } from "./web-embed";
 
 const src = (u: string, m = false) => { const e = embedFor(u, m); return "error" in e ? e.error : e.src; };
 
@@ -16,6 +16,15 @@ describe("web embed", () => {
       expect(src(u)).toContain(`youtube-nocookie.com/embed/${id}?autoplay=1&mute=0`);
     }
     expect(src(`https://youtu.be/${id}`, true)).toContain("mute=1");
+  });
+  it("keeps the start time of a shared link", () => {
+    const id = "dQw4w9WgXcQ";
+    expect(src(`https://youtu.be/${id}?t=90`)).toContain("&start=90");
+    expect(src(`https://www.youtube.com/watch?v=${id}&t=1m30s`)).toContain("&start=90");
+    expect(src(`https://www.youtube.com/watch?v=${id}`)).not.toContain("start=");
+    expect(youtubeStart("1h2m3s")).toBe(3723);
+    expect(youtubeStart("42s")).toBe(42);
+    expect(youtubeStart("abc")).toBe(0);
   });
   it("handles a channel live page and refuses a bare handle", () => {
     expect(src("https://www.youtube.com/channel/UC1234567890abcdefghij/live")).toContain("live_stream?channel=UC1234567890abcdefghij");

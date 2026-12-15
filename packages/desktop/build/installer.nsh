@@ -13,10 +13,73 @@
 ; from Settings, with a proper elevation prompt. Failing here must never block
 ; the install, so nothing is checked and nothing is reported.
 
+; A running Vifug is closed for the update, without asking, and opened again
+; afterwards.
+;
+; electron-builder's own check stops the installer with "Vifug is running,
+; click OK to close it", and people did not know what to do: some cancelled,
+; some had a copy hidden behind another window that kept its files locked.
+; Here the installer asks Vifug to close (it blanks its screens on the way
+; out, as when the operator closes it), waits for it, ends it if it is still
+; there after about eight seconds, and remembers it was open so customInstall
+; can start it again once the new files are in.
+;
+; The in-app updater runs the installer silently with --force-run, which
+; makes electron-builder reopen the app itself, so the reopen here is only for
+; an installer someone ran by hand.
+
+Var vifugWasRunning
+
+!macro vifugFindApp _OUT
+  nsExec::Exec `%SYSTEMROOT%\System32\cmd.exe /c tasklist /FI "USERNAME eq %USERNAME%" /FI "IMAGENAME eq ${APP_EXECUTABLE_FILENAME}" /FO csv | %SYSTEMROOT%\System32\find.exe "${APP_EXECUTABLE_FILENAME}"`
+  Pop ${_OUT}
+!macroend
+
+!macro customCheckAppRunning
+  StrCpy $vifugWasRunning "0"
+  !insertmacro vifugFindApp $R0
+  ${If} $R0 == 0
+    StrCpy $vifugWasRunning "1"
+    DetailPrint `Closing ${PRODUCT_NAME} for the update. It opens again when the update is done.`
+    ${IfNot} ${isUpdated}
+      ; Ask it to close, the way closing its window does.
+      nsExec::Exec `%SYSTEMROOT%\System32\cmd.exe /c taskkill /im "${APP_EXECUTABLE_FILENAME}" /fi "USERNAME eq %USERNAME%"`
+    ${EndIf}
+    StrCpy $R1 0
+    ${Do}
+      Sleep 500
+      IntOp $R1 $R1 + 1
+      !insertmacro vifugFindApp $R0
+      ${If} $R0 != 0
+        ${ExitDo}
+      ${EndIf}
+      ${If} $R1 >= 16
+        ; Still there: end it, with anything it started (ffmpeg for a stream).
+        nsExec::Exec `%SYSTEMROOT%\System32\cmd.exe /c taskkill /f /t /im "${APP_EXECUTABLE_FILENAME}" /fi "USERNAME eq %USERNAME%"`
+      ${EndIf}
+      ${If} $R1 >= 40
+        ; Twenty seconds and it will not go: most likely it was started as
+        ; administrator. Only then is there anything to ask.
+        MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDRETRY +2
+        Quit
+        StrCpy $R1 16
+      ${EndIf}
+    ${Loop}
+    ; Let Windows release the files it had open.
+    Sleep 500
+  ${EndIf}
+!macroend
+
 !macro customInstall
   nsExec::Exec 'netsh advfirewall firewall delete rule name="Vifug companion screens"'
   nsExec::Exec 'netsh advfirewall firewall add rule name="Vifug companion screens" dir=in action=allow program="$INSTDIR\Vifug.exe" enable=yes profile=any remoteip=localsubnet'
   !insertmacro vifugEnsureVcRuntime
+  ; Vifug was open when the update started (see customCheckAppRunning): open
+  ; it again. A silent install with --force-run is reopened by electron-builder.
+  ${If} $vifugWasRunning == "1"
+  ${AndIfNot} ${Silent}
+    ${StdUtils.ExecShellAsUser} $0 "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "open" "--updated"
+  ${EndIf}
 !macroend
 
 ; Microsoft Visual C++ runtime.

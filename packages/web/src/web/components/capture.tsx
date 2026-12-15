@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Monitor, AppWindow, X, Video } from "lucide-react";
+import { Loader2, Monitor, AppWindow, X, Video, Check, Plus, Film } from "lucide-react";
 import { getDesktopAPI, type CaptureSource } from "../lib/desktop";
 import { colorFilterCss } from "../lib/color-filters";
 import { applyLutToImageData, cacheLut, getCachedLut, parseCubeFile, type Lut3D } from "../lib/lut";
@@ -7,10 +7,18 @@ import { fetchCubeText } from "../hooks/use-luts";
 import type { LiveCapture, CaptureLayout } from "../lib/live-bus";
 import { useRoutedAudio } from "../hooks/use-audio-output";
 import { useDialog } from "../hooks/use-dialog";
+import { useThemeLooks } from "../hooks/use-theme-looks";
+import { SendToMultiview } from "./send-to-multiview";
+import { LogoAndTag, PipMock, SideBySideStyle, type PipLook } from "./side-by-side-style";
 import { OverlaySlider, TextPlacementGrid } from "./overlay-controls";
 import QRCode from "qrcode";
 import { embedFor, isWebSource, parseWebSource, webSourceId } from "../lib/web-embed";
+import { isMediaSource, mediaSourceId, parseMediaSource } from "../lib/media-source";
+import { useMedia } from "../hooks/use-media";
+import { nameOf } from "./media-library";
+import { useMediaUrl } from "../hooks/use-media-url";
 import { checkUrl, loadLinks, openUrlStream, saveLinks, isUrlSource, urlOfSource, urlSourceId, type SavedLink } from "../lib/url-stream";
+import { youtubeThumb } from "../lib/capture-list";
 import { castPageUrl, newRoomCode, senderPresent, isCastSource, castRoomOf, openCastStream, closeCastStream } from "../lib/cast";
 
 /**
@@ -217,9 +225,56 @@ function VideoFxCanvas({
  * A web page or live video link is shown as the page itself; everything else
  * is a video stream.
  */
+/** A stand-in for a camera, for designing a look without opening a real one. */
+export const SAMPLE_SOURCE = "sample:";
+
 export function CaptureView(props: Parameters<typeof StreamView>[0]) {
+  if (props.sourceId.startsWith(SAMPLE_SOURCE)) return <SamplePicture />;
   if (isWebSource(props.sourceId)) return <WebView sourceId={props.sourceId} />;
+  if (isMediaSource(props.sourceId)) return <MediaFileView {...props} />;
   return <StreamView {...props} />;
+}
+
+/** A picture or video from the media library, filling its box like a camera would. */
+function MediaFileView({ sourceId, fit = "contain", muted = true, audioSource = "none", colorFilter }: Parameters<typeof StreamView>[0]) {
+  const { url, kind } = parseMediaSource(sourceId);
+  const src = useMediaUrl(url);
+  const ref = useRef<HTMLVideoElement>(null);
+  // Its sound plays only when the capture's sound is set to come from it.
+  const silent = muted || audioSource !== "capture";
+  useRoutedAudio(ref, src, silent);
+  const style: React.CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: fit, filter: colorFilterCss(colorFilter) || undefined };
+  if (!src) return null;
+  return kind === "image" ? (
+    <img src={src} alt="" style={style} draggable={false} />
+  ) : (
+    <video ref={ref} src={src} style={style} autoPlay loop playsInline muted={silent} />
+  );
+}
+
+/** A person at a lectern against a stage wash: a camera shot, drawn. */
+function SamplePicture() {
+  return (
+    <svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
+      <defs>
+        <linearGradient id="vf-sample-bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#1e3a8a" />
+          <stop offset="0.6" stopColor="#4c1d95" />
+          <stop offset="1" stopColor="#0f172a" />
+        </linearGradient>
+        <radialGradient id="vf-sample-spot" cx="0.5" cy="0.35" r="0.5">
+          <stop offset="0" stopColor="#fde68a" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#fde68a" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="160" height="90" fill="url(#vf-sample-bg)" />
+      <rect width="160" height="90" fill="url(#vf-sample-spot)" />
+      <circle cx="80" cy="34" r="9" fill="#e5c3a5" />
+      <path d="M58 90 C58 62 66 48 80 48 C94 48 102 62 102 90 Z" fill="#1f2937" />
+      <path d="M76 48 L80 60 L84 48 Z" fill="#f8fafc" />
+      <rect x="64" y="66" width="32" height="24" rx="2" fill="#78350f" />
+    </svg>
+  );
 }
 
 /** A web page or YouTube/Vimeo service, filling its box. */
@@ -347,7 +402,8 @@ function StreamView({
 /** How the words sit over the video in the "Lyrics over video" layout. */
 export type LowerThirdLook = Pick<
   NonNullable<LiveCapture>,
-  "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayTextVerticalPos" | "overlayTextAlign"
+  | "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayTextVerticalPos" | "overlayTextAlign"
+  | "overlayBandPos" | "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox"
 >;
 const DEFAULT_LOOK: LowerThirdLook = {
   overlayMode: "lower_third",
@@ -358,6 +414,17 @@ const DEFAULT_LOOK: LowerThirdLook = {
   overlayTextVerticalPos: "center",
   overlayTextAlign: "center",
 };
+/** Everything the picker sets up besides the source and layout. */
+export type CaptureLook = LowerThirdLook & PipLook & Pick<NonNullable<LiveCapture>, "shape">;
+const PIP_KEY = "vifug.sideBySideLook.v1";
+function loadPip(): PipLook {
+  try { return JSON.parse(localStorage.getItem(PIP_KEY) ?? "{}") as PipLook; } catch { return {}; }
+}
+const FULL_KEY = "vifug.fullScreenLook.v1";
+type FullLook = Pick<NonNullable<LiveCapture>, "shape">;
+function loadFull(): FullLook {
+  try { return JSON.parse(localStorage.getItem(FULL_KEY) ?? "{}") as FullLook; } catch { return {}; }
+}
 const LOOK_KEY = "vifug.lowerThirdLook.v1";
 function loadLook(): LowerThirdLook {
   try { return { ...DEFAULT_LOOK, ...(JSON.parse(localStorage.getItem(LOOK_KEY) ?? "{}") as Partial<LowerThirdLook>) }; } catch { return DEFAULT_LOOK; }
@@ -372,10 +439,19 @@ const LAYOUTS: { id: CaptureLayout; label: string; hint: string }[] = [
 
 export function CapturePicker({
   onPick,
+  onAdd,
+  addedIds,
   onClose,
 }: {
   /** `look` is how the words sit when the layout is "Lyrics over video". */
-  onPick: (source: CaptureSource, layout: CaptureLayout, look?: LowerThirdLook) => void;
+  onPick: (source: CaptureSource, layout: CaptureLayout, look?: Partial<CaptureLook>) => void;
+  /**
+   * Given, the picker adds to "My captures" and stays open, so several
+   * cameras and screens can be added in one go.
+   */
+  onAdd?: (source: CaptureSource, layout: CaptureLayout, look?: Partial<CaptureLook>) => void;
+  /** Sources already in "My captures", marked on their tiles. */
+  addedIds?: string[];
   onClose: () => void;
 }) {
   const [layout, setLayout] = useState<CaptureLayout>("full");
@@ -387,9 +463,42 @@ export function CapturePicker({
       try { localStorage.setItem(LOOK_KEY, JSON.stringify(next)); } catch { /* not kept */ }
       return next;
     });
+  // How Side by side and Full screen look. Remembered too.
+  const [pip, setPipState] = useState<PipLook>(loadPip);
+  const setPip = (patch: Partial<PipLook>) =>
+    setPipState((cur) => {
+      const next = { ...cur, ...patch };
+      try { localStorage.setItem(PIP_KEY, JSON.stringify(next)); } catch { /* not kept */ }
+      return next;
+    });
+  const [full, setFullState] = useState<FullLook>(loadFull);
+  const setFull = (patch: Partial<FullLook>) =>
+    setFullState((cur) => {
+      const next = { ...cur, ...patch };
+      try { localStorage.setItem(FULL_KEY, JSON.stringify(next)); } catch { /* not kept */ }
+      return next;
+    });
+  // The theme on screen may already design the lower third and side by side.
+  // Then that is the default, and "Custom" gives this capture a look of its own.
+  const themeLooks = useThemeLooks();
+  const [custom, setCustom] = useState<{ overlay: boolean; pip: boolean }>(() => ({
+    overlay: !themeLooks?.overlay,
+    pip: !themeLooks?.pip,
+  }));
+  const overlayShown: LowerThirdLook = custom.overlay ? look : { ...look, ...themeLooks?.overlay };
+  const pipShown: PipLook = custom.pip ? pip : { ...pip, ...themeLooks?.pip };
+  const lookFor = (l: CaptureLayout): Partial<CaptureLook> & { ownLook?: boolean } =>
+    l === "overlay"
+      ? custom.overlay ? { ...look, ownLook: true } : { ownLook: false }
+      : l === "pip"
+        ? custom.pip ? { ...pip, ownLook: true } : { ownLook: false }
+        : full;
   // The source being previewed before it is cued.
   const [chosen, setChosen] = useState<CaptureSource | null>(null);
   const [phoneOpen, setPhoneOpen] = useState(false);
+  // The last one added, named in the line that confirms it.
+  const [justAdded, setJustAdded] = useState<string | null>(null);
+  const added = new Set(addedIds ?? []);
   const [sources, setSources] = useState<CaptureSource[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const desktop = getDesktopAPI();
@@ -455,152 +564,233 @@ export function CapturePicker({
   const screens = sources?.filter((s) => s.kind === "screen") ?? [];
   const windows = sources?.filter((s) => s.kind === "window") ?? [];
 
+  // Under the preview on a wide screen; at the top of the list on a narrow one.
+  const layoutChoices = (
+    <>
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {LAYOUTS.map((l) => (
+          <button
+            key={l.id}
+            onClick={() => setLayout(l.id)}
+            className={`rounded-md border px-2.5 py-1.5 text-left text-[12px] transition-colors ${
+              layout === l.id
+                ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+                : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
+            }`}
+          >
+            <LayoutThumb layout={l.id} />
+            <span className="mt-1.5 block font-medium">{l.label}</span>
+            <span className="block text-[var(--v-text-faint)]">{l.hint}</span>
+          </button>
+        ))}
+      </div>
+
+      {(layout === "overlay" || layout === "pip") && (
+        <LookChoice
+          custom={custom[layout]}
+          designed={!!themeLooks?.[layout]}
+          onChange={(c) => setCustom((cur) => ({ ...cur, [layout]: c }))}
+        />
+      )}
+      {layout === "overlay" && custom.overlay && <LowerThirdStyle look={look} onChange={setLook} />}
+      {layout === "pip" && custom.pip && (
+        <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
+          <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">How side by side looks</p>
+          <SideBySideStyle look={pip} onChange={setPip} />
+        </section>
+      )}
+      {layout === "full" && <FullScreenStyle look={full} onChange={setFull} />}
+    </>
+  );
+
   const dialog = useDialog();
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 sm:p-6" onClick={onClose}>
       <div
         ref={dialog.ref}
         {...dialog.dialogProps}
         aria-labelledby="capture-picker-title"
         onClick={(e) => e.stopPropagation()}
-        className="focus:outline-none max-h-[80vh] w-full max-w-3xl overflow-y-auto rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-4"
+        className="focus:outline-none flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)]"
       >
-        <div className="mb-3 flex items-center justify-between">
-          <h2 id="capture-picker-title" className="text-sm font-semibold">Capture a screen or window</h2>
-          <button
-            onClick={onClose}
-            aria-label="Close capture picker"
-            className="rounded p-1 text-[var(--v-text-faint)] hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="mb-3 flex flex-wrap gap-1.5">
-          {LAYOUTS.map((l) => (
+        <div className="border-b border-[var(--v-border)] px-4 pt-3">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 id="capture-picker-title" className="text-sm font-semibold">
+              {onAdd ? "Add cameras, screens and links" : "Capture a screen or window"}
+            </h2>
             <button
-              key={l.id}
-              onClick={() => setLayout(l.id)}
-              className={`rounded-md border px-2.5 py-1.5 text-left text-[12px] transition-colors ${
-                layout === l.id
-                  ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                  : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
-              }`}
+              onClick={onClose}
+              aria-label="Close capture picker"
+              className="rounded p-1 text-[var(--v-text-faint)] hover:text-white"
             >
-              <LayoutThumb layout={l.id} />
-              <span className="mt-1.5 block font-medium">{l.label}</span>
-              <span className="block text-[var(--v-text-faint)]">{l.hint}</span>
+              <X className="h-4 w-4" />
             </button>
-          ))}
+          </div>
         </div>
-
-        {layout === "overlay" && <LowerThirdStyle look={look} onChange={setLook} />}
-
-        <WebLinkCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
-
-        <LinkCameraCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
-
-        <PhoneCameraCard
-          open={phoneOpen}
-          onToggle={() => setPhoneOpen((v) => !v)}
-          selected={chosen?.id ?? null}
-          onChoose={(src) => setChosen(src)}
-        />
-
-        {!chosen && (
-          <div className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3">
-            <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
-              Layout preview: {LAYOUTS.find((l) => l.id === layout)?.label}
-            </p>
-            <div className="mx-auto w-full max-w-xl">
-              <LayoutThumb layout={layout} look={look} big />
-            </div>
-            <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
-              Where the video and the words will sit. Choose a camera, screen, window or link below to see your own picture here.
-            </p>
-          </div>
-        )}
-
-        {chosen && (
-          <div className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3">
-            <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
-              How it will look on air
-            </p>
-            <div className="relative mx-auto aspect-video w-full max-w-xl overflow-hidden rounded bg-black" style={{ containerType: "size" }}>
-              <OnAirMock source={chosen} layout={layout} look={look} />
-            </div>
-            <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
-              A live look at &ldquo;{chosen.name}&rdquo; with sample text in the {LAYOUTS.find((l) => l.id === layout)?.label.toLowerCase()} layout.
-              Nothing goes to the screen until you press GO LIVE.
-            </p>
-            <div className="mt-2 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setChosen(null)}
-                className="rounded-md border border-[var(--v-border)] px-3 py-1.5 text-xs hover:bg-[var(--v-surface-3)]"
-              >
-                Choose another
-              </button>
-              <button
-                type="button"
-                onClick={() => onPick(chosen, layout, layout === "overlay" ? look : undefined)}
-                className="rounded-md bg-[var(--v-accent)] px-3 py-1.5 text-xs font-semibold text-black"
-              >
-                Cue to Preview
-              </button>
-            </div>
-          </div>
-        )}
-
-        {error && <p className="py-6 text-center text-xs text-[var(--v-text-faint)]">{error}</p>}
-        {!error && !sources && (
-          <p className="flex items-center justify-center gap-2 py-10 text-xs text-[var(--v-text-faint)]">
-            <Loader2 className="h-4 w-4 animate-spin" /> Finding screens and windows…
-          </p>
-        )}
-
-        {[
-          { label: "Cameras & capture cards", icon: Video, items: cameras },
-          { label: "Screens", icon: Monitor, items: screens },
-          { label: "Windows", icon: AppWindow, items: windows },
-        ].map(({ label, icon: Icon, items }) =>
-          items.length ? (
-            <section key={label} className="mb-4">
-              <h3 className="mb-2 flex items-center gap-1.5 text-[12px] uppercase tracking-wide text-[var(--v-text-faint)]">
-                <Icon className="h-3 w-3" /> {label}
-              </h3>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {items.map((s) => (
+        {/* The picture comes first. The preview sits at the top (on the left on
+            a wide screen) and never scrolls away, so a link, camera, screen or
+            window shows in it the moment it is picked, with the layout choices
+            right under it and the sources beside or below. */}
+        <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <div className="shrink-0 border-b border-[var(--v-border)] p-4 lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+            <div className="mx-auto w-full max-w-md lg:max-w-none">
+              {onAdd && justAdded && !chosen && (
+                <div role="status" className="mb-3 flex items-center gap-2 rounded-md border border-emerald-600/40 bg-emerald-600/10 px-3 py-2 text-[13px]">
+                  <Check className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    Added &ldquo;<span className="font-medium">{justAdded}</span>&rdquo;. {added.size} in your captures. Pick another, or close when you are done.
+                  </span>
                   <button
-                    key={s.id}
-                    onClick={() => setChosen(s)}
-                    className={`group overflow-hidden rounded-md border-2 bg-black text-left transition-colors hover:border-[var(--v-accent)] ${chosen?.id === s.id ? "border-[var(--v-accent)]" : "border-[var(--v-border)]"}`}
+                    type="button"
+                    onClick={onClose}
+                    className="shrink-0 rounded-md bg-[var(--v-accent)] px-3 py-1.5 text-xs font-semibold text-black"
                   >
-                    {s.thumbnail ? (
-                      <img src={s.thumbnail} alt="" className="aspect-video w-full object-contain" />
-                    ) : s.kind === "camera" && chosen?.id !== s.id ? (
-                      // A live look at each camera, so the operator can see what
-                      // it shows before choosing. The chosen one is skipped: its
-                      // big preview below holds the device, and a second open of
-                      // the same capture card is often refused.
-                      <CameraTile source={s} />
-                    ) : (
-                      // Video inputs have no still to show without opening the
-                      // device, which would fight the operator's own preview.
-                      <span className="grid aspect-video w-full place-items-center text-[var(--v-text-faint)]">
-                        <Video className="h-6 w-6" />
-                      </span>
-                    )}
-                    <span className="block truncate px-2 py-1.5 text-[12px] text-[var(--v-text)]" title={s.name}>
-                      {s.name}
-                    </span>
+                    Done
                   </button>
-                ))}
-              </div>
-            </section>
-          ) : null,
-        )}
+                </div>
+              )}
+              {!chosen && (
+                <div className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3">
+                  <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
+                    Layout preview: {LAYOUTS.find((l) => l.id === layout)?.label}
+                  </p>
+                  <div className="mx-auto w-full">
+                    {layout === "pip" ? (
+                      <span className="relative block aspect-video w-full overflow-hidden rounded-sm border border-white/10 bg-black" style={{ containerType: "size" }} aria-hidden="true">
+                        <PipMock look={pipShown} />
+                      </span>
+                    ) : (
+                      <LayoutThumb layout={layout} look={overlayShown} big />
+                    )}
+                  </div>
+                  <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
+                    Where the video and the words will sit. Choose a camera, screen, window or link and your own picture shows here straight away.
+                  </p>
+                </div>
+              )}
+
+              {chosen && (
+                <div className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3">
+                  <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
+                    How it will look on air: {chosen.name}
+                  </p>
+                  <div className="relative mx-auto aspect-video w-full overflow-hidden rounded bg-black" style={{ containerType: "size" }}>
+                    <OnAirMock source={chosen} layout={layout} look={overlayShown} pip={pipShown} full={full} />
+                  </div>
+                  <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
+                    A live look at &ldquo;{chosen.name}&rdquo; with sample text in the {LAYOUTS.find((l) => l.id === layout)?.label.toLowerCase()} layout.
+                    Nothing goes to the screen until you press GO LIVE.
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+                    <div className="mr-auto">
+                      <SendToMultiview align="left" item={() => ({ kind: "capture", label: chosen.name, sourceId: chosen.id })} />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setChosen(null)}
+                      className="rounded-md border border-[var(--v-border)] px-3 py-1.5 text-xs hover:bg-[var(--v-surface-3)]"
+                    >
+                      Choose another
+                    </button>
+                    {onAdd && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onAdd(chosen, layout, lookFor(layout));
+                          setJustAdded(chosen.name);
+                          setChosen(null);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-[var(--v-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--v-accent)] hover:bg-[var(--v-accent-soft)]"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> {added.has(chosen.id) ? "Update in my captures" : "Add to my captures"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onPick(chosen, layout, lookFor(layout))}
+                      className="rounded-md bg-[var(--v-accent)] px-3 py-1.5 text-xs font-semibold text-black"
+                    >
+                      {onAdd ? "Add and cue to Preview" : "Cue to Preview"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+            </div>
+            <div className="hidden lg:block">{layoutChoices}</div>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div className="lg:hidden">{layoutChoices}</div>
+            <WebLinkCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
+
+            <MediaFileCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
+
+            <LinkCameraCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
+
+            <PhoneCameraCard
+              open={phoneOpen}
+              onToggle={() => setPhoneOpen((v) => !v)}
+              selected={chosen?.id ?? null}
+              onChoose={(src) => setChosen(src)}
+            />
+
+            {error && <p className="py-6 text-center text-xs text-[var(--v-text-faint)]">{error}</p>}
+            {!error && !sources && (
+              <p className="flex items-center justify-center gap-2 py-10 text-xs text-[var(--v-text-faint)]">
+                <Loader2 className="h-4 w-4 animate-spin" /> Finding screens and windows…
+              </p>
+            )}
+
+            {[
+              { label: "Cameras & capture cards", icon: Video, items: cameras },
+              { label: "Screens", icon: Monitor, items: screens },
+              { label: "Windows", icon: AppWindow, items: windows },
+            ].map(({ label, icon: Icon, items }) =>
+              items.length ? (
+                <section key={label} className="mb-4">
+                  <h3 className="mb-2 flex items-center gap-1.5 text-[12px] uppercase tracking-wide text-[var(--v-text-faint)]">
+                    <Icon className="h-3 w-3" /> {label}
+                  </h3>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {items.map((s) => (
+                      <button
+                        key={s.id}
+                        onClick={() => setChosen(s)}
+                        aria-pressed={chosen?.id === s.id}
+                        className={`group relative overflow-hidden rounded-md border-2 bg-black text-left transition-colors hover:border-[var(--v-accent)] ${chosen?.id === s.id ? "border-[var(--v-accent)]" : "border-[var(--v-border)]"}`}
+                      >
+                        {added.has(s.id) && (
+                          <span className="absolute right-1 top-1 z-10 inline-flex items-center gap-1 rounded bg-emerald-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                            <Check className="h-3 w-3" aria-hidden="true" /> Added
+                          </span>
+                        )}
+                        {s.thumbnail ? (
+                          <img src={s.thumbnail} alt="" className="aspect-video w-full object-contain" />
+                        ) : s.kind === "camera" && chosen?.id !== s.id ? (
+                          // A live look at each camera, so the operator can see what
+                          // it shows before choosing. The chosen one is skipped: its
+                          // big preview below holds the device, and a second open of
+                          // the same capture card is often refused.
+                          <CameraTile source={s} />
+                        ) : (
+                          // Video inputs have no still to show without opening the
+                          // device, which would fight the operator's own preview.
+                          <span className="grid aspect-video w-full place-items-center text-[var(--v-text-faint)]">
+                            <Video className="h-6 w-6" />
+                          </span>
+                        )}
+                        <span className="block truncate px-2 py-1.5 text-[12px] text-[var(--v-text)]" title={s.name}>
+                          {s.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ) : null,
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -611,25 +801,76 @@ export function CapturePicker({
  * the live source composed with sample text the way the chosen layout will
  * place the real lyrics or scripture.
  */
-function OnAirMock({ source, layout, look }: { source: CaptureSource; layout: CaptureLayout; look: LowerThirdLook }) {
+function OnAirMock({ source, layout, look, pip, full }: { source: CaptureSource; layout: CaptureLayout; look: LowerThirdLook; pip: PipLook; full: FullLook }) {
   const sample = "For God so loved the world, that he gave his only begotten Son";
-  if (layout === "pip") {
-    return (
-      <div className="absolute inset-0 flex">
-        <div className="relative h-full w-1/2 bg-black">
-          <CaptureView sourceId={source.id} />
-        </div>
-        <div className="grid h-full w-1/2 place-items-center bg-[#0a0a0c] p-[4cqw] text-center text-white" style={{ fontSize: "3.4cqw", lineHeight: 1.3 }}>
-          {sample}
-        </div>
-      </div>
-    );
-  }
+  if (layout === "pip") return <PipMock look={pip} video={<CaptureView sourceId={source.id} />} />;
+  // Full screen: as the output draws it - "show all" unless a fit was chosen.
+  const shape = layout === "full" ? full.shape : null;
   return (
     <div className="absolute inset-0">
-      <CaptureView sourceId={source.id} />
+      <div className="absolute inset-0" style={shape?.zoom ? { transform: `scale(${shape.zoom})` } : undefined}>
+        <CaptureView sourceId={source.id} fit={shape ? shape.fit ?? "cover" : "contain"} />
+      </div>
       {layout === "overlay" && <LookBand look={look} text={sample} />}
     </div>
+  );
+}
+
+/** Theme's design, or a look of this capture's own. */
+function LookChoice({ custom, designed, onChange }: { custom: boolean; designed: boolean; onChange: (custom: boolean) => void }) {
+  const pill = (active: boolean) =>
+    `flex-1 min-h-9 rounded-md border px-2 text-[12px] transition-colors ${active ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"}`;
+  return (
+    <div className="mb-3 text-left">
+      <div className="flex gap-1.5" role="group" aria-label="Whose design">
+        <button type="button" aria-pressed={!custom} onClick={() => onChange(false)} className={pill(!custom)}>
+          Theme&rsquo;s design
+        </button>
+        <button type="button" aria-pressed={custom} onClick={() => onChange(true)} className={pill(custom)}>
+          Custom for this capture
+        </button>
+      </div>
+      <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
+        {!custom
+          ? designed
+            ? "Looks the way the theme on screen designs it. Change it in Settings, Themes, and every capture using it follows."
+            : "The theme on screen has no design for this yet, so the standard look is used. Design one in Settings, Themes."
+          : "Only this capture looks like this."}
+      </p>
+    </div>
+  );
+}
+
+/** Full screen: whether the picture fills the screen or shows all of it, and how far it is zoomed. */
+function FullScreenStyle({ look, onChange }: { look: FullLook; onChange: (patch: Partial<FullLook>) => void }) {
+  const fill = (look.shape?.fit ?? (look.shape ? "cover" : "contain")) === "cover";
+  const pill = (active: boolean) =>
+    `flex-1 min-h-8 rounded-md border px-2 py-1.5 text-[12px] transition-colors ${active ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"}`;
+  return (
+    <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
+      <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">How full screen looks</p>
+      <div className="flex gap-1.5">
+        <button type="button" aria-pressed={!fill} onClick={() => onChange({ shape: { ...look.shape, fit: "contain" } })} className={pill(!fill)}>
+          Show all of it
+        </button>
+        <button type="button" aria-pressed={fill} onClick={() => onChange({ shape: { ...look.shape, fit: "cover" } })} className={pill(fill)}>
+          Fill the screen
+        </button>
+      </div>
+      <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
+        {fill ? "No black bars; the edges are cut off when the shape differs from the screen." : "The whole picture, with black bars if its shape differs from the screen."}
+      </p>
+      <div className="mt-3">
+        <OverlaySlider
+          label="Zoom"
+          min={100}
+          max={300}
+          value={Math.round((look.shape?.zoom ?? 1) * 100)}
+          onChange={(v) => onChange({ shape: { ...look.shape, fit: look.shape?.fit ?? (fill ? "cover" : "contain"), zoom: v / 100 } })}
+        />
+      </div>
+      <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">Shape, corners and sliding the picture are in the Capture tab once it is added.</p>
+    </section>
   );
 }
 
@@ -659,7 +900,7 @@ function LookBand({ look, text }: { look: LowerThirdLook; text: string }) {
 }
 
 /** Choose how the lower third looks, before the capture is cued. */
-function LowerThirdStyle({ look, onChange }: { look: LowerThirdLook; onChange: (patch: Partial<LowerThirdLook>) => void }) {
+export function LowerThirdStyle({ look, onChange, hint }: { look: LowerThirdLook; onChange: (patch: Partial<LowerThirdLook>) => void; hint?: string }) {
   const band = look.overlayMode !== "fullscreen";
   const pill = (active: boolean) =>
     `flex-1 rounded-md border px-2 py-1.5 text-[12px] transition-colors ${active ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"}`;
@@ -698,8 +939,19 @@ function LowerThirdStyle({ look, onChange }: { look: LowerThirdLook; onChange: (
           </div>
         </div>
       )}
+      {band && look.overlayBandPos && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
+          <span className="min-w-0 flex-1">The band is where you dragged it.</span>
+          <button type="button" onClick={() => onChange({ overlayBandPos: null })} className="min-h-8 rounded-md border border-[var(--v-border)] px-2.5 text-[12px] text-[var(--v-text)] hover:bg-[var(--v-surface-3)]">
+            Put it back at the bottom
+          </button>
+        </div>
+      )}
+      <div className="mt-3">
+        <LogoAndTag look={look} onChange={onChange} />
+      </div>
       <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
-        Seen in the preview below. You can still change these after the capture is cued, in the Media tab.
+        {hint ?? "Seen in the preview below. You can still change these after the capture is cued, in the Media tab."}
       </p>
     </section>
   );
@@ -920,7 +1172,7 @@ const loadWebLinks = (): WebLink[] => {
 };
 
 /**
- * A web page or live video from a link - a YouTube service, a Vimeo video, a
+ * A web page or video from a link - any YouTube video or live stream, a Vimeo video, a
  * web page - shown full screen like any other capture, on any screen.
  */
 function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose: (s: CaptureSource) => void }) {
@@ -953,7 +1205,7 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
     <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
       <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left" aria-expanded={open}>
         <span className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
-          <Monitor className="h-3 w-3" /> Web page or YouTube service from a link
+          <Monitor className="h-3 w-3" /> YouTube video or web page from a link
           {links.length > 0 && <span className="font-normal normal-case">({links.length} saved)</span>}
         </span>
         <span className="text-[12px] text-[var(--v-accent)]">{open ? "Hide" : "Add a link"}</span>
@@ -961,8 +1213,8 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
       {open && (
         <div className="mt-3 text-[12px] text-[var(--v-text-faint)]">
           <p>
-            Copy the address of a live service from YouTube (the page of the video, with <b>watch?v=</b> or <b>/live/</b> in it) or Vimeo, or any web page,
-            paste it here, and it fills the screen. It starts by itself.
+            Copy the link of any YouTube video or live stream (from the browser bar, or YouTube&rsquo;s Share button), a Vimeo video, or any web page,
+            paste it here, and it fills the screen. It starts by itself, from the start time in the link if it has one.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <input
@@ -1020,6 +1272,68 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
   );
 }
 
+/**
+ * A picture or video from the media library, used like a camera: beside the
+ * words, under a lower third, or in a corner while the Scripture fills the screen.
+ */
+function MediaFileCard({ selected, onChoose }: { selected: string | null; onChoose: (s: CaptureSource) => void }) {
+  const [open, setOpen] = useState(false);
+  const files = (useMedia().data ?? []).filter((m) => m.type === "image" || m.type === "video");
+  const sourceOf = (m: (typeof files)[number]): CaptureSource => ({
+    id: mediaSourceId(m.url, m.type === "image" ? "image" : "video"),
+    // "Pastor_camera.mp4" reads as "Pastor camera" on its tile.
+    name: nameOf(m).replace(/\.[a-z0-9]{2,5}$/i, "").replace(/_/g, " ").trim() || (m.type === "image" ? "Picture" : "Video"),
+    kind: "window",
+    thumbnail: m.type === "image" ? m.url : "",
+  });
+  return (
+    <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left" aria-expanded={open}>
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
+          <Film className="h-3 w-3" /> Picture or video from Media
+          {files.length > 0 && <span className="font-normal normal-case">({files.length})</span>}
+        </span>
+        <span className="text-[12px] text-[var(--v-accent)]">{open ? "Hide" : "Choose one"}</span>
+      </button>
+      {open && (
+        <div className="mt-3 text-[12px] text-[var(--v-text-faint)]">
+          <p>Use a picture or video from the media library like a camera: beside the words, under a lower third, or in a corner.</p>
+          {files.length ? (
+            <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {files.map((m) => {
+                const src = sourceOf(m);
+                const on = selected === src.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => onChoose(src)}
+                    aria-pressed={on}
+                    title={src.name}
+                    className={`overflow-hidden rounded-md border text-left ${on ? "border-[var(--v-accent)] ring-2 ring-[var(--v-accent)]" : "border-[var(--v-border)] hover:border-[var(--v-text-faint)]"}`}
+                  >
+                    <span className="relative block aspect-video bg-black">
+                      {m.type === "image" ? (
+                        <img src={m.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                      ) : (
+                        <video src={m.url} className="h-full w-full object-cover" muted preload="metadata" />
+                      )}
+                      <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[10px] text-white">{m.type === "image" ? "Picture" : "Video"}</span>
+                    </span>
+                    <span className="block truncate px-1.5 py-1 text-[11px] text-[var(--v-text)]">{src.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="mt-2">Nothing in the media library yet. Add pictures or videos in the Media tab first.</p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /** A small live picture of a camera in the picker. Falls back to an icon if the device cannot be opened a second time. */
 function CameraTile({ source }: { source: CaptureSource }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -1048,6 +1362,85 @@ function CameraTile({ source }: { source: CaptureSource }) {
     );
   }
   return <video ref={ref} autoPlay playsInline muted className="aspect-video w-full bg-black object-contain" />;
+}
+
+/** Draw a picture (a video frame or an image) into a small JPEG. */
+function toThumb(el: CanvasImageSource, w: number, h: number): string | null {
+  if (!w || !h) return null;
+  const c = document.createElement("canvas");
+  c.width = 192;
+  c.height = 108;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, 192, 108);
+  const k = Math.min(192 / w, 108 / h);
+  ctx.drawImage(el, (192 - w * k) / 2, (108 - h * k) / 2, w * k, h * k);
+  try {
+    return c.toDataURL("image/jpeg", 0.72);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A small still of a source, for its tile in "My captures". Screens and
+ * windows come with one; a camera is opened for a moment and one frame kept;
+ * a YouTube link uses the video's own picture. Links, phones and cards that
+ * are busy elsewhere get none, and their tile shows an icon instead.
+ */
+export async function snapshotSource(source: CaptureSource): Promise<string | null> {
+  if (isWebSource(source.id)) return youtubeThumb(parseWebSource(source.id).url);
+  if (isMediaSource(source.id) && !source.thumbnail) {
+    // A video from the library: one frame from a second in.
+    const v = document.createElement("video");
+    v.muted = true;
+    v.preload = "auto";
+    v.src = parseMediaSource(source.id).url;
+    try {
+      await new Promise<void>((res, rej) => {
+        const t = setTimeout(() => rej(new Error("no frame")), 4000);
+        v.onloadeddata = () => { v.currentTime = Math.min(1, (v.duration || 2) / 2); };
+        v.onseeked = () => { clearTimeout(t); res(); };
+        v.onerror = () => { clearTimeout(t); rej(new Error("unreadable")); };
+      });
+      return toThumb(v, v.videoWidth, v.videoHeight);
+    } catch {
+      return null;
+    }
+  }
+  if (source.thumbnail) {
+    const img = new Image();
+    img.src = source.thumbnail;
+    try {
+      await img.decode();
+      return toThumb(img, img.naturalWidth, img.naturalHeight);
+    } catch {
+      return null;
+    }
+  }
+  if (!source.id.startsWith(CAMERA_PREFIX)) return null;
+  let stream: MediaStream | null = null;
+  try {
+    stream = await openSourceStream(source.id);
+    const v = document.createElement("video");
+    v.muted = true;
+    v.playsInline = true;
+    v.srcObject = stream;
+    await v.play();
+    await new Promise<void>((res, rej) => {
+      const t = setTimeout(() => rej(new Error("no frame")), 2500);
+      const tick = () => (v.videoWidth ? (clearTimeout(t), res()) : requestAnimationFrame(tick));
+      tick();
+    });
+    // The first frame from many cameras is dark while exposure settles.
+    await new Promise((r) => setTimeout(r, 350));
+    return toThumb(v, v.videoWidth, v.videoHeight);
+  } catch {
+    return null;
+  } finally {
+    stream?.getTracks().forEach((t) => t.stop());
+  }
 }
 
 /** A small picture of where the video and the words sit in each layout. */

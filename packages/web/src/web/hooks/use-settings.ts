@@ -262,6 +262,8 @@ export type AppSettings = {
    * that never touches this keeps the display it always had.
    */
   stageParts?: Partial<Record<StagePart, boolean>> | null;
+  /** A theme designed for the stage display: its font and colours dress the words there. null = the standard look. */
+  stageThemeId?: string | null;
   /**
    * Presentation display overrides (theme look) - same shape as lyricTheme/
    * bibleTheme, layered over the active theme when a presentation is live.

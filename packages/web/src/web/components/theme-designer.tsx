@@ -4,7 +4,17 @@ import {
   AlignStartVertical, AlignCenterVertical, AlignEndVertical,
   AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
   ArrowDownToLine, ArrowDown, ArrowUp, ArrowUpToLine, Play,
+  Monitor, MonitorSpeaker, Type, PanelBottom, Columns2, Check,
 } from "lucide-react";
+import { useSettings, useUpdateSettings } from "../hooks/use-settings";
+import { MAIN_SCREEN } from "../lib/screens";
+import { StageView } from "./stage-view";
+import { CaptureStage } from "./capture-stage";
+import { LowerThirdStyle, SAMPLE_SOURCE } from "./capture";
+import { SideBySideStyle, cornerLayout, cornerSizeOf, logoBoxOf, nearestCorner, pipBoxesOf, tagBoxOf } from "./side-by-side-style";
+import { useCaptureList } from "../lib/capture-list";
+import { parseCaptureLooks, type CaptureLooks, type PipBox } from "../lib/live-bus";
+import type { StageDisplayPayload } from "../lib/stage-display";
 import { SlideRender } from "./slide-render";
 import { FontPicker } from "./font-picker";
 import { MediaPicker } from "./media-picker";
@@ -123,6 +133,227 @@ export function ThemeDesigner({
     [patch],
   );
   useEffect(() => setDraft({}), [theme.id]);
+
+  // Which screen this design is for. Stored on the theme, so it opens on the
+  // same screen next time; using it on that screen is a separate, explicit step.
+  const settings = useSettings().data;
+  const saveSettings = useUpdateSettings();
+  const extraScreens = (settings?.screens ?? []).filter((sc) => sc.id !== MAIN_SCREEN);
+  const target = row.screen && (row.screen === "stage" || extraScreens.some((sc) => sc.id === row.screen)) ? row.screen : "audience";
+  const stageMode = target === "stage";
+  const targetName = target === "audience" ? "the audience screen" : stageMode ? "the stage display" : extraScreens.find((sc) => sc.id === target)?.name ?? "";
+  const usedOnTarget =
+    target === "audience" ? null : stageMode ? settings?.stageThemeId === theme.id : extraScreens.find((sc) => sc.id === target)?.themeId === theme.id;
+  const applyOnTarget = (on: boolean) => {
+    if (!settings || target === "audience") return;
+    if (stageMode) saveSettings.mutate({ ...settings, stageThemeId: on ? theme.id : null });
+    else
+      saveSettings.mutate({
+        ...settings,
+        screens: (settings.screens ?? []).map((sc) => (sc.id === target ? { ...sc, themeId: on ? theme.id : null } : sc)),
+      });
+  };
+
+  // How the words sit with a camera: on their own, over it, or beside it.
+  const [layoutTab, setLayoutTab] = useState<"words" | "overlay" | "pip">("words");
+  useEffect(() => setLayoutTab("words"), [theme.id]);
+  const looks: CaptureLooks = parseCaptureLooks(row.captureLooks) ?? {};
+  const setCaptureLook = (k: "overlay" | "pip", p: Record<string, unknown>) =>
+    change({ captureLooks: JSON.stringify({ ...looks, [k]: { ...looks[k], ...p } }) });
+  const resetCaptureLook = (k: "overlay" | "pip") => {
+    const next = { ...looks };
+    delete next[k];
+    change({ captureLooks: Object.keys(next).length ? JSON.stringify(next) : null });
+  };
+  const [liveExtra, setLiveExtra] = useState<{ which: "logo" | "tag"; box: PipBox } | null>(null);
+  // The lower third band, dragged and resized on the canvas.
+  const [liveBand, setLiveBand] = useState<PipBox | null>(null);
+  // Side by side, placed by hand: the video and the words dragged on the canvas.
+  const [livePip, setLivePip] = useState<{ video: PipBox; text: PipBox } | null>(null);
+  const pipDrag = useRef<{ which: "video" | "text"; mode: "move" | "size"; sx: number; sy: number; start: { video: PipBox; text: PipBox } } | null>(null);
+  // Corner style: the video snaps to the corner it is dragged towards, and
+  // the words' box (worked out, not dragged) steps aside for it.
+  const cornerMode = !!looks.pip?.pipCorner;
+  const [liveCorner, setLiveCorner] = useState<{ pipCorner: "tl" | "tr" | "bl" | "br"; pipCornerSize: number; pipCornerBox: PipBox | null } | null>(null);
+  const pipStart = () => {
+    const p = looks.pip ?? {};
+    if (!cornerMode) return pipBoxesOf(p);
+    const c = cornerLayout(p, parseTextFrame(row.textFrame));
+    return { video: c.video, text: c.text };
+  };
+  const baseShownLooks: CaptureLooks = cornerMode
+    ? liveCorner
+      ? { ...looks, pip: { ...looks.pip, ...liveCorner } }
+      : looks
+    : livePip
+      ? { ...looks, pip: { ...looks.pip, pipVideoBox: livePip.video, pipTextBox: livePip.text } }
+      : looks;
+  const k2: "overlay" | "pip" = layoutTab === "overlay" ? "overlay" : "pip";
+  const withExtra: CaptureLooks = liveExtra
+    ? { ...baseShownLooks, [k2]: { ...baseShownLooks[k2], [liveExtra.which === "logo" ? "brandLogoBox" : "brandTagBox"]: liveExtra.box } }
+    : baseShownLooks;
+  const shownLooks: CaptureLooks = liveBand
+    ? { ...withExtra, overlay: { ...withExtra.overlay, overlayBandPos: { x: liveBand.x, y: liveBand.y }, overlayWidthPct: liveBand.w, overlayHeightPct: liveBand.h } }
+    : withExtra;
+  const cornerNow = cornerMode ? cornerLayout(shownLooks.pip ?? {}, parseTextFrame(row.textFrame)) : null;
+  const pipShown = cornerNow
+    ? { video: cornerNow.video, text: cornerNow.text }
+    : (livePip ?? pipBoxesOf(looks.pip ?? {}));
+  function pipBegin(e: React.PointerEvent, which: "video" | "text", mode: "move" | "size") {
+    e.preventDefault();
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    pipDrag.current = { which, mode, sx: e.clientX, sy: e.clientY, start: pipStart() };
+  }
+  function pipMove(e: React.PointerEvent) {
+    const d = pipDrag.current;
+    const el = canvasRef.current;
+    if (!d || !el) return;
+    e.stopPropagation();
+    const r = el.getBoundingClientRect();
+    const dx = ((e.clientX - d.sx) / r.width) * 100;
+    const dy = ((e.clientY - d.sy) / r.height) * 100;
+    const st = d.start[d.which];
+    const next =
+      d.mode === "move"
+        ? { ...st, x: round(Math.min(100 - st.w, Math.max(0, st.x + dx))), y: round(Math.min(100 - st.h, Math.max(0, st.y + dy))) }
+        : { ...st, w: round(Math.min(100 - st.x, Math.max(10, st.w + dx))), h: round(Math.min(100 - st.y, Math.max(10, st.h + dy))) };
+    setLivePip({ ...d.start, [d.which]: next });
+    if (cornerMode) {
+      // The camera goes wherever it is dropped; the words re-flow round it as it moves.
+      setLiveCorner({
+        pipCorner: nearestCorner(next.x + next.w / 2, next.y + next.h / 2),
+        pipCornerSize: d.mode === "size" ? Math.min(0.5, Math.max(0.15, next.w / 100)) : cornerSizeOf(looks.pip ?? {}),
+        pipCornerBox: d.mode === "move" ? next : (looks.pip?.pipCornerBox ?? null),
+      });
+    }
+  }
+  function pipEnd(e: React.PointerEvent) {
+    if (!pipDrag.current) return;
+    e.stopPropagation();
+    pipDrag.current = null;
+    if (cornerMode) {
+      if (liveCorner) setCaptureLook("pip", liveCorner);
+    } else if (livePip) setCaptureLook("pip", { pipVideoBox: livePip.video, pipTextBox: livePip.text });
+    setLivePip(null);
+    setLiveCorner(null);
+  }
+  // Arrow keys nudge a box that has focus; Shift moves it further.
+  function pipKey(e: React.KeyboardEvent, which: "video" | "text") {
+    const step = e.shiftKey ? 5 : 1;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (cornerMode) {
+      const v = cornerLayout(looks.pip ?? {}, parseTextFrame(row.textFrame)).video;
+      const box = { ...v, x: round(Math.min(100 - v.w, Math.max(0, v.x + d[0]))), y: round(Math.min(100 - v.h, Math.max(0, v.y + d[1]))) };
+      setCaptureLook("pip", { pipCornerBox: box, pipCorner: nearestCorner(box.x + box.w / 2, box.y + box.h / 2) });
+      return;
+    }
+    const cur = pipBoxesOf(looks.pip ?? {});
+    const b = cur[which];
+    const moved = { ...b, x: round(Math.min(100 - b.w, Math.max(0, b.x + d[0]))), y: round(Math.min(100 - b.h, Math.max(0, b.y + d[1]))) };
+    const next = { ...cur, [which]: moved };
+    setCaptureLook("pip", { pipVideoBox: next.video, pipTextBox: next.text });
+  }
+
+  // The logo and tag over side by side: dragged and resized like the boxes above.
+  const extraDrag = useRef<{ which: "logo" | "tag"; mode: "move" | "size"; sx: number; sy: number; start: PipBox } | null>(null);
+  const extraKey = (w: "logo" | "tag") => (w === "logo" ? "brandLogoBox" : "brandTagBox");
+  // The logo and tag belong to the layout being designed: side by side or lower third.
+  const extraLayout: "overlay" | "pip" = layoutTab === "overlay" ? "overlay" : "pip";
+  const extraBox = (w: "logo" | "tag") =>
+    liveExtra?.which === w ? liveExtra.box : w === "logo" ? logoBoxOf(looks[extraLayout] ?? {}) : tagBoxOf(looks[extraLayout] ?? {});
+  function extraBegin(e: React.PointerEvent, which: "logo" | "tag", mode: "move" | "size") {
+    e.preventDefault();
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    extraDrag.current = { which, mode, sx: e.clientX, sy: e.clientY, start: extraBox(which) };
+  }
+  function extraMove(e: React.PointerEvent) {
+    const d = extraDrag.current;
+    const el = canvasRef.current;
+    if (!d || !el) return;
+    e.stopPropagation();
+    const r = el.getBoundingClientRect();
+    const dx = ((e.clientX - d.sx) / r.width) * 100;
+    const dy = ((e.clientY - d.sy) / r.height) * 100;
+    const st = d.start;
+    const box =
+      d.mode === "move"
+        ? { ...st, x: round(Math.min(100 - st.w, Math.max(0, st.x + dx))), y: round(Math.min(100 - st.h, Math.max(0, st.y + dy))) }
+        : { ...st, w: round(Math.min(100 - st.x, Math.max(4, st.w + dx))), h: round(Math.min(100 - st.y, Math.max(3, st.h + dy))) };
+    setLiveExtra({ which: d.which, box });
+  }
+  function extraEnd(e: React.PointerEvent) {
+    if (!extraDrag.current) return;
+    e.stopPropagation();
+    extraDrag.current = null;
+    if (liveExtra) setCaptureLook(extraLayout, { [extraKey(liveExtra.which)]: liveExtra.box });
+    setLiveExtra(null);
+  }
+  function extraKeyDown(e: React.KeyboardEvent, which: "logo" | "tag") {
+    const step = e.shiftKey ? 5 : 1;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const b = extraBox(which);
+    setCaptureLook(extraLayout, { [extraKey(which)]: { ...b, x: round(Math.min(100 - b.w, Math.max(0, b.x + d[0]))), y: round(Math.min(100 - b.h, Math.max(0, b.y + d[1]))) } });
+  }
+
+  const bandShown = looks.overlay?.overlayMode === "lower_third";
+  const bandBox = (): PipBox => {
+    if (liveBand) return liveBand;
+    const o = looks.overlay ?? {};
+    const w = Math.min(100, Math.max(20, o.overlayWidthPct ?? 100));
+    const h = Math.min(100, Math.max(10, o.overlayHeightPct ?? 32));
+    return { x: o.overlayBandPos?.x ?? (100 - w) / 2, y: o.overlayBandPos?.y ?? 100 - h, w, h };
+  };
+  const bandDrag = useRef<{ mode: "move" | "size"; sx: number; sy: number; start: PipBox } | null>(null);
+  function bandBegin(e: React.PointerEvent, mode: "move" | "size") {
+    e.preventDefault();
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    bandDrag.current = { mode, sx: e.clientX, sy: e.clientY, start: bandBox() };
+  }
+  function bandMove(e: React.PointerEvent) {
+    const d = bandDrag.current;
+    const el = canvasRef.current;
+    if (!d || !el) return;
+    e.stopPropagation();
+    const r = el.getBoundingClientRect();
+    const dx = ((e.clientX - d.sx) / r.width) * 100;
+    const dy = ((e.clientY - d.sy) / r.height) * 100;
+    const st = d.start;
+    setLiveBand(
+      d.mode === "move"
+        ? { ...st, x: round(Math.min(100 - st.w, Math.max(0, st.x + dx))), y: round(Math.min(100 - st.h, Math.max(0, st.y + dy))) }
+        : { ...st, w: round(Math.min(100 - st.x, Math.max(20, st.w + dx))), h: round(Math.min(100 - st.y, Math.max(10, st.h + dy))) },
+    );
+  }
+  function bandEnd(e: React.PointerEvent) {
+    if (!bandDrag.current) return;
+    e.stopPropagation();
+    bandDrag.current = null;
+    if (liveBand) setCaptureLook("overlay", { overlayBandPos: { x: liveBand.x, y: liveBand.y }, overlayWidthPct: liveBand.w, overlayHeightPct: liveBand.h });
+    setLiveBand(null);
+  }
+  function bandKey(e: React.KeyboardEvent) {
+    const step = e.shiftKey ? 5 : 1;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const b = bandBox();
+    setCaptureLook("overlay", { overlayBandPos: { x: round(Math.min(100 - b.w, Math.max(0, b.x + d[0]))), y: round(Math.min(100 - b.h, Math.max(0, b.y + d[1]))) } });
+  }
+
+  // The video in the preview: a drawn stand-in, or one of the operator's own captures.
+  const captureItems = useCaptureList();
+  const [videoId, setVideoId] = useState<string>(SAMPLE_SOURCE);
+  const video = captureItems.find((c) => c.capture.sourceId === videoId)?.capture ?? null;
 
   const [sample, setSample] = useState(sampleFor(theme.purpose));
   // A Scripture theme is judged on a verse, a lyric theme on lines of a song,
@@ -384,6 +615,15 @@ export function ThemeDesigner({
     rev: 0,
   };
 
+  const stageSample: StageDisplayPayload = {
+    status: "live",
+    current: { lines: s.lines, caption: s.caption || "Verse 1", title: sample === 2 ? "Scripture" : "Amazing Grace", index: 0, count: 4 },
+    next: { lines: ["’Twas grace that taught my heart to fear", "And grace my fears relieved"], caption: "Verse 2" },
+    notes: "Key of G. Slow down for the last chorus.",
+    mode: sample === 2 ? "bible" : "lyrics",
+    rev: 0,
+  };
+
   useEffect(() => {
     if (embedded || !onClose) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -395,6 +635,79 @@ export function ThemeDesigner({
         <div className={embedded ? "grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]" : "grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 lg:grid-cols-[minmax(0,1fr)_320px]"}>
           {/* The slide, with the text box on top of it. */}
           <div className={embedded ? "min-w-0 self-start xl:sticky xl:top-0" : "min-w-0"}>
+            <div className="mb-3 space-y-2.5 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-3">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Screen this design is for">
+                <span className="w-20 shrink-0 text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Design for</span>
+                {[
+                  { id: "audience", name: "Audience screen", Icon: Monitor },
+                  { id: "stage", name: "Stage display", Icon: MonitorSpeaker },
+                  ...extraScreens.map((sc) => ({ id: sc.id, name: sc.name, Icon: Monitor })),
+                ].map(({ id, name, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={target === id}
+                    onClick={() => change({ screen: id === "audience" ? null : id })}
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3 text-[12px] transition-colors ${
+                      target === id
+                        ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+                        : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" /> {name}
+                  </button>
+                ))}
+                {usedOnTarget !== null && (
+                  <button
+                    type="button"
+                    onClick={() => applyOnTarget(!usedOnTarget)}
+                    className={`ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-[12px] font-semibold ${
+                      usedOnTarget ? "border border-emerald-600/50 text-emerald-400 hover:bg-emerald-600/10" : "bg-[var(--v-accent)] text-black hover:opacity-90"
+                    }`}
+                    title={usedOnTarget ? `Stop using this theme on ${targetName}` : undefined}
+                  >
+                    {usedOnTarget ? <><Check className="h-4 w-4" aria-hidden="true" /> On {targetName}</> : <>Use on {targetName}</>}
+                  </button>
+                )}
+              </div>
+              {!stageMode && (
+                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Layout to design">
+                  <span className="w-20 shrink-0 text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Layout</span>
+                  {([
+                    { id: "words", name: "Full screen", Icon: Type, hint: "The words on their own" },
+                    { id: "overlay", name: "Lower third", Icon: PanelBottom, hint: "The words over a camera or video" },
+                    { id: "pip", name: "Side by side", Icon: Columns2, hint: "The words beside a camera or video" },
+                  ] as const).map(({ id, name, Icon, hint }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      title={hint}
+                      aria-pressed={layoutTab === id}
+                      onClick={() => setLayoutTab(id)}
+                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3 text-[12px] transition-colors ${
+                        layoutTab === id
+                          ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+                          : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" /> {name}
+                      {id !== "words" && looks[id] && <span className="h-1.5 w-1.5 rounded-full bg-[var(--v-accent)]" aria-label="designed" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <p className="text-[11px] text-[var(--v-text-faint)]">
+                {stageMode
+                  ? "The band and preacher's monitor. The theme's font, colours, outline, shadow and alignment dress the words; the clock, next slide and notes stay where they are."
+                  : layoutTab === "words"
+                    ? target === "audience"
+                      ? "How the words look on their own. Choose which songs, Scripture or slides use this theme with the Use for buttons above."
+                      : `How the words look on ${targetName}.`
+                    : layoutTab === "overlay"
+                      ? "How the words sit over a camera, capture card or YouTube video. Every capture shown with this theme uses this, unless it is given its own look."
+                      : "How the words sit beside a camera, capture card or YouTube video. Every capture shown with this theme uses this, unless it is given its own look."}
+              </p>
+            </div>
             <div
               ref={canvasRef}
               className="relative aspect-video w-full select-none overflow-hidden rounded-lg border border-[var(--v-border)] bg-black outline-none focus-visible:border-[var(--v-accent)]"
@@ -406,6 +719,126 @@ export function ThemeDesigner({
               onPointerUp={end}
               onPointerCancel={end}
             >
+              {stageMode ? (
+                <StageView state={stageSample} clock="10:30:00" scale theme={liveTheme} />
+              ) : layoutTab !== "words" ? (
+                <CaptureStage
+                  key={replay}
+                  scale
+                  state={{
+                    ...state,
+                    theme: { ...state.theme, captureLooks: shownLooks },
+                    capture: {
+                      sourceId: video?.sourceId ?? SAMPLE_SOURCE,
+                      name: video?.name ?? "Sample camera",
+                      kind: video?.kind ?? "camera",
+                      layout: layoutTab,
+                    },
+                  }}
+                />
+              ) : null}
+              {!stageMode && layoutTab === "pip" &&
+                (["video", "text"] as const).map((which) => {
+                  const b = pipShown[which];
+                  const label = which === "video" ? "Video" : "Words";
+                  if (cornerMode && which === "text")
+                    return (
+                      <div
+                        key={which}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute border border-dashed border-white/30 transition-all duration-200"
+                        style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` }}
+                      >
+                        <span className="absolute left-0 top-0 bg-white/70 px-1.5 text-[10px] font-semibold text-black">Words stay here</span>
+                      </div>
+                    );
+                  return (
+                    <div
+                      key={which}
+                      role="group"
+                      tabIndex={0}
+                      aria-label={cornerMode ? "Video. Drag it anywhere, arrow keys to nudge." : `${label} box. Drag to move, arrow keys to nudge.`}
+                      onPointerDown={(e) => pipBegin(e, which, "move")}
+                      onPointerMove={pipMove}
+                      onPointerUp={pipEnd}
+                      onPointerCancel={pipEnd}
+                      onKeyDown={(e) => pipKey(e, which)}
+                      className="absolute cursor-move border-2 border-dashed border-sky-400/50 outline-none hover:border-sky-400 focus-visible:border-sky-400"
+                      style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, touchAction: "none" }}
+                    >
+                      <span className="pointer-events-none absolute left-0 top-0 bg-sky-400 px-1.5 text-[10px] font-semibold text-black">{label}</span>
+                      <span
+                        onPointerDown={(e) => pipBegin(e, which, "size")}
+                        onPointerMove={pipMove}
+                        onPointerUp={pipEnd}
+                        onPointerCancel={pipEnd}
+                        title="Drag to resize"
+                        className="absolute bottom-0 right-0 h-3.5 w-3.5 translate-x-1/2 translate-y-1/2 cursor-nwse-resize rounded-sm border border-black bg-sky-400"
+                      />
+                    </div>
+                  );
+                })}
+              {!stageMode && layoutTab === "overlay" && bandShown && (() => {
+                const b = bandBox();
+                return (
+                  <div
+                    role="group"
+                    tabIndex={0}
+                    aria-label="Lower third band. Drag to move, arrow keys to nudge."
+                    onPointerDown={(e) => bandBegin(e, "move")}
+                    onPointerMove={bandMove}
+                    onPointerUp={bandEnd}
+                    onPointerCancel={bandEnd}
+                    onKeyDown={bandKey}
+                    className="absolute cursor-move border-2 border-dashed border-sky-400/50 outline-none hover:border-sky-400 focus-visible:border-sky-400"
+                    style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, touchAction: "none" }}
+                  >
+                    <span className="pointer-events-none absolute left-0 top-0 bg-sky-400 px-1.5 text-[10px] font-semibold text-black">Band</span>
+                    <span
+                      onPointerDown={(e) => bandBegin(e, "size")}
+                      onPointerMove={bandMove}
+                      onPointerUp={bandEnd}
+                      onPointerCancel={bandEnd}
+                      title="Drag to resize"
+                      className="absolute bottom-0 right-0 h-3.5 w-3.5 translate-x-1/2 translate-y-1/2 cursor-nwse-resize rounded-sm border border-black bg-sky-400"
+                    />
+                  </div>
+                );
+              })()}
+              {!stageMode && (layoutTab === "pip" || layoutTab === "overlay") &&
+                (["logo", "tag"] as const)
+                  .filter((w) => (w === "logo" ? looks[extraLayout]?.brandLogo : looks[extraLayout]?.brandTag))
+                  .map((which) => {
+                    const b = extraBox(which);
+                    const label = which === "logo" ? "Logo" : "Tag";
+                    return (
+                      <div
+                        key={which}
+                        role="group"
+                        tabIndex={0}
+                        aria-label={`${label}. Drag to move, arrow keys to nudge.`}
+                        onPointerDown={(e) => extraBegin(e, which, "move")}
+                        onPointerMove={extraMove}
+                        onPointerUp={extraEnd}
+                        onPointerCancel={extraEnd}
+                        onKeyDown={(e) => extraKeyDown(e, which)}
+                        className="absolute cursor-move border-2 border-dashed border-amber-300/60 outline-none hover:border-amber-300 focus-visible:border-amber-300"
+                        style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, touchAction: "none" }}
+                      >
+                        <span className="pointer-events-none absolute -top-4 left-0 bg-amber-300 px-1.5 text-[10px] font-semibold text-black">{label}</span>
+                        <span
+                          onPointerDown={(e) => extraBegin(e, which, "size")}
+                          onPointerMove={extraMove}
+                          onPointerUp={extraEnd}
+                          onPointerCancel={extraEnd}
+                          title="Drag to resize"
+                          className="absolute bottom-0 right-0 h-3 w-3 translate-x-1/2 translate-y-1/2 cursor-nwse-resize rounded-sm border border-black bg-amber-300"
+                        />
+                      </div>
+                    );
+                  })}
+              {!stageMode && layoutTab === "words" && (
+              <>
               <SlideRender key={replay} state={state} scale />
               {/* Guides appear while a box edge is on the middle or an edge. */}
               {guides.x !== null && <span className="pointer-events-none absolute inset-y-0 w-px bg-[var(--v-accent)]" style={{ left: `${guides.x}%` }} />}
@@ -453,6 +886,8 @@ export function ThemeDesigner({
                   />
                 </div>
               ))}
+              </>
+              )}
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Sample</span>
@@ -465,12 +900,61 @@ export function ThemeDesigner({
                   {x.label}
                 </button>
               ))}
-              <span className="ml-auto text-[11px] text-[var(--v-text-faint)]">Drag the box to move it, its edges to resize. Saved as you go.</span>
+              <span className="ml-auto text-[11px] text-[var(--v-text-faint)]">
+                {stageMode ? "Saved as you go." : layoutTab === "overlay" ? "Drag the band, the logo or the tag to move them, a corner to resize. Saved as you go." : layoutTab === "pip" ? (cornerMode ? "Drag the video anywhere, its handle to resize. The words move round it. Saved as you go." : "Drag the video and the words to place them, the corner to resize. Saved as you go.") : "Drag the box to move it, its edges to resize. Saved as you go."}
+              </span>
             </div>
+            {!stageMode && layoutTab !== "words" && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Video</span>
+                {[{ id: SAMPLE_SOURCE, name: "Sample picture" }, ...captureItems.map((c) => ({ id: c.capture.sourceId, name: c.capture.name }))].map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    aria-pressed={videoId === v.id}
+                    onClick={() => setVideoId(v.id)}
+                    className={`max-w-[180px] truncate rounded-md border px-2.5 py-1 text-xs ${videoId === v.id ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)]"}`}
+                  >
+                    {v.name}
+                  </button>
+                ))}
+                {!captureItems.length && (
+                  <span className="text-[11px] text-[var(--v-text-faint)]">Add cameras in Media, Capture to see your own picture here.</span>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Everything else about the look. */}
           <div className="space-y-4">
+            {!stageMode && layoutTab === "overlay" && (
+              <div>
+                <LowerThirdStyle
+                  look={looks.overlay ?? { overlayMode: "lower_third", overlayHeightPct: 32, overlayWidthPct: 100, overlayBgEnabled: true, overlayBgColor: "#0a0a0c", overlayTextVerticalPos: "center", overlayTextAlign: "center" }}
+                  onChange={(p) => setCaptureLook("overlay", p)}
+                  hint="Seen in the preview. The font, colour, outline and shadow below are the words' own, in every layout."
+                />
+                {looks.overlay && (
+                  <button type="button" onClick={() => resetCaptureLook("overlay")} className="-mt-2 inline-flex items-center gap-1.5 text-[11px] text-[var(--v-text-faint)] underline">
+                    <RotateCcw className="h-3 w-3" /> Back to the standard lower third
+                  </button>
+                )}
+              </div>
+            )}
+            {!stageMode && layoutTab === "pip" && (
+              <section className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3">
+                <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">How side by side looks</p>
+                <SideBySideStyle look={looks.pip ?? {}} onChange={(p) => setCaptureLook("pip", p)} />
+                {looks.pip && (
+                  <button type="button" onClick={() => resetCaptureLook("pip")} className="mt-3 inline-flex items-center gap-1.5 text-[11px] text-[var(--v-text-faint)] underline">
+                    <RotateCcw className="h-3 w-3" /> Back to the standard side by side
+                  </button>
+                )}
+              </section>
+            )}
+            {/* The stage display places its own words: no box to move there. */}
+            {!stageMode && (
+            <>
             <section>
               <p className={label}>Align &amp; position</p>
               <div className="mb-2 flex flex-wrap gap-1">
@@ -606,6 +1090,8 @@ export function ThemeDesigner({
               </div>
               <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">Where the words sit inside the box.</p>
             </section>
+            </>
+            )}
 
             <section>
               <p className={label}>Font</p>

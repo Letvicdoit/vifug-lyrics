@@ -13,6 +13,12 @@ import { subscribeSnapshot } from "../lib/realtime";
 import { MAIN_SCREEN, screenThemeFor, type Screen } from "../lib/screens";
 import { STAGE_IDLE, type StageDisplayPayload } from "../lib/stage-display";
 import type { LiveState } from "../lib/live-bus";
+import { CaptureView } from "./capture";
+import {
+  MV_CHANGED, MV_ITEMS_KEY, MV_LAYOUT_KEY, MV_MAX_SLOTS, MV_SLOTS_KEY,
+  defaultSlots as defaultSlotsFor, itemOf, readItems, readLayout, type MultiviewItem, type MultiviewLayout,
+} from "../lib/multiview-send";
+export type { MultiviewLayout } from "../lib/multiview-send";
 
 /*
  * Multiview: every picture Vifug is putting out, on one screen, the way OBS's
@@ -31,17 +37,16 @@ import type { LiveState } from "../lib/live-bus";
  * and the operator's "open in this window" overlay.
  */
 
-export type MultiviewLayout = "4" | "8" | "16";
 
 const LAYOUTS: { id: MultiviewLayout; title: string; slots: number }[] = [
   { id: "4", title: "Four views, two by two", slots: 4 },
   { id: "8", title: "Two large views on top, eight below", slots: 10 },
   { id: "16", title: "Sixteen views, four by four", slots: 16 },
 ];
-const MAX_SLOTS = 16;
+const MAX_SLOTS = MV_MAX_SLOTS;
 
-const LAYOUT_KEY = "vifug:multiview-layout";
-const SLOTS_KEY = "vifug:multiview-slots";
+const LAYOUT_KEY = MV_LAYOUT_KEY;
+const SLOTS_KEY = MV_SLOTS_KEY;
 
 /**
  * What a slot shows, as a string so it stores and compares simply:
@@ -428,29 +433,8 @@ function EmptyTile({ solo, onSelect }: { solo: boolean; onSelect: () => void }) 
 
 /* ---------------- the multiview itself ---------------- */
 
-/** Preview, Program, every output, each kind of content, then the rest, then empty slots. */
 function defaultSlots(screens: Screen[]): SourceKey[] {
-  const keys = [
-    "preview",
-    "program",
-    ...screens.map((sc) => `screen:${sc.id}`),
-    "kind:lyric",
-    "kind:bible",
-    "kind:presentation",
-    "kind:media",
-    "stream",
-    "stage",
-    "clock",
-  ];
-  return [...keys, ...Array(MAX_SLOTS).fill("")].slice(0, MAX_SLOTS);
-}
-
-function readLayout(): MultiviewLayout {
-  const raw = readLocal<string>(LAYOUT_KEY, "8");
-  // The first version had "obs" and "grid".
-  if (raw === "obs") return "8";
-  if (raw === "grid") return "16";
-  return raw === "4" || raw === "16" ? raw : "8";
+  return defaultSlotsFor(screens.map((sc) => sc.id));
 }
 
 export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void; exitLabel?: string }) {
@@ -472,6 +456,8 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
     return [...base, ...Array(MAX_SLOTS).fill("")].slice(0, MAX_SLOTS);
   }, [stored, screens]);
   const [solo, setSolo] = useState<number | null>(null);
+  // Things sent here from elsewhere in the app: a link or camera, or a still of a slide.
+  const [items, setItems] = useState<Record<string, MultiviewItem>>(readItems);
 
   // A change made in one multiview (the overlay, or a window on another
   // monitor) shows in the others on this computer.
@@ -479,9 +465,19 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
     const onStorage = (e: StorageEvent) => {
       if (e.key === SLOTS_KEY) setStored(readLocal<SourceKey[] | null>(SLOTS_KEY, null));
       if (e.key === LAYOUT_KEY) setLayoutState(readLayout());
+      if (e.key === MV_ITEMS_KEY) setItems(readItems());
+    };
+    // Sent from this same window (Send to Multiview), where no storage event fires.
+    const onSent = () => {
+      setStored(readLocal<SourceKey[] | null>(SLOTS_KEY, null));
+      setItems(readItems());
     };
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener(MV_CHANGED, onSent);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(MV_CHANGED, onSent);
+    };
   }, []);
 
   const setLayout = (l: MultiviewLayout) => {
@@ -545,6 +541,9 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
     { key: "clock", label: "Clock and timer", group: "Vifug" },
     ...KINDS.map((k) => ({ key: `kind:${k.kind}`, label: k.label, group: "Content" })),
     ...cameras.map((c) => ({ key: `camera:${c.deviceId}`, label: c.label, group: "Cameras & capture cards" })),
+    ...slots
+      .filter((k) => /^(pin|capture):/.test(k))
+      .map((k) => ({ key: k, label: itemOf(k, items)?.label ?? "Sent item", group: "Sent to Multiview" })),
   ];
   const labelOf = (key: SourceKey) => options.find((o) => o.key === key)?.label ?? "Empty";
 
@@ -587,6 +586,23 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
           />
         );
     }
+    if (key.startsWith("pin:") || key.startsWith("capture:")) {
+      const item = itemOf(key, items);
+      if (item?.kind === "pin")
+        return (
+          <Tile label={item.label} solo={isSolo} onSelect={sel}>
+            <Picture state={item.state} />
+          </Tile>
+        );
+      if (item?.kind === "capture")
+        return (
+          <Tile label={item.label} solo={isSolo} onSelect={sel}>
+            <div style={{ position: "absolute", inset: 0, background: "#000" }}>
+              <CaptureView sourceId={item.sourceId} />
+            </div>
+          </Tile>
+        );
+    }
     if (key.startsWith("camera:")) {
       const deviceId = key.slice("camera:".length);
       const cam = cameras.find((c) => c.deviceId === deviceId);
@@ -623,7 +639,7 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
       >
         <option value="">{i + 1}. Empty</option>
         {!known && <option value={key}>{i + 1}. (not connected)</option>}
-        {["Vifug", "Content", "Cameras & capture cards"].map((g) => {
+        {["Vifug", "Content", "Cameras & capture cards", "Sent to Multiview"].map((g) => {
           const items = options.filter((o) => o.group === g);
           if (!items.length) return null;
           return (

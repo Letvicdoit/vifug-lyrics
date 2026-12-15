@@ -3,12 +3,17 @@ import { isTabletShell } from "../lib/tablet-shell";
 import { MediaImg, MediaVideo } from "./media-el";
 import { SendToScreen } from "./send-to-screen";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Upload, Loader2, Trash2, Image as ImageIcon, Film, MonitorPlay, Square, X, Frame, Repeat, Volume2, VolumeX } from "lucide-react";
+import { Upload, Loader2, Trash2, Image as ImageIcon, Film, Frame, Repeat, Volume2, VolumeX } from "lucide-react";
 import { useSessionMedia, useMedia, useUploadMedia, useDeleteMedia, useUpdateMedia, type MediaItem, type MediaKind } from "../hooks/use-media";
 import { UploadError } from "./upload-error";
-import { CapturePicker } from "./capture";
+import { CapturePicker, snapshotSource } from "./capture";
+import { MyCaptures } from "./my-captures";
+import { LogoAndTag, SideBySideStyle } from "./side-by-side-style";
+import { useThemeLooks } from "../hooks/use-theme-looks";
+import { captureList, useCaptureList } from "../lib/capture-list";
+import type { CaptureSource } from "../lib/desktop";
 import { useLiveState } from "../hooks/use-live";
-import { liveBus, themeToLive, type LiveCapture } from "../lib/live-bus";
+import { liveBus, themeToLive, withThemeLook, type LiveCapture } from "../lib/live-bus";
 import type { StageSlide } from "../lib/stage";
 import type { LiveBackground } from "../lib/live-bus";
 import { MEDIA_FITS, fitLabel, resolveFit } from "../lib/media-fit";
@@ -105,13 +110,30 @@ export function MediaPanel({
   // LIVE (pending) - overlay/nameplate controls edit this one. Live edits go
   // straight to the bus so the change shows immediately, mirroring how the
   // Stream panel's video-volume slider updates the projector without a resend.
-  const currentCapture = live.capture ?? pendingCapture;
+  const rawCapture = live.capture ?? pendingCapture;
+  // As it is drawn: the theme on screen designs the lower third and side by
+  // side unless this capture has a look of its own.
+  const themeLooks = useThemeLooks();
+  const currentCapture = rawCapture ? withThemeLook(rawCapture, { ...live.theme, captureLooks: themeLooks }) : rawCapture;
   const speakerThemes = (useThemes().data ?? []).filter((t) => t.purpose === "speaker");
   const updateCapture = (patch: Partial<NonNullable<LiveCapture>>) => {
-    if (!currentCapture) return;
-    const updated = { ...currentCapture, ...patch };
+    if (!rawCapture || !currentCapture) return;
+    // Changing the look by hand gives this capture its own, starting from
+    // what it showed; anything else leaves the theme in charge of the look.
+    const touchesLook = Object.keys(patch).some((k) => k.startsWith("overlay") || k.startsWith("pip") || k.startsWith("brand"));
+    const updated = touchesLook ? { ...currentCapture, ...patch, ownLook: true } : { ...rawCapture, ...patch };
     if (live.capture) liveBus().setCapture(updated);
     else onCueCapture(updated);
+    // Each saved capture keeps the set-up last used with it.
+    captureList.remember(updated);
+  };
+  const captures = useCaptureList();
+  const addCapture = (c: NonNullable<LiveCapture>, s: CaptureSource) => {
+    const id = captureList.add(c);
+    // A still for its tile, taken once the picker has let go of the device.
+    setTimeout(() => {
+      void snapshotSource(s).then((t) => t && captureList.setThumb(id, t));
+    }, 400);
   };
   const bgImages = (media.data ?? []).filter((m) => m.type === "image");
 
@@ -230,70 +252,35 @@ export function MediaPanel({
       <UploadError error={upload.error} />
 
       {tab === "capture" ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-5 text-center">
-          {live.capture ? (
-            <>
-              <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--v-live-soft)]">
-                <MonitorPlay className="h-8 w-8 text-[var(--v-live)]" />
-              </div>
-              <div>
-                <p className="font-display text-lg font-semibold">Live: {live.capture.name}</p>
-                <p className="text-sm text-[var(--v-text-faint)]">This capture is on the screen right now.</p>
-              </div>
-              <button
-                onClick={() => liveBus().setCapture(null)}
-                className="flex items-center gap-1.5 rounded-md border border-[var(--v-live)] px-3 py-1.5 text-xs font-medium text-[var(--v-live)] hover:bg-[var(--v-live-soft)]"
-              >
-                <Square className="h-3.5 w-3.5" /> Stop capture
-              </button>
-            </>
-          ) : pendingCapture ? (
-            <>
-              <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--v-accent-soft)]">
-                <MonitorPlay className="h-8 w-8 text-[var(--v-accent)]" />
-              </div>
-              <div>
-                <p className="font-display text-lg font-semibold">Previewing: {pendingCapture.name}</p>
-                <p className="text-sm text-[var(--v-text-faint)]">
-                  Check the Preview panel, then press GO LIVE to send it to the screen.
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => setCapturePickerOpen(true)}
-                  className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-1.5 text-xs hover:bg-[var(--v-surface)]"
-                >
-                  Change source
-                </button>
-                {/* Cueing a capture used to be one-way: nothing dropped it
-                    again short of sending it live, so a source picked by
-                    mistake sat in Preview for the rest of the service. */}
-                <button
-                  onClick={() => onCueCapture(null)}
-                  className="flex items-center gap-1.5 rounded-md border border-[var(--v-border)] px-3 py-1.5 text-xs text-[var(--v-text-faint)] hover:bg-[var(--v-surface)] hover:text-[var(--v-text)]"
-                >
-                  <X className="h-3.5 w-3.5" /> Remove from preview
-                </button>
-              </div>
-            </>
+        /* Captures on the left, the chosen one's settings on the right - the
+           same shape as the images and videos tabs. */
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          <div className="v-scroll min-h-[40vh] flex-1 overflow-y-auto p-5 lg:min-h-0">
+            <MyCaptures
+              live={live.capture}
+              pending={pendingCapture}
+              onCue={(c) => onCueCapture(c)}
+              onAdd={() => setCapturePickerOpen(true)}
+            />
+          </div>
+
+          <aside className="v-scroll flex w-full shrink-0 flex-col gap-3 overflow-y-auto border-t border-[var(--v-border)] bg-[var(--v-surface-2)] p-4 lg:w-80 lg:border-l lg:border-t-0 xl:w-96">
+          {currentCapture ? (
+            <div>
+              <p className="text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
+                Settings for {live.capture ? "the live capture" : "Preview"}
+              </p>
+              <p className="truncate font-display text-base font-semibold" title={currentCapture.name}>{currentCapture.name}</p>
+              <p className="text-[12px] text-[var(--v-text-faint)]">
+                {live.capture
+                  ? "Changes show on the screen straight away."
+                  : "Check the Preview panel, then press GO LIVE."}
+              </p>
+            </div>
           ) : (
-            <>
-              <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--v-surface-2)]">
-                <MonitorPlay className="h-8 w-8 text-[var(--v-text-faint)]" />
-              </div>
-              <div>
-                <p className="font-display text-lg font-semibold">No source chosen</p>
-                <p className="text-sm text-[var(--v-text-faint)]">
-                  Pick a camera, capture card, screen or window to preview before sending it live.
-                </p>
-              </div>
-              <button
-                onClick={() => setCapturePickerOpen(true)}
-                className="flex items-center gap-1.5 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-1.5 text-xs hover:bg-[var(--v-surface)]"
-              >
-                <MonitorPlay className="h-3.5 w-3.5" /> Choose source
-              </button>
-            </>
+            <p className="text-[13px] text-[var(--v-text-faint)]">
+              Click a capture to cue it to Preview. Its sound, layout, name bar and green screen settings show here.
+            </p>
           )}
 
           <CaptureScenes
@@ -305,7 +292,7 @@ export function MediaPanel({
           />
 
           {currentCapture && (
-            <div className="w-full max-w-sm space-y-3 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-3 text-left">
+            <div className="w-full space-y-3 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
               {/* Sound. A camera or capture card can use the room mic, since
                   the thing being filmed is usually speaking into a PA the
                   camera's own mic hears badly. A screen or window has no mic
@@ -346,6 +333,11 @@ export function MediaPanel({
                   <p className="text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
                     Lyrics / Bible over video
                   </p>
+                  <LookSource
+                    own={!!rawCapture?.ownLook}
+                    designed={!!themeLooks?.[currentCapture.layout === "pip" ? "pip" : "overlay"]}
+                    onTheme={() => updateCapture({ ownLook: false })}
+                  />
                   <div className="flex gap-1.5">
                     {(["fullscreen", "lower_third"] as const).map((m) => (
                       <button
@@ -449,6 +441,7 @@ export function MediaPanel({
                       )}
                     </>
                   )}
+                  {currentCapture.overlayMode === "lower_third" && <LogoAndTag look={currentCapture} onChange={updateCapture} />}
                 </div>
               )}
 
@@ -471,115 +464,17 @@ export function MediaPanel({
                   ))}
                 </div>
                 {currentCapture.layout === "pip" && (
-                  <>
-                    <div className="flex gap-1.5">
-                      {(["left", "right"] as const).map((side) => (
-                        <button
-                          key={side}
-                          type="button"
-                          onClick={() => updateCapture({ pipVideoSide: side })}
-                          className={`flex-1 rounded-md border px-2 py-1 text-[12px] ${
-                            (currentCapture.pipVideoSide ?? (currentCapture.pipClean && !currentCapture.pipBroadcast ? "right" : "left")) === side
-                              ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                              : "border-[var(--v-border)]"
-                          }`}
-                        >
-                          Video {side}
-                        </button>
-                      ))}
+                  <div className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] p-2.5">
+                    <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">How side by side looks</p>
+                    <div className="mb-2">
+                      <LookSource
+                    own={!!rawCapture?.ownLook}
+                    designed={!!themeLooks?.[currentCapture.layout === "pip" ? "pip" : "overlay"]}
+                    onTheme={() => updateCapture({ ownLook: false })}
+                  />
                     </div>
-                    <label className="flex items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
-                      Video width
-                      <input
-                        type="range"
-                        min={20}
-                        max={80}
-                        value={Math.round((currentCapture.pipVideoWidth ?? 0.5) * 100)}
-                        onChange={(e) => updateCapture({ pipVideoWidth: Number(e.target.value) / 100 })}
-                        className="flex-1"
-                      />
-                    </label>
-                    <div className="flex gap-1.5">
-                      {([
-                        { id: "split", label: "Split" },
-                        { id: "clean", label: "Clean card" },
-                        { id: "broadcast", label: "Broadcast" },
-                      ] as const).map((st) => {
-                        const cur = currentCapture.pipBroadcast ? "broadcast" : currentCapture.pipClean ? "clean" : "split";
-                        return (
-                          <button
-                            key={st.id}
-                            type="button"
-                            title={
-                              st.id === "clean"
-                                ? "Verse on one side, reference bottom-left, video inset on the other"
-                                : st.id === "broadcast"
-                                  ? "Framed video, branded bars, scripture card"
-                                  : "Video and words split the screen"
-                            }
-                            onClick={() => updateCapture({ pipBroadcast: st.id === "broadcast", pipClean: st.id === "clean" })}
-                            className={`flex-1 rounded-md border px-2 py-1 text-[12px] ${
-                              cur === st.id
-                                ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                                : "border-[var(--v-border)]"
-                            }`}
-                          >
-                            {st.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {currentCapture.pipClean && !currentCapture.pipBroadcast && (
-                      <div className="space-y-1.5">
-                        <p className="text-[12px] text-[var(--v-text-faint)]">Bible reference</p>
-                        <div className="flex gap-1.5">
-                          {(["left", "center", "right"] as const).map((a) => (
-                            <button
-                              key={a}
-                              type="button"
-                              onClick={() => updateCapture({ pipRefAlign: a })}
-                              className={`flex-1 rounded-md border px-2 py-1 text-[12px] capitalize ${
-                                (currentCapture.pipRefAlign ?? "left") === a
-                                  ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                                  : "border-[var(--v-border)]"
-                              }`}
-                            >
-                              {a}
-                            </button>
-                          ))}
-                        </div>
-                        <div className="flex gap-1.5">
-                          {(["top", "bottom"] as const).map((v) => (
-                            <button
-                              key={v}
-                              type="button"
-                              onClick={() => updateCapture({ pipRefPos: v })}
-                              className={`flex-1 rounded-md border px-2 py-1 text-[12px] ${
-                                (currentCapture.pipRefPos ?? "bottom") === v
-                                  ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                                  : "border-[var(--v-border)]"
-                              }`}
-                            >
-                              {v === "top" ? "Above the verse" : "Below the verse"}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    {currentCapture.pipClean && !currentCapture.pipBroadcast && (
-                      <input type="text" placeholder="Footer line (e.g. yourchurch.org)" value={currentCapture.pipBottomText ?? ""} onChange={(e) => updateCapture({ pipBottomText: e.target.value })} className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs outline-none focus:border-[var(--v-accent)]" />
-                    )}
-                    {currentCapture.pipBroadcast && (
-                      <>
-                        <input type="text" placeholder="Top bar text (e.g. Sunday Service)" value={currentCapture.pipTopText ?? ""} onChange={(e) => updateCapture({ pipTopText: e.target.value })} className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs outline-none focus:border-[var(--v-accent)]" />
-                        <input type="text" placeholder="Bottom bar text (e.g. www.yourchurch.org)" value={currentCapture.pipBottomText ?? ""} onChange={(e) => updateCapture({ pipBottomText: e.target.value })} className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs outline-none focus:border-[var(--v-accent)]" />
-                        <label className="flex items-center justify-between text-[12px] text-[var(--v-text-faint)]">
-                          Bar &amp; frame colour
-                          <input type="color" value={currentCapture.pipAccent ?? "#1d4ed8"} onChange={(e) => updateCapture({ pipAccent: e.target.value })} className="h-6 w-10 cursor-pointer rounded border border-[var(--v-border)] bg-transparent" />
-                        </label>
-                      </>
-                    )}
-                  </>
+                    <SideBySideStyle look={currentCapture} onChange={updateCapture} />
+                  </div>
                 )}
               </div>
 
@@ -904,12 +799,18 @@ export function MediaPanel({
             </div>
           )}
 
+          </aside>
+
           {capturePickerOpen && (
             <CapturePicker
               onClose={() => setCapturePickerOpen(false)}
+              addedIds={captures.map((c) => c.capture.sourceId)}
+              onAdd={(s, layout, look) => addCapture({ sourceId: s.id, name: s.name, kind: s.kind, layout, ...look }, s)}
               onPick={(s, layout, look) => {
                 // Cue it, don't broadcast it: GO LIVE commits the capture.
-                onCueCapture({ sourceId: s.id, name: s.name, kind: s.kind, layout, ...look });
+                const c = { sourceId: s.id, name: s.name, kind: s.kind, layout, ...look };
+                addCapture(c, s);
+                onCueCapture(c);
                 setCapturePickerOpen(false);
               }}
             />
@@ -1326,6 +1227,30 @@ function SessionMediaNote() {
       reach anything that is not this browser: an OBS source and a phone are separate browsers, so{" "}
       {held === 1 ? "it will not show" : "they will not show"} there. Install the desktop app if you need media
       every device can see.
+    </p>
+  );
+}
+
+/**
+ * Whose look this capture wears: the theme's design (Settings > Themes) or its
+ * own. Changing any look control below makes it its own; this takes it back.
+ */
+function LookSource({ own, designed, onTheme }: { own: boolean; designed: boolean; onTheme: () => void }) {
+  if (own) {
+    return (
+      <p className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
+        This capture has its own look.
+        <button type="button" onClick={onTheme} className="min-h-7 rounded-md border border-[var(--v-border)] px-2 text-[12px] text-[var(--v-text)] hover:bg-[var(--v-surface-3)]">
+          Use the theme&rsquo;s design
+        </button>
+      </p>
+    );
+  }
+  return (
+    <p className="text-[12px] text-[var(--v-text-faint)]">
+      {designed
+        ? "Using the design from the theme on screen. Change anything below to give this capture its own look."
+        : "The theme on screen has no design for this yet (Settings, Themes). Change anything below to set this capture's own look."}
     </p>
   );
 }

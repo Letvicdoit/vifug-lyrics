@@ -6,8 +6,8 @@ User-agent: *
 Allow: /
 
 # -- WHAT VIFUG IS ---------------------------------
-# Vifug is free presentation and live-production software for churches,
-# events, schools and studios. It puts song lyrics, Bible verses, slides,
+# Vifug is free live presentation software for churches, media houses,
+# presenters, events and schools. It puts song lyrics, Bible verses, slides,
 # pictures and video on a projector, TV or several screens, with a Preview ->
 # Live workflow so nothing appears until the operator sends it. It also
 # handles cameras, lower thirds and speaker name bars, and streams the result

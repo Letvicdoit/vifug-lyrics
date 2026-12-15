@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { Download, X, Check, Loader2, AlertTriangle, Sparkles } from "lucide-react";
 import { VButton } from "./bits";
-import { type UpdateStatus } from "../hooks/use-update-check";
+import { type UpdateStatus, type useUpdateCheck } from "../hooks/use-update-check";
+import { DownloadBar, installText } from "./update-progress";
 import { isEmbeddedApp, openExternalUrl } from "../lib/tablet-shell";
 import { useDialog } from "../hooks/use-dialog";
 
@@ -96,8 +97,11 @@ export function UpdateDialog({
   onDismiss,
   onSkip,
   onClose,
+  update,
 }: {
   status: UpdateStatus;
+  /** The in-app update flow: download, then close, install and reopen. */
+  update?: Pick<ReturnType<typeof useUpdateCheck>, "install" | "canSelfUpdate" | "startUpdate" | "restartAndInstall">;
   /** "Remind Me Later" - mutes the dialog for this version until a newer one ships. */
   onDismiss: () => void;
   /** "Skip Version" - also hides the header's Update pill for this version. */
@@ -185,8 +189,33 @@ export function UpdateDialog({
           </div>
         )}
 
+        {available && update && (update.install.phase !== "idle" || update.canSelfUpdate) && (
+          <div className="border-t border-[var(--v-border)] px-5 pt-3" aria-live="polite">
+            <p className={`text-[12.5px] ${update.install.phase === "error" ? "text-amber-400" : "text-[var(--v-text-dim)]"}`}>
+              {update.install.phase === "idle"
+                ? "Update Now downloads it here. Then Vifug closes, installs it and opens again by itself: nothing to close or run by hand."
+                : installText(update.install)}
+            </p>
+            <DownloadBar install={update.install} className="mt-2" />
+          </div>
+        )}
+
         <div className="flex items-center justify-end gap-2 border-t border-[var(--v-border)] px-5 py-3">
-          {available ? (
+          {available && update && update.install.phase === "ready" ? (
+            <>
+              <VButton variant="subtle" onClick={onClose}>
+                Later
+              </VButton>
+              <VButton variant="primary" onClick={update.restartAndInstall}>
+                <Download className="h-4 w-4" /> Restart and update
+              </VButton>
+            </>
+          ) : available && update && (update.install.phase === "downloading" || update.install.phase === "installing") ? (
+            <VButton variant="subtle" onClick={onClose} disabled={update.install.phase === "installing"}>
+              {update.install.phase === "installing" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {update.install.phase === "installing" ? "Restarting…" : "Hide, keep downloading"}
+            </VButton>
+          ) : available ? (
             <>
               <VButton variant="ghost" onClick={onSkip}>
                 Skip Version
@@ -196,9 +225,9 @@ export function UpdateDialog({
               </VButton>
               <VButton
                 variant="primary"
-                onClick={() => openExternalUrl(available.url)}
+                onClick={() => (update ? update.startUpdate() : openExternalUrl(available.url))}
               >
-                <Download className="h-4 w-4" /> Update Now
+                <Download className="h-4 w-4" /> {update?.install.phase === "error" ? "Try again" : "Update Now"}
               </VButton>
             </>
           ) : (

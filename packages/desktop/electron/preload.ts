@@ -3,6 +3,14 @@ import { ipcRenderer, contextBridge } from "electron";
 contextBridge.exposeInMainWorld("electronAPI", {
   platform: process.platform,
   getAppVersion: () => ipcRenderer.invoke("app:version"),
+  updateSupport: () => ipcRenderer.invoke("update:support"),
+  downloadUpdate: (tag: string) => ipcRenderer.invoke("update:download", tag),
+  installUpdate: () => ipcRenderer.invoke("update:install"),
+  onUpdateProgress: (cb: (p: unknown) => void) => {
+    const h = (_e: unknown, p: unknown) => cb(p);
+    ipcRenderer.on("update:progress", h);
+    return () => ipcRenderer.removeListener("update:progress", h);
+  },
 
   // Dialog
   showOpenDialog: (opts: Electron.OpenDialogOptions) =>
@@ -60,6 +68,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // Screen / window capture - returns pickable sources. The renderer that
   // shows the feed acquires the stream itself from the chosen id.
   listCaptureSources: () => ipcRenderer.invoke("capture:sources"),
+  findEasyWorship: () => ipcRenderer.invoke("easyworship:find"),
+  readEasyWorship: (dir: string) => ipcRenderer.invoke("easyworship:read", dir),
   recorderSurface: (size?: { width?: number; height?: number }, forceOwn?: boolean) =>
     ipcRenderer.invoke("recorder:surface", size, forceOwn),
   recorderRelease: () => ipcRenderer.invoke("recorder:release"),

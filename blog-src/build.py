@@ -159,7 +159,7 @@ def head(title, desc, url, extra="", image=None, alt="Vifug - free presentation 
 
 FOOT = """<footer>
   <div class="wrap foot">
-    <span>© <span id="year"></span> Vifug · Free worship presentation software · Made by Victor Abah · All rights reserved</span>
+    <span>© <span id="year"></span> Vifug · Free live presentation software · Made by Victor Abah · All rights reserved</span>
     <nav class="foot-links">
       <a href="/">Home</a>
       <a href="/download.html">Download</a>

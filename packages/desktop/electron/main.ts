@@ -1,5 +1,5 @@
 /**
- * Vifug - free, offline-first worship presentation software.
+ * Vifug - free, offline-first live presentation software.
  * Created by Victor Abah.
  */
 import {
@@ -16,6 +16,8 @@ import { startBeacon, stopBeacon } from "./beacon";
 import { ndiStatus, ndiStart, ndiStop, ndiRebind } from "./ndi";
 import { streamStart, streamChunk, streamStop, streamStatus, onStreamState, type StreamStartOptions } from "./stream";
 import { tvDiscover, tvCastStart, tvCastChunk, tvCastStop, tvCastStatus, onTvCastState, type TvCastOptions } from "./tvcast";
+import { findEasyWorshipLibraries, readEasyWorshipLibrary } from "./easyworship";
+import { selfUpdateSupport, downloadUpdate, installUpdateAndRestart } from "./updater";
 import { beginStartupLog, logStartup, logStartupError, startupLogPath } from "./startup-log";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -383,7 +385,20 @@ function buildAppMenu() {
           click: () => shell.openExternal("https://vifug.com/guide.html"),
         },
         {
-          label: "Report a bug",
+          label: "Set Up AI Auto-Follow (Deepgram)",
+          click: () => shell.openExternal("https://vifug.com/deepgram-api-key.html"),
+        },
+        {
+          label: "Streaming and NDI Setup",
+          click: () => shell.openExternal("https://vifug.com/guide.html#streaming"),
+        },
+        {
+          label: "FAQ",
+          click: () => shell.openExternal("https://vifug.com/index.html#faq"),
+        },
+        { type: "separator" },
+        {
+          label: "Report a Bug or Contact Us",
           click: () => shell.openExternal("https://vifug.com/contact.html"),
         },
         { type: "separator" },
@@ -647,6 +662,9 @@ ipcMain.handle("ndi:stop", () => ndiStop());
 // Only enumerates sources and hands back their ids; the actual stream is
 // acquired in the renderer that will display it (a MediaStream can't be passed
 // across windows), so the projector grabs its own feed from the same id.
+// EasyWorship library: found on this computer and read here, so the import is one click.
+ipcMain.handle("easyworship:find", () => findEasyWorshipLibraries());
+ipcMain.handle("easyworship:read", (_e, dir: string) => readEasyWorshipLibrary(dir));
 ipcMain.handle("capture:sources", async () => {
   const sources = await desktopCapturer.getSources({
     types: ["screen", "window"],
@@ -1094,6 +1112,12 @@ ipcMain.handle("notification:show", (_, title: string, body: string) => {
 // App version - the renderer's update check compares this to the newest
 // GitHub release tag.
 ipcMain.handle("app:version", () => app.getVersion());
+
+// Updating from inside the app: download the new installer, then close,
+// install and reopen. See updater.ts.
+ipcMain.handle("update:support", () => selfUpdateSupport());
+ipcMain.handle("update:download", (_e, tag: string) => downloadUpdate(String(tag)));
+ipcMain.handle("update:install", () => installUpdateAndRestart());
 
 // Window controls
 ipcMain.handle("window:minimize", () => win?.minimize());

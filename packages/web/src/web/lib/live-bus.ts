@@ -172,6 +172,12 @@ export type LiveTheme = {
   background: LiveBackground;
   /** Show the caption (scripture reference / section label) on the output. */
   showCaption?: boolean;
+  /**
+   * How the words sit over a camera (Lower third) and beside one (Side by
+   * side), designed in the theme designer. A capture uses these unless it has
+   * a look of its own (LiveCapture.ownLook).
+   */
+  captureLooks?: CaptureLooks | null;
   /** Caption color; null = accent default. */
   captionColor?: string | null;
   /** Color of the secondary/translation line; null = textColor at reduced opacity. */
@@ -192,6 +198,37 @@ export type LiveTheme = {
  *  - "pip"     video and slide side by side, neither covering the other
  */
 export type CaptureLayout = "full" | "overlay" | "pip";
+
+export type PipBox = { x: number; y: number; w: number; h: number };
+
+/** The parts of a capture that say how the words sit with the video. */
+export type CaptureLooks = {
+  overlay?: Pick<
+    NonNullable<LiveCapture>,
+    "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayTextVerticalPos" | "overlayTextAlign" | "overlayBandPos" | "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox"
+  >;
+  pip?: Pick<
+    NonNullable<LiveCapture>,
+    "pipVideoSide" | "pipVideoWidth" | "pipClean" | "pipBroadcast" | "pipAccent" | "pipTopText" | "pipBottomText" | "pipRefAlign" | "pipRefPos" | "pipBgColor" | "pipBgImage" | "pipVideoBox" | "pipTextBox" | "pipCorner" | "pipCornerSize" | "pipCornerShape" | "pipFrame" | "pipCornerBox" | "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox"
+  >;
+};
+
+export function parseCaptureLooks(raw: unknown): CaptureLooks | null {
+  try {
+    const v = typeof raw === "string" ? JSON.parse(raw) : raw;
+    return v && typeof v === "object" ? (v as CaptureLooks) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The capture as it should be drawn: the theme's look, unless the capture has its own. */
+export function withThemeLook<C extends LiveCapture>(capture: C, theme: LiveTheme | null | undefined): C {
+  if (!capture || capture.ownLook) return capture;
+  const k = capture.layout === "overlay" ? "overlay" : capture.layout === "pip" ? "pip" : null;
+  const look = k ? theme?.captureLooks?.[k] ?? capture.themeLooks?.[k] : null;
+  return look ? ({ ...capture, ...look } as C) : capture;
+}
 
 /**
  * Live video mirrored to the output - a screen, a window, or a camera/capture
@@ -247,12 +284,58 @@ export type LiveCapture = {
   pipBottomText?: string;
   /** pip broadcast: colour of the bars and video frame. */
   pipAccent?: string;
+  /** pip split / clean: colour behind the words. Absent = the theme's (split) or near-black (clean). */
+  pipBgColor?: string;
+  /** pip: a picture (media library url) behind the words, or the whole frame when placed by hand. */
+  pipBgImage?: string | null;
+  /**
+   * pip: the video and the words placed by hand, {x,y,w,h} in percent of the
+   * frame. Either set = free placement over the background, instead of the
+   * style's own arrangement.
+   */
+  pipVideoBox?: PipBox | null;
+  pipTextBox?: PipBox | null;
+  /**
+   * pip "Corner" style: the words keep the full screen (the theme's own
+   * background and text box) and the video sits in this corner, cut to
+   * pipCornerShape. The words' box shrinks so the video never covers them.
+   * Set = the Corner style, ahead of every other pip style.
+   */
+  pipCorner?: "tl" | "tr" | "bl" | "br" | null;
+  /** Corner: the video's width as a fraction of the frame (0.15-0.5). */
+  pipCornerSize?: number;
+  /** Corner: the video's shape. Absent = wide (16:9). */
+  pipCornerShape?: "wide" | "square" | "circle" | "tall";
+  /** Corner: the video dragged to a place of its own (x, y used; size from pipCornerSize). Absent = in pipCorner. */
+  pipCornerBox?: PipBox | null;
+  /** Corner: a coloured ring round the video. Absent = none. */
+  pipFrame?: string | null;
+  /** Side by side and lower third: a logo (media library picture) shown on top, in brandLogoBox. */
+  brandLogo?: string | null;
+  brandLogoBox?: PipBox | null;
+  /** Side by side and lower third: a short label on top (e.g. "LIVE", the service name), in brandTagBox. */
+  brandTag?: string | null;
+  /** The tag's colour. Absent = red. */
+  brandTagColor?: string | null;
+  brandTagBox?: PipBox | null;
+  /**
+   * This capture keeps its own lower-third / side-by-side look instead of the
+   * one the theme on screen designs. Set when its look is changed by hand.
+   */
+  ownLook?: boolean;
+  /**
+   * The main (lyrics) theme's design, carried along so a camera on its own,
+   * with no song or verse on screen to bring a theme, still wears it.
+   */
+  themeLooks?: CaptureLooks | null;
   /**
    * overlay only: whether the slide fills the whole frame or sits in a
    * sized band at the bottom - the classic broadcast lower third.
    * undefined = "fullscreen" (today's default behaviour).
    */
   overlayMode?: "fullscreen" | "lower_third";
+  /** overlay + lower_third: the band dragged to a place of its own, top-left corner in %. Absent = centred at the bottom. */
+  overlayBandPos?: { x: number; y: number } | null;
   /** overlay + lower_third: band height, % of frame height (10-100). */
   overlayHeightPct?: number;
   /** overlay + lower_third: band width, % of frame width (20-100). */
@@ -431,6 +514,7 @@ export function themeToLive(t: Record<string, unknown> | undefined): LiveTheme {
         : t.textShadow
       : DEFAULT_THEME.textShadow) as LiveTheme["textShadow"],
     background: DEFAULT_THEME.background,
+    captureLooks: parseCaptureLooks(t.captureLooks),
   };
 }
 

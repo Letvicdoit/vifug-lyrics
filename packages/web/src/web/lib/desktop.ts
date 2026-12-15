@@ -3,6 +3,11 @@ export interface ElectronAPI {
   platform: string;
   /** Installed app version, e.g. "1.3.1". Optional: older installs lack it. */
   getAppVersion?: () => Promise<string>;
+  /** Updating from inside the app (newer desktop builds only). */
+  updateSupport?: () => Promise<{ ok: true } | { ok: false; reason: string }>;
+  downloadUpdate?: (tag: string) => Promise<void>;
+  installUpdate?: () => Promise<void>;
+  onUpdateProgress?: (cb: (p: UpdateProgress) => void) => () => void;
 
   // Dialog
   showOpenDialog: (opts: {
@@ -79,6 +84,13 @@ export interface ElectronAPI {
 
   /** Pickable screens and windows for live capture (desktop only). */
   listCaptureSources?: () => Promise<CaptureSource[]>;
+  /** EasyWorship libraries (6/7, or 2007/2009 as "2009") found on this computer, newest first. */
+  findEasyWorship?: () => Promise<{ dir: string; kind?: "6/7" | "2009"; profile: string; modified: number; size: number }[]>;
+  /** The two files of a library findEasyWorship returned: SQLite for 6/7, Paradox table + memo for 2009. */
+  readEasyWorship?: (dir: string) => Promise<
+    | { kind?: "6/7"; songs: Uint8Array; words: Uint8Array }
+    | { kind: "2009"; songs: Uint8Array; memo: Uint8Array }
+  >;
 
   /**
    * Window title to record, standing up an offscreen 1080p surface first if
@@ -210,3 +222,9 @@ export function getDesktopAPI(): ElectronAPI | null {
 export function isDesktop(): boolean {
   return getDesktopAPI() !== null;
 }
+
+export type UpdateProgress =
+  | { phase: "downloading"; received: number; total: number | null }
+  | { phase: "ready"; tag: string }
+  | { phase: "installing" }
+  | { phase: "error"; message: string };

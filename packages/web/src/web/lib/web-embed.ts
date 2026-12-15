@@ -24,6 +24,15 @@ export type Embed = { kind: EmbedKind; src: string };
 
 const YT_ID = /^[\w-]{11}$/;
 
+/** "90", "90s", "1m30s", "1h2m3s" -> seconds; 0 when absent or unreadable. */
+export function youtubeStart(t: string | null): number {
+  if (!t) return 0;
+  if (/^\d+s?$/.test(t)) return parseInt(t, 10);
+  const m = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+  if (!m || !m[0]) return 0;
+  return Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
+}
+
 /** The embeddable address for a link, or why there is none. */
 export function embedFor(raw: string, muted: boolean): Embed | { error: string } {
   let u: URL;
@@ -40,13 +49,15 @@ export function embedFor(raw: string, muted: boolean): Embed | { error: string }
     else if (["live", "embed", "shorts", "v"].includes(parts[0] ?? "")) id = parts[1] ?? "";
     const common = `autoplay=1&mute=${mute}&playsinline=1&rel=0&modestbranding=1&controls=1`;
     if (YT_ID.test(id)) {
-      return { kind: "youtube", src: `https://www.youtube-nocookie.com/embed/${id}?${common}` };
+      // A shared link can say where to start ("&t=90", "?t=1m30s"): keep it.
+      const start = youtubeStart(u.searchParams.get("t") ?? u.searchParams.get("start"));
+      return { kind: "youtube", src: `https://www.youtube-nocookie.com/embed/${id}?${common}${start ? `&start=${start}` : ""}` };
     }
     // A channel's own "live now" page: /channel/UC.../live
     const ch = parts[0] === "channel" && parts[2] === "live" ? parts[1] : "";
     if (ch) return { kind: "youtube", src: `https://www.youtube-nocookie.com/embed/live_stream?channel=${ch}&${common}` };
     if (parts[0]?.startsWith("@")) {
-      return { error: "A channel handle (@name) cannot be embedded. Open the live video on YouTube, copy its address from the browser (it has watch?v= in it), and paste that." };
+      return { error: "A channel handle (@name) cannot be embedded. Open the video or live stream on YouTube, copy its address from the browser (it has watch?v= in it), and paste that." };
     }
     if (u.searchParams.get("list") && parts[0] === "playlist") {
       return { kind: "youtube", src: `https://www.youtube-nocookie.com/embed/videoseries?list=${u.searchParams.get("list")}&${common}` };

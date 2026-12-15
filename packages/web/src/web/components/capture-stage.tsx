@@ -1,6 +1,7 @@
+import { cornerLayout, cornerVideoShape, isLight, logoBoxOf, pipBoxesOf, pipIsFree, tagBoxOf } from "./side-by-side-style";
 import { SlideRender } from "./slide-render";
 import { CaptureView } from "./capture";
-import type { LiveState, LiveCapture } from "../lib/live-bus";
+import { withThemeLook, type LiveState, type LiveCapture } from "../lib/live-bus";
 import { shapeRatio } from "../lib/capture-shape";
 import { useMediaUrl } from "../hooks/use-media-url";
 import { useAudioOutputMuted } from "../hooks/use-audio-output";
@@ -142,7 +143,65 @@ function Nameplate({ nameplate, scale }: { nameplate: NonNullable<LiveCapture>["
  *
  * A preacher/speaker nameplate can be composited on top regardless of layout.
  */
-export function CaptureStage({
+/**
+ * The output for a capture. Side by side adds the theme's (or the capture's)
+ * logo and tag on top of whichever style draws the rest.
+ */
+export function CaptureStage(props: React.ComponentProps<typeof CaptureStageBody>) {
+  const capture = withThemeLook(props.state.capture, props.state.theme);
+  if ((capture?.layout !== "pip" && capture?.layout !== "overlay") || (!capture.brandLogo && !capture.brandTag)) return <CaptureStageBody {...props} />;
+  return (
+    <>
+      <CaptureStageBody {...props} />
+      <PipExtras capture={capture} />
+    </>
+  );
+}
+
+/** A logo and a tag over a side-by-side or lower-third picture. */
+function PipExtras({ capture }: { capture: NonNullable<LiveCapture> }) {
+  const logo = useMediaUrl(capture.brandLogo);
+  const at = (b: { x: number; y: number; w: number; h: number }): React.CSSProperties => ({
+    position: "absolute",
+    left: `${b.x}%`,
+    top: `${b.y}%`,
+    width: `${b.w}%`,
+    height: `${b.h}%`,
+  });
+  const tagBg = capture.brandTagColor || "#d92d20";
+  const tb = tagBoxOf(capture);
+  return (
+    <div style={{ position: "absolute", inset: 0, containerType: "size", pointerEvents: "none" }}>
+      {capture.brandLogo && logo && (
+        <img src={logo} alt="" style={{ ...at(logoBoxOf(capture)), objectFit: "contain" }} />
+      )}
+      {capture.brandTag && (
+        <div
+          style={{
+            ...at(tb),
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: tagBg,
+            color: isLight(tagBg) ? "#111" : "#fff",
+            borderRadius: "0.35em",
+            fontWeight: 800,
+            letterSpacing: "0.04em",
+            textTransform: "uppercase",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            fontSize: `${tb.h * 0.5}cqh`,
+            padding: "0 0.6em",
+          }}
+        >
+          {capture.brandTag}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CaptureStageBody({
   state,
   scale,
   playAudio = false,
@@ -167,7 +226,8 @@ export function CaptureStage({
   // Hooks before the early return: a slide with no capture is the common
   // case and still needs the same mute state.
   const outputMuted = useAudioOutputMuted();
-  const capture = state.capture;
+  // The theme on screen designs the lower third and side by side, unless this capture has its own look.
+  const capture = withThemeLook(state.capture, state.theme);
   if (!capture) return <SlideRender state={state} scale={scale} playAudio={playAudio} />;
 
   const layout = capture.layout ?? "full";
@@ -252,6 +312,95 @@ export function CaptureStage({
   const videoPct = `${videoWidth * 100}%`;
   const textPct = `${(1 - videoWidth) * 100}%`;
 
+  // Corner: the words keep the full screen and the theme's look; their box
+  // steps aside so the video in the corner never covers them.
+  if (capture.pipCorner) {
+    const { video: vb, text } = cornerLayout(capture, state.theme.textFrame);
+    const shaped = { ...capture, shape: cornerVideoShape(capture, capture.shape) };
+    const radius = `${shaped.shape!.radius}%`;
+    return (
+      <div style={{ position: "absolute", inset: 0, containerType: "size" }}>
+        {capture.pipBgImage ? (
+          <PipBackdrop url={capture.pipBgImage} />
+        ) : (
+          // The theme's own full-screen background (and logo), without the words.
+          <SlideRender state={{ ...state, sourceLines: [], sourceRuns: undefined, translationLines: [], sectionLabel: "" }} scale />
+        )}
+        {/* The words in their own box: a box of its own, not a text frame,
+            so a crowded verse cannot borrow margin back from under the video. */}
+        <div style={{ position: "absolute", left: `${text.x}%`, top: `${text.y}%`, width: `${text.w}%`, height: `${text.h}%`, containerType: "size" }}>
+          <SlideRender state={{ ...state, theme: cornerWordsTheme(state.theme, text.w) }} transparent scale playAudio={playAudio} />
+        </div>
+        <div style={{ position: "absolute", left: `${vb.x}%`, top: `${vb.y}%`, width: `${vb.w}%`, height: `${vb.h}%`, containerType: "size" }}>
+          <ShapedVideo capture={shaped} av={av} clear />
+          {capture.pipFrame && (
+            <div style={{ position: "absolute", inset: 0, borderRadius: radius, boxShadow: `inset 0 0 0 0.5cqmin ${capture.pipFrame}, 0 0 0 0.5cqmin ${capture.pipFrame}`, pointerEvents: "none" }} />
+          )}
+        </div>
+        {nameplate}
+      </div>
+    );
+  }
+
+  // Placed by hand: the video and the words wherever they were dragged,
+  // over the background colour or picture.
+  if (pipIsFree(capture)) {
+    const { video: vb, text: tb } = pipBoxesOf(capture);
+    const broadcast = !!capture.pipBroadcast;
+    const accent = capture.pipAccent || "#1d4ed8";
+    const bg = capture.pipBgColor || (broadcast ? "#06080f" : "#0b0b0d");
+    const at = (b: { x: number; y: number; w: number; h: number }): React.CSSProperties => ({
+      position: "absolute",
+      left: `${b.x}%`,
+      top: `${b.y}%`,
+      width: `${b.w}%`,
+      height: `${b.h}%`,
+    });
+    const darkWords = !capture.pipBgImage && isLight(bg);
+    const unit = scale ? "cqw" : "vw";
+    const bar = (text: string | undefined, top: boolean) => (
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          [top ? "top" : "bottom"]: 0,
+          height: text ? "9%" : "3%",
+          background: accent,
+          color: "#fff",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontWeight: 800,
+          letterSpacing: "0.04em",
+          textTransform: "uppercase",
+          fontSize: `clamp(0.7rem, 2${unit}, 2.4rem)`,
+        }}
+      >
+        {text}
+      </div>
+    );
+    return (
+      <div style={{ position: "absolute", inset: 0, background: bg, containerType: "size" }}>
+        <PipBackdrop url={capture.pipBgImage} />
+        {broadcast && bar(capture.pipTopText, true)}
+        {broadcast && bar(capture.pipBottomText, false)}
+        <div style={{ ...at(vb), background: "#000", borderRadius: "0.5em", overflow: "hidden", ...(broadcast ? { border: `0.35em solid ${accent}` } : {}) }}>
+          <ShapedVideo capture={capture} av={av} />
+        </div>
+        <div style={{ ...at(tb), containerType: "size" }}>
+          <SlideRender
+            state={darkWords ? { ...state, theme: { ...state.theme, textColor: "#111111" } } : state}
+            transparent
+            scale
+            playAudio={playAudio}
+          />
+        </div>
+        {nameplate}
+      </div>
+    );
+  }
+
   if (capture.pipBroadcast) {
     const accent = capture.pipAccent || "#1d4ed8";
     const unit = scale ? "cqw" : "vw";
@@ -278,8 +427,9 @@ export function CaptureStage({
     );
     return (
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", background: "#06080f" }}>
+        <PipBackdrop url={capture.pipBgImage} />
         {capture.pipTopText ? bar(capture.pipTopText, true) : <div style={{ height: "3%", background: accent, flex: "none" }} />}
-        <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: videoFirst ? "row" : "row-reverse", gap: "2%", padding: "2%" }}>
+        <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: videoFirst ? "row" : "row-reverse", gap: "2%", padding: "2%" }}>
           <div
             style={{
               width: videoPct,
@@ -309,10 +459,15 @@ export function CaptureStage({
         ? `${state.sectionLabel} (${state.songTitle})`
         : state.sectionLabel;
     const refTop = capture.pipRefPos === "top";
+    const cleanBg = capture.pipBgColor || "#0b0b0d";
+    // Dark words on a light card, so a white card stays readable.
+    const cleanFg = isLight(cleanBg) ? "#111111" : "#ffffff";
     return (
-      <div style={{ position: "absolute", inset: 0, containerType: "size", display: "flex", flexDirection: "column", background: "#0b0b0d" }}>
+      <div style={{ position: "absolute", inset: 0, containerType: "size", display: "flex", flexDirection: "column", background: cleanBg }}>
+        <PipBackdrop url={capture.pipBgImage} />
         <div
           style={{
+            position: "relative",
             flex: 1,
             minHeight: 0,
             display: "flex",
@@ -326,7 +481,7 @@ export function CaptureStage({
                 passage shrinks to fit rather than running into it. */}
             <div style={{ position: "absolute", inset: !reference ? 0 : refTop ? "16% 0 0 0" : "0 0 16% 0", containerType: "size" }}>
               <SlideRender
-                state={{ ...state, theme: { ...state.theme, textAlign: "left", textFrame: null, displayMode: "fullscreen", verticalPos: "center", showCaption: false, safeMargin: 2 } }}
+                state={{ ...state, theme: { ...state.theme, textAlign: "left", textFrame: null, displayMode: "fullscreen", verticalPos: "center", showCaption: false, safeMargin: 2, ...(capture.pipBgColor ? { textColor: cleanFg } : {}) } }}
                 transparent
                 scale
                 playAudio={playAudio}
@@ -340,7 +495,7 @@ export function CaptureStage({
                   right: "2%",
                   textAlign: capture.pipRefAlign ?? "left",
                   ...(refTop ? { top: "3%" } : { bottom: "3%" }),
-                  color: "#fff",
+                  color: cleanFg,
                   fontWeight: 700,
                   fontSize: "4.4cqw",
                   fontFamily: 'var(--font-lyric), system-ui, sans-serif',
@@ -371,7 +526,8 @@ export function CaptureStage({
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            color: "rgba(255,255,255,0.85)",
+            color: cleanFg,
+            opacity: 0.85,
             fontStyle: "italic",
             fontSize: "1.5cqw",
             letterSpacing: "0.03em",
@@ -396,12 +552,45 @@ export function CaptureStage({
       <div style={{ width: videoPct, height: "100%", position: "relative", background: "#000" }}>
         <ShapedVideo capture={capture} av={av} />
       </div>
-      <div style={{ width: textPct, height: "100%", position: "relative" }}>
-        <SlideRender state={state} scale={scale} playAudio={playAudio} />
+      <div style={{ width: textPct, height: "100%", position: "relative", background: capture.pipBgColor }}>
+        <PipBackdrop url={capture.pipBgImage} />
+        {/* A colour or picture of its own replaces the theme's background behind the words. */}
+        <SlideRender
+          state={capture.pipBgColor && !capture.pipBgImage ? { ...state, theme: { ...state.theme, ...(isLight(capture.pipBgColor) ? { textColor: "#111111" } : {}) } } : state}
+          transparent={!!capture.pipBgColor || !!capture.pipBgImage}
+          scale={scale}
+          playAudio={playAudio}
+        />
       </div>
       {nameplate}
     </div>
   );
+}
+
+/**
+ * The theme for words drawn in a box narrower than the screen: no margins or
+ * text frame of its own (the box is already the room they have), no layers
+ * (the full-screen layer behind draws those), and typed sizes scaled up so
+ * they match the full screen, since a box sizes pixels by its own width.
+ */
+function cornerWordsTheme(t: LiveState["theme"], boxW: number): LiveState["theme"] {
+  const k = 100 / Math.max(10, boxW);
+  return {
+    ...t,
+    textFrame: null,
+    safeMargin: 0,
+    safeMarginEdges: null,
+    layers: [],
+    fontSize: t.fontSize ? t.fontSize * k : t.fontSize,
+    textOutline: t.textOutline ? { ...t.textOutline, width: t.textOutline.width * k } : t.textOutline,
+  };
+}
+
+/** A picture behind a side-by-side layout, filling whatever box it is in. */
+function PipBackdrop({ url }: { url: string | null | undefined }) {
+  const src = useMediaUrl(url);
+  if (!url || !src) return null;
+  return <div style={{ position: "absolute", inset: 0, background: `center / cover no-repeat url(${src})` }} />;
 }
 
 /**
@@ -423,13 +612,16 @@ function LowerThirdBand({
   const bgImage = useMediaUrl(capture.overlayBgImage);
   const bgEnabled = capture.overlayBgEnabled ?? true;
 
+  // Dragged somewhere in the theme designer, or centred along the bottom.
+  const pos = capture.overlayBandPos;
+  const place: React.CSSProperties = pos
+    ? { left: `${Math.min(100 - widthPct, Math.max(0, pos.x))}%`, top: `${Math.min(100 - heightPct, Math.max(0, pos.y))}%` }
+    : { left: "50%", bottom: 0, transform: "translateX(-50%)" };
   return (
     <div
       style={{
         position: "absolute",
-        left: "50%",
-        bottom: 0,
-        transform: "translateX(-50%)",
+        ...place,
         width: `${widthPct}%`,
         height: `${heightPct}%`,
         overflow: "hidden",
@@ -455,9 +647,12 @@ function LowerThirdBand({
 function ShapedVideo({
   capture,
   av,
+  clear,
 }: {
   capture: NonNullable<LiveCapture>;
   av: Omit<React.ComponentProps<typeof CaptureView>, "sourceId" | "fit">;
+  /** No black behind the shape, so the words' background shows round a circle. */
+  clear?: boolean;
 }) {
   const shape = capture.shape;
   const ratio = shapeRatio(shape);
@@ -471,11 +666,12 @@ function ShapedVideo({
     ? { width: `min(100cqw, calc(100cqh * ${ratio}))`, aspectRatio: String(ratio), margin: "auto", position: "absolute", inset: 0 }
     : { position: "absolute", inset: 0 };
   return (
-    <div style={{ position: "absolute", inset: 0, containerType: "size", background: "#000" }}>
+    <div style={{ position: "absolute", inset: 0, containerType: "size", background: clear ? undefined : "#000" }}>
       <div
         style={{
           ...frame,
           overflow: "hidden",
+          background: "#000",
           borderRadius: `${Math.min(50, Math.max(0, shape.radius ?? 0))}%`,
         }}
       >
