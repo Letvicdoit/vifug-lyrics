@@ -3,6 +3,11 @@ export interface ElectronAPI {
   platform: string;
   /** Installed app version, e.g. "1.3.1". Optional: older installs lack it. */
   getAppVersion?: () => Promise<string>;
+  /** Updating from inside the app (newer desktop builds only). */
+  updateSupport?: () => Promise<{ ok: true } | { ok: false; reason: string }>;
+  downloadUpdate?: (tag: string) => Promise<void>;
+  installUpdate?: () => Promise<void>;
+  onUpdateProgress?: (cb: (p: UpdateProgress) => void) => () => void;
 
   // Dialog
   showOpenDialog: (opts: {
@@ -217,3 +222,9 @@ export function getDesktopAPI(): ElectronAPI | null {
 export function isDesktop(): boolean {
   return getDesktopAPI() !== null;
 }
+
+export type UpdateProgress =
+  | { phase: "downloading"; received: number; total: number | null }
+  | { phase: "ready"; tag: string }
+  | { phase: "installing" }
+  | { phase: "error"; message: string };

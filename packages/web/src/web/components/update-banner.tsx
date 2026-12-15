@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Sparkles, X } from "lucide-react";
-import { DOWNLOAD_PAGE, type useUpdateCheck } from "../hooks/use-update-check";
+import { type useUpdateCheck } from "../hooks/use-update-check";
+import { DownloadBar, installText } from "./update-progress";
 
 /*
  * The strip across the top of the app when a newer Vifug is out.
@@ -22,7 +23,10 @@ export function UpdateBanner({ update }: { update: ReturnType<typeof useUpdateCh
       return null;
     }
   });
-  if (!release || hiddenTag === release.tag || update.dialogOpen) return null;
+  const phase = update.install.phase;
+  // A finished download always shows: it is waiting for the operator to say when.
+  if (!release || update.dialogOpen) return null;
+  if (hiddenTag === release.tag && phase !== "ready" && phase !== "error") return null;
 
   const hide = () => {
     try {
@@ -39,9 +43,16 @@ export function UpdateBanner({ update }: { update: ReturnType<typeof useUpdateCh
       className="relative z-30 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--v-accent)]/40 bg-[var(--v-accent-soft)] px-4 py-1.5 text-[13px] text-[var(--v-text)]"
     >
       <Sparkles className="h-4 w-4 shrink-0 text-[var(--v-accent)]" aria-hidden />
-      <span className="min-w-0">
-        <strong className="font-semibold">Vifug {release.tag.replace(/^v/i, "")} is out.</strong>{" "}
-        Update to get the new features and fixes.
+      <span className="min-w-0 flex-1">
+        {phase === "idle" ? (
+          <>
+            <strong className="font-semibold">Vifug {release.tag.replace(/^v/i, "")} is out.</strong>{" "}
+            Update to get the new features and fixes.
+          </>
+        ) : (
+          <span className={phase === "error" ? "text-amber-300" : undefined}>{installText(update.install)}</span>
+        )}
+        <DownloadBar install={update.install} className="mt-1 max-w-md" />
       </span>
       <span className="ml-auto flex items-center gap-2">
         <button
@@ -51,14 +62,25 @@ export function UpdateBanner({ update }: { update: ReturnType<typeof useUpdateCh
         >
           See what&rsquo;s new
         </button>
-        <a
-          href={release.url || DOWNLOAD_PAGE}
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-md bg-[var(--v-accent)] px-3 py-1 text-[12px] font-semibold text-black hover:brightness-110"
-        >
-          Update now
-        </a>
+        {phase === "ready" ? (
+          <button
+            type="button"
+            onClick={update.restartAndInstall}
+            className="rounded-md bg-[var(--v-accent)] px-3 py-1 text-[12px] font-semibold text-black hover:brightness-110"
+          >
+            Restart and update
+          </button>
+        ) : phase === "idle" || phase === "error" ? (
+          <button
+            type="button"
+            onClick={update.startUpdate}
+            title={update.canSelfUpdate ? "Downloads here, then Vifug closes, installs it and opens again" : "Opens the download page"}
+            className="rounded-md bg-[var(--v-accent)] px-3 py-1 text-[12px] font-semibold text-black hover:brightness-110"
+          >
+            {phase === "error" ? "Try again" : "Update now"}
+          </button>
+        ) : null}
+        {phase === "idle" && (
         <button
           type="button"
           onClick={hide}
@@ -68,6 +90,7 @@ export function UpdateBanner({ update }: { update: ReturnType<typeof useUpdateCh
         >
           <X className="h-3.5 w-3.5" />
         </button>
+        )}
       </span>
     </div>
   );

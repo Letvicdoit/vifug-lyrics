@@ -10,7 +10,7 @@ import {
   ListChecks, ArrowUp, ArrowDown, CalendarDays, PlayCircle, GripVertical, History,
   Mic, MicOff, HelpCircle, Mail, Download, MonitorPlay, Volume2, VolumeX, SlidersHorizontal, Circle,
   Timer as TimerIcon,
-  Frame, MonitorDown,
+  Frame, MonitorDown, Menu as MenuIcon,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { VButton, SectionChip, Spinner, VuMeter, dbLabel } from "../components/bits";
@@ -21,7 +21,7 @@ import { useLayoutMode } from "../hooks/use-layout-mode";
 import { createPortal } from "react-dom";
 import { LiveOutput } from "../components/live-output";
 import { Multiview } from "../components/multiview";
-import { MultiviewMenu } from "../components/multiview-menu";
+import { MultiviewMenuItems } from "../components/multiview-menu";
 import { SendToMultiview } from "../components/send-to-multiview";
 import { previewLabel } from "../lib/multiview-send";
 import { publishPreview } from "../lib/preview-bus";
@@ -2371,7 +2371,7 @@ export default function OperatorPage() {
         />
       )}
       {update.dialogOpen && (
-        <UpdateDialog status={update.status} onDismiss={update.dismiss} onSkip={update.skip} onClose={update.close} />
+        <UpdateDialog status={update.status} onDismiss={update.dismiss} onSkip={update.skip} onClose={update.close} update={update} />
       )}
       {castOpen && <CastDialog desktop={desktop} onClose={() => setCastOpen(false)} />}
       {mediaOpen && <MediaLibrary onClose={() => setMediaOpen(false)} onCueCapture={setPendingCapture} />}
@@ -2604,7 +2604,7 @@ function TopBar({
   plansLabel: string;
 }) {
   // z-40: v-glass's backdrop-filter makes the header a stacking context, so
-  // the Help dropdown's own z-index can't escape it - the header itself must
+  // the Menu dropdown's own z-index can't escape it - the header itself must
   // outrank the preview/live panels below.
   return (
     <header className="v-glass relative z-40 flex h-12 shrink-0 items-center gap-3 border-b px-4">
@@ -2638,23 +2638,10 @@ function TopBar({
        * icons that still do the same thing.
        */}
       <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-3">
-        <span className="hidden rounded bg-[var(--v-surface-3)] px-1.5 py-0.5 text-[11px] text-[var(--v-text-faint)] xl:inline-block">
-          {desktop ? "Desktop" : isTabletShell() ? "Tablet" : "Browser"}
-        </span>
         <UpdateNotice update={update} />
-        {/* Browser only. The update pill takes this slot in the desktop app,
-            and offering someone a download of what they are already running
-            is just noise. */}
-        {!desktop && !isTabletShell() && (
-          <span className="hidden md:contents">
-            <InstallAppButton />
-            <GetTheAppButton />
-          </span>
-        )}
         <span className="hidden sm:contents">
           <StatusPill status={liveStatus} />
         </span>
-        <HelpMenu onCheckUpdates={update.checkNow} desktop={desktop} />
         {/* The one screen the operator cannot see, because it faces the other
             way. Here rather than in the rail: at the width the rail can spare
             the clock would be a few pixels tall. */}
@@ -2664,14 +2651,13 @@ function TopBar({
           onOpenOnMonitor={onOpenStageMonitor}
           parts={stageParts}
         />
-        <MultiviewMenu desktop={desktop} onOpenHere={onOpenMultiview} />
-        <VButton variant="ghost" size="sm" onClick={onCast} aria-label="Cast" title="Cast the live screen to a TV, tablet or phone">
-          <Cast className="h-4 w-4" /> <span className="hidden lg:inline">Cast</span>
-        </VButton>
-        <VButton variant="ghost" size="sm" onClick={onMedia} aria-label="Media library" title="Media library - backgrounds, pictures and videos">
-          <Clapperboard className="h-4 w-4" /> <span className="hidden lg:inline">Library</span>
-        </VButton>
-        <VButton variant="ghost" size="sm" onClick={onSettings} aria-label="Settings">
+        {/* The desktop app has Multiview, Cast, the media library and Help in
+            its menu bar (Window, Media, Help), so they are not repeated here.
+            Without a menu bar - a browser, the tablet - they are in Menu. */}
+        {!desktop?.onMenuAction && (
+          <AppMenu onCheckUpdates={update.checkNow} onOpenMultiview={onOpenMultiview} onCast={onCast} onMedia={onMedia} />
+        )}
+        <VButton variant="ghost" size="sm" onClick={onSettings} aria-label="Settings" title="Settings">
           <Settings2 className="h-4 w-4" /> <span className="hidden lg:inline">Settings</span>
         </VButton>
       </div>
@@ -2697,57 +2683,6 @@ function UpdateNotice({ update }: { update: ReturnType<typeof useUpdateCheck> })
   );
 }
 
-/**
- * "Get the app" - shown only in a browser.
- *
- * The hosted app is the whole product bar two things: it needs a connection,
- * and it cannot emit NDI itself. Someone running a service off it should know
- * an installed build exists, so this sits where the desktop app puts its
- * update pill.
- */
-function GetTheAppButton() {
-  return (
-    <a
-      href={DOWNLOAD_PAGE}
-      target="_blank"
-      rel="noreferrer"
-      title="Install Vifug on this computer - works with no internet, and sends NDI"
-      className="flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--v-accent)]/40 bg-[var(--v-accent-soft)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--v-accent)] hover:bg-[var(--v-accent)]/20"
-    >
-      <Download className="h-3 w-3" />
-      <span className="hidden sm:inline">Get the app</span>
-    </a>
-  );
-}
-
-/**
- * Install this browser app to the machine it is open on.
- *
- * Different from "Get the app" beside it, and worth both existing: that one
- * downloads the desktop build, which works with no internet at all and can
- * emit NDI. This one keeps the hosted app but takes it out of a browser tab -
- * its own window, its own icon, no address bar to nudge mid-service, and it
- * still opens when the hall's wifi drops.
- *
- * Absent once installed, and absent in a browser that never offers the prompt
- * (Safari, where the route is Share -> Add to Home Screen) rather than showing
- * a button that could not do anything.
- */
-function InstallAppButton() {
-  const available = useSyncExternalStore(subscribeInstall, canInstall, () => false);
-  if (!available || isInstalled()) return null;
-  return (
-    <button
-      type="button"
-      onClick={() => void promptInstall()}
-      title="Install Vifug as an app on this device - its own window, and it opens without a connection"
-      className="flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2.5 py-0.5 text-[12px] font-semibold hover:bg-[var(--v-surface)]"
-    >
-      <MonitorDown className="h-3 w-3" />
-      <span className="hidden sm:inline">Install</span>
-    </button>
-  );
-}
 
 /** Help menu - everything routes to the guides hosted on the landing page. */
 const HELP_BASE = "https://vifug.com";
@@ -2759,72 +2694,102 @@ const HELP_LINKS = [
   { icon: Mail, label: "Contact us", href: `${HELP_BASE}/contact.html` },
 ];
 
-function HelpMenu({
+/**
+ * "Menu" - in a browser or on the tablet, where there is no menu bar.
+ *
+ * The desktop app keeps Multiview, Cast, the media library and Help in its
+ * own menu bar (Window, Media, Help), so its top bar shows none of them. A
+ * browser has no such bar, so the same things sit here, grouped the same
+ * way, instead of as a row of buttons fighting the tabs for room.
+ */
+function AppMenu({
   onCheckUpdates,
-  desktop,
+  onOpenMultiview,
+  onCast,
+  onMedia,
 }: {
   onCheckUpdates: () => void;
-  desktop: ReturnType<typeof useDesktop>;
+  onOpenMultiview: () => void;
+  onCast: () => void;
+  onMedia: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const installable = useSyncExternalStore(subscribeInstall, canInstall, () => false) && !isInstalled();
+  const tablet = isTabletShell();
 
   useEffect(() => {
     if (!open) return;
-    const onClick = (e: MouseEvent) => {
+    const onDown = (e: PointerEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
     const onEsc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("click", onClick);
+    window.addEventListener("pointerdown", onDown);
     window.addEventListener("keydown", onEsc);
     return () => {
-      window.removeEventListener("click", onClick);
+      window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("keydown", onEsc);
     };
   }, [open]);
 
+  const done = () => setOpen(false);
+  const item =
+    "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] text-[var(--v-text)] transition-colors hover:bg-[var(--v-surface-3)]";
+  const head = "px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]";
+
   return (
     <div className="relative" ref={ref}>
-      <VButton variant="ghost" size="sm" onClick={() => setOpen((v) => !v)}>
-        <HelpCircle className="h-4 w-4" /> Help
+      <VButton
+        variant="ghost"
+        size="sm"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title="Multiview, Cast, the media library, help and updates"
+      >
+        <MenuIcon className="h-4 w-4" /> <span className="hidden lg:inline">Menu</span>
       </VButton>
       {open && (
-        <div className="absolute right-0 top-[calc(100%+6px)] z-50 w-64 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-1.5 shadow-2xl">
+        <div
+          role="menu"
+          aria-label="Menu"
+          className="v-scroll absolute right-0 top-[calc(100%+6px)] z-50 max-h-[80vh] w-72 overflow-y-auto rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-1.5 shadow-2xl"
+        >
+          <div className={head}>Window</div>
+          <MultiviewMenuItems desktop={null} onOpenHere={onOpenMultiview} onDone={done} />
+          <button role="menuitem" className={item} onClick={() => { done(); onCast(); }}>
+            <Cast className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Cast to a TV or device
+          </button>
+
+          <div className={`${head} mt-1 border-t border-[var(--v-border)]`}>Media</div>
+          <button role="menuitem" className={item} onClick={() => { done(); onMedia(); }}>
+            <Clapperboard className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Media library
+          </button>
+
+          <div className={`${head} mt-1 border-t border-[var(--v-border)]`}>Help</div>
           {HELP_LINKS.map((l) => (
-            <a
-              key={l.href}
-              href={l.href}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-[var(--v-text)] transition-colors hover:bg-[var(--v-surface-3)]"
-            >
+            <a key={l.href} role="menuitem" href={l.href} target="_blank" rel="noreferrer" onClick={done} className={item}>
               <l.icon className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> {l.label}
             </a>
           ))}
-          <div className="my-1 h-px bg-[var(--v-border)]" />
-          {/* In a browser "Check for updates" can only ever answer "not here",
-              so the useful thing to offer instead is the install itself. */}
-          {!desktop && !isTabletShell() ? (
-            <a
-              href={DOWNLOAD_PAGE}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-[var(--v-text)] transition-colors hover:bg-[var(--v-surface-3)]"
-            >
-              <Download className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Download the desktop app
-            </a>
-          ) : null}
-          <button
-            onClick={() => {
-              setOpen(false);
-              onCheckUpdates();
-            }}
-            className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-[var(--v-text)] transition-colors hover:bg-[var(--v-surface-3)]"
-          >
-            <Download className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Check for updates
-          </button>
+          {tablet ? (
+            <button role="menuitem" className={item} onClick={() => { done(); onCheckUpdates(); }}>
+              <Download className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Check for updates
+            </button>
+          ) : (
+            <>
+              {/* In a browser "Check for updates" can only ever answer "not
+                  here", so the useful thing to offer is the install itself. */}
+              {installable && (
+                <button role="menuitem" className={item} onClick={() => { done(); void promptInstall(); }}>
+                  <MonitorDown className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Install Vifug on this device
+                </button>
+              )}
+              <a role="menuitem" href={DOWNLOAD_PAGE} target="_blank" rel="noreferrer" onClick={done} className={item}>
+                <Download className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Download the desktop app
+              </a>
+            </>
+          )}
         </div>
       )}
     </div>
