@@ -10,7 +10,7 @@ import {
   ListChecks, ArrowUp, ArrowDown, CalendarDays, PlayCircle, GripVertical, History,
   Mic, MicOff, HelpCircle, Mail, Download, MonitorPlay, Volume2, VolumeX, SlidersHorizontal, Circle,
   Timer as TimerIcon,
-  Frame, MonitorDown, Menu as MenuIcon,
+  Frame, MonitorDown, Menu as MenuIcon, LayoutGrid, ChevronDown,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { VButton, SectionChip, Spinner, VuMeter, dbLabel } from "../components/bits";
@@ -2714,12 +2714,16 @@ function AppMenu({
   onMedia: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [mvOpen, setMvOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const installable = useSyncExternalStore(subscribeInstall, canInstall, () => false) && !isInstalled();
   const tablet = isTabletShell();
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setMvOpen(false);
+      return;
+    }
     const onDown = (e: PointerEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
@@ -2756,7 +2760,21 @@ function AppMenu({
           className="v-scroll absolute right-0 top-[calc(100%+6px)] z-50 max-h-[80vh] w-72 overflow-y-auto rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-1.5 shadow-2xl"
         >
           <div className={head}>Window</div>
-          <MultiviewMenuItems desktop={null} onOpenHere={onOpenMultiview} onDone={done} />
+          {/* Multiview's own choices fold away under one row, so Window stays short. */}
+          <button
+            role="menuitem"
+            aria-expanded={mvOpen}
+            className={item}
+            onClick={() => setMvOpen((v) => !v)}
+          >
+            <LayoutGrid className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Multiview
+            <ChevronDown className={`ml-auto h-4 w-4 text-[var(--v-text-faint)] transition-transform ${mvOpen ? "rotate-180" : ""}`} />
+          </button>
+          {mvOpen && (
+            <div className="mb-1 ml-4 border-l border-[var(--v-border)] pl-1.5">
+              <MultiviewMenuItems desktop={null} onOpenHere={onOpenMultiview} onDone={done} />
+            </div>
+          )}
           <button role="menuitem" className={item} onClick={() => { done(); onCast(); }}>
             <Cast className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Cast to a TV or device
           </button>
