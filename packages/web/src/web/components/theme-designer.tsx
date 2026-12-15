@@ -4,7 +4,7 @@ import {
   AlignStartVertical, AlignCenterVertical, AlignEndVertical,
   AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
   ArrowDownToLine, ArrowDown, ArrowUp, ArrowUpToLine, Play,
-  Monitor, MonitorSpeaker, Type, PanelBottom, Columns2, Check,
+  Monitor, MonitorSpeaker, Type, PanelBottom, Columns2, Check, ChevronDown,
 } from "lucide-react";
 import { useSettings, useUpdateSettings } from "../hooks/use-settings";
 import { MAIN_SCREEN } from "../lib/screens";
@@ -96,6 +96,41 @@ function parseOutline(raw: string | null | undefined): { color: string; width: n
 
 const label = "mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]";
 const field = "w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2.5 py-1.5 text-sm outline-none focus:border-[var(--v-accent)]";
+
+/**
+ * One group of the designer's controls, folded or open. Which groups are open
+ * is remembered, so the column stays as short as the operator left it.
+ */
+function Panel({ id, title, defaultOpen, children }: { id: string; title: string; defaultOpen?: boolean; children: React.ReactNode }) {
+  const key = `vifug.themeDesigner.panel.${id}`;
+  const [open, setOpen] = useState(() => {
+    try {
+      const v = localStorage.getItem(key);
+      return v === null ? !!defaultOpen : v === "1";
+    } catch {
+      return !!defaultOpen;
+    }
+  });
+  const toggle = () =>
+    setOpen((o) => {
+      try { localStorage.setItem(key, o ? "0" : "1"); } catch { /* private mode */ }
+      return !o;
+    });
+  return (
+    <section className="rounded-lg border border-[var(--v-border)] bg-[var(--v-surface)]">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={toggle}
+        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 text-left text-[13px] font-semibold text-[var(--v-text)] hover:bg-[var(--v-surface-2)]"
+      >
+        {title}
+        <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--v-text-faint)] transition-transform duration-200 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {open && <div className="space-y-4 border-t border-[var(--v-border)] p-3">{children}</div>}
+    </section>
+  );
+}
 
 export function ThemeDesigner({
   theme,
@@ -930,36 +965,40 @@ export function ThemeDesigner({
           </div>
 
           {/* Everything else about the look. */}
-          <div className="space-y-4">
+          <div className="space-y-3">
             {!stageMode && layoutTab === "overlay" && (
-              <div>
+              <Panel id="lowerThird" title="Lower third" defaultOpen>
                 <LowerThirdStyle
+                  bare
                   look={looks.overlay ?? { overlayMode: "lower_third", overlayHeightPct: 32, overlayWidthPct: 100, overlayBgEnabled: true, overlayBgColor: "#0a0a0c", overlayTextVerticalPos: "center", overlayTextAlign: "center" }}
                   onChange={(p) => setCaptureLook("overlay", p)}
                   hint="Seen in the preview. The font, colour, outline and shadow below are the words' own, in every layout."
                 />
                 {looks.overlay && (
-                  <button type="button" onClick={() => resetCaptureLook("overlay")} className="-mt-2 inline-flex items-center gap-1.5 text-[11px] text-[var(--v-text-faint)] underline">
+                  <button type="button" onClick={() => resetCaptureLook("overlay")} className="inline-flex items-center gap-1.5 text-[11px] text-[var(--v-text-faint)] underline">
                     <RotateCcw className="h-3 w-3" /> Back to the standard lower third
                   </button>
                 )}
-              </div>
+              </Panel>
             )}
             {!stageMode && layoutTab === "pip" && (
-              <section className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3">
-                <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">How side by side looks</p>
+              <Panel id="sideBySide" title="Side by side" defaultOpen>
                 <SideBySideStyle look={looks.pip ?? {}} onChange={(p) => setCaptureLook("pip", p)} />
                 {looks.pip && (
-                  <button type="button" onClick={() => resetCaptureLook("pip")} className="mt-3 inline-flex items-center gap-1.5 text-[11px] text-[var(--v-text-faint)] underline">
+                  <button type="button" onClick={() => resetCaptureLook("pip")} className="inline-flex items-center gap-1.5 text-[11px] text-[var(--v-text-faint)] underline">
                     <RotateCcw className="h-3 w-3" /> Back to the standard side by side
                   </button>
                 )}
-              </section>
+              </Panel>
             )}
             {/* The stage display places its own words: no box to move there. */}
             {!stageMode && (
             <>
-            <section>
+            {layoutTab !== "words" && (
+              <p className="px-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">The words, in every layout</p>
+            )}
+            <Panel id="position" title="Position and size" defaultOpen>
+              <div>
               <p className={label}>Align &amp; position</p>
               <div className="mb-2 flex flex-wrap gap-1">
                 <button
@@ -1066,9 +1105,9 @@ export function ThemeDesigner({
               <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
                 Acts on {selected ? <b className="text-sky-300">{selected.name}</b> : <b className="text-[var(--v-accent)]">the words</b>}. Numbers are percent of the slide. Click the slide and use the arrow keys to nudge; hold Shift for bigger steps.
               </p>
-            </section>
+              </div>
 
-            <section>
+              <div>
               <p className={label}>Text box</p>
               <div className="mb-2 grid grid-cols-3 gap-1">
                 {PRESETS.map((p) => (
@@ -1093,12 +1132,13 @@ export function ThemeDesigner({
                 ))}
               </div>
               <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">Where the words sit inside the box.</p>
-            </section>
+              </div>
+            </Panel>
             </>
             )}
 
-            <section>
-              <p className={label}>Font</p>
+            <Panel id="font" title="Font" defaultOpen>
+              <div>
               <FontPicker value={row.fontFamily ?? null} onChange={(v) => change({ fontFamily: v })} />
               <div className="mt-2">
                 <div className="flex items-center justify-between text-[11px] text-[var(--v-text-faint)]">
@@ -1158,9 +1198,11 @@ export function ThemeDesigner({
                   </button>
                 ))}
               </div>
-            </section>
+              </div>
+            </Panel>
 
-            <section>
+            <Panel id="colours" title="Colours and background">
+              <div>
               <p className={label}>Colours</p>
               <div className="grid grid-cols-2 gap-2">
                 <label className="text-[11px] text-[var(--v-text-faint)]">
@@ -1199,9 +1241,9 @@ export function ThemeDesigner({
                 Dim the background picture {row.overlayScrim ?? 0}%
                 <input type="range" min={0} max={90} value={row.overlayScrim ?? 0} onChange={(e) => change({ overlayScrim: Number(e.target.value) })} className="w-full" />
               </label>
-            </section>
+              </div>
 
-            <section>
+              <div>
               <p className={label}>Background picture or video</p>
               <MediaPicker
                 activeId={draft.backgroundId !== undefined ? draft.backgroundId : (activeBackgroundId ?? theme.backgroundId ?? null)}
@@ -1215,10 +1257,11 @@ export function ThemeDesigner({
               <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
                 Upload an image or video, paste a link, or pick a colour. It is saved with this theme and shows on the canvas straight away.
               </p>
-            </section>
+              </div>
+            </Panel>
 
-            <section>
-              <p className={label}>Pictures, video &amp; camera on the slide</p>
+            <Panel id="layers" title="Pictures, video and camera on the slide">
+              <div>
               <p className="mb-2 text-[11px] text-[var(--v-text-faint)]">
                 Add a logo, a looping video or a live camera to this theme. Drag each one on the slide to place it and
                 its corner to resize it.
@@ -1343,10 +1386,11 @@ export function ThemeDesigner({
                   ))}
                 </ul>
               )}
-            </section>
+              </div>
+            </Panel>
 
-            <section>
-              <p className={label}>Motion</p>
+            <Panel id="motion" title="Motion">
+              <div>
               <label className="block text-[11px] text-[var(--v-text-faint)]">
                 The words come in with
                 <select value={row.transition ?? "fade"} onChange={(e) => { change({ transition: e.target.value }); setReplay((n) => n + 1); }} className={field}>
@@ -1369,10 +1413,11 @@ export function ThemeDesigner({
               <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
                 Plays each time the slide changes. Pictures, videos and cameras have their own motion, set on each one in the list above.
               </p>
-            </section>
+              </div>
+            </Panel>
 
-            <section>
-              <p className={label}>Outline &amp; shadow</p>
+            <Panel id="outline" title="Outline and shadow">
+              <div>
               <div className="grid grid-cols-2 gap-2">
                 <label className="text-[11px] text-[var(--v-text-faint)]">
                   Outline {outline.width}px
@@ -1397,7 +1442,8 @@ export function ThemeDesigner({
                   className="w-full"
                 />
               </label>
-            </section>
+              </div>
+            </Panel>
 
             <button
               onClick={() => change({ textFrame: null, fontFamily: null, textShadow: null, fontSize: null, verticalPos: "center", textAlign: "center" })}

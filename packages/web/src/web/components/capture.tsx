@@ -900,69 +900,92 @@ function LookBand({ look, text }: { look: LowerThirdLook; text: string }) {
 }
 
 /** Choose how the lower third looks, before the capture is cued. */
-export function LowerThirdStyle({ look, onChange, hint }: { look: LowerThirdLook; onChange: (patch: Partial<LowerThirdLook>) => void; hint?: string }) {
+/** A titled part of a settings panel, set off from the part above by a rule. */
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-2.5 border-t border-[var(--v-border)] pt-3 first:border-t-0 first:pt-0">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">{title}</p>
+      {children}
+    </div>
+  );
+}
+
+export function LowerThirdStyle({ look, onChange, hint, bare }: { look: LowerThirdLook; onChange: (patch: Partial<LowerThirdLook>) => void; hint?: string; /** Inside a panel of its own: no frame or title. */ bare?: boolean }) {
   const band = look.overlayMode !== "fullscreen";
   const pill = (active: boolean) =>
     `flex-1 rounded-md border px-2 py-1.5 text-[12px] transition-colors ${active ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"}`;
-  return (
-    <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
-      <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">How the lower third looks</p>
-      <div className="flex gap-1.5">
-        <button type="button" onClick={() => onChange({ overlayMode: "lower_third" })} className={pill(band)}>Lower third band</button>
-        <button type="button" onClick={() => onChange({ overlayMode: "fullscreen" })} className={pill(!band)}>Words fill the screen</button>
-      </div>
-      {band && (
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <OverlaySlider label="Band height" min={10} max={80} value={look.overlayHeightPct ?? 32} onChange={(v) => onChange({ overlayHeightPct: v })} />
-          <OverlaySlider label="Band width" min={20} max={100} value={look.overlayWidthPct ?? 100} onChange={(v) => onChange({ overlayWidthPct: v })} />
-          <TextPlacementGrid
-            vertical={look.overlayTextVerticalPos ?? "center"}
-            horizontal={look.overlayTextAlign ?? "center"}
-            onChange={(vp, hp) => onChange({ overlayTextVerticalPos: vp, overlayTextAlign: hp })}
-          />
-          <div className="space-y-2">
-            <div className="flex gap-1.5">
-              <button type="button" onClick={() => onChange({ overlayBgEnabled: true })} className={pill(look.overlayBgEnabled !== false)}>With background</button>
-              <button type="button" onClick={() => onChange({ overlayBgEnabled: false })} className={pill(look.overlayBgEnabled === false)}>No background</button>
+  const body = (
+    <div className="space-y-4">
+      <Group title="Band">
+        <div className="flex gap-1.5">
+          <button type="button" onClick={() => onChange({ overlayMode: "lower_third" })} className={pill(band)}>Lower third band</button>
+          <button type="button" onClick={() => onChange({ overlayMode: "fullscreen" })} className={pill(!band)}>Words fill the screen</button>
+        </div>
+        {band && (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <OverlaySlider label="Band height" min={10} max={80} value={look.overlayHeightPct ?? 32} onChange={(v) => onChange({ overlayHeightPct: v })} />
+              <OverlaySlider label="Band width" min={20} max={100} value={look.overlayWidthPct ?? 100} onChange={(v) => onChange({ overlayWidthPct: v })} />
             </div>
-            {look.overlayBgEnabled !== false && (
-              <label className="flex items-center gap-1.5 text-[12px] text-[var(--v-text-faint)]">
-                Background colour
+            <TextPlacementGrid
+              vertical={look.overlayTextVerticalPos ?? "center"}
+              horizontal={look.overlayTextAlign ?? "center"}
+              onChange={(vp, hp) => onChange({ overlayTextVerticalPos: vp, overlayTextAlign: hp })}
+            />
+            {look.overlayBandPos && (
+              <div className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
+                <span className="min-w-0 flex-1">The band is where you dragged it.</span>
+                <button type="button" onClick={() => onChange({ overlayBandPos: null })} className="min-h-8 rounded-md border border-[var(--v-border)] px-2.5 text-[12px] text-[var(--v-text)] hover:bg-[var(--v-surface-3)]">
+                  Put it back at the bottom
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </Group>
+      {band && (
+        <Group title="Background">
+          <div className="flex gap-1.5">
+            <button type="button" onClick={() => onChange({ overlayBgEnabled: true })} className={pill(look.overlayBgEnabled !== false)}>With background</button>
+            <button type="button" onClick={() => onChange({ overlayBgEnabled: false })} className={pill(look.overlayBgEnabled === false)}>No background</button>
+          </div>
+          {look.overlayBgEnabled !== false ? (
+            <>
+              <label className="flex items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
+                Colour
                 <input
                   type="color"
+                  aria-label="Band colour"
                   value={look.overlayBgColor ?? "#0a0a0c"}
                   onChange={(e) => onChange({ overlayBgColor: e.target.value, overlayBgImage: null })}
-                  className="h-6 w-8 cursor-pointer rounded border border-[var(--v-border)] bg-transparent p-0"
+                  className="h-7 w-10 cursor-pointer rounded border border-[var(--v-border)] bg-transparent p-0"
                 />
               </label>
-            )}
-          </div>
-        </div>
-      )}
-      {band && look.overlayBgEnabled !== false && (
-        <div className="mt-3">
-          <BackgroundPicture value={look.overlayBgImage ?? null} onChange={(url) => onChange({ overlayBgImage: url })} />
-        </div>
+              <BackgroundPicture value={look.overlayBgImage ?? null} onChange={(url) => onChange({ overlayBgImage: url })} />
+            </>
+          ) : (
+            <p className="text-[11px] text-[var(--v-text-faint)]">The words sit straight on the video, with a dark shadow so they stay readable.</p>
+          )}
+        </Group>
       )}
       {band && (
-        <div className="mt-3">
-          <BandBible look={look} onChange={onChange} />
-        </div>
+        <Group title="Bible verses">
+          <BandBible look={look} onChange={onChange} bare />
+        </Group>
       )}
-      {band && look.overlayBandPos && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
-          <span className="min-w-0 flex-1">The band is where you dragged it.</span>
-          <button type="button" onClick={() => onChange({ overlayBandPos: null })} className="min-h-8 rounded-md border border-[var(--v-border)] px-2.5 text-[12px] text-[var(--v-text)] hover:bg-[var(--v-surface-3)]">
-            Put it back at the bottom
-          </button>
-        </div>
-      )}
-      <div className="mt-3">
+      <Group title="Logo and tag">
         <LogoAndTag look={look} onChange={onChange} />
-      </div>
-      <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
+      </Group>
+      <p className="text-[11px] text-[var(--v-text-faint)]">
         {hint ?? "Seen in the preview below. You can still change these after the capture is cued, in the Media tab."}
       </p>
+    </div>
+  );
+  if (bare) return body;
+  return (
+    <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
+      <p className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">How the lower third looks</p>
+      {body}
     </section>
   );
 }

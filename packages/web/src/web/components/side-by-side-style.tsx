@@ -171,6 +171,11 @@ const input =
   "w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs outline-none focus:border-[var(--v-accent)]";
 const heading = "text-[12px] font-medium text-[var(--v-text-faint)]";
 
+/** A titled part of a settings panel, set off from the part above by a rule. */
+export function Rule({ title }: { title: string }) {
+  return <p className="border-t border-[var(--v-border)] pt-3 text-[11px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">{title}</p>;
+}
+
 export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (patch: Partial<PipLook>) => void }) {
   const style = pipStyleOf(look);
   const side = pipSideOf(look);
@@ -204,6 +209,7 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
         <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">{STYLES.find((s) => s.id === style)?.hint}.</p>
       </fieldset>
 
+      <Rule title="Video" />
       {style === "corner" && <CornerControls look={look} onChange={onChange} />}
 
       {style !== "corner" && (
@@ -220,8 +226,11 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
       </fieldset>
 
       <OverlaySlider label="Video width" min={20} max={80} value={width} onChange={(v) => onChange({ pipVideoWidth: v / 100 })} />
+      </>
+      )}
 
-      {style !== "broadcast" && (
+      <Rule title="Background" />
+      {style !== "corner" && style !== "broadcast" && (
         <Swatches
           label={style === "split" ? "Behind the words" : "Card colour"}
           value={look.pipBgColor ?? null}
@@ -230,15 +239,15 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
           onChange={(c) => onChange({ pipBgColor: c ?? undefined })}
         />
       )}
-      </>
-      )}
 
       <BackgroundPicture value={look.pipBgImage ?? null} onChange={(url) => onChange({ pipBgImage: url })} />
 
+      <Rule title="Logo and tag" />
       <LogoAndTag look={look} onChange={onChange} />
 
+      {style !== "corner" && <Rule title="Words" />}
       {style !== "corner" && (
-      <div className="rounded-md border border-[var(--v-border)] p-2.5">
+      <div>
         <p className={heading}>Placement</p>
         {pipIsFree(look) ? (
           <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
@@ -356,14 +365,14 @@ export type BrandLook = Pick<NonNullable<LiveCapture>, "brandLogo" | "brandLogoB
 /** The lower third's say over a Bible verse: which translation it shows, and where the reference goes. */
 export type BandBibleLook = Pick<NonNullable<LiveCapture>, "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign">;
 
-export function BandBible({ look, onChange }: { look: BandBibleLook; onChange: (patch: Partial<BandBibleLook>) => void }) {
+export function BandBible({ look, onChange, bare }: { look: BandBibleLook; onChange: (patch: Partial<BandBibleLook>) => void; bare?: boolean }) {
   const versions = useBibleManifest().data?.versions ?? [];
   const byLanguage = new Map<string, typeof versions>();
   for (const v of versions) byLanguage.set(v.language, [...(byLanguage.get(v.language) ?? []), v]);
   const pos = look.overlayRefPos ?? null;
   return (
     <fieldset className="space-y-2">
-      <legend className={`${heading} mb-1.5`}>Bible verses on the lower third</legend>
+      <legend className={bare ? "sr-only" : `${heading} mb-1.5`}>Bible verses on the lower third</legend>
       <label className="block">
         <span className={heading}>Translation</span>
         <select
@@ -437,7 +446,7 @@ export function LogoAndTag({ look, onChange }: { look: BrandLook; onChange: (pat
     </div>
   );
   return (
-    <div className="space-y-3 rounded-md border border-[var(--v-border)] p-2.5">
+    <div className="space-y-3">
       <fieldset>
         <legend className={`${heading} mb-1.5`}>Logo</legend>
         <div className="flex flex-wrap gap-2">
