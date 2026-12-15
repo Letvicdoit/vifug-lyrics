@@ -819,7 +819,10 @@ export function useAutoFollow(opts: {
           if (text && !msg.is_final) {
             listenForScriptureInterim(text);
             const now = Date.now();
-            if (now - interimEvalAt.current > 300) {
+            // Not with a deck up: the song matcher would move a presentation
+            // on by words that only resemble a slide's, as finished speech
+            // already does not.
+            if (!slideModeRef.current && now - interimEvalAt.current > 300) {
               interimEvalAt.current = now;
               evaluate(tokenize(text));
             }

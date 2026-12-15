@@ -3428,6 +3428,13 @@ function AiSection({
             {AUTOFOLLOW_LANGS.map((l) => (
               <option key={l.code} value={l.code}>{l.label}</option>
             ))}
+            {/* A language chosen for the on-device engine that Deepgram does
+                not offer: the cloud engine auto-detects instead. */}
+            {!AUTOFOLLOW_LANGS.some((l) => l.code === (settings?.autoFollowLang ?? "en")) && (
+              <option value={settings?.autoFollowLang ?? ""}>
+                {(WHISPER_LANGS.find((l) => l.code === settings?.autoFollowLang)?.label ?? settings?.autoFollowLang) + " (cloud engine auto-detects)"}
+              </option>
+            )}
           </select>
           <span className="mt-1 block text-[12px] text-[var(--v-text-faint)]">
             Match the language your congregation sings in. &ldquo;Multi (auto-detect)&rdquo;
@@ -3447,8 +3454,8 @@ function AiSection({
             Follow a presentation by voice
             <span className="block text-[12px] text-[var(--v-text-faint)]">
               With a PDF or PowerPoint deck up, say &ldquo;next slide&rdquo;, &ldquo;go back one slide&rdquo; or
-              &ldquo;slide five&rdquo; and it moves. Say the words written on a slide and it jumps to that slide,
-              forward or back.
+              &ldquo;slide five&rdquo; and it moves. With a PowerPoint deck, say the words written on a slide and
+              it jumps to that slide, forward or back; a PDF comes in as pictures, so it follows the commands only.
             </span>
           </span>
         </label>
