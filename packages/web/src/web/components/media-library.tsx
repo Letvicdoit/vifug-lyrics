@@ -213,7 +213,7 @@ export function MediaLibrary({
 }
 
 /** Stored uploads are prefixed "<timestamp>-<rand>-" - show the original name. */
-function nameOf(m: MediaItem): string {
+export function nameOf(m: MediaItem): string {
   // A browser-held file has no path to strip a name out of; it carries its own.
   if (m.name) return m.name;
   const raw = m.uri.startsWith("local:") ? m.uri.slice(6) : m.uri.split("/").pop() ?? m.uri;

@@ -209,7 +209,7 @@ export type CaptureLooks = {
   >;
   pip?: Pick<
     NonNullable<LiveCapture>,
-    "pipVideoSide" | "pipVideoWidth" | "pipClean" | "pipBroadcast" | "pipAccent" | "pipTopText" | "pipBottomText" | "pipRefAlign" | "pipRefPos" | "pipBgColor" | "pipBgImage" | "pipVideoBox" | "pipTextBox" | "pipCorner" | "pipCornerSize" | "pipCornerShape" | "pipFrame"
+    "pipVideoSide" | "pipVideoWidth" | "pipClean" | "pipBroadcast" | "pipAccent" | "pipTopText" | "pipBottomText" | "pipRefAlign" | "pipRefPos" | "pipBgColor" | "pipBgImage" | "pipVideoBox" | "pipTextBox" | "pipCorner" | "pipCornerSize" | "pipCornerShape" | "pipFrame" | "pipLogo" | "pipLogoBox" | "pipTag" | "pipTagColor" | "pipTagBox"
   >;
 };
 
@@ -308,6 +308,14 @@ export type LiveCapture = {
   pipCornerShape?: "wide" | "square" | "circle" | "tall";
   /** Corner: a coloured ring round the video. Absent = none. */
   pipFrame?: string | null;
+  /** pip, any style: a logo (media library picture) shown on top, in pipLogoBox. */
+  pipLogo?: string | null;
+  pipLogoBox?: PipBox | null;
+  /** pip, any style: a short label on top (e.g. "LIVE", the service name), in pipTagBox. */
+  pipTag?: string | null;
+  /** The tag's colour. Absent = red. */
+  pipTagColor?: string | null;
+  pipTagBox?: PipBox | null;
   /**
    * This capture keeps its own lower-third / side-by-side look instead of the
    * one the theme on screen designs. Set when its look is changed by hand.

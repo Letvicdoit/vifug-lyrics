@@ -1,4 +1,4 @@
-import { cornerLayout, cornerVideoShape, isLight, pipBoxesOf, pipIsFree } from "./side-by-side-style";
+import { cornerLayout, cornerVideoShape, isLight, logoBoxOf, pipBoxesOf, pipIsFree, tagBoxOf } from "./side-by-side-style";
 import { SlideRender } from "./slide-render";
 import { CaptureView } from "./capture";
 import { withThemeLook, type LiveState, type LiveCapture } from "../lib/live-bus";
@@ -143,7 +143,65 @@ function Nameplate({ nameplate, scale }: { nameplate: NonNullable<LiveCapture>["
  *
  * A preacher/speaker nameplate can be composited on top regardless of layout.
  */
-export function CaptureStage({
+/**
+ * The output for a capture. Side by side adds the theme's (or the capture's)
+ * logo and tag on top of whichever style draws the rest.
+ */
+export function CaptureStage(props: React.ComponentProps<typeof CaptureStageBody>) {
+  const capture = withThemeLook(props.state.capture, props.state.theme);
+  if (capture?.layout !== "pip" || (!capture.pipLogo && !capture.pipTag)) return <CaptureStageBody {...props} />;
+  return (
+    <>
+      <CaptureStageBody {...props} />
+      <PipExtras capture={capture} />
+    </>
+  );
+}
+
+/** A logo and a tag over a side-by-side picture. */
+function PipExtras({ capture }: { capture: NonNullable<LiveCapture> }) {
+  const logo = useMediaUrl(capture.pipLogo);
+  const at = (b: { x: number; y: number; w: number; h: number }): React.CSSProperties => ({
+    position: "absolute",
+    left: `${b.x}%`,
+    top: `${b.y}%`,
+    width: `${b.w}%`,
+    height: `${b.h}%`,
+  });
+  const tagBg = capture.pipTagColor || "#d92d20";
+  const tb = tagBoxOf(capture);
+  return (
+    <div style={{ position: "absolute", inset: 0, containerType: "size", pointerEvents: "none" }}>
+      {capture.pipLogo && logo && (
+        <img src={logo} alt="" style={{ ...at(logoBoxOf(capture)), objectFit: "contain" }} />
+      )}
+      {capture.pipTag && (
+        <div
+          style={{
+            ...at(tb),
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: tagBg,
+            color: isLight(tagBg) ? "#111" : "#fff",
+            borderRadius: "0.35em",
+            fontWeight: 800,
+            letterSpacing: "0.04em",
+            textTransform: "uppercase",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            fontSize: `${tb.h * 0.5}cqh`,
+            padding: "0 0.6em",
+          }}
+        >
+          {capture.pipTag}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CaptureStageBody({
   state,
   scale,
   playAudio = false,

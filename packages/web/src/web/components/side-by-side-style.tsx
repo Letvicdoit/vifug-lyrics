@@ -32,6 +32,11 @@ export type PipLook = Pick<
   | "pipCornerSize"
   | "pipCornerShape"
   | "pipFrame"
+  | "pipLogo"
+  | "pipLogoBox"
+  | "pipTag"
+  | "pipTagColor"
+  | "pipTagBox"
 >;
 
 export type PipStyle = "split" | "clean" | "broadcast" | "corner";
@@ -44,6 +49,24 @@ export const pipWidthOf = (l: PipLook) => Math.min(0.8, Math.max(0.2, l.pipVideo
 
 /** Placed by hand: the video and the words where the operator dragged them. */
 export const pipIsFree = (l: PipLook) => !l.pipCorner && !!(l.pipVideoBox || l.pipTextBox);
+
+/* ---- Logo and tag: on top of any side-by-side style ---- */
+
+export type ExtraCorner = "tl" | "tr" | "bl" | "br";
+const LOGO_W = 10;
+const LOGO_H = 14;
+const TAG_W = 20;
+const TAG_H = 7;
+/** A box in a corner, a small margin in from the edges. */
+export function extraBoxAt(which: "logo" | "tag", c: ExtraCorner): PipBox {
+  const w = which === "logo" ? LOGO_W : TAG_W;
+  const h = which === "logo" ? LOGO_H : TAG_H;
+  return { x: c.endsWith("r") ? 97 - w : 3, y: c.startsWith("b") ? 96 - h : 4, w, h };
+}
+export const logoBoxOf = (l: PipLook): PipBox => l.pipLogoBox ?? extraBoxAt("logo", "tr");
+export const tagBoxOf = (l: PipLook): PipBox => l.pipTagBox ?? extraBoxAt("tag", "tl");
+/** The corner a box sits nearest, to light up the matching button. */
+const cornerOfBox = (b: PipBox): ExtraCorner => `${b.y + b.h / 2 < 50 ? "t" : "b"}${b.x + b.w / 2 < 50 ? "l" : "r"}` as ExtraCorner;
 
 /* ---- Corner: the words full screen, the video in a corner, clear of them ---- */
 
@@ -201,6 +224,8 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
 
       <BackgroundPicture value={look.pipBgImage ?? null} onChange={(url) => onChange({ pipBgImage: url })} />
 
+      <LogoAndTag look={look} onChange={onChange} />
+
       {style !== "corner" && (
       <div className="rounded-md border border-[var(--v-border)] p-2.5">
         <p className={heading}>Placement</p>
@@ -314,6 +339,75 @@ function CornerControls({ look, onChange }: { look: PipLook; onChange: (patch: P
   );
 }
 
+/** A logo and a short tag on top of the picture, each put in a corner (or dragged in the designer). */
+function LogoAndTag({ look, onChange }: { look: PipLook; onChange: (patch: Partial<PipLook>) => void }) {
+  const images = (useMedia().data ?? []).filter((m) => m.type === "image").slice(0, 24);
+  const ring = (on: boolean) => (on ? "ring-2 ring-[var(--v-accent)] ring-offset-2 ring-offset-[var(--v-surface-2)]" : "");
+  const place = (which: "logo" | "tag", box: PipBox) => (
+    <div className="mt-1.5 grid grid-cols-4 gap-1" role="group" aria-label={which === "logo" ? "Where the logo sits" : "Where the tag sits"}>
+      {CORNERS.map((c) => {
+        const on = cornerOfBox(box) === c.id;
+        return (
+          <button
+            key={c.id}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(which === "logo" ? { pipLogoBox: extraBoxAt("logo", c.id) } : { pipTagBox: extraBoxAt("tag", c.id) })}
+            className={`${pill(on)} min-h-7 px-1 text-[11px]`}
+          >
+            {c.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+  return (
+    <div className="space-y-3 rounded-md border border-[var(--v-border)] p-2.5">
+      <fieldset>
+        <legend className={`${heading} mb-1.5`}>Logo</legend>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" aria-pressed={!look.pipLogo} onClick={() => onChange({ pipLogo: null })} className={`h-10 rounded-md border border-[var(--v-border)] px-2.5 text-[11px] ${ring(!look.pipLogo)}`}>
+            None
+          </button>
+          {images.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={look.pipLogo === m.url}
+              aria-label={`Logo ${m.name ?? ""}`.trim()}
+              onClick={() => onChange({ pipLogo: m.url })}
+              className={`h-10 w-10 overflow-hidden rounded-md border border-white/20 bg-black ${ring(look.pipLogo === m.url)}`}
+            >
+              <img src={m.url} alt="" className="h-full w-full object-contain" loading="lazy" />
+            </button>
+          ))}
+        </div>
+        {!images.length && <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">Add your logo in Media, Images to use it here.</p>}
+        {look.pipLogo && place("logo", logoBoxOf(look))}
+      </fieldset>
+      <label className="block">
+        <span className={heading}>Tag</span>
+        <input
+          type="text"
+          aria-label="Tag text"
+          maxLength={40}
+          placeholder="e.g. LIVE or Sunday Service"
+          value={look.pipTag ?? ""}
+          onChange={(e) => onChange({ pipTag: e.target.value || null })}
+          className={`${input} mt-1`}
+        />
+      </label>
+      {look.pipTag && (
+        <>
+          {place("tag", tagBoxOf(look))}
+          <Swatches label="Tag colour" value={look.pipTagColor ?? "#d92d20"} colours={["#d92d20", ...ACCENTS.slice(0, 4), "#ffffff"]} onChange={(c) => onChange({ pipTagColor: c ?? "#d92d20" })} />
+        </>
+      )}
+      <p className="text-[11px] text-[var(--v-text-faint)]">In the theme designer, drag the logo or the tag anywhere, and pull a corner to resize.</p>
+    </div>
+  );
+}
+
 /** A picture from the media library behind the words (or the whole frame when placed by hand). */
 function BackgroundPicture({ value, onChange }: { value: string | null; onChange: (url: string | null) => void }) {
   const images = (useMedia().data ?? []).filter((m) => m.type === "image").slice(0, 24);
@@ -419,7 +513,32 @@ const SAMPLE_REF = "John 3:16";
  * width, colours, bars) with sample words. `video` is the live source, or a
  * gradient when none is chosen yet. Sized by its container (cqw units).
  */
-export function PipMock({ look, video, tiny }: { look: PipLook; video?: ReactNode; tiny?: boolean }) {
+export function PipMock(props: { look: PipLook; video?: ReactNode; tiny?: boolean }) {
+  const { look, tiny } = props;
+  const logo = useMediaUrl(look.pipLogo);
+  if (tiny || (!look.pipLogo && !look.pipTag)) return <PipMockBody {...props} />;
+  const at = (b: PipBox) => ({ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` });
+  const tagBg = look.pipTagColor || "#d92d20";
+  const tb = tagBoxOf(look);
+  return (
+    <>
+      <PipMockBody {...props} />
+      <div className="pointer-events-none absolute inset-0" style={{ containerType: "size" }}>
+        {look.pipLogo && logo && <img src={logo} alt="" className="absolute object-contain" style={at(logoBoxOf(look))} />}
+        {look.pipTag && (
+          <span
+            className="absolute flex items-center justify-center overflow-hidden whitespace-nowrap rounded font-extrabold uppercase"
+            style={{ ...at(tb), background: tagBg, color: isLight(tagBg) ? "#111" : "#fff", fontSize: `${tb.h * 0.5}cqh` }}
+          >
+            {look.pipTag}
+          </span>
+        )}
+      </div>
+    </>
+  );
+}
+
+function PipMockBody({ look, video, tiny }: { look: PipLook; video?: ReactNode; tiny?: boolean }) {
   const style = pipStyleOf(look);
   const bgUrl = useMediaUrl(look.pipBgImage);
   const backdrop = bgUrl ? <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${bgUrl})` }} /> : null;

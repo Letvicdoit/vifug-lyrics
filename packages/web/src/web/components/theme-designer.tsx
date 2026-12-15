@@ -11,7 +11,7 @@ import { MAIN_SCREEN } from "../lib/screens";
 import { StageView } from "./stage-view";
 import { CaptureStage } from "./capture-stage";
 import { LowerThirdStyle, SAMPLE_SOURCE } from "./capture";
-import { SideBySideStyle, cornerLayout, cornerSizeOf, nearestCorner, pipBoxesOf } from "./side-by-side-style";
+import { SideBySideStyle, cornerLayout, cornerSizeOf, logoBoxOf, nearestCorner, pipBoxesOf, tagBoxOf } from "./side-by-side-style";
 import { useCaptureList } from "../lib/capture-list";
 import { parseCaptureLooks, type CaptureLooks, type PipBox } from "../lib/live-bus";
 import type { StageDisplayPayload } from "../lib/stage-display";
@@ -165,6 +165,7 @@ export function ThemeDesigner({
     delete next[k];
     change({ captureLooks: Object.keys(next).length ? JSON.stringify(next) : null });
   };
+  const [liveExtra, setLiveExtra] = useState<{ which: "logo" | "tag"; box: PipBox } | null>(null);
   // Side by side, placed by hand: the video and the words dragged on the canvas.
   const [livePip, setLivePip] = useState<{ video: PipBox; text: PipBox } | null>(null);
   const pipDrag = useRef<{ which: "video" | "text"; mode: "move" | "size"; sx: number; sy: number; start: { video: PipBox; text: PipBox } } | null>(null);
@@ -178,13 +179,16 @@ export function ThemeDesigner({
     const c = cornerLayout(p, parseTextFrame(row.textFrame));
     return { video: c.video, text: c.text };
   };
-  const shownLooks: CaptureLooks = cornerMode
+  const baseShownLooks: CaptureLooks = cornerMode
     ? liveCorner
       ? { ...looks, pip: { ...looks.pip, ...liveCorner } }
       : looks
     : livePip
       ? { ...looks, pip: { ...looks.pip, pipVideoBox: livePip.video, pipTextBox: livePip.text } }
       : looks;
+  const shownLooks: CaptureLooks = liveExtra
+    ? { ...baseShownLooks, pip: { ...baseShownLooks.pip, [liveExtra.which === "logo" ? "pipLogoBox" : "pipTagBox"]: liveExtra.box } }
+    : baseShownLooks;
   const cornerNow = cornerMode ? cornerLayout(shownLooks.pip ?? {}, parseTextFrame(row.textFrame)) : null;
   const pipShown = cornerNow
     ? { video: livePip && pipDrag.current?.mode === "move" ? livePip.video : cornerNow.video, text: cornerNow.text }
@@ -246,6 +250,49 @@ export function ThemeDesigner({
     const moved = { ...b, x: round(Math.min(100 - b.w, Math.max(0, b.x + d[0]))), y: round(Math.min(100 - b.h, Math.max(0, b.y + d[1]))) };
     const next = { ...cur, [which]: moved };
     setCaptureLook("pip", { pipVideoBox: next.video, pipTextBox: next.text });
+  }
+
+  // The logo and tag over side by side: dragged and resized like the boxes above.
+  const extraDrag = useRef<{ which: "logo" | "tag"; mode: "move" | "size"; sx: number; sy: number; start: PipBox } | null>(null);
+  const extraKey = (w: "logo" | "tag") => (w === "logo" ? "pipLogoBox" : "pipTagBox");
+  const extraBox = (w: "logo" | "tag") =>
+    liveExtra?.which === w ? liveExtra.box : w === "logo" ? logoBoxOf(looks.pip ?? {}) : tagBoxOf(looks.pip ?? {});
+  function extraBegin(e: React.PointerEvent, which: "logo" | "tag", mode: "move" | "size") {
+    e.preventDefault();
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    extraDrag.current = { which, mode, sx: e.clientX, sy: e.clientY, start: extraBox(which) };
+  }
+  function extraMove(e: React.PointerEvent) {
+    const d = extraDrag.current;
+    const el = canvasRef.current;
+    if (!d || !el) return;
+    e.stopPropagation();
+    const r = el.getBoundingClientRect();
+    const dx = ((e.clientX - d.sx) / r.width) * 100;
+    const dy = ((e.clientY - d.sy) / r.height) * 100;
+    const st = d.start;
+    const box =
+      d.mode === "move"
+        ? { ...st, x: round(Math.min(100 - st.w, Math.max(0, st.x + dx))), y: round(Math.min(100 - st.h, Math.max(0, st.y + dy))) }
+        : { ...st, w: round(Math.min(100 - st.x, Math.max(4, st.w + dx))), h: round(Math.min(100 - st.y, Math.max(3, st.h + dy))) };
+    setLiveExtra({ which: d.which, box });
+  }
+  function extraEnd(e: React.PointerEvent) {
+    if (!extraDrag.current) return;
+    e.stopPropagation();
+    extraDrag.current = null;
+    if (liveExtra) setCaptureLook("pip", { [extraKey(liveExtra.which)]: liveExtra.box });
+    setLiveExtra(null);
+  }
+  function extraKeyDown(e: React.KeyboardEvent, which: "logo" | "tag") {
+    const step = e.shiftKey ? 5 : 1;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const b = extraBox(which);
+    setCaptureLook("pip", { [extraKey(which)]: { ...b, x: round(Math.min(100 - b.w, Math.max(0, b.x + d[0]))), y: round(Math.min(100 - b.h, Math.max(0, b.y + d[1]))) } });
   }
 
   // The video in the preview: a drawn stand-in, or one of the operator's own captures.
@@ -676,6 +723,38 @@ export function ThemeDesigner({
                     </div>
                   );
                 })}
+              {!stageMode && layoutTab === "pip" &&
+                (["logo", "tag"] as const)
+                  .filter((w) => (w === "logo" ? looks.pip?.pipLogo : looks.pip?.pipTag))
+                  .map((which) => {
+                    const b = extraBox(which);
+                    const label = which === "logo" ? "Logo" : "Tag";
+                    return (
+                      <div
+                        key={which}
+                        role="group"
+                        tabIndex={0}
+                        aria-label={`${label}. Drag to move, arrow keys to nudge.`}
+                        onPointerDown={(e) => extraBegin(e, which, "move")}
+                        onPointerMove={extraMove}
+                        onPointerUp={extraEnd}
+                        onPointerCancel={extraEnd}
+                        onKeyDown={(e) => extraKeyDown(e, which)}
+                        className="absolute cursor-move border-2 border-dashed border-amber-300/60 outline-none hover:border-amber-300 focus-visible:border-amber-300"
+                        style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, touchAction: "none" }}
+                      >
+                        <span className="pointer-events-none absolute -top-4 left-0 bg-amber-300 px-1.5 text-[10px] font-semibold text-black">{label}</span>
+                        <span
+                          onPointerDown={(e) => extraBegin(e, which, "size")}
+                          onPointerMove={extraMove}
+                          onPointerUp={extraEnd}
+                          onPointerCancel={extraEnd}
+                          title="Drag to resize"
+                          className="absolute bottom-0 right-0 h-3 w-3 translate-x-1/2 translate-y-1/2 cursor-nwse-resize rounded-sm border border-black bg-amber-300"
+                        />
+                      </div>
+                    );
+                  })}
               {!stageMode && layoutTab === "words" && (
               <>
               <SlideRender key={replay} state={state} scale />

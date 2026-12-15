@@ -15,6 +15,7 @@ import QRCode from "qrcode";
 import { embedFor, isWebSource, parseWebSource, webSourceId } from "../lib/web-embed";
 import { isMediaSource, mediaSourceId, parseMediaSource } from "../lib/media-source";
 import { useMedia } from "../hooks/use-media";
+import { nameOf } from "./media-library";
 import { useMediaUrl } from "../hooks/use-media-url";
 import { checkUrl, loadLinks, openUrlStream, saveLinks, isUrlSource, urlOfSource, urlSourceId, type SavedLink } from "../lib/url-stream";
 import { youtubeThumb } from "../lib/capture-list";
@@ -1268,7 +1269,8 @@ function MediaFileCard({ selected, onChoose }: { selected: string | null; onChoo
   const files = (useMedia().data ?? []).filter((m) => m.type === "image" || m.type === "video");
   const sourceOf = (m: (typeof files)[number]): CaptureSource => ({
     id: mediaSourceId(m.url, m.type === "image" ? "image" : "video"),
-    name: m.name || (m.type === "image" ? "Picture" : "Video"),
+    // "Pastor_camera.mp4" reads as "Pastor camera" on its tile.
+    name: nameOf(m).replace(/\.[a-z0-9]{2,5}$/i, "").replace(/_/g, " ").trim() || (m.type === "image" ? "Picture" : "Video"),
     kind: "window",
     thumbnail: m.type === "image" ? m.url : "",
   });
