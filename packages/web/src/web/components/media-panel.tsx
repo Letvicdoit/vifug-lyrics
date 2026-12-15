@@ -8,6 +8,7 @@ import { useSessionMedia, useMedia, useUploadMedia, useDeleteMedia, useUpdateMed
 import { UploadError } from "./upload-error";
 import { CapturePicker, snapshotSource } from "./capture";
 import { MyCaptures } from "./my-captures";
+import { SideBySideStyle } from "./side-by-side-style";
 import { captureList, useCaptureList } from "../lib/capture-list";
 import type { CaptureSource } from "../lib/desktop";
 import { useLiveState } from "../hooks/use-live";
@@ -449,115 +450,10 @@ export function MediaPanel({
                   ))}
                 </div>
                 {currentCapture.layout === "pip" && (
-                  <>
-                    <div className="flex gap-1.5">
-                      {(["left", "right"] as const).map((side) => (
-                        <button
-                          key={side}
-                          type="button"
-                          onClick={() => updateCapture({ pipVideoSide: side })}
-                          className={`flex-1 rounded-md border px-2 py-1 text-[12px] ${
-                            (currentCapture.pipVideoSide ?? (currentCapture.pipClean && !currentCapture.pipBroadcast ? "right" : "left")) === side
-                              ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                              : "border-[var(--v-border)]"
-                          }`}
-                        >
-                          Video {side}
-                        </button>
-                      ))}
-                    </div>
-                    <label className="flex items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
-                      Video width
-                      <input
-                        type="range"
-                        min={20}
-                        max={80}
-                        value={Math.round((currentCapture.pipVideoWidth ?? 0.5) * 100)}
-                        onChange={(e) => updateCapture({ pipVideoWidth: Number(e.target.value) / 100 })}
-                        className="flex-1"
-                      />
-                    </label>
-                    <div className="flex gap-1.5">
-                      {([
-                        { id: "split", label: "Split" },
-                        { id: "clean", label: "Clean card" },
-                        { id: "broadcast", label: "Broadcast" },
-                      ] as const).map((st) => {
-                        const cur = currentCapture.pipBroadcast ? "broadcast" : currentCapture.pipClean ? "clean" : "split";
-                        return (
-                          <button
-                            key={st.id}
-                            type="button"
-                            title={
-                              st.id === "clean"
-                                ? "Verse on one side, reference bottom-left, video inset on the other"
-                                : st.id === "broadcast"
-                                  ? "Framed video, branded bars, scripture card"
-                                  : "Video and words split the screen"
-                            }
-                            onClick={() => updateCapture({ pipBroadcast: st.id === "broadcast", pipClean: st.id === "clean" })}
-                            className={`flex-1 rounded-md border px-2 py-1 text-[12px] ${
-                              cur === st.id
-                                ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                                : "border-[var(--v-border)]"
-                            }`}
-                          >
-                            {st.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {currentCapture.pipClean && !currentCapture.pipBroadcast && (
-                      <div className="space-y-1.5">
-                        <p className="text-[12px] text-[var(--v-text-faint)]">Bible reference</p>
-                        <div className="flex gap-1.5">
-                          {(["left", "center", "right"] as const).map((a) => (
-                            <button
-                              key={a}
-                              type="button"
-                              onClick={() => updateCapture({ pipRefAlign: a })}
-                              className={`flex-1 rounded-md border px-2 py-1 text-[12px] capitalize ${
-                                (currentCapture.pipRefAlign ?? "left") === a
-                                  ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                                  : "border-[var(--v-border)]"
-                              }`}
-                            >
-                              {a}
-                            </button>
-                          ))}
-                        </div>
-                        <div className="flex gap-1.5">
-                          {(["top", "bottom"] as const).map((v) => (
-                            <button
-                              key={v}
-                              type="button"
-                              onClick={() => updateCapture({ pipRefPos: v })}
-                              className={`flex-1 rounded-md border px-2 py-1 text-[12px] ${
-                                (currentCapture.pipRefPos ?? "bottom") === v
-                                  ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                                  : "border-[var(--v-border)]"
-                              }`}
-                            >
-                              {v === "top" ? "Above the verse" : "Below the verse"}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    {currentCapture.pipClean && !currentCapture.pipBroadcast && (
-                      <input type="text" placeholder="Footer line (e.g. yourchurch.org)" value={currentCapture.pipBottomText ?? ""} onChange={(e) => updateCapture({ pipBottomText: e.target.value })} className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs outline-none focus:border-[var(--v-accent)]" />
-                    )}
-                    {currentCapture.pipBroadcast && (
-                      <>
-                        <input type="text" placeholder="Top bar text (e.g. Sunday Service)" value={currentCapture.pipTopText ?? ""} onChange={(e) => updateCapture({ pipTopText: e.target.value })} className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs outline-none focus:border-[var(--v-accent)]" />
-                        <input type="text" placeholder="Bottom bar text (e.g. www.yourchurch.org)" value={currentCapture.pipBottomText ?? ""} onChange={(e) => updateCapture({ pipBottomText: e.target.value })} className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs outline-none focus:border-[var(--v-accent)]" />
-                        <label className="flex items-center justify-between text-[12px] text-[var(--v-text-faint)]">
-                          Bar &amp; frame colour
-                          <input type="color" value={currentCapture.pipAccent ?? "#1d4ed8"} onChange={(e) => updateCapture({ pipAccent: e.target.value })} className="h-6 w-10 cursor-pointer rounded border border-[var(--v-border)] bg-transparent" />
-                        </label>
-                      </>
-                    )}
-                  </>
+                  <div className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] p-2.5">
+                    <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">How side by side looks</p>
+                    <SideBySideStyle look={currentCapture} onChange={updateCapture} />
+                  </div>
                 )}
               </div>
 

@@ -1,3 +1,4 @@
+import { isLight } from "./side-by-side-style";
 import { SlideRender } from "./slide-render";
 import { CaptureView } from "./capture";
 import type { LiveState, LiveCapture } from "../lib/live-bus";
@@ -309,8 +310,11 @@ export function CaptureStage({
         ? `${state.sectionLabel} (${state.songTitle})`
         : state.sectionLabel;
     const refTop = capture.pipRefPos === "top";
+    const cleanBg = capture.pipBgColor || "#0b0b0d";
+    // Dark words on a light card, so a white card stays readable.
+    const cleanFg = isLight(cleanBg) ? "#111111" : "#ffffff";
     return (
-      <div style={{ position: "absolute", inset: 0, containerType: "size", display: "flex", flexDirection: "column", background: "#0b0b0d" }}>
+      <div style={{ position: "absolute", inset: 0, containerType: "size", display: "flex", flexDirection: "column", background: cleanBg }}>
         <div
           style={{
             flex: 1,
@@ -326,7 +330,7 @@ export function CaptureStage({
                 passage shrinks to fit rather than running into it. */}
             <div style={{ position: "absolute", inset: !reference ? 0 : refTop ? "16% 0 0 0" : "0 0 16% 0", containerType: "size" }}>
               <SlideRender
-                state={{ ...state, theme: { ...state.theme, textAlign: "left", textFrame: null, displayMode: "fullscreen", verticalPos: "center", showCaption: false, safeMargin: 2 } }}
+                state={{ ...state, theme: { ...state.theme, textAlign: "left", textFrame: null, displayMode: "fullscreen", verticalPos: "center", showCaption: false, safeMargin: 2, ...(capture.pipBgColor ? { textColor: cleanFg } : {}) } }}
                 transparent
                 scale
                 playAudio={playAudio}
@@ -340,7 +344,7 @@ export function CaptureStage({
                   right: "2%",
                   textAlign: capture.pipRefAlign ?? "left",
                   ...(refTop ? { top: "3%" } : { bottom: "3%" }),
-                  color: "#fff",
+                  color: cleanFg,
                   fontWeight: 700,
                   fontSize: "4.4cqw",
                   fontFamily: 'var(--font-lyric), system-ui, sans-serif',
@@ -371,7 +375,8 @@ export function CaptureStage({
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            color: "rgba(255,255,255,0.85)",
+            color: cleanFg,
+            opacity: 0.85,
             fontStyle: "italic",
             fontSize: "1.5cqw",
             letterSpacing: "0.03em",
@@ -396,8 +401,14 @@ export function CaptureStage({
       <div style={{ width: videoPct, height: "100%", position: "relative", background: "#000" }}>
         <ShapedVideo capture={capture} av={av} />
       </div>
-      <div style={{ width: textPct, height: "100%", position: "relative" }}>
-        <SlideRender state={state} scale={scale} playAudio={playAudio} />
+      <div style={{ width: textPct, height: "100%", position: "relative", background: capture.pipBgColor }}>
+        {/* A colour of its own replaces the theme's background behind the words. */}
+        <SlideRender
+          state={capture.pipBgColor ? { ...state, theme: { ...state.theme, ...(isLight(capture.pipBgColor) ? { textColor: "#111111" } : {}) } } : state}
+          transparent={!!capture.pipBgColor}
+          scale={scale}
+          playAudio={playAudio}
+        />
       </div>
       {nameplate}
     </div>

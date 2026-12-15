@@ -1,0 +1,299 @@
+import type { ReactNode } from "react";
+import type { LiveCapture } from "../lib/live-bus";
+import { OverlaySlider } from "./overlay-controls";
+
+/*
+ * How "Side by side" looks: which style, which side the video sits on, how
+ * much of the width it takes, the colours and the bar text. The same controls
+ * show in the capture picker (before cueing) and in the Capture tab's
+ * settings (while it is cued or live), and PipMock draws a small, faithful
+ * picture of the result for the picker's preview.
+ */
+
+export type PipLook = Pick<
+  NonNullable<LiveCapture>,
+  | "pipVideoSide"
+  | "pipVideoWidth"
+  | "pipClean"
+  | "pipBroadcast"
+  | "pipAccent"
+  | "pipTopText"
+  | "pipBottomText"
+  | "pipRefAlign"
+  | "pipRefPos"
+  | "pipBgColor"
+>;
+
+export type PipStyle = "split" | "clean" | "broadcast";
+
+export const pipStyleOf = (l: PipLook): PipStyle => (l.pipBroadcast ? "broadcast" : l.pipClean ? "clean" : "split");
+/** The defaults capture-stage.tsx uses, so the controls show what is on screen. */
+export const pipSideOf = (l: PipLook) => l.pipVideoSide ?? (pipStyleOf(l) === "clean" ? "right" : "left");
+export const pipWidthOf = (l: PipLook) => Math.min(0.8, Math.max(0.2, l.pipVideoWidth ?? (pipStyleOf(l) === "clean" ? 0.4 : 0.5)));
+
+const STYLES: { id: PipStyle; label: string; hint: string }[] = [
+  { id: "split", label: "Split", hint: "Video and words share the screen, edge to edge" },
+  { id: "clean", label: "Clean card", hint: "Words on a card, video inset beside them, Bible reference under the verse" },
+  { id: "broadcast", label: "Broadcast", hint: "Framed video with coloured bars and your text at top and bottom" },
+];
+
+const ACCENTS = ["#1d4ed8", "#b91c1c", "#047857", "#7c3aed", "#c2410c", "#0f172a"];
+const BACKGROUNDS = ["#0b0b0d", "#111827", "#1e1b4b", "#14532d", "#3f1d1d", "#ffffff"];
+
+const pill = (on: boolean) =>
+  `flex-1 min-h-8 rounded-md border px-2 text-[12px] transition-colors ${
+    on
+      ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+      : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
+  }`;
+const input =
+  "w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs outline-none focus:border-[var(--v-accent)]";
+const heading = "text-[12px] font-medium text-[var(--v-text-faint)]";
+
+export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (patch: Partial<PipLook>) => void }) {
+  const style = pipStyleOf(look);
+  const side = pipSideOf(look);
+  const width = Math.round(pipWidthOf(look) * 100);
+
+  return (
+    <div className="space-y-3">
+      <fieldset>
+        <legend className={`${heading} mb-1.5`}>Style</legend>
+        <div className="grid grid-cols-3 gap-1.5">
+          {STYLES.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={style === s.id}
+              title={s.hint}
+              onClick={() => onChange({ pipBroadcast: s.id === "broadcast", pipClean: s.id === "clean" })}
+              className={`rounded-md border p-1.5 text-left text-[12px] transition-colors ${
+                style === s.id
+                  ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+                  : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
+              }`}
+            >
+              <span className="relative block aspect-video overflow-hidden rounded-sm border border-white/10" aria-hidden="true">
+                <PipMock look={{ ...look, pipBroadcast: s.id === "broadcast", pipClean: s.id === "clean" }} tiny />
+              </span>
+              <span className="mt-1 block font-medium">{s.label}</span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">{STYLES.find((s) => s.id === style)?.hint}.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend className={`${heading} mb-1.5`}>Video on the</legend>
+        <div className="flex gap-1.5">
+          {(["left", "right"] as const).map((s) => (
+            <button key={s} type="button" aria-pressed={side === s} onClick={() => onChange({ pipVideoSide: s })} className={pill(side === s)}>
+              {s === "left" ? "Left" : "Right"}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <OverlaySlider label="Video width" min={20} max={80} value={width} onChange={(v) => onChange({ pipVideoWidth: v / 100 })} />
+
+      {style !== "broadcast" && (
+        <Swatches
+          label={style === "split" ? "Behind the words" : "Card colour"}
+          value={look.pipBgColor ?? null}
+          colours={BACKGROUNDS}
+          fallback={style === "split" ? "Theme" : "#0b0b0d"}
+          onChange={(c) => onChange({ pipBgColor: c ?? undefined })}
+        />
+      )}
+
+      {style === "clean" && (
+        <>
+          <fieldset>
+            <legend className={`${heading} mb-1.5`}>Bible reference</legend>
+            <div className="flex gap-1.5">
+              {(["left", "center", "right"] as const).map((a) => (
+                <button key={a} type="button" aria-pressed={(look.pipRefAlign ?? "left") === a} onClick={() => onChange({ pipRefAlign: a })} className={pill((look.pipRefAlign ?? "left") === a)}>
+                  {a === "left" ? "Left" : a === "center" ? "Centre" : "Right"}
+                </button>
+              ))}
+            </div>
+            <div className="mt-1.5 flex gap-1.5">
+              {(["top", "bottom"] as const).map((v) => (
+                <button key={v} type="button" aria-pressed={(look.pipRefPos ?? "bottom") === v} onClick={() => onChange({ pipRefPos: v })} className={pill((look.pipRefPos ?? "bottom") === v)}>
+                  {v === "top" ? "Above the verse" : "Below the verse"}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <label className="block">
+            <span className={heading}>Footer line</span>
+            <input type="text" aria-label="Footer line" placeholder="e.g. yourchurch.org" value={look.pipBottomText ?? ""} onChange={(e) => onChange({ pipBottomText: e.target.value })} className={`${input} mt-1`} />
+          </label>
+        </>
+      )}
+
+      {style === "broadcast" && (
+        <>
+          <label className="block">
+            <span className={heading}>Top bar text</span>
+            <input type="text" aria-label="Top bar text" placeholder="e.g. Sunday Service" value={look.pipTopText ?? ""} onChange={(e) => onChange({ pipTopText: e.target.value })} className={`${input} mt-1`} />
+          </label>
+          <label className="block">
+            <span className={heading}>Bottom bar text</span>
+            <input type="text" aria-label="Bottom bar text" placeholder="e.g. www.yourchurch.org" value={look.pipBottomText ?? ""} onChange={(e) => onChange({ pipBottomText: e.target.value })} className={`${input} mt-1`} />
+          </label>
+          <Swatches label="Bar and frame colour" value={look.pipAccent ?? "#1d4ed8"} colours={ACCENTS} onChange={(c) => onChange({ pipAccent: c ?? "#1d4ed8" })} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** A few ready colours plus "any colour", and optionally "none" (the default). */
+function Swatches({
+  label,
+  value,
+  colours,
+  fallback,
+  onChange,
+}: {
+  label: string;
+  value: string | null;
+  colours: string[];
+  /** Given: a first swatch meaning "no colour of my own", labelled with it. */
+  fallback?: string;
+  onChange: (c: string | null) => void;
+}) {
+  const ring = (on: boolean) => (on ? "ring-2 ring-[var(--v-accent)] ring-offset-2 ring-offset-[var(--v-surface-2)]" : "");
+  return (
+    <fieldset>
+      <legend className={`${heading} mb-1.5`}>{label}</legend>
+      <div className="flex flex-wrap items-center gap-2">
+        {fallback && (
+          <button
+            type="button"
+            aria-pressed={!value}
+            onClick={() => onChange(null)}
+            className={`h-8 rounded-md border border-[var(--v-border)] px-2 text-[11px] ${ring(!value)}`}
+            title="Use the default"
+          >
+            {fallback.startsWith("#") ? "Default" : fallback}
+          </button>
+        )}
+        {colours.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={value?.toLowerCase() === c}
+            aria-label={`Colour ${c}`}
+            title={c}
+            onClick={() => onChange(c)}
+            className={`h-8 w-8 rounded-md border border-white/20 ${ring(value?.toLowerCase() === c)}`}
+            style={{ background: c }}
+          />
+        ))}
+        <label className="relative grid h-8 w-8 cursor-pointer place-items-center rounded-md border border-dashed border-[var(--v-border)] text-[11px] text-[var(--v-text-faint)]" title="Any colour">
+          +
+          <input
+            type="color"
+            aria-label={`${label}: any colour`}
+            value={value ?? "#0b0b0d"}
+            onChange={(e) => onChange(e.target.value)}
+            className="absolute inset-0 cursor-pointer opacity-0"
+          />
+        </label>
+      </div>
+    </fieldset>
+  );
+}
+
+const SAMPLE = "For God so loved the world, that he gave his only begotten Son";
+const SAMPLE_REF = "John 3:16";
+
+/**
+ * A stand-in for the side-by-side output: the real layout rules (style, side,
+ * width, colours, bars) with sample words. `video` is the live source, or a
+ * gradient when none is chosen yet. Sized by its container (cqw units).
+ */
+export function PipMock({ look, video, tiny }: { look: PipLook; video?: ReactNode; tiny?: boolean }) {
+  const style = pipStyleOf(look);
+  const videoFirst = pipSideOf(look) === "left";
+  const vw = `${pipWidthOf(look) * 100}%`;
+  const tw = `${(1 - pipWidthOf(look)) * 100}%`;
+  const pic = video ?? <span className="absolute inset-0 bg-gradient-to-br from-sky-700 to-indigo-900" />;
+  const words = (size: number, color = "#fff", align: "center" | "left" = "center") =>
+    tiny ? (
+      <span className="grid h-full w-full place-content-center gap-[2px] px-[10%]">
+        <span className="block h-[2px] rounded" style={{ background: color }} />
+        <span className="block h-[2px] w-4/5 rounded" style={{ background: color }} />
+      </span>
+    ) : (
+      <span className="grid h-full w-full place-items-center px-[6%]" style={{ fontSize: `${size}cqw`, lineHeight: 1.3, color, textAlign: align }}>
+        {SAMPLE}
+      </span>
+    );
+  const textOn = (bg: string) => (isLight(bg) ? "#111" : "#fff");
+
+  if (style === "broadcast") {
+    const accent = look.pipAccent || "#1d4ed8";
+    const bar = (text: string | undefined) =>
+      text && !tiny ? (
+        <div className="flex h-[9%] flex-none items-center justify-center font-extrabold uppercase tracking-wider text-white" style={{ background: accent, fontSize: "2cqw" }}>
+          {text}
+        </div>
+      ) : (
+        <div className="h-[4%] flex-none" style={{ background: accent }} />
+      );
+    return (
+      <div className="absolute inset-0 flex flex-col bg-[#06080f]" style={{ containerType: "size" }}>
+        {bar(look.pipTopText)}
+        <div className="flex min-h-0 flex-1 gap-[2%] p-[2%]" style={{ flexDirection: videoFirst ? "row" : "row-reverse" }}>
+          <div className="relative overflow-hidden rounded bg-black" style={{ width: vw, border: `${tiny ? 1 : 3}px solid ${accent}` }}>{pic}</div>
+          <div className="relative" style={{ width: tw }}>{words(3, "#fff")}</div>
+        </div>
+        {bar(look.pipBottomText)}
+      </div>
+    );
+  }
+
+  if (style === "clean") {
+    const bg = look.pipBgColor || "#0b0b0d";
+    const fg = textOn(bg);
+    const refTop = look.pipRefPos === "top";
+    const ref = !tiny && (
+      <div className="absolute left-[2%] right-[2%] font-bold" style={{ textAlign: look.pipRefAlign ?? "left", color: fg, fontSize: "3cqw", ...(refTop ? { top: "3%" } : { bottom: "3%" }) }}>
+        {SAMPLE_REF}
+      </div>
+    );
+    return (
+      <div className="absolute inset-0 flex flex-col" style={{ background: bg, containerType: "size" }}>
+        <div className="flex min-h-0 flex-1 gap-[3%] px-[4%] pb-[2%] pt-[4%]" style={{ flexDirection: videoFirst ? "row-reverse" : "row" }}>
+          <div className="relative" style={{ width: tw }}>
+            <div className="absolute" style={{ inset: tiny ? 0 : refTop ? "16% 0 0 0" : "0 0 16% 0" }}>{words(3, fg, "left")}</div>
+            {ref}
+          </div>
+          <div className="relative overflow-hidden rounded bg-black" style={{ width: vw }}>{pic}</div>
+        </div>
+        <div className="flex h-[7%] flex-none items-center justify-center italic" style={{ color: fg, opacity: 0.85, fontSize: "1.6cqw" }}>
+          {!tiny && look.pipBottomText}
+        </div>
+      </div>
+    );
+  }
+
+  const bg = look.pipBgColor || "#0a0a0c";
+  return (
+    <div className="absolute inset-0 flex" style={{ flexDirection: videoFirst ? "row" : "row-reverse", containerType: "size" }}>
+      <div className="relative h-full bg-black" style={{ width: vw }}>{pic}</div>
+      <div className="relative h-full" style={{ width: tw, background: bg }}>{words(3.4, textOn(bg))}</div>
+    </div>
+  );
+}
+
+/** Whether a #rrggbb colour is light enough to need dark words on it. */
+export function isLight(hex: string): boolean {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return false;
+  const n = parseInt(m[1]!, 16);
+  return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 160;
+}

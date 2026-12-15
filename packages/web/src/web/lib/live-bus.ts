@@ -247,6 +247,8 @@ export type LiveCapture = {
   pipBottomText?: string;
   /** pip broadcast: colour of the bars and video frame. */
   pipAccent?: string;
+  /** pip split / clean: colour behind the words. Absent = the theme's (split) or near-black (clean). */
+  pipBgColor?: string;
   /**
    * overlay only: whether the slide fills the whole frame or sits in a
    * sized band at the bottom - the classic broadcast lower third.

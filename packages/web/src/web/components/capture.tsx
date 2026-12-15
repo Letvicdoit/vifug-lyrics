@@ -8,6 +8,7 @@ import type { LiveCapture, CaptureLayout } from "../lib/live-bus";
 import { useRoutedAudio } from "../hooks/use-audio-output";
 import { useDialog } from "../hooks/use-dialog";
 import { SendToMultiview } from "./send-to-multiview";
+import { PipMock, SideBySideStyle, type PipLook } from "./side-by-side-style";
 import { OverlaySlider, TextPlacementGrid } from "./overlay-controls";
 import QRCode from "qrcode";
 import { embedFor, isWebSource, parseWebSource, webSourceId } from "../lib/web-embed";
@@ -360,6 +361,17 @@ const DEFAULT_LOOK: LowerThirdLook = {
   overlayTextVerticalPos: "center",
   overlayTextAlign: "center",
 };
+/** Everything the picker sets up besides the source and layout. */
+export type CaptureLook = LowerThirdLook & PipLook & Pick<NonNullable<LiveCapture>, "shape">;
+const PIP_KEY = "vifug.sideBySideLook.v1";
+function loadPip(): PipLook {
+  try { return JSON.parse(localStorage.getItem(PIP_KEY) ?? "{}") as PipLook; } catch { return {}; }
+}
+const FULL_KEY = "vifug.fullScreenLook.v1";
+type FullLook = Pick<NonNullable<LiveCapture>, "shape">;
+function loadFull(): FullLook {
+  try { return JSON.parse(localStorage.getItem(FULL_KEY) ?? "{}") as FullLook; } catch { return {}; }
+}
 const LOOK_KEY = "vifug.lowerThirdLook.v1";
 function loadLook(): LowerThirdLook {
   try { return { ...DEFAULT_LOOK, ...(JSON.parse(localStorage.getItem(LOOK_KEY) ?? "{}") as Partial<LowerThirdLook>) }; } catch { return DEFAULT_LOOK; }
@@ -379,12 +391,12 @@ export function CapturePicker({
   onClose,
 }: {
   /** `look` is how the words sit when the layout is "Lyrics over video". */
-  onPick: (source: CaptureSource, layout: CaptureLayout, look?: LowerThirdLook) => void;
+  onPick: (source: CaptureSource, layout: CaptureLayout, look?: Partial<CaptureLook>) => void;
   /**
    * Given, the picker adds to "My captures" and stays open, so several
    * cameras and screens can be added in one go.
    */
-  onAdd?: (source: CaptureSource, layout: CaptureLayout, look?: LowerThirdLook) => void;
+  onAdd?: (source: CaptureSource, layout: CaptureLayout, look?: Partial<CaptureLook>) => void;
   /** Sources already in "My captures", marked on their tiles. */
   addedIds?: string[];
   onClose: () => void;
@@ -398,6 +410,22 @@ export function CapturePicker({
       try { localStorage.setItem(LOOK_KEY, JSON.stringify(next)); } catch { /* not kept */ }
       return next;
     });
+  // How Side by side and Full screen look. Remembered too.
+  const [pip, setPipState] = useState<PipLook>(loadPip);
+  const setPip = (patch: Partial<PipLook>) =>
+    setPipState((cur) => {
+      const next = { ...cur, ...patch };
+      try { localStorage.setItem(PIP_KEY, JSON.stringify(next)); } catch { /* not kept */ }
+      return next;
+    });
+  const [full, setFullState] = useState<FullLook>(loadFull);
+  const setFull = (patch: Partial<FullLook>) =>
+    setFullState((cur) => {
+      const next = { ...cur, ...patch };
+      try { localStorage.setItem(FULL_KEY, JSON.stringify(next)); } catch { /* not kept */ }
+      return next;
+    });
+  const lookFor = (l: CaptureLayout): Partial<CaptureLook> => (l === "overlay" ? look : l === "pip" ? pip : full);
   // The source being previewed before it is cued.
   const [chosen, setChosen] = useState<CaptureSource | null>(null);
   const [phoneOpen, setPhoneOpen] = useState(false);
@@ -491,6 +519,13 @@ export function CapturePicker({
       </div>
 
       {layout === "overlay" && <LowerThirdStyle look={look} onChange={setLook} />}
+      {layout === "pip" && (
+        <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
+          <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">How side by side looks</p>
+          <SideBySideStyle look={pip} onChange={setPip} />
+        </section>
+      )}
+      {layout === "full" && <FullScreenStyle look={full} onChange={setFull} />}
     </>
   );
 
@@ -547,7 +582,13 @@ export function CapturePicker({
                     Layout preview: {LAYOUTS.find((l) => l.id === layout)?.label}
                   </p>
                   <div className="mx-auto w-full">
-                    <LayoutThumb layout={layout} look={look} big />
+                    {layout === "pip" ? (
+                      <span className="relative block aspect-video w-full overflow-hidden rounded-sm border border-white/10 bg-black" style={{ containerType: "size" }} aria-hidden="true">
+                        <PipMock look={pip} />
+                      </span>
+                    ) : (
+                      <LayoutThumb layout={layout} look={look} big />
+                    )}
                   </div>
                   <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
                     Where the video and the words will sit. Choose a camera, screen, window or link and your own picture shows here straight away.
@@ -561,7 +602,7 @@ export function CapturePicker({
                     How it will look on air: {chosen.name}
                   </p>
                   <div className="relative mx-auto aspect-video w-full overflow-hidden rounded bg-black" style={{ containerType: "size" }}>
-                    <OnAirMock source={chosen} layout={layout} look={look} />
+                    <OnAirMock source={chosen} layout={layout} look={look} pip={pip} full={full} />
                   </div>
                   <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
                     A live look at &ldquo;{chosen.name}&rdquo; with sample text in the {LAYOUTS.find((l) => l.id === layout)?.label.toLowerCase()} layout.
@@ -582,7 +623,7 @@ export function CapturePicker({
                       <button
                         type="button"
                         onClick={() => {
-                          onAdd(chosen, layout, layout === "overlay" ? look : undefined);
+                          onAdd(chosen, layout, lookFor(layout));
                           setJustAdded(chosen.name);
                           setChosen(null);
                         }}
@@ -593,7 +634,7 @@ export function CapturePicker({
                     )}
                     <button
                       type="button"
-                      onClick={() => onPick(chosen, layout, layout === "overlay" ? look : undefined)}
+                      onClick={() => onPick(chosen, layout, lookFor(layout))}
                       className="rounded-md bg-[var(--v-accent)] px-3 py-1.5 text-xs font-semibold text-black"
                     >
                       {onAdd ? "Add and cue to Preview" : "Cue to Preview"}
@@ -684,25 +725,51 @@ export function CapturePicker({
  * the live source composed with sample text the way the chosen layout will
  * place the real lyrics or scripture.
  */
-function OnAirMock({ source, layout, look }: { source: CaptureSource; layout: CaptureLayout; look: LowerThirdLook }) {
+function OnAirMock({ source, layout, look, pip, full }: { source: CaptureSource; layout: CaptureLayout; look: LowerThirdLook; pip: PipLook; full: FullLook }) {
   const sample = "For God so loved the world, that he gave his only begotten Son";
-  if (layout === "pip") {
-    return (
-      <div className="absolute inset-0 flex">
-        <div className="relative h-full w-1/2 bg-black">
-          <CaptureView sourceId={source.id} />
-        </div>
-        <div className="grid h-full w-1/2 place-items-center bg-[#0a0a0c] p-[4cqw] text-center text-white" style={{ fontSize: "3.4cqw", lineHeight: 1.3 }}>
-          {sample}
-        </div>
-      </div>
-    );
-  }
+  if (layout === "pip") return <PipMock look={pip} video={<CaptureView sourceId={source.id} />} />;
+  // Full screen: as the output draws it - "show all" unless a fit was chosen.
+  const shape = layout === "full" ? full.shape : null;
   return (
     <div className="absolute inset-0">
-      <CaptureView sourceId={source.id} />
+      <div className="absolute inset-0" style={shape?.zoom ? { transform: `scale(${shape.zoom})` } : undefined}>
+        <CaptureView sourceId={source.id} fit={shape ? shape.fit ?? "cover" : "contain"} />
+      </div>
       {layout === "overlay" && <LookBand look={look} text={sample} />}
     </div>
+  );
+}
+
+/** Full screen: whether the picture fills the screen or shows all of it, and how far it is zoomed. */
+function FullScreenStyle({ look, onChange }: { look: FullLook; onChange: (patch: Partial<FullLook>) => void }) {
+  const fill = (look.shape?.fit ?? (look.shape ? "cover" : "contain")) === "cover";
+  const pill = (active: boolean) =>
+    `flex-1 min-h-8 rounded-md border px-2 py-1.5 text-[12px] transition-colors ${active ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"}`;
+  return (
+    <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
+      <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">How full screen looks</p>
+      <div className="flex gap-1.5">
+        <button type="button" aria-pressed={!fill} onClick={() => onChange({ shape: { ...look.shape, fit: "contain" } })} className={pill(!fill)}>
+          Show all of it
+        </button>
+        <button type="button" aria-pressed={fill} onClick={() => onChange({ shape: { ...look.shape, fit: "cover" } })} className={pill(fill)}>
+          Fill the screen
+        </button>
+      </div>
+      <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
+        {fill ? "No black bars; the edges are cut off when the shape differs from the screen." : "The whole picture, with black bars if its shape differs from the screen."}
+      </p>
+      <div className="mt-3">
+        <OverlaySlider
+          label="Zoom"
+          min={100}
+          max={300}
+          value={Math.round((look.shape?.zoom ?? 1) * 100)}
+          onChange={(v) => onChange({ shape: { ...look.shape, fit: look.shape?.fit ?? (fill ? "cover" : "contain"), zoom: v / 100 } })}
+        />
+      </div>
+      <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">Shape, corners and sliding the picture are in the Capture tab once it is added.</p>
+    </section>
   );
 }
 
