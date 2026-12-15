@@ -22,7 +22,7 @@ import { createPortal } from "react-dom";
 import { LiveOutput } from "../components/live-output";
 import { Multiview } from "../components/multiview";
 import { MultiviewMenu } from "../components/multiview-menu";
-import { publishPreview } from "../lib/preview-bus";
+import { publishPreview, subscribeTake } from "../lib/preview-bus";
 import { usePictureInPicture } from "../hooks/use-pip";
 import { SongEditor } from "../components/song-editor";
 import { ImportModal } from "../components/import-modal";
@@ -962,6 +962,9 @@ export default function OperatorPage() {
   // handler through a ref rather than capturing a stale closure.
   const sendLiveRef = useRef(sendLive);
   sendLiveRef.current = sendLive;
+
+  // TAKE pressed in a multiview window: the same as this window's GO LIVE.
+  useEffect(() => subscribeTake(() => sendLiveRef.current()), []);
 
   // Guards the first-run welcome dialog against answering itself before an
   // operator could have possibly read and clicked it - a real click always
@@ -2385,7 +2388,7 @@ export default function OperatorPage() {
           pip.pipWindow.document.body,
         )}
 
-      {multiviewOpen && <Multiview onExit={() => setMultiviewOpen(false)} exitLabel="Back to controls" />}
+      {multiviewOpen && <Multiview onExit={() => setMultiviewOpen(false)} exitLabel="Back to controls" onTake={sendLive} />}
 
       {fullScreenOutput && (
         <LiveOutput

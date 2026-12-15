@@ -65,3 +65,37 @@ export function usePreviewState(): { state: LiveState; available: boolean } {
   }, []);
   return { state: normalise(frame?.state), available: !!frame };
 }
+
+/*
+ * "Take": send what is cued in Preview to Program, from a multiview window.
+ *
+ * The operator window owns the stage, so the multiview cannot publish to the
+ * main screen itself - it asks, and the operator window does exactly what its
+ * own GO LIVE does. Same computer only, like the preview picture itself.
+ */
+const CMD_CHANNEL = "vifug-preview-cmd";
+let cmdChannel: BroadcastChannel | null = null;
+
+export function requestTake() {
+  if (typeof BroadcastChannel === "undefined") return;
+  cmdChannel ??= new BroadcastChannel(CMD_CHANNEL);
+  cmdChannel.postMessage({ type: "take", at: Date.now() });
+}
+
+/** The operator window listens here; returns the unsubscribe. */
+export function subscribeTake(cb: () => void): () => void {
+  if (typeof BroadcastChannel === "undefined") return () => {};
+  // Its own channel object: a channel never hears its own messages, so one
+  // shared with requestTake() would miss a Take sent from this same window.
+  const ch = new BroadcastChannel(CMD_CHANNEL);
+  let last = 0;
+  ch.onmessage = (e: MessageEvent<{ type?: string }>) => {
+    if (e.data?.type !== "take") return;
+    const now = Date.now();
+    // A double click must not take twice - the second would advance the show.
+    if (now - last < 600) return;
+    last = now;
+    cb();
+  };
+  return () => ch.close();
+}

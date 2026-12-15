@@ -8,7 +8,7 @@ import { useSettings, type AppSettings } from "../hooks/use-settings";
 import { useScreenTheme } from "../hooks/use-screen-theme";
 import { useOnlineLook } from "../hooks/use-online-look";
 import { useFullscreen } from "../hooks/use-fullscreen";
-import { usePreviewState } from "../lib/preview-bus";
+import { usePreviewState, requestTake } from "../lib/preview-bus";
 import { subscribeSnapshot } from "../lib/realtime";
 import { MAIN_SCREEN, screenThemeFor, type Screen } from "../lib/screens";
 import { STAGE_IDLE, type StageDisplayPayload } from "../lib/stage-display";
@@ -18,14 +18,16 @@ import type { LiveState } from "../lib/live-bus";
  * Multiview: every picture Vifug is putting out, on one screen, the way OBS's
  * multiview shows Preview and Program above a row of sources.
  *
- * The screen is split into 4, 8 or 16 views (8 puts two large views across
- * the top with eight smaller ones under them, as OBS does). Each view is a
+ * The screen is split into 4, 8 or 16 views. The 8 layout is OBS's: Preview
+ * and Program across the top at full size - fixed, and not counted as views -
+ * with eight numbered views under them. Each view is a
  * slot the operator fills from a menu on it: Preview, Program, any extra
  * output screen, the stream overlay, the stage display, a clock, one kind of
  * content (lyrics, Bible, presentation, media), or a camera or capture card
- * plugged into this computer. It is a monitor and nothing
- * more - silent, and it changes nothing on air - so it is safe to leave open
- * on a spare screen for a whole service.
+ * plugged into this computer. It is silent and changes nothing on air by
+ * itself - the one control is the TAKE button, which sends what is cued in
+ * Preview to Program, exactly like GO LIVE - so it is safe to leave open on a
+ * spare screen for a whole service.
  *
  * Shared by the /#/multiview window (a monitor of its own, or a browser tab)
  * and the operator's "open in this window" overlay.
@@ -35,13 +37,16 @@ export type MultiviewLayout = "4" | "8" | "16";
 
 const LAYOUTS: { id: MultiviewLayout; title: string; slots: number }[] = [
   { id: "4", title: "Four views, two by two", slots: 4 },
-  { id: "8", title: "Two large views on top, eight below", slots: 10 },
+  { id: "8", title: "Preview and Program on top, eight views below", slots: 8 },
   { id: "16", title: "Sixteen views, four by four", slots: 16 },
 ];
 const MAX_SLOTS = 16;
 
 const LAYOUT_KEY = "vifug:multiview-layout";
-const SLOTS_KEY = "vifug:multiview-slots";
+// v2: one list of views per layout, so the 8 layout (which has Preview and
+// Program fixed above its views) no longer shares numbering with the others.
+const SLOTS_KEY = "vifug:multiview-slots-v2";
+type StoredSlots = Partial<Record<MultiviewLayout, SourceKey[]>>;
 
 /**
  * What a slot shows, as a string so it stores and compares simply:
@@ -428,11 +433,13 @@ function EmptyTile({ solo, onSelect }: { solo: boolean; onSelect: () => void }) 
 
 /* ---------------- the multiview itself ---------------- */
 
-/** Preview, Program, every output, each kind of content, then the rest, then empty slots. */
-function defaultSlots(screens: Screen[]): SourceKey[] {
-  const keys = [
-    "preview",
-    "program",
+/**
+ * Every output, each kind of content, then the rest, then empty slots. Only
+ * the 4 and 16 layouts start with Preview and Program in their views: the 8
+ * layout already has them fixed across the top.
+ */
+function defaultSlots(screens: Screen[], layout: MultiviewLayout): SourceKey[] {
+  const rest = [
     ...screens.map((sc) => `screen:${sc.id}`),
     "kind:lyric",
     "kind:bible",
@@ -442,6 +449,7 @@ function defaultSlots(screens: Screen[]): SourceKey[] {
     "stage",
     "clock",
   ];
+  const keys = layout === "8" ? rest : ["preview", "program", ...rest];
   return [...keys, ...Array(MAX_SLOTS).fill("")].slice(0, MAX_SLOTS);
 }
 
@@ -453,7 +461,12 @@ function readLayout(): MultiviewLayout {
   return raw === "4" || raw === "16" ? raw : "8";
 }
 
-export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void; exitLabel?: string }) {
+/**
+ * `onTake` is given by the operator window when the multiview is drawn over it
+ * (it can call its own GO LIVE directly). A multiview in a window of its own
+ * leaves it out and asks the operator window over the preview channel.
+ */
+export function Multiview({ onExit, exitLabel = "Close", onTake }: { onExit?: () => void; exitLabel?: string; onTake?: () => void }) {
   const settings = useSettings({ refetchInterval: 4000 }).data;
   const live = useLiveState(MAIN_SCREEN);
   const preview = usePreviewState();
@@ -465,19 +478,21 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
   const screens = useMemo(() => (settings?.screens ?? []).filter((sc) => sc.id !== MAIN_SCREEN), [settings?.screens]);
 
   const [layout, setLayoutState] = useState<MultiviewLayout>(readLayout);
-  // null until chosen once: the default is filled in from the screens that exist.
-  const [stored, setStored] = useState<SourceKey[] | null>(() => readLocal<SourceKey[] | null>(SLOTS_KEY, null));
+  // Nothing stored for a layout until chosen once: the default is filled in
+  // from the screens that exist.
+  const [stored, setStored] = useState<StoredSlots>(() => readLocal<StoredSlots>(SLOTS_KEY, {}));
   const slots = useMemo(() => {
-    const base = stored ?? defaultSlots(screens);
+    const base = stored[layout] ?? defaultSlots(screens, layout);
     return [...base, ...Array(MAX_SLOTS).fill("")].slice(0, MAX_SLOTS);
-  }, [stored, screens]);
+  }, [stored, screens, layout]);
+  // A view's number, or -1 / -2 for the fixed Preview / Program of the 8 layout.
   const [solo, setSolo] = useState<number | null>(null);
 
   // A change made in one multiview (the overlay, or a window on another
   // monitor) shows in the others on this computer.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === SLOTS_KEY) setStored(readLocal<SourceKey[] | null>(SLOTS_KEY, null));
+      if (e.key === SLOTS_KEY) setStored(readLocal<StoredSlots>(SLOTS_KEY, {}));
       if (e.key === LAYOUT_KEY) setLayoutState(readLayout());
     };
     window.addEventListener("storage", onStorage);
@@ -490,18 +505,17 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
     writeLocal(LAYOUT_KEY, l);
   };
   const setSlot = (i: number, key: SourceKey) => {
-    const next = [...slots];
-    next[i] = key;
+    const list = [...slots];
+    list[i] = key;
+    const next = { ...stored, [layout]: list };
     setStored(next);
     writeLocal(SLOTS_KEY, next);
   };
   const resetSlots = () => {
-    setStored(null);
-    try {
-      localStorage.removeItem(SLOTS_KEY);
-    } catch {
-      /* ignore */
-    }
+    const next = { ...stored };
+    delete next[layout];
+    setStored(next);
+    writeLocal(SLOTS_KEY, next);
   };
 
   // Controls fade out, like the projector's: this is a screen to watch.
@@ -535,10 +549,37 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
     return () => window.removeEventListener("keydown", onKey, true);
   }, [solo]);
 
+  // Take: Preview to Program. Needs something cued, and an operator window on
+  // this computer to carry it out (see preview-bus).
+  const cued = preview.state.status === "live" || !!preview.state.capture;
+  const canTake = cued && (!!onTake || preview.available);
+  const take = useCallback(() => {
+    if (onTake) onTake();
+    else requestTake();
+  }, [onTake]);
+  // Enter takes too, in a multiview window of its own. Drawn over the
+  // operator window the operator's own GO LIVE shortcut already answers Enter.
+  useEffect(() => {
+    if (onTake) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || e.defaultPrevented || e.repeat) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "SELECT" || t.tagName === "BUTTON" || t.tagName === "INPUT")) return;
+      if (canTake) take();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onTake, canTake, take]);
+
   // Everything a slot can show, for its menu.
   const options: { key: SourceKey; label: string; group: string }[] = [
-    { key: "preview", label: "Preview", group: "Vifug" },
-    { key: "program", label: "Program (main screen)", group: "Vifug" },
+    // The 8 layout already shows both, fixed, above its views.
+    ...(layout === "8"
+      ? []
+      : [
+          { key: "preview", label: "Preview", group: "Vifug" },
+          { key: "program", label: "Program (main screen)", group: "Vifug" },
+        ]),
     ...screens.map((sc) => ({ key: `screen:${sc.id}`, label: sc.name, group: "Vifug" })),
     { key: "stream", label: "Stream overlay", group: "Vifug" },
     { key: "stage", label: "Stage display", group: "Vifug" },
@@ -548,8 +589,7 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
   ];
   const labelOf = (key: SourceKey) => options.find((o) => o.key === key)?.label ?? "Empty";
 
-  const render = (i: number): ReactNode => {
-    const key = slots[i] ?? "";
+  const renderKey = (key: SourceKey, i: number): ReactNode => {
     const isSolo = solo === i;
     const sel = () => setSolo((cur) => (cur === i ? null : i));
     if (key === "preview")
@@ -594,6 +634,7 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
     }
     return <EmptyTile solo={isSolo} onSelect={sel} />;
   };
+  const render = (i: number) => renderKey(slots[i] ?? "", i);
 
   const picker = (i: number) => {
     const key = slots[i] ?? "";
@@ -646,12 +687,21 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
     </PickerContext.Provider>
   );
 
+  // Preview and Program of the 8 layout: not slots, so no menu and no number.
+  const fixedCell = (key: "preview" | "program") => (
+    <PickerContext.Provider key={key} value={null}>
+      <Slot>{renderKey(key, key === "preview" ? -1 : -2)}</Slot>
+    </PickerContext.Provider>
+  );
+
   const count = LAYOUTS.find((l) => l.id === layout)!.slots;
   let body: ReactNode;
-  if (solo !== null && solo < count) {
+  if (solo !== null && solo >= 0 && solo < count) {
     body = <div style={{ display: "grid", height: "100%" }}>{cell(solo)}</div>;
+  } else if (solo !== null && solo < 0 && layout === "8") {
+    body = <div style={{ display: "grid", height: "100%" }}>{fixedCell(solo === -1 ? "preview" : "program")}</div>;
   } else if (layout === "8") {
-    // OBS's arrangement: two large views across the top, eight under them.
+    // OBS's arrangement: Preview and Program across the top, eight views under.
     body = (
       <div
         style={{
@@ -665,7 +715,8 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
         }}
       >
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6, minHeight: 0 }}>
-          {[0, 1].map(cell)}
+          {fixedCell("preview")}
+          {fixedCell("program")}
         </div>
         <div
           style={{
@@ -677,7 +728,7 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
             ["--mv-align" as string]: "start center",
           }}
         >
-          {[2, 3, 4, 5, 6, 7, 8, 9].map(cell)}
+          {[0, 1, 2, 3, 4, 5, 6, 7].map(cell)}
         </div>
       </div>
     );
@@ -720,6 +771,29 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
         <span style={{ color: "rgba(255,255,255,0.55)", fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", marginRight: "auto", paddingLeft: 4 }}>
           Multiview
         </span>
+        <button
+          type="button"
+          onClick={take}
+          disabled={!canTake}
+          title={
+            canTake
+              ? "Send what is in Preview to Program (Enter)"
+              : preview.available || onTake
+                ? "Nothing is cued in Preview"
+                : "Take works from a multiview on the same computer as the controls"
+          }
+          style={{
+            ...BTN,
+            background: canTake ? "#dc2626" : "rgba(255,255,255,0.08)",
+            borderColor: canTake ? "#ef4444" : "rgba(255,255,255,0.2)",
+            color: canTake ? "#fff" : "rgba(255,255,255,0.4)",
+            cursor: canTake ? "pointer" : "not-allowed",
+            fontWeight: 800,
+            letterSpacing: "0.05em",
+          }}
+        >
+          TAKE: Preview to Program
+        </button>
         <span style={{ color: "rgba(255,255,255,0.45)", fontSize: 12 }}>Views</span>
         <div title="Number of views" style={{ display: "flex", borderRadius: 8, overflow: "hidden", border: "1px solid rgba(255,255,255,0.25)" }}>
           {LAYOUTS.map((l) => (
@@ -736,7 +810,7 @@ export function Multiview({ onExit, exitLabel = "Close" }: { onExit?: () => void
             </button>
           ))}
         </div>
-        <button type="button" onClick={resetSlots} style={BTN} title="Put the views back to Preview, Program and every output">
+        <button type="button" onClick={resetSlots} style={BTN} title="Put the views back to the default set">
           Reset views
         </button>
         {fullscreen.supported && (
