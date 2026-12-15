@@ -205,11 +205,11 @@ export type PipBox = { x: number; y: number; w: number; h: number };
 export type CaptureLooks = {
   overlay?: Pick<
     NonNullable<LiveCapture>,
-    "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayTextVerticalPos" | "overlayTextAlign"
+    "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayTextVerticalPos" | "overlayTextAlign" | "overlayBandPos" | "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox"
   >;
   pip?: Pick<
     NonNullable<LiveCapture>,
-    "pipVideoSide" | "pipVideoWidth" | "pipClean" | "pipBroadcast" | "pipAccent" | "pipTopText" | "pipBottomText" | "pipRefAlign" | "pipRefPos" | "pipBgColor" | "pipBgImage" | "pipVideoBox" | "pipTextBox" | "pipCorner" | "pipCornerSize" | "pipCornerShape" | "pipFrame" | "pipLogo" | "pipLogoBox" | "pipTag" | "pipTagColor" | "pipTagBox"
+    "pipVideoSide" | "pipVideoWidth" | "pipClean" | "pipBroadcast" | "pipAccent" | "pipTopText" | "pipBottomText" | "pipRefAlign" | "pipRefPos" | "pipBgColor" | "pipBgImage" | "pipVideoBox" | "pipTextBox" | "pipCorner" | "pipCornerSize" | "pipCornerShape" | "pipFrame" | "pipCornerBox" | "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox"
   >;
 };
 
@@ -306,16 +306,18 @@ export type LiveCapture = {
   pipCornerSize?: number;
   /** Corner: the video's shape. Absent = wide (16:9). */
   pipCornerShape?: "wide" | "square" | "circle" | "tall";
+  /** Corner: the video dragged to a place of its own (x, y used; size from pipCornerSize). Absent = in pipCorner. */
+  pipCornerBox?: PipBox | null;
   /** Corner: a coloured ring round the video. Absent = none. */
   pipFrame?: string | null;
-  /** pip, any style: a logo (media library picture) shown on top, in pipLogoBox. */
-  pipLogo?: string | null;
-  pipLogoBox?: PipBox | null;
-  /** pip, any style: a short label on top (e.g. "LIVE", the service name), in pipTagBox. */
-  pipTag?: string | null;
+  /** Side by side and lower third: a logo (media library picture) shown on top, in brandLogoBox. */
+  brandLogo?: string | null;
+  brandLogoBox?: PipBox | null;
+  /** Side by side and lower third: a short label on top (e.g. "LIVE", the service name), in brandTagBox. */
+  brandTag?: string | null;
   /** The tag's colour. Absent = red. */
-  pipTagColor?: string | null;
-  pipTagBox?: PipBox | null;
+  brandTagColor?: string | null;
+  brandTagBox?: PipBox | null;
   /**
    * This capture keeps its own lower-third / side-by-side look instead of the
    * one the theme on screen designs. Set when its look is changed by hand.
@@ -332,6 +334,8 @@ export type LiveCapture = {
    * undefined = "fullscreen" (today's default behaviour).
    */
   overlayMode?: "fullscreen" | "lower_third";
+  /** overlay + lower_third: the band dragged to a place of its own, top-left corner in %. Absent = centred at the bottom. */
+  overlayBandPos?: { x: number; y: number } | null;
   /** overlay + lower_third: band height, % of frame height (10-100). */
   overlayHeightPct?: number;
   /** overlay + lower_third: band width, % of frame width (20-100). */

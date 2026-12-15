@@ -166,13 +166,15 @@ export function ThemeDesigner({
     change({ captureLooks: Object.keys(next).length ? JSON.stringify(next) : null });
   };
   const [liveExtra, setLiveExtra] = useState<{ which: "logo" | "tag"; box: PipBox } | null>(null);
+  // The lower third band, dragged and resized on the canvas.
+  const [liveBand, setLiveBand] = useState<PipBox | null>(null);
   // Side by side, placed by hand: the video and the words dragged on the canvas.
   const [livePip, setLivePip] = useState<{ video: PipBox; text: PipBox } | null>(null);
   const pipDrag = useRef<{ which: "video" | "text"; mode: "move" | "size"; sx: number; sy: number; start: { video: PipBox; text: PipBox } } | null>(null);
   // Corner style: the video snaps to the corner it is dragged towards, and
   // the words' box (worked out, not dragged) steps aside for it.
   const cornerMode = !!looks.pip?.pipCorner;
-  const [liveCorner, setLiveCorner] = useState<{ pipCorner: "tl" | "tr" | "bl" | "br"; pipCornerSize: number } | null>(null);
+  const [liveCorner, setLiveCorner] = useState<{ pipCorner: "tl" | "tr" | "bl" | "br"; pipCornerSize: number; pipCornerBox: PipBox | null } | null>(null);
   const pipStart = () => {
     const p = looks.pip ?? {};
     if (!cornerMode) return pipBoxesOf(p);
@@ -186,12 +188,16 @@ export function ThemeDesigner({
     : livePip
       ? { ...looks, pip: { ...looks.pip, pipVideoBox: livePip.video, pipTextBox: livePip.text } }
       : looks;
-  const shownLooks: CaptureLooks = liveExtra
-    ? { ...baseShownLooks, pip: { ...baseShownLooks.pip, [liveExtra.which === "logo" ? "pipLogoBox" : "pipTagBox"]: liveExtra.box } }
+  const k2: "overlay" | "pip" = layoutTab === "overlay" ? "overlay" : "pip";
+  const withExtra: CaptureLooks = liveExtra
+    ? { ...baseShownLooks, [k2]: { ...baseShownLooks[k2], [liveExtra.which === "logo" ? "brandLogoBox" : "brandTagBox"]: liveExtra.box } }
     : baseShownLooks;
+  const shownLooks: CaptureLooks = liveBand
+    ? { ...withExtra, overlay: { ...withExtra.overlay, overlayBandPos: { x: liveBand.x, y: liveBand.y }, overlayWidthPct: liveBand.w, overlayHeightPct: liveBand.h } }
+    : withExtra;
   const cornerNow = cornerMode ? cornerLayout(shownLooks.pip ?? {}, parseTextFrame(row.textFrame)) : null;
   const pipShown = cornerNow
-    ? { video: livePip && pipDrag.current?.mode === "move" ? livePip.video : cornerNow.video, text: cornerNow.text }
+    ? { video: cornerNow.video, text: cornerNow.text }
     : (livePip ?? pipBoxesOf(looks.pip ?? {}));
   function pipBegin(e: React.PointerEvent, which: "video" | "text", mode: "move" | "size") {
     e.preventDefault();
@@ -214,9 +220,11 @@ export function ThemeDesigner({
         : { ...st, w: round(Math.min(100 - st.x, Math.max(10, st.w + dx))), h: round(Math.min(100 - st.y, Math.max(10, st.h + dy))) };
     setLivePip({ ...d.start, [d.which]: next });
     if (cornerMode) {
+      // The camera goes wherever it is dropped; the words re-flow round it as it moves.
       setLiveCorner({
-        pipCorner: d.mode === "move" ? nearestCorner(next.x + next.w / 2, next.y + next.h / 2) : (looks.pip?.pipCorner ?? "br"),
+        pipCorner: nearestCorner(next.x + next.w / 2, next.y + next.h / 2),
         pipCornerSize: d.mode === "size" ? Math.min(0.5, Math.max(0.15, next.w / 100)) : cornerSizeOf(looks.pip ?? {}),
+        pipCornerBox: d.mode === "move" ? next : (looks.pip?.pipCornerBox ?? null),
       });
     }
   }
@@ -238,11 +246,9 @@ export function ThemeDesigner({
     e.preventDefault();
     e.stopPropagation();
     if (cornerMode) {
-      // Arrows send the video to the neighbouring corner.
-      const c = looks.pip?.pipCorner ?? "br";
-      const v = d[1] ? (d[1] < 0 ? "t" : "b") : c[0];
-      const h = d[0] ? (d[0] < 0 ? "l" : "r") : c[1];
-      setCaptureLook("pip", { pipCorner: `${v}${h}` });
+      const v = cornerLayout(looks.pip ?? {}, parseTextFrame(row.textFrame)).video;
+      const box = { ...v, x: round(Math.min(100 - v.w, Math.max(0, v.x + d[0]))), y: round(Math.min(100 - v.h, Math.max(0, v.y + d[1]))) };
+      setCaptureLook("pip", { pipCornerBox: box, pipCorner: nearestCorner(box.x + box.w / 2, box.y + box.h / 2) });
       return;
     }
     const cur = pipBoxesOf(looks.pip ?? {});
@@ -254,9 +260,11 @@ export function ThemeDesigner({
 
   // The logo and tag over side by side: dragged and resized like the boxes above.
   const extraDrag = useRef<{ which: "logo" | "tag"; mode: "move" | "size"; sx: number; sy: number; start: PipBox } | null>(null);
-  const extraKey = (w: "logo" | "tag") => (w === "logo" ? "pipLogoBox" : "pipTagBox");
+  const extraKey = (w: "logo" | "tag") => (w === "logo" ? "brandLogoBox" : "brandTagBox");
+  // The logo and tag belong to the layout being designed: side by side or lower third.
+  const extraLayout: "overlay" | "pip" = layoutTab === "overlay" ? "overlay" : "pip";
   const extraBox = (w: "logo" | "tag") =>
-    liveExtra?.which === w ? liveExtra.box : w === "logo" ? logoBoxOf(looks.pip ?? {}) : tagBoxOf(looks.pip ?? {});
+    liveExtra?.which === w ? liveExtra.box : w === "logo" ? logoBoxOf(looks[extraLayout] ?? {}) : tagBoxOf(looks[extraLayout] ?? {});
   function extraBegin(e: React.PointerEvent, which: "logo" | "tag", mode: "move" | "size") {
     e.preventDefault();
     e.stopPropagation();
@@ -282,7 +290,7 @@ export function ThemeDesigner({
     if (!extraDrag.current) return;
     e.stopPropagation();
     extraDrag.current = null;
-    if (liveExtra) setCaptureLook("pip", { [extraKey(liveExtra.which)]: liveExtra.box });
+    if (liveExtra) setCaptureLook(extraLayout, { [extraKey(liveExtra.which)]: liveExtra.box });
     setLiveExtra(null);
   }
   function extraKeyDown(e: React.KeyboardEvent, which: "logo" | "tag") {
@@ -292,7 +300,54 @@ export function ThemeDesigner({
     e.preventDefault();
     e.stopPropagation();
     const b = extraBox(which);
-    setCaptureLook("pip", { [extraKey(which)]: { ...b, x: round(Math.min(100 - b.w, Math.max(0, b.x + d[0]))), y: round(Math.min(100 - b.h, Math.max(0, b.y + d[1]))) } });
+    setCaptureLook(extraLayout, { [extraKey(which)]: { ...b, x: round(Math.min(100 - b.w, Math.max(0, b.x + d[0]))), y: round(Math.min(100 - b.h, Math.max(0, b.y + d[1]))) } });
+  }
+
+  const bandShown = looks.overlay?.overlayMode === "lower_third";
+  const bandBox = (): PipBox => {
+    if (liveBand) return liveBand;
+    const o = looks.overlay ?? {};
+    const w = Math.min(100, Math.max(20, o.overlayWidthPct ?? 100));
+    const h = Math.min(100, Math.max(10, o.overlayHeightPct ?? 32));
+    return { x: o.overlayBandPos?.x ?? (100 - w) / 2, y: o.overlayBandPos?.y ?? 100 - h, w, h };
+  };
+  const bandDrag = useRef<{ mode: "move" | "size"; sx: number; sy: number; start: PipBox } | null>(null);
+  function bandBegin(e: React.PointerEvent, mode: "move" | "size") {
+    e.preventDefault();
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    bandDrag.current = { mode, sx: e.clientX, sy: e.clientY, start: bandBox() };
+  }
+  function bandMove(e: React.PointerEvent) {
+    const d = bandDrag.current;
+    const el = canvasRef.current;
+    if (!d || !el) return;
+    e.stopPropagation();
+    const r = el.getBoundingClientRect();
+    const dx = ((e.clientX - d.sx) / r.width) * 100;
+    const dy = ((e.clientY - d.sy) / r.height) * 100;
+    const st = d.start;
+    setLiveBand(
+      d.mode === "move"
+        ? { ...st, x: round(Math.min(100 - st.w, Math.max(0, st.x + dx))), y: round(Math.min(100 - st.h, Math.max(0, st.y + dy))) }
+        : { ...st, w: round(Math.min(100 - st.x, Math.max(20, st.w + dx))), h: round(Math.min(100 - st.y, Math.max(10, st.h + dy))) },
+    );
+  }
+  function bandEnd(e: React.PointerEvent) {
+    if (!bandDrag.current) return;
+    e.stopPropagation();
+    bandDrag.current = null;
+    if (liveBand) setCaptureLook("overlay", { overlayBandPos: { x: liveBand.x, y: liveBand.y }, overlayWidthPct: liveBand.w, overlayHeightPct: liveBand.h });
+    setLiveBand(null);
+  }
+  function bandKey(e: React.KeyboardEvent) {
+    const step = e.shiftKey ? 5 : 1;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const b = bandBox();
+    setCaptureLook("overlay", { overlayBandPos: { x: round(Math.min(100 - b.w, Math.max(0, b.x + d[0]))), y: round(Math.min(100 - b.h, Math.max(0, b.y + d[1]))) } });
   }
 
   // The video in the preview: a drawn stand-in, or one of the operator's own captures.
@@ -702,7 +757,7 @@ export function ThemeDesigner({
                       key={which}
                       role="group"
                       tabIndex={0}
-                      aria-label={cornerMode ? "Video. Drag it to a corner, arrow keys to change corner." : `${label} box. Drag to move, arrow keys to nudge.`}
+                      aria-label={cornerMode ? "Video. Drag it anywhere, arrow keys to nudge." : `${label} box. Drag to move, arrow keys to nudge.`}
                       onPointerDown={(e) => pipBegin(e, which, "move")}
                       onPointerMove={pipMove}
                       onPointerUp={pipEnd}
@@ -723,9 +778,36 @@ export function ThemeDesigner({
                     </div>
                   );
                 })}
-              {!stageMode && layoutTab === "pip" &&
+              {!stageMode && layoutTab === "overlay" && bandShown && (() => {
+                const b = bandBox();
+                return (
+                  <div
+                    role="group"
+                    tabIndex={0}
+                    aria-label="Lower third band. Drag to move, arrow keys to nudge."
+                    onPointerDown={(e) => bandBegin(e, "move")}
+                    onPointerMove={bandMove}
+                    onPointerUp={bandEnd}
+                    onPointerCancel={bandEnd}
+                    onKeyDown={bandKey}
+                    className="absolute cursor-move border-2 border-dashed border-sky-400/50 outline-none hover:border-sky-400 focus-visible:border-sky-400"
+                    style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, touchAction: "none" }}
+                  >
+                    <span className="pointer-events-none absolute left-0 top-0 bg-sky-400 px-1.5 text-[10px] font-semibold text-black">Band</span>
+                    <span
+                      onPointerDown={(e) => bandBegin(e, "size")}
+                      onPointerMove={bandMove}
+                      onPointerUp={bandEnd}
+                      onPointerCancel={bandEnd}
+                      title="Drag to resize"
+                      className="absolute bottom-0 right-0 h-3.5 w-3.5 translate-x-1/2 translate-y-1/2 cursor-nwse-resize rounded-sm border border-black bg-sky-400"
+                    />
+                  </div>
+                );
+              })()}
+              {!stageMode && (layoutTab === "pip" || layoutTab === "overlay") &&
                 (["logo", "tag"] as const)
-                  .filter((w) => (w === "logo" ? looks.pip?.pipLogo : looks.pip?.pipTag))
+                  .filter((w) => (w === "logo" ? looks[extraLayout]?.brandLogo : looks[extraLayout]?.brandTag))
                   .map((which) => {
                     const b = extraBox(which);
                     const label = which === "logo" ? "Logo" : "Tag";
@@ -819,7 +901,7 @@ export function ThemeDesigner({
                 </button>
               ))}
               <span className="ml-auto text-[11px] text-[var(--v-text-faint)]">
-                {stageMode || layoutTab === "overlay" ? "Saved as you go." : layoutTab === "pip" ? (cornerMode ? "Drag the video to any corner, its handle to resize. The words move clear of it. Saved as you go." : "Drag the video and the words to place them, the corner to resize. Saved as you go.") : "Drag the box to move it, its edges to resize. Saved as you go."}
+                {stageMode ? "Saved as you go." : layoutTab === "overlay" ? "Drag the band, the logo or the tag to move them, a corner to resize. Saved as you go." : layoutTab === "pip" ? (cornerMode ? "Drag the video anywhere, its handle to resize. The words move round it. Saved as you go." : "Drag the video and the words to place them, the corner to resize. Saved as you go.") : "Drag the box to move it, its edges to resize. Saved as you go."}
               </span>
             </div>
             {!stageMode && layoutTab !== "words" && (

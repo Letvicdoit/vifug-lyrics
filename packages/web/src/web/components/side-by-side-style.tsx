@@ -33,11 +33,12 @@ export type PipLook = Pick<
   | "pipCornerSize"
   | "pipCornerShape"
   | "pipFrame"
-  | "pipLogo"
-  | "pipLogoBox"
-  | "pipTag"
-  | "pipTagColor"
-  | "pipTagBox"
+  | "pipCornerBox"
+  | "brandLogo"
+  | "brandLogoBox"
+  | "brandTag"
+  | "brandTagColor"
+  | "brandTagBox"
 >;
 
 export type PipStyle = "split" | "clean" | "broadcast" | "corner";
@@ -64,8 +65,8 @@ export function extraBoxAt(which: "logo" | "tag", c: ExtraCorner): PipBox {
   const h = which === "logo" ? LOGO_H : TAG_H;
   return { x: c.endsWith("r") ? 97 - w : 3, y: c.startsWith("b") ? 96 - h : 4, w, h };
 }
-export const logoBoxOf = (l: PipLook): PipBox => l.pipLogoBox ?? extraBoxAt("logo", "tr");
-export const tagBoxOf = (l: PipLook): PipBox => l.pipTagBox ?? extraBoxAt("tag", "tl");
+export const logoBoxOf = (l: BrandLook): PipBox => l.brandLogoBox ?? extraBoxAt("logo", "tr");
+export const tagBoxOf = (l: BrandLook): PipBox => l.brandTagBox ?? extraBoxAt("tag", "tl");
 /** The corner a box sits nearest, to light up the matching button. */
 const cornerOfBox = (b: PipBox): ExtraCorner => `${b.y + b.h / 2 < 50 ? "t" : "b"}${b.x + b.w / 2 < 50 ? "l" : "r"}` as ExtraCorner;
 
@@ -117,20 +118,28 @@ export function cornerLayout(l: PipLook, frame?: TextFrame | null): { video: Pip
   }
   const right = corner.endsWith("r");
   const bottom = corner.startsWith("b");
-  const video = { x: right ? 100 - m - w : m, y: bottom ? 100 - m - h : m, w, h };
+  // Dragged somewhere of its own, or tucked into the chosen corner.
+  const own = l.pipCornerBox;
+  const video = own
+    ? { x: Math.min(100 - w, Math.max(0, own.x)), y: Math.min(100 - h, Math.max(0, own.y)), w, h }
+    : { x: right ? 100 - m - w : m, y: bottom ? 100 - m - h : m, w, h };
   const f = frame ?? { x: 8, y: 8, w: 84, h: 84 };
   const overlaps = video.x < f.x + f.w && video.x + w > f.x && video.y < f.y + f.h && video.y + h > f.y;
   if (!overlaps) return { video, text: f };
-  // Beside the video: the words' box loses a column.
-  const besideL = right ? f.x : Math.max(f.x, video.x + w + gap);
-  const besideR = right ? Math.min(f.x + f.w, video.x - gap) : f.x + f.w;
-  const beside = { x: besideL, y: f.y, w: Math.max(10, besideR - besideL), h: f.h };
-  // Above or below it: the words' box loses a band, and keeps its long lines.
-  const stackT = bottom ? f.y : Math.max(f.y, video.y + h + gap);
-  const stackB = bottom ? Math.min(f.y + f.h, video.y - gap) : f.y + f.h;
-  const stacked = { x: f.x, y: stackT, w: f.w, h: Math.max(10, stackB - stackT) };
-  const text = stacked.w * stacked.h >= beside.w * beside.h * 0.85 ? stacked : beside;
-  return { video, text };
+  // The four clear strips of the text box round the video: left, right,
+  // above, below. The words take the roomiest, favouring above and below a
+  // little because long lines read better than a tall narrow column.
+  const fr = f.x + f.w;
+  const fb = f.y + f.h;
+  const options = [
+    { box: { x: f.x, y: f.y, w: video.x - gap - f.x, h: f.h }, bias: 1 },
+    { box: { x: video.x + w + gap, y: f.y, w: fr - (video.x + w + gap), h: f.h }, bias: 1 },
+    { box: { x: f.x, y: f.y, w: f.w, h: video.y - gap - f.y }, bias: 1 / 0.85 },
+    { box: { x: f.x, y: video.y + h + gap, w: f.w, h: fb - (video.y + h + gap) }, bias: 1 / 0.85 },
+  ].filter((o) => o.box.w >= 10 && o.box.h >= 10);
+  if (!options.length) return { video, text: f };
+  options.sort((a, b) => b.box.w * b.box.h * b.bias - a.box.w * a.box.h * a.bias);
+  return { video, text: options[0]!.box };
 }
 /** Where the two boxes are: the ones dragged, else where the style's side and width put them. */
 export function pipBoxesOf(l: PipLook): { video: PipBox; text: PipBox } {
@@ -302,7 +311,7 @@ function CornerControls({ look, onChange }: { look: PipLook; onChange: (patch: P
         <legend className={`${heading} mb-1.5`}>Video in the</legend>
         <div className="grid grid-cols-2 gap-1.5">
           {CORNERS.map((c) => (
-            <button key={c.id} type="button" aria-pressed={corner === c.id} onClick={() => onChange({ pipCorner: c.id })} className={pill(corner === c.id)}>
+            <button key={c.id} type="button" aria-pressed={corner === c.id} onClick={() => onChange({ pipCorner: c.id, pipCornerBox: null })} className={pill(corner === c.id && !look.pipCornerBox)}>
               {c.label}
             </button>
           ))}
@@ -334,14 +343,16 @@ function CornerControls({ look, onChange }: { look: PipLook; onChange: (patch: P
       <OverlaySlider label="Video size" min={15} max={50} value={Math.round(cornerSizeOf(look) * 100)} onChange={(v) => onChange({ pipCornerSize: v / 100 })} />
       <Swatches label="Ring round the video" value={look.pipFrame ?? null} colours={["#ffffff", ...ACCENTS.slice(0, 5)]} fallback="None" onChange={(c) => onChange({ pipFrame: c })} />
       <p className="text-[11px] text-[var(--v-text-faint)]">
-        The words keep the theme&rsquo;s full screen look and move clear of the video. In the theme designer you can also drag the video to a corner.
+        The words keep the theme&rsquo;s full screen look and move clear of the video. In the theme designer you can also drag the video anywhere; the words move round it.
       </p>
     </>
   );
 }
 
 /** A logo and a short tag on top of the picture, each put in a corner (or dragged in the designer). */
-function LogoAndTag({ look, onChange }: { look: PipLook; onChange: (patch: Partial<PipLook>) => void }) {
+export type BrandLook = Pick<NonNullable<LiveCapture>, "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox">;
+
+export function LogoAndTag({ look, onChange }: { look: BrandLook; onChange: (patch: Partial<BrandLook>) => void }) {
   const images = (useMedia().data ?? []).filter((m) => m.type === "image").slice(0, 24);
   const ring = (on: boolean) => (on ? "ring-2 ring-[var(--v-accent)] ring-offset-2 ring-offset-[var(--v-surface-2)]" : "");
   const place = (which: "logo" | "tag", box: PipBox) => (
@@ -353,7 +364,7 @@ function LogoAndTag({ look, onChange }: { look: PipLook; onChange: (patch: Parti
             key={c.id}
             type="button"
             aria-pressed={on}
-            onClick={() => onChange(which === "logo" ? { pipLogoBox: extraBoxAt("logo", c.id) } : { pipTagBox: extraBoxAt("tag", c.id) })}
+            onClick={() => onChange(which === "logo" ? { brandLogoBox: extraBoxAt("logo", c.id) } : { brandTagBox: extraBoxAt("tag", c.id) })}
             className={`${pill(on)} min-h-7 px-1 text-[11px]`}
           >
             {c.label}
@@ -367,25 +378,25 @@ function LogoAndTag({ look, onChange }: { look: PipLook; onChange: (patch: Parti
       <fieldset>
         <legend className={`${heading} mb-1.5`}>Logo</legend>
         <div className="flex flex-wrap gap-2">
-          <button type="button" aria-pressed={!look.pipLogo} onClick={() => onChange({ pipLogo: null })} className={`h-10 rounded-md border border-[var(--v-border)] px-2.5 text-[11px] ${ring(!look.pipLogo)}`}>
+          <button type="button" aria-pressed={!look.brandLogo} onClick={() => onChange({ brandLogo: null })} className={`h-10 rounded-md border border-[var(--v-border)] px-2.5 text-[11px] ${ring(!look.brandLogo)}`}>
             None
           </button>
           {images.map((m) => (
             <button
               key={m.id}
               type="button"
-              aria-pressed={look.pipLogo === m.url}
+              aria-pressed={look.brandLogo === m.url}
               aria-label={`Logo ${m.name ?? ""}`.trim()}
-              onClick={() => onChange({ pipLogo: m.url })}
-              className={`h-10 w-10 overflow-hidden rounded-md border border-white/20 bg-black ${ring(look.pipLogo === m.url)}`}
+              onClick={() => onChange({ brandLogo: m.url })}
+              className={`h-10 w-10 overflow-hidden rounded-md border border-white/20 bg-black ${ring(look.brandLogo === m.url)}`}
             >
               <img src={m.url} alt="" className="h-full w-full object-contain" loading="lazy" />
             </button>
           ))}
-          <UploadPicture label="Upload a logo" onUploaded={(url) => onChange({ pipLogo: url })} />
+          <UploadPicture label="Upload a logo" onUploaded={(url) => onChange({ brandLogo: url })} />
         </div>
         {!images.length && <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">Upload your logo from this device. A PNG with a clear background looks best.</p>}
-        {look.pipLogo && place("logo", logoBoxOf(look))}
+        {look.brandLogo && place("logo", logoBoxOf(look))}
       </fieldset>
       <label className="block">
         <span className={heading}>Tag</span>
@@ -394,15 +405,15 @@ function LogoAndTag({ look, onChange }: { look: PipLook; onChange: (patch: Parti
           aria-label="Tag text"
           maxLength={40}
           placeholder="e.g. LIVE or Sunday Service"
-          value={look.pipTag ?? ""}
-          onChange={(e) => onChange({ pipTag: e.target.value || null })}
+          value={look.brandTag ?? ""}
+          onChange={(e) => onChange({ brandTag: e.target.value || null })}
           className={`${input} mt-1`}
         />
       </label>
-      {look.pipTag && (
+      {look.brandTag && (
         <>
           {place("tag", tagBoxOf(look))}
-          <Swatches label="Tag colour" value={look.pipTagColor ?? "#d92d20"} colours={["#d92d20", ...ACCENTS.slice(0, 4), "#ffffff"]} onChange={(c) => onChange({ pipTagColor: c ?? "#d92d20" })} />
+          <Swatches label="Tag colour" value={look.brandTagColor ?? "#d92d20"} colours={["#d92d20", ...ACCENTS.slice(0, 4), "#ffffff"]} onChange={(c) => onChange({ brandTagColor: c ?? "#d92d20" })} />
         </>
       )}
       <p className="text-[11px] text-[var(--v-text-faint)]">In the theme designer, drag the logo or the tag anywhere, and pull a corner to resize.</p>
@@ -562,22 +573,22 @@ const SAMPLE_REF = "John 3:16";
  */
 export function PipMock(props: { look: PipLook; video?: ReactNode; tiny?: boolean }) {
   const { look, tiny } = props;
-  const logo = useMediaUrl(look.pipLogo);
-  if (tiny || (!look.pipLogo && !look.pipTag)) return <PipMockBody {...props} />;
+  const logo = useMediaUrl(look.brandLogo);
+  if (tiny || (!look.brandLogo && !look.brandTag)) return <PipMockBody {...props} />;
   const at = (b: PipBox) => ({ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` });
-  const tagBg = look.pipTagColor || "#d92d20";
+  const tagBg = look.brandTagColor || "#d92d20";
   const tb = tagBoxOf(look);
   return (
     <>
       <PipMockBody {...props} />
       <div className="pointer-events-none absolute inset-0" style={{ containerType: "size" }}>
-        {look.pipLogo && logo && <img src={logo} alt="" className="absolute object-contain" style={at(logoBoxOf(look))} />}
-        {look.pipTag && (
+        {look.brandLogo && logo && <img src={logo} alt="" className="absolute object-contain" style={at(logoBoxOf(look))} />}
+        {look.brandTag && (
           <span
             className="absolute flex items-center justify-center overflow-hidden whitespace-nowrap rounded font-extrabold uppercase"
             style={{ ...at(tb), background: tagBg, color: isLight(tagBg) ? "#111" : "#fff", fontSize: `${tb.h * 0.5}cqh` }}
           >
-            {look.pipTag}
+            {look.brandTag}
           </span>
         )}
       </div>

@@ -8,7 +8,7 @@ import { useSessionMedia, useMedia, useUploadMedia, useDeleteMedia, useUpdateMed
 import { UploadError } from "./upload-error";
 import { CapturePicker, snapshotSource } from "./capture";
 import { MyCaptures } from "./my-captures";
-import { SideBySideStyle } from "./side-by-side-style";
+import { LogoAndTag, SideBySideStyle } from "./side-by-side-style";
 import { useThemeLooks } from "../hooks/use-theme-looks";
 import { captureList, useCaptureList } from "../lib/capture-list";
 import type { CaptureSource } from "../lib/desktop";
@@ -120,7 +120,7 @@ export function MediaPanel({
     if (!rawCapture || !currentCapture) return;
     // Changing the look by hand gives this capture its own, starting from
     // what it showed; anything else leaves the theme in charge of the look.
-    const touchesLook = Object.keys(patch).some((k) => k.startsWith("overlay") || k.startsWith("pip"));
+    const touchesLook = Object.keys(patch).some((k) => k.startsWith("overlay") || k.startsWith("pip") || k.startsWith("brand"));
     const updated = touchesLook ? { ...currentCapture, ...patch, ownLook: true } : { ...rawCapture, ...patch };
     if (live.capture) liveBus().setCapture(updated);
     else onCueCapture(updated);
@@ -441,6 +441,7 @@ export function MediaPanel({
                       )}
                     </>
                   )}
+                  {currentCapture.overlayMode === "lower_third" && <LogoAndTag look={currentCapture} onChange={updateCapture} />}
                 </div>
               )}
 

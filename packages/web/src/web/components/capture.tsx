@@ -9,7 +9,7 @@ import { useRoutedAudio } from "../hooks/use-audio-output";
 import { useDialog } from "../hooks/use-dialog";
 import { useThemeLooks } from "../hooks/use-theme-looks";
 import { SendToMultiview } from "./send-to-multiview";
-import { PipMock, SideBySideStyle, type PipLook } from "./side-by-side-style";
+import { LogoAndTag, PipMock, SideBySideStyle, type PipLook } from "./side-by-side-style";
 import { OverlaySlider, TextPlacementGrid } from "./overlay-controls";
 import QRCode from "qrcode";
 import { embedFor, isWebSource, parseWebSource, webSourceId } from "../lib/web-embed";
@@ -402,7 +402,8 @@ function StreamView({
 /** How the words sit over the video in the "Lyrics over video" layout. */
 export type LowerThirdLook = Pick<
   NonNullable<LiveCapture>,
-  "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayTextVerticalPos" | "overlayTextAlign"
+  | "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayTextVerticalPos" | "overlayTextAlign"
+  | "overlayBandPos" | "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox"
 >;
 const DEFAULT_LOOK: LowerThirdLook = {
   overlayMode: "lower_third",
@@ -938,6 +939,17 @@ export function LowerThirdStyle({ look, onChange, hint }: { look: LowerThirdLook
           </div>
         </div>
       )}
+      {band && look.overlayBandPos && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
+          <span className="min-w-0 flex-1">The band is where you dragged it.</span>
+          <button type="button" onClick={() => onChange({ overlayBandPos: null })} className="min-h-8 rounded-md border border-[var(--v-border)] px-2.5 text-[12px] text-[var(--v-text)] hover:bg-[var(--v-surface-3)]">
+            Put it back at the bottom
+          </button>
+        </div>
+      )}
+      <div className="mt-3">
+        <LogoAndTag look={look} onChange={onChange} />
+      </div>
       <p className="mt-2 text-[11px] text-[var(--v-text-faint)]">
         {hint ?? "Seen in the preview below. You can still change these after the capture is cued, in the Media tab."}
       </p>

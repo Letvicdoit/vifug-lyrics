@@ -149,7 +149,7 @@ function Nameplate({ nameplate, scale }: { nameplate: NonNullable<LiveCapture>["
  */
 export function CaptureStage(props: React.ComponentProps<typeof CaptureStageBody>) {
   const capture = withThemeLook(props.state.capture, props.state.theme);
-  if (capture?.layout !== "pip" || (!capture.pipLogo && !capture.pipTag)) return <CaptureStageBody {...props} />;
+  if ((capture?.layout !== "pip" && capture?.layout !== "overlay") || (!capture.brandLogo && !capture.brandTag)) return <CaptureStageBody {...props} />;
   return (
     <>
       <CaptureStageBody {...props} />
@@ -158,9 +158,9 @@ export function CaptureStage(props: React.ComponentProps<typeof CaptureStageBody
   );
 }
 
-/** A logo and a tag over a side-by-side picture. */
+/** A logo and a tag over a side-by-side or lower-third picture. */
 function PipExtras({ capture }: { capture: NonNullable<LiveCapture> }) {
-  const logo = useMediaUrl(capture.pipLogo);
+  const logo = useMediaUrl(capture.brandLogo);
   const at = (b: { x: number; y: number; w: number; h: number }): React.CSSProperties => ({
     position: "absolute",
     left: `${b.x}%`,
@@ -168,14 +168,14 @@ function PipExtras({ capture }: { capture: NonNullable<LiveCapture> }) {
     width: `${b.w}%`,
     height: `${b.h}%`,
   });
-  const tagBg = capture.pipTagColor || "#d92d20";
+  const tagBg = capture.brandTagColor || "#d92d20";
   const tb = tagBoxOf(capture);
   return (
     <div style={{ position: "absolute", inset: 0, containerType: "size", pointerEvents: "none" }}>
-      {capture.pipLogo && logo && (
+      {capture.brandLogo && logo && (
         <img src={logo} alt="" style={{ ...at(logoBoxOf(capture)), objectFit: "contain" }} />
       )}
-      {capture.pipTag && (
+      {capture.brandTag && (
         <div
           style={{
             ...at(tb),
@@ -194,7 +194,7 @@ function PipExtras({ capture }: { capture: NonNullable<LiveCapture> }) {
             padding: "0 0.6em",
           }}
         >
-          {capture.pipTag}
+          {capture.brandTag}
         </div>
       )}
     </div>
@@ -612,13 +612,16 @@ function LowerThirdBand({
   const bgImage = useMediaUrl(capture.overlayBgImage);
   const bgEnabled = capture.overlayBgEnabled ?? true;
 
+  // Dragged somewhere in the theme designer, or centred along the bottom.
+  const pos = capture.overlayBandPos;
+  const place: React.CSSProperties = pos
+    ? { left: `${Math.min(100 - widthPct, Math.max(0, pos.x))}%`, top: `${Math.min(100 - heightPct, Math.max(0, pos.y))}%` }
+    : { left: "50%", bottom: 0, transform: "translateX(-50%)" };
   return (
     <div
       style={{
         position: "absolute",
-        left: "50%",
-        bottom: 0,
-        transform: "translateX(-50%)",
+        ...place,
         width: `${widthPct}%`,
         height: `${heightPct}%`,
         overflow: "hidden",
