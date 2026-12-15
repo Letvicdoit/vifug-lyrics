@@ -1,4 +1,4 @@
-import { isLight } from "./side-by-side-style";
+import { isLight, pipBoxesOf, pipIsFree } from "./side-by-side-style";
 import { SlideRender } from "./slide-render";
 import { CaptureView } from "./capture";
 import { withThemeLook, type LiveState, type LiveCapture } from "../lib/live-bus";
@@ -254,6 +254,65 @@ export function CaptureStage({
   const videoPct = `${videoWidth * 100}%`;
   const textPct = `${(1 - videoWidth) * 100}%`;
 
+  // Placed by hand: the video and the words wherever they were dragged,
+  // over the background colour or picture.
+  if (pipIsFree(capture)) {
+    const { video: vb, text: tb } = pipBoxesOf(capture);
+    const broadcast = !!capture.pipBroadcast;
+    const accent = capture.pipAccent || "#1d4ed8";
+    const bg = capture.pipBgColor || (broadcast ? "#06080f" : "#0b0b0d");
+    const at = (b: { x: number; y: number; w: number; h: number }): React.CSSProperties => ({
+      position: "absolute",
+      left: `${b.x}%`,
+      top: `${b.y}%`,
+      width: `${b.w}%`,
+      height: `${b.h}%`,
+    });
+    const darkWords = !capture.pipBgImage && isLight(bg);
+    const unit = scale ? "cqw" : "vw";
+    const bar = (text: string | undefined, top: boolean) => (
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          [top ? "top" : "bottom"]: 0,
+          height: text ? "9%" : "3%",
+          background: accent,
+          color: "#fff",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontWeight: 800,
+          letterSpacing: "0.04em",
+          textTransform: "uppercase",
+          fontSize: `clamp(0.7rem, 2${unit}, 2.4rem)`,
+        }}
+      >
+        {text}
+      </div>
+    );
+    return (
+      <div style={{ position: "absolute", inset: 0, background: bg, containerType: "size" }}>
+        <PipBackdrop url={capture.pipBgImage} />
+        {broadcast && bar(capture.pipTopText, true)}
+        {broadcast && bar(capture.pipBottomText, false)}
+        <div style={{ ...at(vb), background: "#000", borderRadius: "0.5em", overflow: "hidden", ...(broadcast ? { border: `0.35em solid ${accent}` } : {}) }}>
+          <ShapedVideo capture={capture} av={av} />
+        </div>
+        <div style={{ ...at(tb), containerType: "size" }}>
+          <SlideRender
+            state={darkWords ? { ...state, theme: { ...state.theme, textColor: "#111111" } } : state}
+            transparent
+            scale
+            playAudio={playAudio}
+          />
+        </div>
+        {nameplate}
+      </div>
+    );
+  }
+
   if (capture.pipBroadcast) {
     const accent = capture.pipAccent || "#1d4ed8";
     const unit = scale ? "cqw" : "vw";
@@ -280,8 +339,9 @@ export function CaptureStage({
     );
     return (
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", background: "#06080f" }}>
+        <PipBackdrop url={capture.pipBgImage} />
         {capture.pipTopText ? bar(capture.pipTopText, true) : <div style={{ height: "3%", background: accent, flex: "none" }} />}
-        <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: videoFirst ? "row" : "row-reverse", gap: "2%", padding: "2%" }}>
+        <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: videoFirst ? "row" : "row-reverse", gap: "2%", padding: "2%" }}>
           <div
             style={{
               width: videoPct,
@@ -316,8 +376,10 @@ export function CaptureStage({
     const cleanFg = isLight(cleanBg) ? "#111111" : "#ffffff";
     return (
       <div style={{ position: "absolute", inset: 0, containerType: "size", display: "flex", flexDirection: "column", background: cleanBg }}>
+        <PipBackdrop url={capture.pipBgImage} />
         <div
           style={{
+            position: "relative",
             flex: 1,
             minHeight: 0,
             display: "flex",
@@ -403,10 +465,11 @@ export function CaptureStage({
         <ShapedVideo capture={capture} av={av} />
       </div>
       <div style={{ width: textPct, height: "100%", position: "relative", background: capture.pipBgColor }}>
-        {/* A colour of its own replaces the theme's background behind the words. */}
+        <PipBackdrop url={capture.pipBgImage} />
+        {/* A colour or picture of its own replaces the theme's background behind the words. */}
         <SlideRender
-          state={capture.pipBgColor ? { ...state, theme: { ...state.theme, ...(isLight(capture.pipBgColor) ? { textColor: "#111111" } : {}) } } : state}
-          transparent={!!capture.pipBgColor}
+          state={capture.pipBgColor && !capture.pipBgImage ? { ...state, theme: { ...state.theme, ...(isLight(capture.pipBgColor) ? { textColor: "#111111" } : {}) } } : state}
+          transparent={!!capture.pipBgColor || !!capture.pipBgImage}
           scale={scale}
           playAudio={playAudio}
         />
@@ -414,6 +477,13 @@ export function CaptureStage({
       {nameplate}
     </div>
   );
+}
+
+/** A picture behind a side-by-side layout, filling whatever box it is in. */
+function PipBackdrop({ url }: { url: string | null | undefined }) {
+  const src = useMediaUrl(url);
+  if (!url || !src) return null;
+  return <div style={{ position: "absolute", inset: 0, background: `center / cover no-repeat url(${src})` }} />;
 }
 
 /**

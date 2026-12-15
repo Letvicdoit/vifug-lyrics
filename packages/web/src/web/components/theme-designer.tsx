@@ -11,9 +11,9 @@ import { MAIN_SCREEN } from "../lib/screens";
 import { StageView } from "./stage-view";
 import { CaptureStage } from "./capture-stage";
 import { LowerThirdStyle, SAMPLE_SOURCE } from "./capture";
-import { SideBySideStyle } from "./side-by-side-style";
+import { SideBySideStyle, pipBoxesOf } from "./side-by-side-style";
 import { useCaptureList } from "../lib/capture-list";
-import { parseCaptureLooks, type CaptureLooks } from "../lib/live-bus";
+import { parseCaptureLooks, type CaptureLooks, type PipBox } from "../lib/live-bus";
 import type { StageDisplayPayload } from "../lib/stage-display";
 import { SlideRender } from "./slide-render";
 import { FontPicker } from "./font-picker";
@@ -165,6 +165,53 @@ export function ThemeDesigner({
     delete next[k];
     change({ captureLooks: Object.keys(next).length ? JSON.stringify(next) : null });
   };
+  // Side by side, placed by hand: the video and the words dragged on the canvas.
+  const [livePip, setLivePip] = useState<{ video: PipBox; text: PipBox } | null>(null);
+  const pipDrag = useRef<{ which: "video" | "text"; mode: "move" | "size"; sx: number; sy: number; start: { video: PipBox; text: PipBox } } | null>(null);
+  const pipShown = livePip ?? pipBoxesOf(looks.pip ?? {});
+  const shownLooks: CaptureLooks = livePip ? { ...looks, pip: { ...looks.pip, pipVideoBox: livePip.video, pipTextBox: livePip.text } } : looks;
+  function pipBegin(e: React.PointerEvent, which: "video" | "text", mode: "move" | "size") {
+    e.preventDefault();
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    pipDrag.current = { which, mode, sx: e.clientX, sy: e.clientY, start: pipBoxesOf(looks.pip ?? {}) };
+  }
+  function pipMove(e: React.PointerEvent) {
+    const d = pipDrag.current;
+    const el = canvasRef.current;
+    if (!d || !el) return;
+    e.stopPropagation();
+    const r = el.getBoundingClientRect();
+    const dx = ((e.clientX - d.sx) / r.width) * 100;
+    const dy = ((e.clientY - d.sy) / r.height) * 100;
+    const st = d.start[d.which];
+    const next =
+      d.mode === "move"
+        ? { ...st, x: round(Math.min(100 - st.w, Math.max(0, st.x + dx))), y: round(Math.min(100 - st.h, Math.max(0, st.y + dy))) }
+        : { ...st, w: round(Math.min(100 - st.x, Math.max(10, st.w + dx))), h: round(Math.min(100 - st.y, Math.max(10, st.h + dy))) };
+    setLivePip({ ...d.start, [d.which]: next });
+  }
+  function pipEnd(e: React.PointerEvent) {
+    if (!pipDrag.current) return;
+    e.stopPropagation();
+    pipDrag.current = null;
+    if (livePip) setCaptureLook("pip", { pipVideoBox: livePip.video, pipTextBox: livePip.text });
+    setLivePip(null);
+  }
+  // Arrow keys nudge a box that has focus; Shift moves it further.
+  function pipKey(e: React.KeyboardEvent, which: "video" | "text") {
+    const step = e.shiftKey ? 5 : 1;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const cur = pipBoxesOf(looks.pip ?? {});
+    const b = cur[which];
+    const moved = { ...b, x: round(Math.min(100 - b.w, Math.max(0, b.x + d[0]))), y: round(Math.min(100 - b.h, Math.max(0, b.y + d[1]))) };
+    const next = { ...cur, [which]: moved };
+    setCaptureLook("pip", { pipVideoBox: next.video, pipTextBox: next.text });
+  }
+
   // The video in the preview: a drawn stand-in, or one of the operator's own captures.
   const captureItems = useCaptureList();
   const [videoId, setVideoId] = useState<string>(SAMPLE_SOURCE);
@@ -542,7 +589,7 @@ export function ThemeDesigner({
                   scale
                   state={{
                     ...state,
-                    theme: { ...state.theme, captureLooks: looks },
+                    theme: { ...state.theme, captureLooks: shownLooks },
                     capture: {
                       sourceId: video?.sourceId ?? SAMPLE_SOURCE,
                       name: video?.name ?? "Sample camera",
@@ -551,7 +598,38 @@ export function ThemeDesigner({
                     },
                   }}
                 />
-              ) : (
+              ) : null}
+              {!stageMode && layoutTab === "pip" &&
+                (["video", "text"] as const).map((which) => {
+                  const b = pipShown[which];
+                  const label = which === "video" ? "Video" : "Words";
+                  return (
+                    <div
+                      key={which}
+                      role="group"
+                      tabIndex={0}
+                      aria-label={`${label} box. Drag to move, arrow keys to nudge.`}
+                      onPointerDown={(e) => pipBegin(e, which, "move")}
+                      onPointerMove={pipMove}
+                      onPointerUp={pipEnd}
+                      onPointerCancel={pipEnd}
+                      onKeyDown={(e) => pipKey(e, which)}
+                      className="absolute cursor-move border-2 border-dashed border-sky-400/50 outline-none hover:border-sky-400 focus-visible:border-sky-400"
+                      style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, touchAction: "none" }}
+                    >
+                      <span className="pointer-events-none absolute left-0 top-0 bg-sky-400 px-1.5 text-[10px] font-semibold text-black">{label}</span>
+                      <span
+                        onPointerDown={(e) => pipBegin(e, which, "size")}
+                        onPointerMove={pipMove}
+                        onPointerUp={pipEnd}
+                        onPointerCancel={pipEnd}
+                        title="Drag to resize"
+                        className="absolute bottom-0 right-0 h-3.5 w-3.5 translate-x-1/2 translate-y-1/2 cursor-nwse-resize rounded-sm border border-black bg-sky-400"
+                      />
+                    </div>
+                  );
+                })}
+              {!stageMode && layoutTab === "words" && (
               <>
               <SlideRender key={replay} state={state} scale />
               {/* Guides appear while a box edge is on the middle or an edge. */}
@@ -615,7 +693,7 @@ export function ThemeDesigner({
                 </button>
               ))}
               <span className="ml-auto text-[11px] text-[var(--v-text-faint)]">
-                {stageMode || layoutTab !== "words" ? "Saved as you go." : "Drag the box to move it, its edges to resize. Saved as you go."}
+                {stageMode || layoutTab === "overlay" ? "Saved as you go." : layoutTab === "pip" ? "Drag the video and the words to place them, the corner to resize. Saved as you go." : "Drag the box to move it, its edges to resize. Saved as you go."}
               </span>
             </div>
             {!stageMode && layoutTab !== "words" && (

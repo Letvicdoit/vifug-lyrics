@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import type { LiveCapture } from "../lib/live-bus";
+import { ImageIcon } from "lucide-react";
+import type { LiveCapture, PipBox } from "../lib/live-bus";
+import { useMedia } from "../hooks/use-media";
+import { useMediaUrl } from "../hooks/use-media-url";
 import { OverlaySlider } from "./overlay-controls";
 
 /*
@@ -22,6 +25,9 @@ export type PipLook = Pick<
   | "pipRefAlign"
   | "pipRefPos"
   | "pipBgColor"
+  | "pipBgImage"
+  | "pipVideoBox"
+  | "pipTextBox"
 >;
 
 export type PipStyle = "split" | "clean" | "broadcast";
@@ -30,6 +36,17 @@ export const pipStyleOf = (l: PipLook): PipStyle => (l.pipBroadcast ? "broadcast
 /** The defaults capture-stage.tsx uses, so the controls show what is on screen. */
 export const pipSideOf = (l: PipLook) => l.pipVideoSide ?? (pipStyleOf(l) === "clean" ? "right" : "left");
 export const pipWidthOf = (l: PipLook) => Math.min(0.8, Math.max(0.2, l.pipVideoWidth ?? (pipStyleOf(l) === "clean" ? 0.4 : 0.5)));
+
+/** Placed by hand: the video and the words where the operator dragged them. */
+export const pipIsFree = (l: PipLook) => !!(l.pipVideoBox || l.pipTextBox);
+/** Where the two boxes are: the ones dragged, else where the style's side and width put them. */
+export function pipBoxesOf(l: PipLook): { video: PipBox; text: PipBox } {
+  const w = pipWidthOf(l) * 100;
+  const left = pipSideOf(l) === "left";
+  const video = l.pipVideoBox ?? { x: left ? 3 : 97 - w, y: 12, w: w - 3, h: 76 };
+  const text = l.pipTextBox ?? { x: left ? w + 3 : 3, y: 12, w: 94 - w, h: 76 };
+  return { video, text };
+}
 
 const STYLES: { id: PipStyle; label: string; hint: string }[] = [
   { id: "split", label: "Split", hint: "Video and words share the screen, edge to edge" },
@@ -106,6 +123,28 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
         />
       )}
 
+      <BackgroundPicture value={look.pipBgImage ?? null} onChange={(url) => onChange({ pipBgImage: url })} />
+
+      <div className="rounded-md border border-[var(--v-border)] p-2.5">
+        <p className={heading}>Placement</p>
+        {pipIsFree(look) ? (
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
+            <span className="min-w-0 flex-1">The video and the words are where you dragged them.</span>
+            <button
+              type="button"
+              onClick={() => onChange({ pipVideoBox: null, pipTextBox: null })}
+              className="min-h-8 rounded-md border border-[var(--v-border)] px-2.5 text-[12px] text-[var(--v-text)] hover:bg-[var(--v-surface-3)]"
+            >
+              Put them back
+            </button>
+          </div>
+        ) : (
+          <p className="mt-1 text-[12px] text-[var(--v-text-faint)]">
+            Set by the style, side and width. To place them anywhere, drag the video or the words in the theme designer&rsquo;s preview.
+          </p>
+        )}
+      </div>
+
       {style === "clean" && (
         <>
           <fieldset>
@@ -146,6 +185,45 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
         </>
       )}
     </div>
+  );
+}
+
+/** A picture from the media library behind the words (or the whole frame when placed by hand). */
+function BackgroundPicture({ value, onChange }: { value: string | null; onChange: (url: string | null) => void }) {
+  const images = (useMedia().data ?? []).filter((m) => m.type === "image").slice(0, 24);
+  const ring = (on: boolean) => (on ? "ring-2 ring-[var(--v-accent)] ring-offset-2 ring-offset-[var(--v-surface-2)]" : "");
+  return (
+    <fieldset>
+      <legend className={`${heading} mb-1.5`}>Background picture</legend>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          aria-pressed={!value}
+          onClick={() => onChange(null)}
+          className={`h-10 rounded-md border border-[var(--v-border)] px-2.5 text-[11px] ${ring(!value)}`}
+        >
+          None
+        </button>
+        {images.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            aria-pressed={value === m.url}
+            aria-label={`Background picture ${m.name ?? ""}`.trim()}
+            title={m.name ?? undefined}
+            onClick={() => onChange(m.url)}
+            className={`h-10 w-16 overflow-hidden rounded-md border border-white/20 bg-black ${ring(value === m.url)}`}
+          >
+            <img src={m.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+          </button>
+        ))}
+      </div>
+      {!images.length && (
+        <p className="mt-1 flex items-center gap-1.5 text-[11px] text-[var(--v-text-faint)]">
+          <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Add pictures in Media, Images to use one here.
+        </p>
+      )}
+    </fieldset>
   );
 }
 
@@ -217,6 +295,8 @@ const SAMPLE_REF = "John 3:16";
  */
 export function PipMock({ look, video, tiny }: { look: PipLook; video?: ReactNode; tiny?: boolean }) {
   const style = pipStyleOf(look);
+  const bgUrl = useMediaUrl(look.pipBgImage);
+  const backdrop = bgUrl ? <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${bgUrl})` }} /> : null;
   const videoFirst = pipSideOf(look) === "left";
   const vw = `${pipWidthOf(look) * 100}%`;
   const tw = `${(1 - pipWidthOf(look)) * 100}%`;
@@ -234,6 +314,26 @@ export function PipMock({ look, video, tiny }: { look: PipLook; video?: ReactNod
     );
   const textOn = (bg: string) => (isLight(bg) ? "#111" : "#fff");
 
+  if (pipIsFree(look)) {
+    const { video: vb, text: tb } = pipBoxesOf(look);
+    const bg = look.pipBgColor || (style === "broadcast" ? "#06080f" : "#0b0b0d");
+    const accent = look.pipAccent || "#1d4ed8";
+    const at = (b: PipBox) => ({ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` });
+    return (
+      <div className="absolute inset-0" style={{ background: bg, containerType: "size" }}>
+        {backdrop}
+        {style === "broadcast" && (
+          <>
+            <div className="absolute inset-x-0 top-0 flex items-center justify-center font-extrabold uppercase text-white" style={{ height: look.pipTopText && !tiny ? "9%" : "3%", background: accent, fontSize: "2cqw" }}>{!tiny && look.pipTopText}</div>
+            <div className="absolute inset-x-0 bottom-0 flex items-center justify-center font-extrabold uppercase text-white" style={{ height: look.pipBottomText && !tiny ? "9%" : "3%", background: accent, fontSize: "2cqw" }}>{!tiny && look.pipBottomText}</div>
+          </>
+        )}
+        <div className="absolute overflow-hidden rounded bg-black" style={{ ...at(vb), ...(style === "broadcast" ? { border: `${tiny ? 1 : 3}px solid ${accent}` } : {}) }}>{pic}</div>
+        <div className="absolute" style={at(tb)}>{words(3, bgUrl ? "#fff" : textOn(bg))}</div>
+      </div>
+    );
+  }
+
   if (style === "broadcast") {
     const accent = look.pipAccent || "#1d4ed8";
     const bar = (text: string | undefined) =>
@@ -246,8 +346,9 @@ export function PipMock({ look, video, tiny }: { look: PipLook; video?: ReactNod
       );
     return (
       <div className="absolute inset-0 flex flex-col bg-[#06080f]" style={{ containerType: "size" }}>
+        {backdrop}
         {bar(look.pipTopText)}
-        <div className="flex min-h-0 flex-1 gap-[2%] p-[2%]" style={{ flexDirection: videoFirst ? "row" : "row-reverse" }}>
+        <div className="relative flex min-h-0 flex-1 gap-[2%] p-[2%]" style={{ flexDirection: videoFirst ? "row" : "row-reverse" }}>
           <div className="relative overflow-hidden rounded bg-black" style={{ width: vw, border: `${tiny ? 1 : 3}px solid ${accent}` }}>{pic}</div>
           <div className="relative" style={{ width: tw }}>{words(3, "#fff")}</div>
         </div>
@@ -267,7 +368,8 @@ export function PipMock({ look, video, tiny }: { look: PipLook; video?: ReactNod
     );
     return (
       <div className="absolute inset-0 flex flex-col" style={{ background: bg, containerType: "size" }}>
-        <div className="flex min-h-0 flex-1 gap-[3%] px-[4%] pb-[2%] pt-[4%]" style={{ flexDirection: videoFirst ? "row-reverse" : "row" }}>
+        {backdrop}
+        <div className="relative flex min-h-0 flex-1 gap-[3%] px-[4%] pb-[2%] pt-[4%]" style={{ flexDirection: videoFirst ? "row-reverse" : "row" }}>
           <div className="relative" style={{ width: tw }}>
             <div className="absolute" style={{ inset: tiny ? 0 : refTop ? "16% 0 0 0" : "0 0 16% 0" }}>{words(3, fg, "left")}</div>
             {ref}
@@ -285,7 +387,10 @@ export function PipMock({ look, video, tiny }: { look: PipLook; video?: ReactNod
   return (
     <div className="absolute inset-0 flex" style={{ flexDirection: videoFirst ? "row" : "row-reverse", containerType: "size" }}>
       <div className="relative h-full bg-black" style={{ width: vw }}>{pic}</div>
-      <div className="relative h-full" style={{ width: tw, background: bg }}>{words(3.4, textOn(bg))}</div>
+      <div className="relative h-full" style={{ width: tw, background: bg }}>
+        {backdrop}
+        <span className="relative block h-full">{words(3.4, bgUrl ? "#fff" : textOn(bg))}</span>
+      </div>
     </div>
   );
 }

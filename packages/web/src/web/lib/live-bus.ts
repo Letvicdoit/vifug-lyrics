@@ -199,6 +199,8 @@ export type LiveTheme = {
  */
 export type CaptureLayout = "full" | "overlay" | "pip";
 
+export type PipBox = { x: number; y: number; w: number; h: number };
+
 /** The parts of a capture that say how the words sit with the video. */
 export type CaptureLooks = {
   overlay?: Pick<
@@ -207,7 +209,7 @@ export type CaptureLooks = {
   >;
   pip?: Pick<
     NonNullable<LiveCapture>,
-    "pipVideoSide" | "pipVideoWidth" | "pipClean" | "pipBroadcast" | "pipAccent" | "pipTopText" | "pipBottomText" | "pipRefAlign" | "pipRefPos" | "pipBgColor"
+    "pipVideoSide" | "pipVideoWidth" | "pipClean" | "pipBroadcast" | "pipAccent" | "pipTopText" | "pipBottomText" | "pipRefAlign" | "pipRefPos" | "pipBgColor" | "pipBgImage" | "pipVideoBox" | "pipTextBox"
   >;
 };
 
@@ -284,6 +286,15 @@ export type LiveCapture = {
   pipAccent?: string;
   /** pip split / clean: colour behind the words. Absent = the theme's (split) or near-black (clean). */
   pipBgColor?: string;
+  /** pip: a picture (media library url) behind the words, or the whole frame when placed by hand. */
+  pipBgImage?: string | null;
+  /**
+   * pip: the video and the words placed by hand, {x,y,w,h} in percent of the
+   * frame. Either set = free placement over the background, instead of the
+   * style's own arrangement.
+   */
+  pipVideoBox?: PipBox | null;
+  pipTextBox?: PipBox | null;
   /**
    * This capture keeps its own lower-third / side-by-side look instead of the
    * one the theme on screen designs. Set when its look is changed by hand.
