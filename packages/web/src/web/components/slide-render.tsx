@@ -125,16 +125,28 @@ export function marginEdges(t: LiveTheme): { top: number; right: number; bottom:
   };
 }
 
-function outlineStyle(t: LiveTheme): React.CSSProperties {
+/**
+ * The width a theme's pixel values are written for.
+ *
+ * A typed font size, an outline width and a shadow offset are all pixels on a
+ * Full HD screen - the size the theme designer shows and the size most
+ * projector PCs run at. Every surface scales them by its own width against
+ * this, so the operator's small Preview and a 1280x720 projector draw the
+ * same picture as a 1920x1080 one, only smaller or larger.
+ */
+export const DESIGN_WIDTH = 1920;
+
+function outlineStyle(t: LiveTheme, k = 1): React.CSSProperties {
   const parts: string[] = [];
+  const px = (n: number) => `${+(n * k).toFixed(2)}px`;
   if (t.textOutline && t.textOutline.width) {
     const w = t.textOutline.width;
     const c = t.textOutline.color;
-    parts.push(`0 0 ${w}px ${c}`, `${w}px ${w}px ${w}px ${c}`, `-${w}px -${w}px ${w}px ${c}`);
+    parts.push(`0 0 ${px(w)} ${c}`, `${px(w)} ${px(w)} ${px(w)} ${c}`, `${px(-w)} ${px(-w)} ${px(w)} ${c}`);
   }
   if (t.textShadow) {
     const { x, y, blur, color } = t.textShadow;
-    parts.push(`${x}px ${y}px ${blur}px ${color}`);
+    parts.push(`${px(x)} ${px(y)} ${px(blur)} ${color}`);
   }
   return parts.length ? { textShadow: parts.join(", ") } : {};
 }
@@ -321,6 +333,49 @@ export function SlideRender({
     return lo * 0.98;
   };
 
+  /*
+   * The largest size at which every line stays on ONE row - the slide drawn
+   * with the line breaks it was written with.
+   *
+   * largestThatFits is free to re-wrap a line to buy a bigger font, and on a
+   * two-line lyric it nearly always does: "Amazing grace! how sweet the
+   * sound! / That saved a wretch like me:" came out as four ragged rows on
+   * the screen while the slide list showed the two lines the song has. Worse,
+   * where a row breaks depends on fractions of a pixel, so the small Preview
+   * and the projector could break the same line at different words.
+   *
+   * Unwrapped, the width of the longest line decides the size outright, and
+   * that is a ratio of the box - the same on every surface - so Preview, the
+   * Live monitor and the projector show the same two lines in the same
+   * proportions.
+   */
+  const lineEm = (m: { words: number[]; space: number }) =>
+    m.words.reduce((a, w) => a + w, 0) + m.space * Math.max(0, m.words.length - 1);
+  const widestEm = Math.max(
+    0,
+    ...srcM.map(lineEm),
+    ...trM.map((m) => lineEm(m) * 0.7),
+  );
+  const largestUnwrapped = (box: { w: number; h: number }) => {
+    if (widestEm <= 0) return largestThatFits(box);
+    const byWidth = box.w / widestEm;
+    // Below byWidth no line wraps, so height is a straight line in the size;
+    // if the width-limited size is too tall, the height limit is lower still
+    // and largestThatFits finds it (with no wraps, by the same token).
+    return heightAt(byWidth * 0.999, box.w) <= box.h ? byWidth * 0.98 : largestThatFits(box);
+  };
+  /*
+   * Keep the written lines unless that makes the words too small to read: a
+   * Bible verse arrives as one long paragraph-line, which unwrapped would be
+   * a thin strip of tiny type. A sixteenth of the screen's height is about
+   * 68px on a 1080p screen - comfortably readable from the back of a room -
+   * and every ordinary lyric line clears it.
+   */
+  const bestFit = (box: { w: number; h: number }) => {
+    const unwrapped = largestUnwrapped(box);
+    return outerPx && unwrapped >= outerPx.h / 16 ? unwrapped : largestThatFits(box);
+  };
+
   // Use container-query units (cqw/cqh) when rendered as a scaled preview so
   // the font sizes relative to the small box, not the whole viewport. The full
   // projector uses viewport units (vw/vh).
@@ -331,20 +386,35 @@ export function SlideRender({
   const fullRoom = roomInside(fullEdges);
   const measured = fullRoom && fullRoom.w > 20 && fullRoom.h > 20 ? fullRoom : null;
 
+  // Pixels per design pixel on this surface (see DESIGN_WIDTH).
+  const designK = outerPx && outerPx.w > 0 ? outerPx.w / DESIGN_WIDTH : null;
   if (t.fontSize) {
-    fontSize = scale ? `${t.fontSize * 0.28}cqw` : `${t.fontSize}px`;
+    /*
+     * A typed size is pixels on a Full HD screen, scaled to this one.
+     *
+     * The Preview used to draw it as fontSize x 0.28cqw - more than five
+     * times the size the projector drew it at (plain pixels), so Preview
+     * showed big words the fit guard had squeezed into the box while the
+     * screen showed small ones, and a 1280x720 projector got relatively
+     * bigger type than a 1920x1080 one. One rule for every surface makes the
+     * Preview a true picture of the screen.
+     */
+    const px = t.fontSize * (designK ?? 1);
+    fontSize = designK
+      ? `${px.toFixed(2)}px`
+      : `${(t.fontSize / (DESIGN_WIDTH / 100)).toFixed(3)}${scale ? "cqw" : "vw"}`;
     /*
      * A size the operator typed is a decision, so the margin yields to it
      * before the fit guard starts shrinking it back down. Without this the
      * guard would quietly undo their choice while two strips of empty screen
      * sat either side of the words.
      */
-    if (!isLowerThird && measured && !scale && heightAt(t.fontSize, measured.w) > measured.h) {
+    if (!isLowerThird && measured && heightAt(px, measured.w) > measured.h) {
       margins = tightEdges;
     }
   } else if (!isLowerThird) {
     if (measured) {
-      const atFull = largestThatFits(measured);
+      const atFull = bestFit(measured);
       /*
        * Readability floor, below which the margins are worth less than the
        * words: type under an eighth of the screen's height - about seven
@@ -358,7 +428,7 @@ export function SlideRender({
        */
       if (atFull < measured.h / 8) {
         const tightRoom = roomInside(tightEdges)!;
-        const atTight = largestThatFits(tightRoom);
+        const atTight = bestFit(tightRoom);
         if (atTight > atFull) margins = tightEdges;
         fontSize = `${Math.max(atFull, atTight).toFixed(2)}px`;
       } else {
@@ -570,6 +640,9 @@ export function SlideRender({
     JSON.stringify(t.safeMarginEdges ?? null),
     JSON.stringify(t.textFrame ?? null),
     t.displayMode, t.showCaption, JSON.stringify(t.lyricMotion ?? null),
+    // A typed size follows the surface's width (DESIGN_WIDTH), so a resized
+    // window is new type and has to be measured again from full size.
+    outerPx ? `${Math.round(outerPx.w)}x${Math.round(outerPx.h)}` : "",
   ].join("|");
   useLayoutEffect(() => {
     setShrink(1); // content or type changed - re-measure from full size
@@ -787,7 +860,7 @@ export function SlideRender({
                 fontWeight: 700,
                 letterSpacing: "0.02em",
                 color: t.captionColor || "#f4c025",
-                ...outlineStyle(t),
+                ...outlineStyle(t, designK ?? 1),
               }}
             >
               {captionText}
@@ -797,7 +870,7 @@ export function SlideRender({
             style={{
               fontSize: fittedSize,
               lineHeight,
-              ...outlineStyle(t),
+              ...outlineStyle(t, designK ?? 1),
               whiteSpace: "pre-wrap",
               wordBreak: "break-word",
             }}
@@ -872,7 +945,7 @@ export function SlideRender({
                 color: t.translationColor || undefined,
                 opacity: t.translationColor ? 1 : 0.78,
                 lineHeight: trLineHeight,
-                ...outlineStyle(t),
+                ...outlineStyle(t, designK ?? 1),
                 whiteSpace: "pre-wrap",
                 wordBreak: "break-word",
               }}
