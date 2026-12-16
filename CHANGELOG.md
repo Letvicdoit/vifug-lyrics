@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- FIX: **the theme designer's keyboard works on what you click.** Click a logo, tag, picture, video, the band or the words' box and the arrow keys move it straight away (Shift for bigger steps); before, a mouse click never gave it the keyboard. **Delete** removes a selected picture, video, camera, logo or tag, and **Escape** lets go of it.
+- NEW: **Undo and Redo in the theme designer:** Ctrl+Z (Cmd+Z on a Mac) and Ctrl+Shift+Z or Ctrl+Y, with buttons under the preview. A whole drag, or a run of arrow-key nudges, is one step.
 - NEW: **a Top Line theme.** Two short lines of small capitals at the top centre of the screen, leaving the picture or motion video behind them clear: for an LED wall whose lower half the band hides, or a screen where the background is the show. Give it to just that screen under Streaming & output, and keep your main theme everywhere else.
 - NEW: **All capitals** in the theme designer's Font card shows the words in capitals whatever case they were typed in. Auto-fit measures them in capitals, so they still fit.
 - NEW: **lyric animation.** The theme designer's Motion card has **Lyric animation**: each word arrives on its own (Word by word, Pop in, Rise and focus, Typewriter) at a pace you set, and **Make the key word of each line bigger** draws the line's main word larger and bolder, in its own colour if you pick one. A slide whose words were sized or coloured in the song editor is shown as written.

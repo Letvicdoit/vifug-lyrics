@@ -3,7 +3,7 @@ import {
   X, RotateCcw, Image as ImageIcon, Film, Camera, Trash2,
   AlignStartVertical, AlignCenterVertical, AlignEndVertical,
   AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
-  ArrowDownToLine, ArrowDown, ArrowUp, ArrowUpToLine, Play,
+  ArrowDownToLine, ArrowDown, ArrowUp, ArrowUpToLine, Play, Undo2, Redo2,
   Monitor, MonitorSpeaker, Type, PanelBottom, Columns2, Check, ChevronDown,
 } from "lucide-react";
 import { useSettings, useUpdateSettings } from "../hooks/use-settings";
@@ -165,14 +165,89 @@ export function ThemeDesigner({
   // moment later, so what is drawn is never waiting on the network.
   const [draft, setDraft] = useState<ThemeDraft>({});
   const row = { ...theme, ...draft } as ThemeRow;
-  const change = useCallback(
+  /*
+   * Undo and redo. Each change remembers what the fields it touched held
+   * before, so stepping back is just saving those again. Changes to the same
+   * fields in quick succession (a run of arrow-key nudges) are one step.
+   */
+  const rowRef = useRef(row);
+  rowRef.current = row;
+  type Step = { before: ThemeDraft; after: ThemeDraft; at: number };
+  const undoStack = useRef<Step[]>([]);
+  const redoStack = useRef<Step[]>([]);
+  const [, setHistoryTick] = useState(0);
+  // Set by the arrow-key handlers just before they change something, so a
+  // run of nudges is one undo step and nothing else gets folded into it.
+  const nudging = useRef(false);
+  const apply = useCallback(
     (p: ThemeDraft) => {
       setDraft((d) => ({ ...d, ...p }));
       patch(p);
     },
     [patch],
   );
-  useEffect(() => setDraft({}), [theme.id]);
+  const change = useCallback(
+    (p: ThemeDraft) => {
+      const cur = rowRef.current as unknown as Record<string, unknown>;
+      const keys = Object.keys(p);
+      const before = Object.fromEntries(keys.map((k) => [k, cur[k] ?? null])) as ThemeDraft;
+      const last = undoStack.current[undoStack.current.length - 1];
+      const now = Date.now();
+      const sameKeys = !!last && keys.length === Object.keys(last.after).length && keys.every((k) => k in last.after);
+      const merge = nudging.current;
+      nudging.current = false;
+      if (merge && last && sameKeys && now - last.at < 800) {
+        last.after = { ...p };
+        last.at = now;
+      } else {
+        undoStack.current = [...undoStack.current.slice(-99), { before, after: { ...p }, at: now }];
+      }
+      redoStack.current = [];
+      setHistoryTick((n) => n + 1);
+      apply(p);
+    },
+    [apply],
+  );
+  const undo = useCallback(() => {
+    const step = undoStack.current.pop();
+    if (!step) return;
+    redoStack.current.push(step);
+    setHistoryTick((n) => n + 1);
+    apply(step.before);
+  }, [apply]);
+  const redo = useCallback(() => {
+    const step = redoStack.current.pop();
+    if (!step) return;
+    undoStack.current.push({ ...step, at: 0 });
+    setHistoryTick((n) => n + 1);
+    apply(step.after);
+  }, [apply]);
+  useEffect(() => {
+    setDraft({});
+    undoStack.current = [];
+    redoStack.current = [];
+  }, [theme.id]);
+  // Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (or Ctrl+Y), except while typing in a
+  // field, where the field's own undo is the one wanted.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+      else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redo(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo]);
+  /**
+   * A click on a box gives it the keyboard, so the arrow keys and Delete act
+   * on what was just clicked. The drag handlers cancel the press's default,
+   * which is what used to keep focus from ever arriving.
+   */
+  const focusGroup = (e: React.PointerEvent) =>
+    ((e.currentTarget as HTMLElement).closest('[role="group"]') as HTMLElement | null)?.focus({ preventScroll: true });
 
   // Which screen this design is for. Stored on the theme, so it opens on the
   // same screen next time; using it on that screen is a separate, explicit step.
@@ -244,6 +319,7 @@ export function ThemeDesigner({
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     pipDrag.current = { which, mode, sx: e.clientX, sy: e.clientY, start: pipStart() };
+    focusGroup(e);
   }
   function pipMove(e: React.PointerEvent) {
     const d = pipDrag.current;
@@ -285,6 +361,7 @@ export function ThemeDesigner({
     if (!d) return;
     e.preventDefault();
     e.stopPropagation();
+    nudging.current = true;
     if (cornerMode) {
       const v = cornerLayout(looks.pip ?? {}, parseTextFrame(row.textFrame)).video;
       const box = { ...v, x: round(Math.min(100 - v.w, Math.max(0, v.x + d[0]))), y: round(Math.min(100 - v.h, Math.max(0, v.y + d[1]))) };
@@ -310,6 +387,7 @@ export function ThemeDesigner({
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     extraDrag.current = { which, mode, sx: e.clientX, sy: e.clientY, start: extraBox(which) };
+    focusGroup(e);
   }
   function extraMove(e: React.PointerEvent) {
     const d = extraDrag.current;
@@ -334,11 +412,24 @@ export function ThemeDesigner({
     setLiveExtra(null);
   }
   function extraKeyDown(e: React.KeyboardEvent, which: "logo" | "tag") {
+    if (e.key === "Delete" || e.key === "Backspace") {
+      e.preventDefault();
+      e.stopPropagation();
+      setCaptureLook(extraLayout, which === "logo" ? { brandLogo: null } : { brandTag: null });
+      canvasRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      (e.currentTarget as HTMLElement).blur();
+      return;
+    }
     const step = e.shiftKey ? 5 : 1;
     const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (!d) return;
     e.preventDefault();
     e.stopPropagation();
+    nudging.current = true;
     const b = extraBox(which);
     setCaptureLook(extraLayout, { [extraKey(which)]: { ...b, x: round(Math.min(100 - b.w, Math.max(0, b.x + d[0]))), y: round(Math.min(100 - b.h, Math.max(0, b.y + d[1]))) } });
   }
@@ -357,6 +448,7 @@ export function ThemeDesigner({
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     bandDrag.current = { mode, sx: e.clientX, sy: e.clientY, start: bandBox() };
+    focusGroup(e);
   }
   function bandMove(e: React.PointerEvent) {
     const d = bandDrag.current;
@@ -386,6 +478,7 @@ export function ThemeDesigner({
     if (!d) return;
     e.preventDefault();
     e.stopPropagation();
+    nudging.current = true;
     const b = bandBox();
     setCaptureLook("overlay", { overlayBandPos: { x: round(Math.min(100 - b.w, Math.max(0, b.x + d[0]))), y: round(Math.min(100 - b.h, Math.max(0, b.y + d[1]))) } });
   }
@@ -454,6 +547,7 @@ export function ThemeDesigner({
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     layerDrag.current = { mode, sx: e.clientX, sy: e.clientY, start: { ...l } };
     setSelectedLayer(l.id);
+    canvasRef.current?.focus({ preventScroll: true });
   }
   function layerMove(e: React.PointerEvent) {
     const d = layerDrag.current;
@@ -482,6 +576,7 @@ export function ThemeDesigner({
     e.preventDefault();
     e.stopPropagation();
     setSelectedLayer(null);
+    canvasRef.current?.focus({ preventScroll: true });
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = { h, sx: e.clientX, sy: e.clientY, start: { ...box } };
   }
@@ -619,6 +714,20 @@ export function ThemeDesigner({
   ];
   /** Arrow keys nudge the selection half a percent; with Shift, five. */
   const nudge = (e: React.KeyboardEvent) => {
+    // Delete takes away the selected picture, video or camera. The words'
+    // box is not something that can be deleted, so it ignores the key.
+    if ((e.key === "Delete" || e.key === "Backspace") && selected) {
+      e.preventDefault();
+      saveLayers(layers.filter((l) => l.id !== selected.id));
+      setSelectedLayer(null);
+      return;
+    }
+    if (e.key === "Escape" && selected) {
+      e.preventDefault();
+      e.stopPropagation();
+      setSelectedLayer(null);
+      return;
+    }
     const step = e.shiftKey ? 5 : 0.5;
     const d: Record<string, Partial<TextFrame>> = {
       ArrowLeft: { x: selBox.x - step },
@@ -629,6 +738,8 @@ export function ThemeDesigner({
     const move = d[e.key];
     if (!move) return;
     e.preventDefault();
+    e.stopPropagation();
+    nudging.current = true;
     placeSelected(move);
   };
 
@@ -860,7 +971,7 @@ export function ThemeDesigner({
                         key={which}
                         role="group"
                         tabIndex={0}
-                        aria-label={`${label}. Drag to move, arrow keys to nudge.`}
+                        aria-label={`${label}. Drag to move, arrow keys to nudge, Delete to remove.`}
                         onPointerDown={(e) => extraBegin(e, which, "move")}
                         onPointerMove={extraMove}
                         onPointerUp={extraEnd}
@@ -944,7 +1055,15 @@ export function ThemeDesigner({
                   {x.label}
                 </button>
               ))}
-              <span className="ml-auto text-[11px] text-[var(--v-text-faint)]">
+              <span className="ml-auto flex items-center gap-1">
+                <button type="button" onClick={undo} disabled={!undoStack.current.length} title="Undo (Ctrl+Z)" aria-label="Undo" className="grid h-7 w-7 place-items-center rounded-md border border-[var(--v-border)] hover:border-[var(--v-accent)] disabled:opacity-40">
+                  <Undo2 className="h-3.5 w-3.5" />
+                </button>
+                <button type="button" onClick={redo} disabled={!redoStack.current.length} title="Redo (Ctrl+Shift+Z)" aria-label="Redo" className="grid h-7 w-7 place-items-center rounded-md border border-[var(--v-border)] hover:border-[var(--v-accent)] disabled:opacity-40">
+                  <Redo2 className="h-3.5 w-3.5" />
+                </button>
+              </span>
+              <span className="text-[11px] text-[var(--v-text-faint)]">
                 {stageMode ? "Saved as you go." : layoutTab === "overlay" ? "Drag the band, the logo or the tag to move them, a corner to resize. Saved as you go." : layoutTab === "pip" ? (cornerMode ? "Drag the video anywhere, its handle to resize. The words move round it. Saved as you go." : "Drag the video and the words to place them, the corner to resize. Saved as you go.") : "Drag the box to move it, its edges to resize. Saved as you go."}
               </span>
             </div>
@@ -1108,7 +1227,7 @@ export function ThemeDesigner({
                 </div>
               )}
               <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
-                Acts on {selected ? <b className="text-sky-300">{selected.name}</b> : <b className="text-[var(--v-accent)]">the words</b>}. Numbers are percent of the slide. Click the slide and use the arrow keys to nudge; hold Shift for bigger steps.
+                Acts on {selected ? <b className="text-sky-300">{selected.name}</b> : <b className="text-[var(--v-accent)]">the words</b>}. Numbers are percent of the slide. Click an item and use the arrow keys to nudge it (Shift for bigger steps); Delete removes a picture, video, logo or tag, Escape lets go, and Ctrl+Z undoes.
               </p>
               </div>
 
