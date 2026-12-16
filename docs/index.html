@@ -50,7 +50,7 @@
   ],
   "applicationCategory": "MultimediaApplication",
   "applicationSubCategory": "Church presentation and live production software",
-  "operatingSystem": "Windows, macOS, Linux",
+  "operatingSystem": "Windows, macOS, Linux, Android, iPadOS",
   "description": "Vifug is free presentation and live-production software for churches, media houses, presenters, events and schools. It projects song lyrics, Bible verses, slides, pictures and video to one or more screens with a Preview to Live workflow, adds cameras, lower thirds and speaker name bars, and streams the result to YouTube, Facebook, Twitch or any RTMP server. It works without internet.",
   "url": "https://vifug.com/",
   "downloadUrl": "https://vifug.com/download.html",
@@ -113,7 +113,7 @@
     {
       "@type": "Question",
       "name": "What is Vifug?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Vifug is free presentation software for churches, media houses, presenters, events and schools. It puts song lyrics, Bible verses, slides, pictures and video on your projector or TV, with a Preview to Live workflow so nothing appears until you send it. It also handles cameras, lower thirds and speaker name bars, and can stream the result to YouTube, Facebook and Twitch. It runs on Windows, macOS and Linux and works without internet." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Vifug is free presentation software for churches, media houses, presenters, events and schools. Churches use it for songs, the Bible and service plans; media houses use it for titles, lower thirds, cameras and the stream; presenters use it for slides, pictures and video only, with no songs or Bible in the way. It puts all of this on your projector or TV with a Preview to Live workflow, so nothing appears until you send it, and it can stream the result to YouTube, Facebook and Twitch. It runs on Windows, macOS and Linux, there is a tablet app for Android and iPad, and it works without internet." }
     },
     {
       "@type": "Question",
@@ -163,7 +163,7 @@
     {
       "@type": "Question",
       "name": "Which platforms are supported?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Windows (installer), macOS (DMG) and Linux (AppImage)." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Windows (installer), macOS (DMG) and Linux (AppImage) for computers, and a tablet app for Android tablets (APK) and iPad. The tablet app runs the whole of Vifug on the tablet, with no computer and no internet. NDI, streaming, recording and the phone remote need the desktop app." }
     },
     {
       "@type": "Question",
@@ -534,6 +534,8 @@
   .about-name { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
   .about-version { font-weight: 400; color: var(--faint); font-size: 13px; margin-left: 4px; }
   .about-tagline { color: var(--dim); font-size: 13px; margin-top: 3px; }
+  .about-text { color: var(--dim); font-size: 14px; line-height: 1.6; margin: 0 0 12px; }
+  .about-text a { color: var(--live); }
   .about-made { display: flex; align-items: center; gap: 7px; color: var(--dim); font-size: 13.5px; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid var(--line-soft); }
   .about-made a { color: var(--live); font-weight: 600; }
   .about-made a:hover { text-decoration: underline; }
@@ -827,7 +829,7 @@
     <div class="band-head center">
       <span class="eyebrow" data-aos="fade-up">Who it's for</span>
       <h2 data-aos="fade-up" data-aos-delay="60">Built for any media team</h2>
-      <p data-aos="fade-up" data-aos-delay="120">Tell Vifug what it is for on first run and it shows only what that kind of team needs. Switch any time - nothing is deleted.</p>
+      <p data-aos="fade-up" data-aos-delay="120">Tell Vifug what it is for on first run - <b>Church</b>, <b>Media &amp; entertainment</b> or <b>Presentations only</b> - and it shows only what that kind of team needs. Switch any time - nothing is deleted.</p>
     </div>
     <div class="who">
       <div class="who-card" data-aos="fade-up"><h3>Churches &amp; ministries</h3><p>Hymns and worship songs, an offline Bible in 31 versions, service plans and auto-follow that keeps up with the preacher.</p><p class="uses">Sunday services · conventions · online church</p></div>
@@ -1061,14 +1063,14 @@
       <h2 data-aos="fade-up" data-aos-delay="60">Good to know</h2>
     </div>
     <div class="faq" data-aos="fade-up" data-aos-delay="120">
-      <details open><summary>What is Vifug?</summary><div class="a">Vifug is free presentation software for churches, media houses, presenters, events and schools. It puts song lyrics, Bible verses, slides, pictures and video on your projector or TV, with a Preview to Live workflow so nothing appears until you send it. It also handles cameras, lower thirds and speaker name bars, and can stream the result to YouTube, Facebook and Twitch. It runs on Windows, macOS and Linux and works without internet.</div></details>
+      <details open><summary>What is Vifug?</summary><div class="a">Vifug is free presentation software for churches, media houses, presenters, events and schools. Churches use it for songs, the Bible and service plans; media houses use it for titles, lower thirds, cameras and the stream; presenters use it for slides, pictures and video only, with no songs or Bible in the way. It puts all of this on your projector or TV with a Preview to Live workflow, so nothing appears until you send it, and it can stream the result to YouTube, Facebook and Twitch. It runs on Windows, macOS and Linux, there is a tablet app for Android and iPad, and it works without internet.</div></details>
       <details><summary>Can I lay the operator screen out like OBS?</summary><div class="a">Yes. Settings, Layout offers two shapes for the operator's own screen. Vifug, the original, puts the words in the middle with preview and live in a rail down the right. Broadcast puts preview and live across the top at full size and turns the list, the slides and the controls into docks underneath, the way OBS and other streaming desks are laid out. Nothing is missing from either one and the screen changes as you click, with no restart. The choice is remembered per device, so the laptop at the desk and a phone at the back can differ. This is about the operator's screen only - it changes nothing the congregation or the stream sees.</div></details>
       <details><summary>Is Vifug really free?</summary><div class="a">Yes - free to download, install and use on as many machines as your church needs. No licence fee, no per-seat cost, no watermark and no subscription. Anything you make with it - your songs, slides and recordings - is entirely yours, including for services you stream or charge admission to.</div></details>
       <details><summary>Can I modify it or build my own version?</summary><div class="a">Vifug is free to <em>use</em>, but it is not open source - the software remains the property of its author, and copying, modifying or redistributing it needs written permission. That permission is often given freely for reasonable requests, so <a href="#contact">just ask</a>.</div></details>
       <details><summary>Can I use Vifug outside church?</summary><div class="a">Yes. On first launch you choose what it is for: Church, Media &amp; entertainment, or Presentations only. Outside church the Bible and the hymn library are hidden and you start with a few public-domain songs, with the same projector, screens, capture and streaming tools. Nothing is deleted, so you can switch back to Church in Settings any time.</div></details>
       <details><summary>Does it work without internet?</summary><div class="a">Everything you need to run a service works offline: songs, the whole Bible, themes, slides, your settings, the projector, the stage display and the phone remote on your own Wi-Fi. Church Wi-Fi going down will never take your lyrics down. A few optional extras do use the internet: Deepgram speech recognition for AI auto-follow (the on-device engine works offline once its model is downloaded), searching for a song or importing lyrics from a link, pairing a phone camera, and checking for updates.</div></details>
-      <details><summary>Do I have to install anything?</summary><div class="a">Not to try it. Vifug also runs in a browser at <a href="https://app.vifug.com" target="_blank" rel="noreferrer">app.vifug.com</a> - the same operator screen, projector, stage display and phone remote, with nothing to install and no need for the devices to share a Wi-Fi network. Install the desktop app for Sunday: it works with no internet at all and sends NDI straight onto your network. <a href="guide.html#hosted">Chapter 15 of the guide</a> sets out what differs.</div></details>
-      <details><summary>Which platforms are supported?</summary><div class="a">Windows (installer), macOS (DMG) and Linux (AppImage). All three are on the <a href="download.html">download page</a>, with the first-run steps for each.</div></details>
+      <details><summary>Do I have to install anything?</summary><div class="a">Not to try it. Vifug also runs in a browser at <a href="https://app.vifug.com" target="_blank" rel="noreferrer">app.vifug.com</a> - the same operator screen, projector, stage display and phone remote, with nothing to install and no need for the devices to share a Wi-Fi network. Install the desktop app for Sunday: it works with no internet at all and sends NDI straight onto your network. <a href="guide.html#hosted">Chapter 17 of the guide</a> sets out what differs.</div></details>
+      <details><summary>Which platforms are supported?</summary><div class="a">Windows (installer), macOS (DMG) and Linux (AppImage) for computers, and a tablet app for Android tablets (APK) and iPad. The tablet app runs the whole of Vifug on the tablet, with no computer and no internet; NDI, streaming, recording and the phone remote need the desktop app. All of them are on the <a href="download.html">download page</a>, the tablet files under <a href="download.html#tablets">Vifug on a tablet</a>.</div></details>
       "acceptedAnswer": { "@type": "Answer", "text": "Yes. Besides a reference read out (\"John three sixteen\") and a verse quoted word for word, Vifug ranks the verses that share the key words of what was said and offers the best match with a confidence figure; it waits until the same verse stays on top so the preview does not flicker. You choose, for each of the three, whether it goes to Preview or straight to the live screen. For wording that shares no words with the verse, an optional on-device AI model (a one-time download of about 23 MB, then offline) matches by meaning instead. It is a guess either way, which is why the confidence is always shown." }
       <details><summary>Can I use my phone as a camera?</summary><div class="a">Yes. In the capture picker, scan the QR code with the phone and tap Send my camera (or share a computer's screen). It then works like any other camera: full screen, under lyrics, or beside scripture. The picture travels directly between the devices over your Wi-Fi; only the pairing uses the internet, because phones only allow their camera on a secure page.</div></details>
       <details><summary>How do I set up AI auto-follow?</summary><div class="a">Pick an engine in Settings → AI auto-follow. <b>Deepgram</b> is fast and needs a free key: follow the <a href="deepgram-api-key.html">Deepgram API key guide</a> and paste it in. <b>On this machine</b> runs a Whisper speech model on your own computer: no key, no account, and once the model is downloaded no internet, slower and rougher than Deepgram. It has a setting for accented English, a language picker, and lets you choose any Whisper model from Hugging Face.</div></details>
@@ -1133,7 +1135,7 @@
   <div class="wrap">
     <span class="eyebrow" style="justify-content:center" data-aos="fade-up">Get started</span>
     <h2 data-aos="fade-up" data-aos-delay="60">Your next service, one download away</h2>
-    <p data-aos="fade-up" data-aos-delay="120">Free forever for your church. Windows, macOS and Linux - with the whole library already inside.</p>
+    <p data-aos="fade-up" data-aos-delay="120">Free forever, for churches, media houses and presenters. Windows, macOS and Linux - with the whole library already inside - and a <a href="download.html#tablets">tablet app</a> for Android and iPad.</p>
     <div class="dl-row" style="justify-content:center" data-aos="fade-up" data-aos-delay="180">
       <a class="btn btn-live btn-lg" href="download.html">Download Vifug</a>
       <a class="btn btn-lg" href="guide.html">Read the guide</a>
@@ -1158,6 +1160,17 @@
           <p class="about-tagline">Free, offline-first live presentation software for churches, media houses and presenters.</p>
         </div>
       </div>
+      <p class="about-text">
+        Vifug puts lyrics, scripture, slides, pictures, video and cameras on your screens and your stream.
+        <b>Churches</b> use it for songs, the Bible and the service plan. <b>Media houses</b> - TV, radio
+        visuals, studios and live-stream teams - use it for titles, lower thirds, tickers, cameras and an NDI or
+        OBS feed. <b>Presenters</b> use it for slides, pictures and video only: choose Presentations only and the
+        songs and the Bible stay out of the way.
+      </p>
+      <p class="about-text">
+        It runs on Windows, macOS and Linux, and there is a <a href="download.html#tablets">tablet app for Android
+        and iPad</a> that runs the whole of Vifug on the tablet, with no computer and no internet.
+      </p>
       <p class="about-made">
         <svg class="heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-6.7-4.35-9.3-8.1C1 10.2 1.7 6.9 4.6 5.4c2.2-1.1 4.6-.4 6 1.3l1.4 1.7 1.4-1.7c1.4-1.7 3.8-2.4 6-1.3 2.9 1.5 3.6 4.8 1.9 7.5C18.7 16.65 12 21 12 21Z"/></svg>
         Made by Victor Abah

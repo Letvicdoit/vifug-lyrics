@@ -4468,6 +4468,39 @@ function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
           around the way a live event actually runs: you cue what is coming next in preview, then send it
           to the screen when the moment arrives, so nothing reaches the audience before you mean it to.
         </p>
+        <ul className="mt-3 space-y-1.5 text-[14px] leading-relaxed text-[var(--v-text-dim)]">
+          <li>
+            <span className="font-semibold text-[var(--v-text)]">Churches:</span> songs and hymns, the Bible,
+            service plans and AI auto-follow for the preacher and the worship leader.
+          </li>
+          <li>
+            <span className="font-semibold text-[var(--v-text)]">Media houses:</span> TV, studios and live-stream
+            teams use it for titles, lower thirds, tickers, cameras and a clean NDI or OBS feed, and stream
+            straight to YouTube, Facebook and Twitch.
+          </li>
+          <li>
+            <span className="font-semibold text-[var(--v-text)]">Presenters:</span> slides, PowerPoint and PDF
+            decks, pictures and video only, with no songs or Bible in the way.
+          </li>
+        </ul>
+        <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--v-text-faint)]">
+          Choose Church, Media &amp; entertainment or Presentations only in General, under What Vifug is for.
+          It hides what that kind of team does not use, and nothing is deleted.
+        </p>
+        <p className="mt-3 text-[14px] leading-relaxed text-[var(--v-text-dim)]">
+          Vifug runs on Windows, macOS and Linux, in a browser, and as a tablet app for Android tablets and
+          iPad. The tablet app runs the whole of Vifug on the tablet, with no computer and no internet, and
+          puts the live output on a projector plugged into it.{" "}
+          <a
+            href={`${DOWNLOAD_PAGE}#tablets`}
+            target="_blank"
+            rel="noreferrer"
+            className="text-[var(--v-accent)] hover:underline"
+          >
+            Get the tablet app
+          </a>
+          .
+        </p>
         <p className="mt-3 text-[14px] leading-relaxed text-[var(--v-text-dim)]">
           Everything lives on your computer. Your songs, Bible versions, media and service plans are
           stored in a local database and a folder in your Documents, so the app opens and runs at full
@@ -4568,7 +4601,7 @@ function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
         </p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {[
-            ["Give once", "A gift of any size keeps development going and the app free for every church."],
+            ["Give once", "A gift of any size keeps development going and the app free for everyone who uses it."],
             ["Give monthly", "Regular support lets us plan ahead."],
             ["Sponsor as a church or business", "Put your name behind a feature, or fund one your church has asked for."],
             ["Give your time or skills", "Translate Vifug, test new builds, add songs or Bible versions in your language."],
@@ -4611,7 +4644,7 @@ function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
           <span className="font-medium text-[var(--v-text)]">Victor Abah</span>
         </p>
         <p className="mt-2.5 text-[12px] leading-relaxed text-[var(--v-text-dim)]">
-          Vifug is free for your church to download, install and use on as many machines as
+          Vifug is free for your church, media house or event to download, install and use on as many machines as
           you need, with no licence fee and no per-seat cost. Anything you make with it - your songs,
           slides and recordings - is entirely yours.
         </p>

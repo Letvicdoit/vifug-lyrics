@@ -13,7 +13,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>How to use Vifug - guide with videos: lyrics, Bible, themes, streaming</title>
-<meta name="description" content="Step-by-step guide to Vifug with short videos: put a song or Bible verse on screen, design themes and lower thirds, stream to YouTube and Facebook, use cameras, and move your library to another computer." />
+<meta name="description" content="Step-by-step guide to Vifug with short videos: put a song or Bible verse on screen, design themes and lower thirds, run a timer schedule, choose the audience screen and extra screens, stream to YouTube and Facebook, use cameras, and move your library to another computer." />
 <link rel="canonical" href="https://vifug.com/guide.html" />
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
 <meta name="theme-color" content="#080a0f" />
@@ -322,6 +322,74 @@
     "@type": "HowToStep",
     "name": "Clear the screen",
     "text": "Press Blank to hide the words for a moment, or Clear to take everything off when the song ends."
+   }
+  ]
+ }
+]
+</script>
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to run a timer schedule for a whole service in Vifug",
+  "step": [
+   {
+    "@type": "HowToStep",
+    "name": "Write the schedule",
+    "text": "Open Settings, Timer. Under Schedule, press Add item for each part of the service and give it a name and a length."
+   },
+   {
+    "@type": "HowToStep",
+    "name": "Give an item a start time if it must wait",
+    "text": "Fill in Start at to hold an item until that time. If the item before runs late, it starts straight away."
+   },
+   {
+    "@type": "HowToStep",
+    "name": "Choose the screens",
+    "text": "Under Show it on, tick Main screen, Stage display or Stream."
+   },
+   {
+    "@type": "HowToStep",
+    "name": "Start it",
+    "text": "Turn the timer on and press Start schedule in the Timer panel, or set Start the schedule by itself at a time of day."
+   },
+   {
+    "@type": "HowToStep",
+    "name": "Steer it",
+    "text": "Use Next, Back and Stop in the Timer panel, or click an item to jump to it."
+   }
+  ]
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to choose the audience screen, add more screens and set what the online audience sees in Vifug",
+  "step": [
+   {
+    "@type": "HowToStep",
+    "name": "Pick the audience screen",
+    "text": "Right-click the Preview or Live picture and choose a monitor under Send to screen, or use Send here in Settings, General, Projector output."
+   },
+   {
+    "@type": "HowToStep",
+    "name": "Add more screens",
+    "text": "In Settings, Streaming and output, Extra screens, press Add a screen, then Open window on a monitor or Copy link for another device."
+   },
+   {
+    "@type": "HowToStep",
+    "name": "Decide what each screen shows",
+    "text": "In Settings, Lyrics, Theme for each screen, tick follows the live screen and choose which kinds of content and which theme it shows."
+   },
+   {
+    "@type": "HowToStep",
+    "name": "Choose the online picture",
+    "text": "In Settings, Streaming and output, What the online audience sees, choose Same as the room or Lower third over the camera."
+   },
+   {
+    "@type": "HowToStep",
+    "name": "Send the stream",
+    "text": "Press Go live to stream from the desktop app, or add the Stream / OBS source to OBS or vMix, or turn on NDI output."
    }
   ]
  }
@@ -667,6 +735,8 @@
       <a href="#tv" data-id="tv"><span class="drawer-num">26</span><span class="drawer-t">Vifug TV (Android TV)</span></a>
       <a href="#tablet" data-id="tablet"><span class="drawer-num">27</span><span class="drawer-t">Tablet app (Android &amp; iPad)</span></a>
       <a href="#stage" data-id="stage"><span class="drawer-num">29</span><span class="drawer-t">The stage display</span></a>
+      <a href="#screens" data-id="screens"><span class="drawer-num">30</span><span class="drawer-t">Audience screen, extra screens &amp; online audience</span></a>
+      <a href="#multiview" data-id="multiview"><span class="drawer-num">31</span><span class="drawer-t">Multiview</span></a>
     </div>
     <div class="drawer-group">
       <p class="drawer-head">Video, media & sound</p>
@@ -676,7 +746,7 @@
       <a href="#media" data-id="media"><span class="drawer-num">13</span><span class="drawer-t">Media</span></a>
       <a href="#sound" data-id="sound"><span class="drawer-num">14</span><span class="drawer-t">Sound</span></a>
       <a href="#autofollow" data-id="autofollow"><span class="drawer-num">20</span><span class="drawer-t">AI auto-follow</span></a>
-      <a href="#overlays" data-id="overlays"><span class="drawer-num">21</span><span class="drawer-t">Timer, announcement &amp; logo</span></a>
+      <a href="#overlays" data-id="overlays"><span class="drawer-num">21</span><span class="drawer-t">Timer &amp; schedule, announcement &amp; logo</span></a>
       <a href="#designer" data-id="designer"><span class="drawer-num">23</span><span class="drawer-t">The theme designer</span></a>
     </div>
     <div class="drawer-group">
@@ -701,7 +771,7 @@
     <span class="eyebrow">The complete guide</span>
     <h1>Running a service in Vifug</h1>
     <p class="sub">
-      Everything from your first launch to a full Sunday morning: the library, the Preview → Live workflow that
+      Everything from your first launch to a full Sunday morning, a live show or a talk with slides: the library, the Preview → Live workflow that
       makes mistakes hard to make, the offline Bible, and every screen Vifug can light up at once. Grab a coffee -
       by the end of this page you'll know the app better than most media teams learn it in a month.
     </p>
@@ -754,6 +824,8 @@
         <a href="#tv"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg></span><b>26</b><span class="toc-t">Vifug TV (Android TV)</span></a>
         <a href="#tablet"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span><b>27</b><span class="toc-t">Tablet app</span></a>
         <a href="#stage"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M6 7h5"/></svg></span><b>29</b><span class="toc-t">The stage display</span></a>
+        <a href="#screens"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="13" height="9" rx="1.5"/><rect x="9" y="11" width="13" height="9" rx="1.5"/></svg></span><b>30</b><span class="toc-t">Audience, extra screens &amp; online</span></a>
+        <a href="#multiview"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg></span><b>31</b><span class="toc-t">Multiview</span></a>
       </div>
     </div>
     <div class="toc-group">
@@ -765,7 +837,7 @@
         <a href="#media"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span><b>13</b><span class="toc-t">Media</span></a>
         <a href="#sound"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span><b>14</b><span class="toc-t">Sound</span></a>
         <a href="#autofollow"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg></span><b>20</b><span class="toc-t">AI auto-follow</span></a>
-        <a href="#overlays"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M6 7h4M18 13h-3"/><path d="M8 21h8"/></svg></span><b>21</b><span class="toc-t">Timer, announcement &amp; logo</span></a>
+        <a href="#overlays"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M6 7h4M18 13h-3"/><path d="M8 21h8"/></svg></span><b>21</b><span class="toc-t">Timer &amp; schedule, announcement &amp; logo</span></a>
         <a href="#designer"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="12" width="10" height="5" rx="1"/></svg></span><b>23</b><span class="toc-t">The theme designer</span></a>
       </div>
     </div>
@@ -907,7 +979,7 @@
         <div class="mini-card">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
           <h3>Import</h3>
-          <p>Paste plain text and Vifug auto-detects verses and choruses, import <span class="inline-code">.pro6</span>, <span class="inline-code">.pro</span>, <span class="inline-code">.txt</span> and <span class="inline-code">.docx</span> files straight from ProPresenter or a document, bring a whole EasyWorship 2009, 6 or 7 library across with <b>From EasyWorship</b> (the desktop app finds it on the computer and imports every song at once), import the songs in an EasyWorship schedule (<span class="inline-code">.ewsx</span> or <span class="inline-code">.ews</span>), or paste a link to a lyrics page with <b>From a link</b> and Vifug fetches and fills in the text for you to review before importing. It looks for the song on the page rather than copying the whole page, then reads it over like a person would: chord lines, timestamps, a doubled copy and the title heading are taken out, and a notice lists what was changed or warns when the result does not look like a song. No link? Press <b>Search online</b>, type a song name, and pick from the matches in the open LRCLIB lyrics database. Most current songs are copyrighted, so make sure your church or event is licensed (for example through CCLI) before displaying one. To bring a whole library - songs, presentations and media - over from another computer, see <a href="#library-move">chapter 23</a>.</p>
+          <p>Paste plain text and Vifug auto-detects verses and choruses, import <span class="inline-code">.pro6</span>, <span class="inline-code">.pro</span>, <span class="inline-code">.txt</span> and <span class="inline-code">.docx</span> files straight from ProPresenter or a document, bring a whole EasyWorship 2009, 6 or 7 library across with <b>From EasyWorship</b> (the desktop app finds it on the computer and imports every song at once), import the songs in an EasyWorship schedule (<span class="inline-code">.ewsx</span> or <span class="inline-code">.ews</span>), or paste a link to a lyrics page with <b>From a link</b> and Vifug fetches and fills in the text for you to review before importing. It looks for the song on the page rather than copying the whole page, then reads it over like a person would: chord lines, timestamps, a doubled copy and the title heading are taken out, and a notice lists what was changed or warns when the result does not look like a song. No link? Press <b>Search online</b>, type a song name, and pick from the matches in the open LRCLIB lyrics database. Most current songs are copyrighted, so make sure your church or event is licensed (for example through CCLI) before displaying one. To bring a whole library - songs, presentations and media - over from another computer, see <a href="#library-move">chapter 24</a>.</p>
         </div>
         <div class="mini-card">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5Z"/></svg></div>
@@ -1176,6 +1248,18 @@
         <img width="2344" height="1712" src="img/app-text-margin.png" alt="The Text margin control in Settings: a diagram of the screen beside Top, Right, Bottom and Left sliders" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12))">
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">Start on "Same on all edges"; switch to "Set each edge" only when one side of the picture is being cut off.</figcaption>
       </figure>
+      <p>
+        Above the sliders are one-click margins: <b>Edge to edge 2%</b>, <b>Action safe 3.5%</b>, <b>Title safe 5%</b>
+        and <b>Comfortable 8%</b>. A smaller margin fits more words; a larger one keeps them clear of an edge the
+        screen crops. While you move a slider or press one of these, the <b>Live preview</b> at the top draws a red line
+        where the words stop and an amber dashed line at the broadcast title-safe edge. The <b>Margin guide</b> button on
+        the preview turns the lines off.
+      </p>
+      <p>
+        To see the lines on the real screen, turn on <b>Margin guide on the projector</b> in
+        <span class="inline-code">Settings &rsaquo; General &rsaquo; Projector output</span>. It is off by default. The
+        room sees the lines too, so turn it off again before the service.
+      </p>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Giving one song its own look</h3>
       <p class="lead">
@@ -1196,7 +1280,7 @@
         A line of text that scrolls along the bottom or the top of the screen - the notice that has to reach
         everyone whatever else is showing. Set it in <span class="inline-code">Settings &rsaquo; General &rsaquo; Announcement ticker</span>:
         type the message, choose whether it scrolls along the bottom or the top, set the speed, and pick the bar and text colours. Step by step, with
-        screenshots, in <a href="#overlays">chapter 20</a>.
+        screenshots, in <a href="#overlays">chapter 21</a>.
       </p>
       <div class="callout tip">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M15.09 14a5 5 0 1 0-6.18 0c.86.63 1.09 1.15 1.09 2h4c0-.85.23-1.37 1.09-2Z"/></svg>
@@ -1262,14 +1346,14 @@
         <div class="mini-card">
           <div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
           <h3>Projector</h3>
-          <p>Connect a screen and Vifug projects onto it by itself - there is nothing to press. To send it somewhere else, turn it off, or pick between two screens, see <a href="#projection">chapter 13</a>.</p>
+          <p>Connect a screen and Vifug projects onto it by itself - there is nothing to press. To send it somewhere else, turn it off, or pick between two screens, see <a href="#projection">chapter 15</a>.</p>
         </div>
         <div class="mini-card">
           <div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div>
           <h3>Stage display & remote</h3>
           <p>Open the stage URL on a screen facing the worship team for current + next slide and your service notes, and the remote URL on a phone to advance slides while you walk the stage.</p>
           <p>Press <b>Stage</b> in the top bar to see that screen from the desk, put it on a monitor in one click, or turn off the parts the platform does not need - <a href="#stage">chapter 29</a>.</p>
-          <p>The remote asks for a <b>PIN</b> the first time each phone connects - find it in <span class="inline-code">Settings → Streaming &amp; output → Outputs &amp; companion screens</span>. Everyone on your Wi-Fi can reach the remote page, so the PIN is what stops a stranger blanking the screen mid-service. Each phone remembers it, so you only type it once. On a hosted Vifug the same PIN is the only thing standing between a stranger and your live screen, because the phone no longer has to be on your Wi-Fi at all - see <a href="#hosted">Chapter 16</a>.</p>
+          <p>The remote asks for a <b>PIN</b> the first time each phone connects - find it in <span class="inline-code">Settings → Streaming &amp; output → Outputs &amp; companion screens</span>. Everyone on your Wi-Fi can reach the remote page, so the PIN is what stops a stranger blanking the screen mid-service. Each phone remembers it, so you only type it once. On a hosted Vifug the same PIN is the only thing standing between a stranger and your live screen, because the phone no longer has to be on your Wi-Fi at all - see <a href="#hosted">Chapter 17</a>.</p>
         </div>
         <div class="mini-card">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></div>
@@ -1577,7 +1661,7 @@
         </li>
         <li>
           <h3>Lyrics over video</h3>
-          <p>The video fills the screen and your lyrics or scripture sit on top of it. By default the words are centred over the whole picture. Cue a source with this layout and a settings panel appears in the <b>Capture</b> section of the Media tab where you switch to a sized <b>Lower third</b> band instead, with its own width, height and backdrop - see <a href="#media">Chapter 12</a> for that panel. (<span class="inline-code">Settings → Look &amp; feel → Display mode</span> still governs ordinary slides that aren't over live video.)</p>
+          <p>The video fills the screen and your lyrics or scripture sit on top of it. By default the words are centred over the whole picture. Cue a source with this layout and a settings panel appears in the <b>Capture</b> section of the Media tab where you switch to a sized <b>Lower third</b> band instead, with its own width, height and backdrop - see <a href="#media">Chapter 13</a> for that panel. (<span class="inline-code">Settings → Look &amp; feel → Display mode</span> still governs ordinary slides that aren't over live video.)</p>
           <p>The text colour and outline you already use still apply. Over a bright or busy picture, turn on the text outline or shadow so words stay readable when the shot changes.</p>
         </li>
         <li>
@@ -1671,7 +1755,7 @@
         be heard.
       </p>
       <ul style="margin:10px 0 0 18px;line-height:1.75">
-        <li><b>Lyrics</b> - the background songs use, unless a song carries its own (see <a href="#look">Chapter 05</a>).</li>
+        <li><b>Lyrics</b> - the background songs use, unless a song carries its own (see <a href="#look">Chapter 06</a>).</li>
         <li><b>Bible</b> - scripture can have a quieter background than the songs; setting one here switches scripture off sharing the lyric background.</li>
         <li><b>Presentations</b> - what shows behind deck slides that have no picture of their own. A slide with its own background still wins, and so does a background set on the deck itself (below).</li>
       </ul>
@@ -1685,7 +1769,7 @@
       <p>
         The <b>Capture</b> section keeps every camera, HDMI capture card, screen, window, phone
         and YouTube link you use under <b>My captures</b>, so switching between them on a Sunday
-        is one click. Press <b>Add capture</b> and the picker from <a href="#video">Chapter 11</a>
+        is one click. Press <b>Add capture</b> and the picker from <a href="#video">Chapter 12</a>
         opens: choose a source and a layout (full screen, lyrics-over-video or side-by-side), then
         <b>Add to my captures</b>. The picker stays open, so you can add the second camera and the
         lyrics laptop in the same go; press <b>Done</b> when they are all in. <b>Add and cue to
@@ -2180,7 +2264,7 @@
           opens a full-screen output on it, on a monitor no other screen is already using.</li>
         <li><b>Any other device.</b> <b>Copy link</b> gives you its address. Open that on a smart TV,
           a tablet, a laptop in the overflow room - anything with a browser on the same network, or
-          anywhere at all on a hosted Vifug (<a href="#hosted">Chapter 16</a>). A screen is only ever
+          anywhere at all on a hosted Vifug (<a href="#hosted">Chapter 17</a>). A screen is only ever
           an address, which is why the same feature covers a second projector and a phone taped to a
           music stand.</li>
       </ul>
@@ -2201,7 +2285,7 @@
         The <b>Timer</b> panel in the left sidebar runs a countdown or a count-up over the output -
         five minutes to the start of the service, how long the speaker has left, how long until the
         stream goes live. A logo can sit in a corner the same way - see
-        <a href="#overlays">chapter 20</a>.
+        <a href="#overlays">chapter 21</a>.
       </p>
       <p>
         Set the length in the minutes and seconds boxes - or take one of the <b>5m / 10m / 15m /
@@ -2298,7 +2382,7 @@
             devices have to be on the <b>same Wi-Fi</b>; a phone on mobile data is on a different
             network and will never reach the app. That rule belongs to the desktop app - a hosted
             Vifug is a website and the phone can be anywhere, see
-            <a href="#hosted">Chapter 16</a>. Add it to the home screen and it opens like an app
+            <a href="#hosted">Chapter 17</a>. Add it to the home screen and it opens like an app
             next Sunday.
           </p>
         </li>
@@ -2359,7 +2443,7 @@
           working, check there before assuming anything is broken. Your machine's address can also
           change if the church router hands out a different one; the same panel always shows the
           current link. If the page will not load at all and you are certain the Wi-Fi and PIN are
-          right, it is almost always the firewall - <a href="#firewall">Chapter 17</a> fixes that in four steps.
+          right, it is almost always the firewall - <a href="#firewall">Chapter 18</a> fixes that in four steps.
         </p>
       </div>
     </section>
@@ -2392,7 +2476,7 @@
       <ul style="margin:10px 0 0 18px;line-height:1.75">
         <li><b>No same-Wi-Fi rule.</b> A phone on mobile data works. So does a stage laptop in
           another building, and an OBS machine at a different site.</li>
-        <li><b>No firewall step.</b> <a href="#firewall">Chapter 17</a> exists for the desktop app. Hosted, there is nothing
+        <li><b>No firewall step.</b> <a href="#firewall">Chapter 18</a> exists for the desktop app. Hosted, there is nothing
           to allow through - the phone is talking to a website.</li>
         <li><b>No address to copy.</b> There is no <code>192.168.x.x</code> to find. Every surface is
           the app's own address with <code>/#/remote</code>, <code>/#/stage</code>,
@@ -2513,7 +2597,7 @@
 
       <h3>What still needs the desktop app</h3>
       <ul style="margin:10px 0 0 18px;line-height:1.75">
-        <li><b>Native NDI output.</b> The OBS bridge in <a href="#teleport">Chapter 08</a> works from a hosted deployment -
+        <li><b>Native NDI output.</b> The OBS bridge in <a href="#teleport">Chapter 09</a> works from a hosted deployment -
           point the browser source at the app's <code>/#/stream</code> address and let OBS emit NDI
           onto the venue's own network. Direct NDI out of Vifug itself is desktop-only.</li>
         <li><b>Working with no internet at all.</b> The desktop app is offline-first by design. A
@@ -2632,6 +2716,20 @@
           <p>Check for updates from the menu any time. A deliberate check always gives an answer, even when you are already on the newest version - silence in reply to a direct question just reads as broken.</p>
         </div>
       </div>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Update without leaving Vifug</h3>
+      <p>
+        In the desktop app, <b>Update Now</b> in the update window (or <b>Update now</b> on the banner) downloads the new
+        version inside Vifug, with a progress bar. <b>Hide, keep downloading</b> lets you carry on meanwhile. When it is
+        ready, press <b>Restart and update</b>: Vifug closes, installs the update and opens again by itself, in about a
+        minute. <b>Later</b> keeps it ready for when it suits you.
+      </p>
+      <ul>
+        <li><b>Mac:</b> Vifug has to be in the Applications folder. Run from the disk image, it cannot update itself.</li>
+        <li><b>Linux:</b> only the AppImage updates itself.</li>
+        <li>Anywhere Vifug cannot update itself, <b>Update now</b> opens the download page instead.</li>
+        <li>On Windows, running the installer while Vifug is open is fine: the installer closes Vifug (blanking the screens first), installs, and opens it again.</li>
+      </ul>
 
       <div class="callout tip">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M15.09 14a5 5 0 1 0-6.18 0c.86.63 1.09 1.15 1.09 2h4c0-.85.23-1.37 1.09-2Z"/></svg>
@@ -2862,7 +2960,7 @@
     <!-- 21 TIMER, ANNOUNCEMENT, LOGO -->
     <section class="chapter" id="overlays">
       <div class="chapter-head"><span class="chapter-num">CHAPTER 21</span></div>
-      <h2>Timer, announcement and logo on the live screen</h2>
+      <h2>Timer and timer schedule, announcement and logo on the live screen</h2>
       <p class="lead">
         Three things can sit over whatever is showing, whether that is a song, a verse, a video or a
         live camera: a <b>countdown timer</b>, a <b>scrolling announcement</b> and your church's
@@ -2912,7 +3010,7 @@
       <ol class="steps">
         <li>
           <h3>Write the schedule</h3>
-          <p>Press <b>Settings</b>, choose <b>Timer</b>, and use <b>Add item</b> under <b>Schedule</b>. Give each item a name and a length in minutes and seconds. The arrows move an item up or down and the bin removes it. The total length is shown under the list.</p>
+          <p>Press <b>Settings</b>, choose <b>Timer</b> (or press <b>More timer settings</b> in the Timer panel), and use <b>Add item</b> under <b>Schedule</b>. Give each item a name and a length in minutes and seconds. The arrows move an item up or down and the bin removes it. The total length is shown under the list, each item shows the time it would start <b>if started now</b>, and <b>Clear all</b> empties the list.</p>
         </li>
         <li>
           <h3>Optionally give an item a start time</h3>
@@ -3027,7 +3125,7 @@
       </ul>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">The theme designer</h3>
-      <p>The designer now has its own entry in Settings, so it opens inside the Settings window with the slide on the left and the controls on the right. It also places pictures, video and a live camera on the slide, and each screen can wear its own theme. <a href="#designer">Chapter 22 covers all of it, step by step</a>.</p>
+      <p>The designer now has its own entry in Settings, so it opens inside the Settings window with the slide on the left and the controls on the right. It also places pictures, video and a live camera on the slide, and each screen can wear its own theme. <a href="#designer">Chapter 23 covers all of it, step by step</a>.</p>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">One theme for everything, or one each</h3>
       <p>Lyrics, Bible and presentations can share a theme or each have their own. Open <b>Settings → Lyrics → Theme for each screen</b>.</p>
@@ -3107,7 +3205,7 @@
       <p>With Clean card chosen, the Layout panel has a <b>Bible reference</b> group. <b>Left / Center / Right</b> lines the reference up under (or over) the verse, and <b>Above the verse / Below the verse</b> moves it to the top or the bottom.</p>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Move songs and media from one computer to another</h3>
-      <p>The desktop app can add another computer's library to this one without replacing anything: <b>Back up now</b> on the first computer, carry the folder across, and <b>Import from another Vifug…</b> on the second. <a href="#library-move">Chapter 23 covers backup, import and restore step by step</a>.</p>
+      <p>The desktop app can add another computer's library to this one without replacing anything: <b>Back up now</b> on the first computer, carry the folder across, and <b>Import from another Vifug…</b> on the second. <a href="#library-move">Chapter 24 covers backup, import and restore step by step</a>.</p>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Full screen in the room, lower third online</h3>
       <p>People in the room read words that fill the screen. People watching online want to see the speaker, with the same words along the bottom. One setting gives each audience its own picture.</p>
@@ -3919,11 +4017,142 @@
       </div>
     </section>
 
+    <!-- 30 SCREENS: AUDIENCE, EXTRA SCREENS, ONLINE AUDIENCE -->
+    <section class="chapter" id="screens">
+      <div class="chapter-head"><span class="chapter-num">CHAPTER 30</span></div>
+      <h2>Choose your screens: the audience, extra screens and the online audience</h2>
+      <p class="lead">
+        Vifug has three kinds of output. The <b>audience screen</b> is the main output: the projector or TV the
+        room reads, and the only screen <b>GO LIVE</b> sends to. <b>Extra screens</b> are any other displays: a stage
+        monitor, an overflow room, a lobby TV. The <b>stream</b> is what people watching online see. This chapter
+        sets them up in that order. The details of each are in the chapters it links to.
+      </p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">1. Pick the audience screen</h3>
+      <ol class="steps">
+        <li>
+          <h3>Plug in the projector or TV</h3>
+          <p>In the desktop app the audience screen opens on it full screen by itself. That is <b>Project automatically</b> in <span class="inline-code">Settings &rsaquo; General &rsaquo; Projector output</span>, on unless you turn it off. Your own screen is never used for it.</p>
+        </li>
+        <li>
+          <h3>Check where it went</h3>
+          <p>The line under the Preview and Live pictures names the screen, for example <b>Projecting on DELL S2721</b>, or says <b>No second screen connected</b>.</p>
+        </li>
+        <li>
+          <h3>Move it to another monitor</h3>
+          <p>Right-click the Preview or Live picture. Under <b>Send to screen</b> every connected monitor is listed: the one on air says <i>on air</i> and your own says <i>yours</i>. Click one. <span class="inline-code">Settings &rsaquo; General &rsaquo; Projector output</span> has the same list with <b>Send here</b> beside each monitor. Vifug remembers the one you chose for next time.</p>
+        </li>
+        <li>
+          <h3>Or open it on another device</h3>
+          <p>A smart TV's browser, a laptop or a tablet can be the audience screen too. Open <b>Live view</b> from <span class="inline-code">Settings &rsaquo; Streaming &amp; output &rsaquo; Outputs &amp; companion screens</span> (on the same Wi-Fi, use the address listed under <b>On another device</b>) and make the page full screen. In a browser with no desktop app, the right-click menu offers <b>Full screen on this device</b>, and in Chrome or Edge <b>Open on another monitor&hellip;</b>.</p>
+        </li>
+      </ol>
+      <p>
+        Under <b>Lay the output out at</b>, in the same Projector output box, <b>Screen size</b> fills each display
+        whatever its shape. <b>1920 &times; 1080</b> or <b>1280 &times; 720</b> lays the slide out once at that size and
+        scales the whole picture to each screen, so every screen wraps the words the same way; a screen of another
+        shape gets black bars. To check what the wall crops, turn on <b>Margin guide on the projector</b> while you set
+        up (see <a href="#look">chapter 06</a>) and turn it off before the service. Turning the output on and off is in
+        <a href="#projection">chapter 15</a>.
+      </p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">2. Add more screens</h3>
+      <ol class="steps">
+        <li>
+          <h3>Add the screen</h3>
+          <p>Open <span class="inline-code">Settings &rsaquo; Streaming &amp; output &rsaquo; Extra screens</span> and press <b>Add a screen</b>. Click its name to rename it, for example <i>Stage screen</i> or <i>Lobby</i>.</p>
+        </li>
+        <li>
+          <h3>Put it on a display</h3>
+          <p>For a monitor on this computer, choose it under <b>Pick a monitor&hellip;</b> and press <b>Open window</b> (desktop app). For any other device, press <b>Copy link</b> and open that address in its browser.</p>
+        </li>
+        <li>
+          <h3>Decide what it shows</h3>
+          <p>Open <span class="inline-code">Settings &rsaquo; Lyrics &rsaquo; Theme for each screen</span>. Each extra screen has a box there. Tick <b>follows the live screen</b> and it shows what you put live, by itself. Untick <b>Lyrics</b>, <b>Bible</b> or <b>Presentations</b> to keep that kind off it, and pick a theme beside each kind for this screen's own look. <b>Camera</b>, <b>Timer</b> and <b>Anything else</b> are in the same box. <a href="#everywhere">Chapter 08</a> explains each one.</p>
+        </li>
+        <li>
+          <h3>Or send to it by hand</h3>
+          <p>With <b>follows the live screen</b> off, the screen shows only what you send. Cue something in Preview, right-click the Preview picture and choose the screen under <b>Send preview to</b>, or use <b>Send to a screen</b> in the Media and Presentations tabs. The audience screen does not change.</p>
+        </li>
+      </ol>
+      <p>
+        To design a theme for one screen, open the theme designer and choose that screen under <b>Design for</b>
+        (<b>Audience screen</b>, <b>Stage display</b>, or any extra screen). <b>Use on</b> followed by the screen's name
+        puts the theme there. The stage display has its own chapter, <a href="#stage">chapter 29</a>.
+      </p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">3. Choose what the online audience sees</h3>
+      <p>
+        By default the stream shows exactly what is on the audience screen. People watching at home often want the
+        speaker instead, with the words along the bottom.
+      </p>
+      <ol class="steps">
+        <li>
+          <h3>Pick the online picture</h3>
+          <p>Open <span class="inline-code">Settings &rsaquo; Streaming &amp; output &rsaquo; What the online audience sees</span>. <b>Same as the room</b> sends the audience screen. <b>Lower third over the camera</b> sends a camera with the words along the bottom; the room does not change.</p>
+        </li>
+        <li>
+          <h3>Choose the camera and the look</h3>
+          <p>For the lower third, press <b>Choose a camera</b> (it must be plugged into this computer) and pick a <b>Lower third design</b>: <b>Automatic</b> uses the room's font and colours on a dark bar, or pick a theme you designed. A theme set for <b>Stream overlay</b> under <span class="inline-code">Settings &rsaquo; Lyrics &rsaquo; Theme for each screen</span> takes priority on the OBS / vMix overlay.</p>
+        </li>
+        <li>
+          <h3>Send it out</h3>
+          <p>Pick one way to get it to the platforms:</p>
+          <ul>
+            <li><b>Straight from Vifug</b> (desktop app): add YouTube, Facebook, Twitch or any RTMP server under <b>Go live to YouTube, Facebook and more</b>, paste each stream key, then press <b>Go live</b> under the Live picture. The camera chosen above is the picture behind the words. See <a href="#new">chapter 22</a>.</li>
+            <li><b>Through OBS or vMix</b>: add the <b>Stream / OBS source</b> address as a Browser source, or let <b>Teleport to OBS / vMix</b> add it for you. Set <b>Stream canvas</b> to your OBS canvas size first. The overlay is see-through and carries only the words; add the camera in OBS. See <a href="#streaming">chapter 11</a> and <a href="#teleport">chapter 09</a>.</li>
+            <li><b>Over NDI</b> (desktop app): turn on <b>NDI output</b> and pick the Vifug source in your switcher.</li>
+          </ul>
+        </li>
+      </ol>
+      <p>
+        The timer can be on the stream or kept off it: tick or untick <b>Stream</b> under <b>Show it on</b> in
+        <span class="inline-code">Settings &rsaquo; Timer</span> (<a href="#overlays">chapter 21</a>). For a camera on
+        the audience screen as well, use the Capture panel in the Media tab (<a href="#video">chapter 12</a>).
+      </p>
+      <div class="callout tip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M15.09 14a5 5 0 1 0-6.18 0c.86.63 1.09 1.15 1.09 2h4c0-.85.23-1.37 1.09-2Z"/></svg>
+        <p><b>Check every output on one screen.</b> Multiview shows the audience screen, each extra screen, the stream overlay and the stage display side by side - see <a href="#multiview">chapter 31</a>.</p>
+      </div>
+    </section>
+
+    <!-- 31 MULTIVIEW -->
+    <section class="chapter" id="multiview">
+      <div class="chapter-head"><span class="chapter-num">CHAPTER 31</span></div>
+      <h2>Multiview: every output on one screen</h2>
+      <p class="lead">
+        Multiview shows what Vifug is putting out, all at once, the way OBS's multiview does: Preview and Program
+        large across the top, and below them each extra screen, the stream overlay, the stage display and a clock.
+        It only watches. It is silent and changes nothing on air.
+      </p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">Open it</h3>
+      <ul>
+        <li><b>Desktop app:</b> <b>Window &rsaquo; Multiview</b> in the menu bar. <b>Open in This Window</b> (Ctrl+Shift+M, or Cmd+Shift+M on a Mac) shows it in place of the controls; Esc or <b>Back to controls</b> returns. <b>Send to</b> a monitor opens it full screen on that monitor, and <b>Close Multiview Window</b> closes it.</li>
+        <li><b>In a browser or on the tablet:</b> the <b>Menu</b> button in the top bar, then <b>Window</b>: <b>Open Multiview in this window</b>, <b>Open Multiview in a new window</b>, or in Chrome and Edge <b>Send Multiview to another screen...</b>.</li>
+        <li><b>On another device:</b> the same menu shows an address ending in <span class="inline-code">/#/multiview</span>. Click it to copy it. There it shows every live output but not Preview, which stays on the computer running Vifug.</li>
+      </ul>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">Choose the views</h3>
+      <ul>
+        <li><b>Views</b> at the top picks <b>4</b> (two by two), <b>8</b> (two large views on top, eight below) or <b>16</b> (four by four).</li>
+        <li>Each view has a menu at its top left to choose what it shows: Preview, Program, any extra screen, the stream overlay, the stage display, the clock and timer, <b>Lyrics</b>, <b>Bible</b>, <b>Presentation</b> or <b>Media</b>, or a camera or capture card plugged into the computer.</li>
+        <li>A Lyrics, Bible, Presentation or Media view has a red frame while that kind is on air, a green one while it is cued in Preview, and otherwise keeps the last one shown, so a Bible view holds the last verse during a song.</li>
+        <li>Click a view to see it on its own, and click again or press Esc to go back to all views. <b>Reset views</b> puts the default views back.</li>
+        <li>Your choices are remembered and shared by every multiview open on the same computer.</li>
+      </ul>
+      <p>
+        <b>Send to Multiview</b>, beside <b>Cue to Preview</b> in the capture picker and in the Preview header, puts a
+        YouTube video, a web page, a camera or whatever is cued in Preview into a view you choose, without going on
+        air. Each view's menu lists what was sent under <b>Sent to Multiview</b>.
+      </p>
+    </section>
+
     <div class="faq" id="faq">
       <h2 style="margin-top:56px">A few things people ask early on</h2>
       <details open>
         <summary>Do I need internet for any of this?</summary>
-        <div class="a">Not to run a service. Songs, every Bible version, themes, slides and settings live in a local database on your machine, and the projector, stage display and phone remote work on your own Wi-Fi. A few optional extras do use the internet: Deepgram speech recognition for AI auto-follow (its <b>On this machine</b> engine downloads a speech model once and then runs offline for good, see <a href="#autofollow">Chapter 19</a>), searching for a song or importing lyrics from a link, pairing a phone camera, and checking for updates.</div>
+        <div class="a">Not to run a service. Songs, every Bible version, themes, slides and settings live in a local database on your machine, and the projector, stage display and phone remote work on your own Wi-Fi. A few optional extras do use the internet: Deepgram speech recognition for AI auto-follow (its <b>On this machine</b> engine downloads a speech model once and then runs offline for good, see <a href="#autofollow">Chapter 20</a>), searching for a song or importing lyrics from a link, pairing a phone camera, and checking for updates.</div>
       </details>
       <details>
         <summary>Can lyrics and Bible verses look different from each other?</summary>
