@@ -1182,6 +1182,10 @@ export function ThemeDesigner({
                   Auto-fit sizes the words to fill the box. A fixed size stays put and shows on the canvas straight away.
                 </p>
               </div>
+              <label className="mt-2 flex min-h-8 items-center gap-2 text-xs">
+                <input type="checkbox" checked={row.textCase === "upper"} onChange={(e) => change({ textCase: e.target.checked ? "upper" : null })} />
+                All capitals
+              </label>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <label className="text-[11px] text-[var(--v-text-faint)]">
                   Weight

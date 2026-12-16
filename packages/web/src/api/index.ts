@@ -244,6 +244,32 @@ const BUILTIN_THEMES: Omit<typeof schema.themes.$inferInsert, "id">[] = [
     transition: "fade",
     transitionMs: 300,
   },
+  {
+    /*
+     * Two short lines of small capitals at the top centre, leaving the
+     * picture or video behind them clear: for an LED wall whose lower half is
+     * hidden by the band, or a screen where the motion background is the show.
+     * Pick it for just that screen under Streaming & output.
+     */
+    name: "Top Line",
+    fontSize: null,
+    fontWeight: 800,
+    textColor: "#FFFFFF",
+    textAlign: "center",
+    textOutline: null,
+    textShadow: JSON.stringify({ color: "rgba(0,0,0,0.7)", blur: 8, x: 0, y: 2 }),
+    textFrame: JSON.stringify({ x: 25, y: 3, w: 50, h: 11 }),
+    textCase: "upper",
+    bgColor: "#05060a",
+    overlayScrim: 0,
+    displayMode: "fullscreen",
+    maxLines: 2,
+    verticalPos: "top",
+    safeMargin: 3,
+    transition: "fade",
+    transitionMs: 300,
+    purpose: "lyrics",
+  },
 ];
 
 /**

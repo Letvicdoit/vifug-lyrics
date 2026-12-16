@@ -140,6 +140,8 @@ export type ThemeDraft = {
   captureLooks?: string | null;
   /** Lyric animation as JSON, see lib/lyric-motion.ts. */
   lyricMotion?: string | null;
+  /** "upper" = show the words in capitals; null = as written. */
+  textCase?: string | null;
 };
 
 /** Whether a theme belongs in a picker for this kind of content. */

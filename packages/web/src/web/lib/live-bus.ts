@@ -181,6 +181,8 @@ export type LiveTheme = {
   captureLooks?: CaptureLooks | null;
   /** Words arriving one by one, and key words drawn bigger. null = off. */
   lyricMotion?: LyricMotion | null;
+  /** "upper" = the words in capitals, whatever case they were typed in. */
+  textCase?: "upper" | null;
   /** Caption color; null = accent default. */
   captionColor?: string | null;
   /** Color of the secondary/translation line; null = textColor at reduced opacity. */
@@ -538,6 +540,7 @@ export function themeToLive(t: Record<string, unknown> | undefined): LiveTheme {
     background: DEFAULT_THEME.background,
     captureLooks: parseCaptureLooks(t.captureLooks),
     lyricMotion: parseLyricMotion(t.lyricMotion),
+    textCase: t.textCase === "upper" ? "upper" : null,
   };
 }
 

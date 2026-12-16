@@ -189,6 +189,8 @@ export const themes = sqliteTable("themes", {
   captureLooks: text("capture_looks"),
   // Lyric animation: JSON {style, emphasis, size, color, stepMs}, see web/lib/lyric-motion.ts.
   lyricMotion: text("lyric_motion"),
+  // "upper" = the words in capitals on screen; null = as written.
+  textCase: text("text_case"),
 });
 
 export const fonts = sqliteTable("fonts", {

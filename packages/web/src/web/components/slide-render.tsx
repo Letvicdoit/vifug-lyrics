@@ -262,6 +262,8 @@ export function SlideRender({
       : null;
 
   const fontSpec = `${t.fontWeight || 600} 100px ${t.fontFamily || '"Archivo", system-ui, sans-serif'}`;
+  // A theme in all capitals is measured in capitals: they are wider.
+  const cased = (l: string) => (t.textCase === "upper" ? l.toUpperCase() : l);
   // The scripture reference / section caption adds roughly half a line.
   const captionLines = t.showCaption && state.sectionLabel ? 0.7 : 0;
   // Lyric animation can draw one word per line bigger, and heavier; measure it
@@ -270,11 +272,11 @@ export function SlideRender({
   const lm = t.lyricMotion ?? null;
   const keyWords = state.sourceLines.map((l) => (lm?.emphasis && !state.sourceRuns?.length ? keyWordIndex(l) : -1));
   const srcM = state.sourceLines.map((l, i) => {
-    const m = wordWidthsEm(l, fontSpec);
+    const m = wordWidthsEm(cased(l), fontSpec);
     const k = keyWords[i];
     return k >= 0 && k < m.words.length && lm ? { ...m, words: m.words.map((w, j) => (j === k ? w * lm.size * KEY_WEIGHT_WIDEN : w)) } : m;
   });
-  const trM = state.translationLines.map((l) => wordWidthsEm(l, fontSpec));
+  const trM = state.translationLines.map((l) => wordWidthsEm(cased(l), fontSpec));
   /** Height the text block would render at, for a font size and a box width. */
   const heightAt = (f: number, boxW: number) => {
     const maxEm = boxW / f;
@@ -367,8 +369,8 @@ export function SlideRender({
       // Total text width in em; translation renders at 0.7em, so scale it down.
       const emTotal = Math.max(
         1.5, // floor so a 1-2 char slide doesn't explode
-        state.sourceLines.reduce((s, l) => s + longestLineEm([l], fontSpec), 0) +
-          state.translationLines.reduce((s, l) => s + longestLineEm([l], fontSpec) * 0.7, 0),
+        state.sourceLines.reduce((s, l) => s + longestLineEm([cased(l)], fontSpec), 0) +
+          state.translationLines.reduce((s, l) => s + longestLineEm([cased(l)], fontSpec) * 0.7, 0),
       );
       let best = { fillW: 0, fillH: 0, score: 0 };
       for (let n = blockLines; n <= blockLines + 8; n++) {
@@ -693,6 +695,7 @@ export function SlideRender({
         color: t.textColor,
         fontFamily: t.fontFamily || "var(--font-lyric)",
         fontWeight: t.fontWeight,
+        textTransform: t.textCase === "upper" ? "uppercase" : undefined,
         textAlign: align,
         // @ts-expect-error css var
         "--tr-ms": `${t.transitionMs}ms`,
