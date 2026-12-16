@@ -13,7 +13,16 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "blog-src" / "posts"
 OUT = ROOT / "docs" / "blog"
 DOCS = ROOT / "docs"
-SITE = "https://vifug.com"
+SITE = "https://www.vifug.com"
+
+# The site serves clean addresses (vercel.json cleanUrls): /guide, not /guide.html,
+# which only redirects. Posts may still write /guide.html#bible; it is cleaned on output.
+_PAGES = "download|guide|support|contact|addons|deepgram-api-key"
+
+
+def clean_links(html):
+    html = re.sub(r'(href=")(?:\.\./|/)?(' + _PAGES + r')\.html', r'\1/\2', html)
+    return re.sub(r'(https://www\.vifug\.com/)(' + _PAGES + r')\.html', r'\1\2', html)
 CATS = ["Basics", "Design", "Operations", "Streaming", "Guides"]
 
 FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23a3e635'/%3E%3Cg fill='none' stroke='%23080a0f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' transform='translate(3.4 3.4) scale(0.72)'%3E%3Cpath d='M9 18V5l12-2v13'/%3E%3Cpath d='m9 9 12-2'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Ccircle cx='18' cy='16' r='3'/%3E%3C/g%3E%3C/svg%3E")
@@ -90,8 +99,8 @@ def audit(p):
     if p["words"] < 1200: w.append(f"only {p['words']} words")
     b = p["body"]
     if len(re.findall(r"<h2", b)) < 4: w.append("fewer than 4 h2")
-    if "/guide.html" not in b: w.append("no link to /guide.html")
-    if "/download.html" not in b: w.append("no link to /download.html")
+    if "/guide" not in b: w.append("no link to /guide")
+    if "/download" not in b: w.append("no link to /download")
     if len(re.findall(r'href="/blog/', b)) < 1: w.append("no internal link to another post")
     if "vifug" not in b.lower(): w.append("never mentions Vifug")
     for m in re.finditer(r"<img\b[^>]*>", b):
@@ -148,9 +157,9 @@ def head(title, desc, url, extra="", image=None, alt="Vifug - free presentation 
     </a>
     <div class="nav-links">
       <a class="hide-sm" href="/">Home</a>
-      <a href="/guide.html">Guide</a>
+      <a href="/guide">Guide</a>
       <a href="/blog/" aria-current="page">Blog</a>
-      <a class="btn btn-live" href="/download.html">Download free</a>
+      <a class="btn btn-live" href="/download">Download free</a>
     </div>
   </div>
 </header>
@@ -162,11 +171,11 @@ FOOT = """<footer>
     <span>© <span id="year"></span> Vifug · Free live presentation software · Made by Victor Abah · All rights reserved</span>
     <nav class="foot-links">
       <a href="/">Home</a>
-      <a href="/download.html">Download</a>
-      <a href="/guide.html">Guide</a>
+      <a href="/download">Download</a>
+      <a href="/guide">Guide</a>
       <a href="/blog/">Blog</a>
-      <a href="/contact.html">Contact</a>
-      <a href="/support.html">Support us</a>
+      <a href="/contact">Contact</a>
+      <a href="/support">Support us</a>
     </nav>
   </div>
 </footer>
@@ -273,7 +282,7 @@ def build_post(p, posts):
     <aside class="cta">
       <h2>Try Vifug free</h2>
       <p>Vifug is free presentation and live-production software for churches, events and studios: lyrics, Scripture, slides, cameras and streaming, with a Preview and Live workflow. No watermark, and it runs a service without internet.</p>
-      <div class="row"><a class="btn btn-live" href="/download.html">Download Vifug</a><a class="btn" href="/guide.html">Read the guide</a></div>
+      <div class="row"><a class="btn btn-live" href="/download">Download Vifug</a><a class="btn" href="/guide">Read the guide</a></div>
     </aside>
   </article>
   <div class="wrap related">
@@ -345,9 +354,9 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.html"):
         old.unlink()
-    (OUT / "index.html").write_text(build_index(posts), encoding="utf-8")
+    (OUT / "index.html").write_text(clean_links(build_index(posts)), encoding="utf-8")
     for p in posts:
-        (OUT / f"{p['slug']}.html").write_text(build_post(p, posts), encoding="utf-8")
+        (OUT / f"{p['slug']}.html").write_text(clean_links(build_post(p, posts)), encoding="utf-8")
     (OUT / "feed.xml").write_text(build_feed(posts), encoding="utf-8")
     update_sitemap(posts)
     update_llms(posts)

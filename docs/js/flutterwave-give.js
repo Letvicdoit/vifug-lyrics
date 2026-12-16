@@ -224,7 +224,7 @@
       customizations: {
         title: "Support Vifug",
         description: "A gift to keep Vifug free for every church",
-        logo: "https://vifug.com/og-image.png",
+        logo: "https://www.vifug.com/og-image.png",
       },
       meta: { source: "vifug.com/support" },
       callback: function (data) {

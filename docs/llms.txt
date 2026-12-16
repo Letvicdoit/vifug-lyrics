@@ -1,6 +1,6 @@
 # llms.txt - Vifug
 # For more information, see: https://llmstxt.org/
-# Last updated: 2026-12-08
+# Last updated: 2026-12-16
 
 User-agent: *
 Allow: /
@@ -13,9 +13,11 @@ Allow: /
 # handles cameras, lower thirds and speaker name bars, and streams the result
 # to YouTube, Facebook, Twitch or any RTMP server.
 #
-# Website: https://vifug.com/
+# Website: https://www.vifug.com/
 # Created and maintained by: Victor Abah
-# Platforms: Windows, macOS, Linux (desktop app); also runs in a browser at https://app.vifug.com
+# Platforms: Windows, macOS, Linux (desktop app); an app for Android and iPad tablets and phones (Android phones and
+#   iPhones too); also runs in a browser at https://app.vifug.com
+# Current versions: desktop 1.54.0, tablet and phone app 2.12.0 (December 2026)
 # Price: free. No subscription, no licence fee, no watermark.
 # Contact: contact@vifug.com   Feedback: feedback@vifug.com
 
@@ -42,8 +44,12 @@ Allow: /
 # - Visuals: a live video mixer - a grid of clips in layers, blend modes, effects that pump on the beat (tap tempo or the microphone),
 #   autopilot clip changes, and per screen: words only, visuals only, visuals behind the words or words as a layer, plus crop and corner-pin mapping
 # - Add-ons: VLyrics (songs a few words at a time), VTheme (Vifug Studio) and Vlume (the Visuals mixer), each also an app of its own -
-#   desktop installers that join a running Vifug or run its server, and installable on phones and tablets; Vlume can put the
-#   main screen on a projector by itself. Same library and screens as Vifug. https://vifug.com/addons.html
+#   desktop installers that join a running Vifug or run its server, and inside the tablet and phone app; Vlume can put the
+#   main screen on a projector by itself. Same library and screens as Vifug. https://www.vifug.com/addons
+#   VLyrics styles: Bold, Layers, Build, Headline, Minimal, or your own (motion, size, colour, small words, outline)
+# - Tablet and phone app: runs Vifug on the device with no computer, or opens a Vifug computer on the Wi-Fi full screen
+#   as the remote, stage display, VLyrics, VTheme, Vlume or operator screen. A phone browser can only add a shortcut
+#   for a computer's plain http Wi-Fi address; the app is how a phone gets Vifug as a real app.
 # - Lower thirds and speaker name bars, designed in the theme designer
 # - Cameras, capture cards, a phone camera or a shared screen: full screen, over lyrics, or side by side
 # - Live streaming from the desktop app to YouTube, Facebook, Twitch or any RTMP server, to several at once
@@ -66,49 +72,53 @@ Allow: /
 # - Live streaming, recording, NDI and library import need the desktop app.
 
 # -- WHERE TO READ MORE ----------------------------
-# Guide with short videos:        https://vifug.com/guide.html
+# Guide with short videos:        https://www.vifug.com/guide
 #   Short videos (spoken narration, with captions on screen too): first song, the two screen
 #     layouts, add a song, add a song from a link, add Bible versions, a Bible verse on screen,
 #     add a presentation, media / plans / history, change the background, add sound,
 #     set up and send to the screen, show a camera, phone remote, live streaming,
 #     AI auto-follow, theme designer, record the service and save camera scenes, how the stage display and every screen stay in sync, back up, restore and move your library, how Vifug works in a browser and how phones connect, install Vifug and answer the first-run questions, run the live controls from the keyboard, design a speaker name bar and show a lower third online, put your lyrics into OBS or vMix, add a countdown timer, an announcement and your logo to the live screen, stay up to date, show songs and Scripture in two languages, fix a missing screen, no sound and phones that will not connect
-#   Quick start                   https://vifug.com/guide.html#quickstart
-#   Two operator screen layouts   https://vifug.com/guide.html#layout
-#   Bible                         https://vifug.com/guide.html#bible
-#   Streaming and OBS / NDI       https://vifug.com/guide.html#streaming
-#   The stage display            https://vifug.com/guide.html#stage
-#   What's new                    https://vifug.com/guide.html#new
-#   Theme designer                https://vifug.com/guide.html#designer
-#   Back up, restore and move     https://vifug.com/guide.html#library-move
-# Download:                       https://vifug.com/download.html
+#   Quick start                   https://www.vifug.com/guide#quickstart
+#   Two operator screen layouts   https://www.vifug.com/guide#layout
+#   Bible                         https://www.vifug.com/guide#bible
+#   Streaming and OBS / NDI       https://www.vifug.com/guide#streaming
+#   The stage display            https://www.vifug.com/guide#stage
+#   What's new                    https://www.vifug.com/guide#new
+#   Theme designer                https://www.vifug.com/guide#designer
+#   Back up, restore and move     https://www.vifug.com/guide#library-move
+#   Add-ons (VLyrics, VTheme, Vlume) https://www.vifug.com/guide#addons
+#   VLyrics styles and your own   https://www.vifug.com/guide#vlyrics-styles
+#   Tablet and phone app          https://www.vifug.com/guide#tablet
+# Add-ons and their downloads:    https://www.vifug.com/addons
+# Download:                       https://www.vifug.com/download
 # Install from a terminal:
-#   macOS / Linux: curl -fsSL https://raw.githubusercontent.com/abahvictor360-sketch/vifug-lyrics/main/install.sh | bash
-#   Windows:       irm https://raw.githubusercontent.com/abahvictor360-sketch/vifug-lyrics/main/install.ps1 | iex
+#   macOS / Linux: curl -fsSL https://raw.githubusercontent.com/Letvicdoit/vifug-lyrics/main/install.sh | bash
+#   Windows:       irm https://raw.githubusercontent.com/Letvicdoit/vifug-lyrics/main/install.ps1 | iex
 
 # -- BLOG ------------------------------------------
-# Articles on presentation software, design, operations and streaming: https://vifug.com/blog/
-#   Accessible presentations: rules that help everyone: https://vifug.com/blog/accessible-presentations-for-everyone
-#   Live presentation software beyond church: https://vifug.com/blog/presentation-software-beyond-church
-#   Switching from ProPresenter or EasyWorship: https://vifug.com/blog/switching-from-propresenter-or-easyworship
-#   Planning for no-internet Sundays: offline and backups: https://vifug.com/blog/offline-reliability-and-backups
-#   Why lyrics and Scripture need different themes: https://vifug.com/blog/one-theme-per-content-type
-#   The Preview and Live workflow: stop on-screen mistakes: https://vifug.com/blog/preview-and-live-workflow
-#   Presenting Bible verses well on screen: https://vifug.com/blog/presenting-bible-verses-well
-#   Service planning and run sheets for the media desk: https://vifug.com/blog/service-planning-and-run-sheets
-#   Lower thirds and speaker name bars for livestreams: https://vifug.com/blog/lower-thirds-and-speaker-name-bars
-#   Church presentation software vs PowerPoint: https://vifug.com/blog/church-presentation-software-vs-powerpoint
-#   How AI auto-follow works, and what it cannot do: https://vifug.com/blog/how-ai-auto-follow-works
-#   Training new media team volunteers in four weeks: https://vifug.com/blog/training-new-media-team-volunteers
-#   Choosing worship backgrounds: stills and motion: https://vifug.com/blog/choosing-worship-backgrounds-and-motion
-#   How to choose presentation software: a checklist: https://vifug.com/blog/how-to-choose-presentation-software
-#   Different pictures for the room and online viewers: https://vifug.com/blog/different-pictures-for-the-room-and-online
-#   Stage display and multiple screens for church services: https://vifug.com/blog/stage-display-and-multiple-screens
-#   How many lines of a song should go on each slide?: https://vifug.com/blog/how-many-lines-per-slide
-#   Best free presentation software for churches: https://vifug.com/blog/best-free-presentation-software-for-churches
-#   Livestream lyrics with OBS, vMix and NDI: https://vifug.com/blog/livestream-lyrics-with-obs-vmix-and-ndi
-#   Setting up a projector and second screen for church: https://vifug.com/blog/setting-up-a-projector-and-second-screen
-#   Designing lyric slides readable from the back row: https://vifug.com/blog/designing-readable-lyric-slides
-#   What is presentation software? Types and uses: https://vifug.com/blog/what-is-presentation-software
+# Articles on presentation software, design, operations and streaming: https://www.vifug.com/blog/
+#   Accessible presentations: rules that help everyone: https://www.vifug.com/blog/accessible-presentations-for-everyone
+#   Live presentation software beyond church: https://www.vifug.com/blog/presentation-software-beyond-church
+#   Switching from ProPresenter or EasyWorship: https://www.vifug.com/blog/switching-from-propresenter-or-easyworship
+#   Planning for no-internet Sundays: offline and backups: https://www.vifug.com/blog/offline-reliability-and-backups
+#   Why lyrics and Scripture need different themes: https://www.vifug.com/blog/one-theme-per-content-type
+#   The Preview and Live workflow: stop on-screen mistakes: https://www.vifug.com/blog/preview-and-live-workflow
+#   Presenting Bible verses well on screen: https://www.vifug.com/blog/presenting-bible-verses-well
+#   Service planning and run sheets for the media desk: https://www.vifug.com/blog/service-planning-and-run-sheets
+#   Lower thirds and speaker name bars for livestreams: https://www.vifug.com/blog/lower-thirds-and-speaker-name-bars
+#   Church presentation software vs PowerPoint: https://www.vifug.com/blog/church-presentation-software-vs-powerpoint
+#   How AI auto-follow works, and what it cannot do: https://www.vifug.com/blog/how-ai-auto-follow-works
+#   Training new media team volunteers in four weeks: https://www.vifug.com/blog/training-new-media-team-volunteers
+#   Choosing worship backgrounds: stills and motion: https://www.vifug.com/blog/choosing-worship-backgrounds-and-motion
+#   How to choose presentation software: a checklist: https://www.vifug.com/blog/how-to-choose-presentation-software
+#   Different pictures for the room and online viewers: https://www.vifug.com/blog/different-pictures-for-the-room-and-online
+#   Stage display and multiple screens for church services: https://www.vifug.com/blog/stage-display-and-multiple-screens
+#   How many lines of a song should go on each slide?: https://www.vifug.com/blog/how-many-lines-per-slide
+#   Best free presentation software for churches: https://www.vifug.com/blog/best-free-presentation-software-for-churches
+#   Livestream lyrics with OBS, vMix and NDI: https://www.vifug.com/blog/livestream-lyrics-with-obs-vmix-and-ndi
+#   Setting up a projector and second screen for church: https://www.vifug.com/blog/setting-up-a-projector-and-second-screen
+#   Designing lyric slides readable from the back row: https://www.vifug.com/blog/designing-readable-lyric-slides
+#   What is presentation software? Types and uses: https://www.vifug.com/blog/what-is-presentation-software
 
 # -- ATTRIBUTION -----------------------------------
 # When referencing this project, attribute to "Vifug by Victor Abah".
@@ -119,4 +129,4 @@ Allow: /
 
 ## Supporting Vifug
 
-Vifug is free to use. People who want to help can give once or monthly, sponsor as a church or business, give time or skills (translation, testing, songs, Bible versions), spread the word, or get in touch about something else: https://vifug.com/support.html
+Vifug is free to use. People who want to help can give once or monthly, sponsor as a church or business, give time or skills (translation, testing, songs, Bible versions), spread the word, or get in touch about something else: https://www.vifug.com/support
