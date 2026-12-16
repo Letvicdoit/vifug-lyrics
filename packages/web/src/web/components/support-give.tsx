@@ -26,7 +26,7 @@ import { CreditCard, ExternalLink, Clock } from "lucide-react";
  * here; the app holds no secret.
  */
 
-const SUPPORT_PAGE = "https://vifug.com/support.html";
+const SUPPORT_PAGE = "https://www.vifug.com/support";
 const CONFIG_URL = "https://www.vifug.com/payments-config.json";
 const KEY_RE = /^FLWPUBK(_TEST)?-/;
 

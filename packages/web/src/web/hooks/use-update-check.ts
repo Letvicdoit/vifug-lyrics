@@ -26,7 +26,7 @@ import { isEmbeddedApp, openExternalUrl, tabletVersion } from "../lib/tablet-she
  * private again, point this at a separate public releases repository rather
  * than trying to authenticate from inside the app.
  */
-export const RELEASES_REPO = "abahvictor360-sketch/vifug-lyrics";
+export const RELEASES_REPO = "Letvicdoit/vifug-lyrics";
 const RELEASES_LIST_API = `https://api.github.com/repos/${RELEASES_REPO}/releases?per_page=30`;
 const RELEASES_LATEST_API = `https://api.github.com/repos/${RELEASES_REPO}/releases/latest`;
 /**
@@ -34,7 +34,7 @@ const RELEASES_LATEST_API = `https://api.github.com/repos/${RELEASES_REPO}/relea
  * platforms, with the first-run steps an unsigned build needs. Preferred
  * over the home page's #download anchor, which only carries the buttons.
  */
-export const DOWNLOAD_PAGE = "https://vifug.com/download.html";
+export const DOWNLOAD_PAGE = "https://www.vifug.com/download";
 const DISMISS_KEY = "vifug-update-dismissed";
 /**
  * "Skip Version" - stronger than "Remind Me Later": it also hides the

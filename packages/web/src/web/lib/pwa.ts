@@ -120,7 +120,7 @@ export function isInstalled(): boolean {
 export const ANDROID_APP_URL =
   "https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-android.apk";
 /** How to put the app on an iPhone or iPad (it has to be signed with an Apple ID). */
-export const IOS_APP_HELP = "https://vifug.com/guide.html#tablet";
+export const IOS_APP_HELP = "https://www.vifug.com/guide#tablet";
 
 export function isAppleMobile(): boolean {
   if (typeof navigator === "undefined") return false;

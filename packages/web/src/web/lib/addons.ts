@@ -63,7 +63,7 @@ export const ADDONS: Addon[] = [
 export const addonById = (id: AddonId): Addon => ADDONS.find((a) => a.id === id)!;
 
 /** Where the desktop installers are published (the latest GitHub Release). */
-const RELEASES = "https://github.com/abahvictor360-sketch/vifug-lyrics/releases/latest/download";
+const RELEASES = "https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download";
 
 /** The installer for one add-on on one platform. Built by .github/workflows/desktop-build.yml. */
 export function addonDownload(id: AddonId, os: "windows" | "mac" | "linux"): string {

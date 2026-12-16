@@ -1,13 +1,13 @@
 {
   "name": "vifug-lyrics-desktop",
   "private": true,
-  "version": "1.54.0",
+  "version": "1.54.1",
   "type": "module",
   "main": "dist-electron/main.js",
   "author": "Victor Abah <abahvictor360@gmail.com> (https://github.com/abahvictor360-sketch)",
   "repository": {
     "type": "git",
-    "url": "https://github.com/abahvictor360-sketch/vifug-lyrics.git"
+    "url": "https://github.com/Letvicdoit/vifug-lyrics.git"
   },
   "scripts": {
     "dev": "vite",

@@ -9,7 +9,7 @@ const MODE_ICON: Record<AppMode, typeof Church> = {
   presentation: MonitorPlay,
 };
 
-const GUIDE_URL = "https://vifug.com/guide.html";
+const GUIDE_URL = "https://www.vifug.com/guide";
 
 /**
  * Lines of a song on screen at once.

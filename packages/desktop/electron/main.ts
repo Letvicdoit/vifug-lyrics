@@ -531,24 +531,24 @@ function buildAppMenu() {
       submenu: [
         {
           label: "Guide",
-          click: () => shell.openExternal("https://vifug.com/guide.html"),
+          click: () => shell.openExternal("https://www.vifug.com/guide"),
         },
         {
           label: "Set Up AI Auto-Follow (Deepgram)",
-          click: () => shell.openExternal("https://vifug.com/deepgram-api-key.html"),
+          click: () => shell.openExternal("https://www.vifug.com/deepgram-api-key"),
         },
         {
           label: "Streaming and NDI Setup",
-          click: () => shell.openExternal("https://vifug.com/guide.html#streaming"),
+          click: () => shell.openExternal("https://www.vifug.com/guide#streaming"),
         },
         {
           label: "FAQ",
-          click: () => shell.openExternal("https://vifug.com/index.html#faq"),
+          click: () => shell.openExternal("https://www.vifug.com/#faq"),
         },
         { type: "separator" },
         {
           label: "Report a Bug or Contact Us",
-          click: () => shell.openExternal("https://vifug.com/contact.html"),
+          click: () => shell.openExternal("https://www.vifug.com/contact"),
         },
         { type: "separator" },
         { label: "Check for Updates…", click: () => sendMenuAction("check-updates") },
