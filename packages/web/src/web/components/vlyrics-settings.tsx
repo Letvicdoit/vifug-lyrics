@@ -18,12 +18,14 @@ const SAMPLE = ["I want to see You high and lifted up", "Shining in the light of
  * can play VLyrics while another shows the whole slide.
  */
 export function VLyricsSettings({
-  settings,
+  settings: maybeSettings,
   patchSettings,
 }: {
-  settings: AppSettings;
+  /** Undefined until the settings have loaded. */
+  settings: AppSettings | undefined;
   patchSettings: (p: Partial<AppSettings>) => void;
 }) {
+  const settings: Partial<AppSettings> = maybeSettings ?? {};
   const vs = vsettingsOf(settings.vlyrics);
   const setVs = (p: Partial<VSettings>) => patchSettings({ vlyrics: { ...vs, ...p } });
   const themes = useThemes().data ?? [];
