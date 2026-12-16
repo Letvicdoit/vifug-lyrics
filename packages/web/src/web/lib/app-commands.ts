@@ -8,7 +8,7 @@
  * checks), so a stray "look for" does nothing.
  */
 
-export type AppTab = "lyrics" | "bible" | "presentation" | "media" | "plans" | "history";
+export type AppTab = "lyrics" | "bible" | "presentation" | "media" | "visuals" | "plans" | "history";
 
 export type AppCommand =
   | { kind: "tab"; tab: AppTab }
@@ -19,6 +19,7 @@ const TAB_WORDS: [AppTab, string][] = [
   ["bible", "bible|scriptures?"],
   ["presentation", "presentations?|slides?|slideshows?"],
   ["media", "media|images?|pictures?|videos?"],
+  ["visuals", "visuals?|vj|video mixer|mixer"],
   ["plans", "plans?|service plan|order of service"],
   ["history", "history"],
 ];

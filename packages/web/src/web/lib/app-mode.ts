@@ -55,7 +55,7 @@ export const APP_MODES: AppModeInfo[] = [
     id: "presentation",
     label: "Presentations only",
     summary: "Slides, pictures and video to your screens. Nothing else.",
-    tabs: ["presentation", "media", "history"],
+    tabs: ["presentation", "media", "visuals", "history"],
     bible: false,
     songs: false,
     plansLabel: "Plans",

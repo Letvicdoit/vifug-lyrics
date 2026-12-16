@@ -159,7 +159,135 @@ export type VisualDeck = {
   beatAnchor: number;
   beatSource: "tap" | "mic";
   outputs: Record<string, VisualOutput>;
+  /** MIDI controls linked to things in the deck (see applyMidi). */
+  midi: MidiMap[];
 };
+
+/* ---- MIDI ---------------------------------------------------------------- */
+
+export type MidiAction =
+  | { type: "clip"; layer: string; col: number }
+  | { type: "column"; col: number }
+  | { type: "stop"; layer: string | null }
+  | { type: "opacity"; layer: string }
+  | { type: "master" }
+  | { type: "tap" }
+  | { type: "beat1" }
+  | { type: "fx"; target: string; effect: string };
+
+/** A control on a MIDI device, linked to an action. key: "note:<channel>:<number>" or "cc:<channel>:<number>". */
+export type MidiMap = { key: string; action: MidiAction };
+
+export type MidiMessage = { kind: "note" | "cc"; channel: number; number: number; value: number };
+
+/** Read a raw MIDI message: note-on (a note-on at velocity 0 is a release) and control change. */
+export function parseMidi(data: ArrayLike<number>): MidiMessage | null {
+  if (!data || data.length < 3) return null;
+  const status = data[0]! & 0xf0;
+  const channel = (data[0]! & 0x0f) + 1;
+  if (status === 0x90) return { kind: "note", channel, number: data[1]!, value: data[2]! };
+  if (status === 0x80) return { kind: "note", channel, number: data[1]!, value: 0 };
+  if (status === 0xb0) return { kind: "cc", channel, number: data[1]!, value: data[2]! };
+  return null;
+}
+
+export function midiKey(m: MidiMessage): string {
+  return `${m.kind}:${m.channel}:${m.number}`;
+}
+
+export function midiLabel(key: string): string {
+  const [kind, ch, n] = key.split(":");
+  return `${kind === "cc" ? "Knob/fader" : "Pad/key"} ${n} (channel ${ch})`;
+}
+
+/**
+ * What a MIDI message does to the deck. Buttons (notes, or a control change
+ * going past half way) fire; knobs and faders set a level. `tap` and `beat1`
+ * are returned for the caller, which owns the tap history and the clock.
+ */
+export function applyMidi(deck: VisualDeck, m: MidiMessage): { deck: VisualDeck; tap?: boolean; beat1?: boolean } {
+  const map = deck.midi.find((x) => x.key === midiKey(m));
+  if (!map) return { deck };
+  const a = map.action;
+  const pressed = m.kind === "note" ? m.value > 0 : m.value >= 64;
+  const level = Math.round((m.value / 127) * 100);
+  const layers = (fn: (l: VisualLayer) => VisualLayer) => ({ ...deck, layers: deck.layers.map(fn) });
+  switch (a.type) {
+    case "clip":
+      if (!pressed) return { deck };
+      return { deck: layers((l) => (l.id === a.layer && l.clips[a.col] ? { ...l, active: a.col } : l)) };
+    case "column":
+      if (!pressed) return { deck };
+      return { deck: layers((l) => ({ ...l, active: l.clips[a.col] ? a.col : null })) };
+    case "stop":
+      if (!pressed) return { deck };
+      return { deck: layers((l) => (a.layer === null || l.id === a.layer ? { ...l, active: null } : l)) };
+    case "opacity":
+      return { deck: layers((l) => (l.id === a.layer ? { ...l, opacity: m.kind === "cc" ? level : pressed ? 100 : 0 } : l)) };
+    case "master":
+      return { deck: { ...deck, master: { ...deck.master, opacity: m.kind === "cc" ? level : pressed ? 100 : 0 } } };
+    case "tap":
+      return pressed ? { deck, tap: true } : { deck };
+    case "beat1":
+      return pressed ? { deck, beat1: true } : { deck };
+    case "fx": {
+      const set = (effects: Effect[]) =>
+        effects.map((e) =>
+          e.id !== a.effect ? e : m.kind === "cc" ? { ...e, amount: level } : pressed ? { ...e, on: !e.on } : e,
+        );
+      if (a.target === "master") return { deck: { ...deck, master: { ...deck.master, effects: set(deck.master.effects) } } };
+      return { deck: layers((l) => (l.id === a.target ? { ...l, effects: set(l.effects) } : l)) };
+    }
+  }
+}
+
+/** Everything a MIDI control can be linked to, named for the picker. */
+export function midiTargets(deck: VisualDeck): { label: string; action: MidiAction }[] {
+  const out: { label: string; action: MidiAction }[] = [
+    { label: "Tap tempo", action: { type: "tap" } },
+    { label: "Beat 1 now", action: { type: "beat1" } },
+    { label: "Master opacity", action: { type: "master" } },
+    { label: "Stop all", action: { type: "stop", layer: null } },
+  ];
+  for (let c = 0; c < deck.columns; c++) out.push({ label: `Play column ${c + 1}`, action: { type: "column", col: c } });
+  const fxName = (e: Effect) => EFFECTS.find((x) => x.id === e.type)?.label ?? e.type;
+  deck.master.effects.forEach((e) =>
+    out.push({ label: `Master effect: ${fxName(e)}`, action: { type: "fx", target: "master", effect: e.id } }),
+  );
+  for (const l of deck.layers) {
+    out.push({ label: `${l.name}: opacity`, action: { type: "opacity", layer: l.id } });
+    out.push({ label: `${l.name}: stop`, action: { type: "stop", layer: l.id } });
+    l.effects.forEach((e) => out.push({ label: `${l.name} effect: ${fxName(e)}`, action: { type: "fx", target: l.id, effect: e.id } }));
+    l.clips.forEach((clip, c) => {
+      if (clip) out.push({ label: `${l.name}: play ${clip.name} (column ${c + 1})`, action: { type: "clip", layer: l.id, col: c } });
+    });
+  }
+  return out;
+}
+
+/** The name of what a linked control does, or null when its target has gone (a layer removed). */
+export function midiActionLabel(deck: VisualDeck, a: MidiAction): string | null {
+  const t = midiTargets(deck).find((x) => JSON.stringify(x.action) === JSON.stringify(a));
+  return t?.label ?? null;
+}
+
+function parseMidiAction(raw: unknown): MidiAction | null {
+  if (!raw || typeof raw !== "object") return null;
+  const a = raw as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" ? v : null);
+  const n = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);
+  switch (a.type) {
+    case "clip": return str(a.layer) && n(a.col) !== null ? { type: "clip", layer: a.layer as string, col: a.col as number } : null;
+    case "column": return n(a.col) !== null ? { type: "column", col: a.col as number } : null;
+    case "stop": return { type: "stop", layer: str(a.layer) };
+    case "opacity": return str(a.layer) ? { type: "opacity", layer: a.layer as string } : null;
+    case "master": return { type: "master" };
+    case "tap": return { type: "tap" };
+    case "beat1": return { type: "beat1" };
+    case "fx": return str(a.target) && str(a.effect) ? { type: "fx", target: a.target as string, effect: a.effect as string } : null;
+    default: return null;
+  }
+}
 
 export const FULL_CROP = { x: 0, y: 0, w: 100, h: 100 };
 export const SQUARE_CORNERS: [Point, Point, Point, Point] = [
@@ -218,6 +346,7 @@ export function defaultDeck(): VisualDeck {
     beatAnchor: 0,
     beatSource: "tap",
     outputs: {},
+    midi: [],
   };
 }
 
@@ -333,6 +462,15 @@ export function parseDeck(raw: unknown): VisualDeck | null {
     beatAnchor: clamp(d.beatAnchor, 0, Number.MAX_SAFE_INTEGER, 0),
     beatSource: d.beatSource === "mic" ? "mic" : "tap",
     outputs,
+    midi: Array.isArray(d.midi)
+      ? (d.midi
+          .map((m) => {
+            const o = m as Record<string, unknown>;
+            const action = parseMidiAction(o?.action);
+            return typeof o?.key === "string" && /^(note|cc):\d+:\d+$/.test(o.key) && action ? { key: o.key, action } : null;
+          })
+          .filter(Boolean) as MidiMap[])
+      : [],
   };
 }
 

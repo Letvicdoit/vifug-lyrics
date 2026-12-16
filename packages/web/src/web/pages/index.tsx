@@ -52,6 +52,7 @@ import { useUpdateCheck, DOWNLOAD_PAGE } from "../hooks/use-update-check";
 import { UpdateDialog } from "../components/update-dialog";
 import { UpdateBanner } from "../components/update-banner";
 import { VisualsPanel } from "../components/visuals-panel";
+import { ScreenPicture } from "../components/screen-picture";
 import { VisualsEngine } from "../components/visuals-engine";
 import { DesignImport } from "../components/design-import";
 import { openStudio } from "../lib/studio";
@@ -1818,8 +1819,10 @@ export default function OperatorPage() {
             * surface has the sound and this one stays quiet - the same
             * clip out of two windows a few frames apart is an echo.
             */}
-          <CaptureStage
+          {/* With the main screen's visuals, as the projector draws them. */}
+          <ScreenPicture
             state={liveState}
+            screenId={MAIN_SCREEN}
             scale
             playAudio={!projector.open && !fullScreenOutput}
           />

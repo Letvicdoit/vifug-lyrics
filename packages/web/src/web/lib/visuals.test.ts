@@ -126,3 +126,40 @@ describe("mapping", () => {
     expect(cornerPinMatrix(100, 100, [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }])).toBe(null);
   });
 });
+
+import { applyMidi as _applyMidi, midiTargets, parseMidi, midiKey } from "./visuals";
+
+describe("midi", () => {
+  test("note-on, note-off and control change are read", () => {
+    expect(parseMidi([0x90, 36, 100])).toEqual({ kind: "note", channel: 1, number: 36, value: 100 });
+    expect(parseMidi([0x81, 36, 0])).toEqual({ kind: "note", channel: 2, number: 36, value: 0 });
+    expect(parseMidi([0xb0, 7, 127])).toEqual({ kind: "cc", channel: 1, number: 7, value: 127 });
+    expect(parseMidi([0xf8])).toBe(null);
+  });
+
+  test("a linked pad fires a clip and a fader sets a layer's opacity", () => {
+    const d = defaultDeck();
+    const bottom = d.layers[2]!;
+    d.midi = [
+      { key: "note:1:36", action: { type: "clip", layer: bottom.id, col: 2 } },
+      { key: "cc:1:7", action: { type: "opacity", layer: bottom.id } },
+      { key: "note:1:40", action: { type: "tap" } },
+    ];
+    const pad = _applyMidi(d, parseMidi([0x90, 36, 90])!);
+    expect(pad.deck.layers[2]!.active).toBe(2);
+    expect(_applyMidi(d, parseMidi([0x80, 36, 0])!).deck).toBe(d);
+    expect(_applyMidi(d, parseMidi([0xb0, 7, 64])!).deck.layers[2]!.opacity).toBe(50);
+    expect(_applyMidi(d, parseMidi([0x90, 40, 1])!).tap).toBe(true);
+    expect(_applyMidi(d, parseMidi([0x90, 99, 1])!).deck).toBe(d);
+  });
+
+  test("targets list the deck's columns, layers and clips, and links survive a round trip", () => {
+    const d = defaultDeck();
+    const labels = midiTargets(d).map((t) => t.label);
+    expect(labels).toContain("Tap tempo");
+    expect(labels).toContain("Play column 8");
+    expect(labels.some((l) => l.includes("play Aurora"))).toBe(true);
+    d.midi = [{ key: midiKey({ kind: "cc", channel: 1, number: 1, value: 0 }), action: { type: "master" } }, { key: "bad", action: { type: "master" } } as never];
+    expect(parseDeck(JSON.stringify(d))!.midi.length).toBe(1);
+  });
+});

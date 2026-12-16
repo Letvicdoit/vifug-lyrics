@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Eye, EyeOff, Mic, Plus, Square, Trash2, Wand2, X, Settings2, Image as ImageIcon, Film, Palette, Sparkles, Upload,
+  Eye, EyeOff, Mic, Piano, Plus, Square, Trash2, Wand2, X, Settings2, Image as ImageIcon, Film, Palette, Sparkles, Upload,
 } from "lucide-react";
 import { useVisualsEditor } from "../hooks/use-visuals";
+import { visualsNow } from "../lib/visuals-bus";
 import { useSettings } from "../hooks/use-settings";
 import { uploadMediaFile, useMedia, type MediaItem } from "../hooks/use-media";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,6 +12,8 @@ import {
   type BlendMode, type Effect, type EffectType, type OutputMode, type VisualClip, type VisualDeck, type VisualLayer,
 } from "../lib/visuals";
 import { MAIN_SCREEN } from "../lib/screens";
+import { listenMidi, midiSupported } from "../lib/midi";
+import { midiActionLabel, midiKey, midiLabel, midiTargets } from "../lib/visuals";
 import { ClipView, VisualsStage } from "./visuals-stage";
 
 /** What the effects editor is working on: a layer, or the whole mix. */
@@ -271,6 +274,8 @@ export function VisualsPanel({ onOpenSettings }: { onOpenSettings?: () => void }
         onChange={setFxEffects}
       />
 
+      <MidiCard deck={deck} update={update} />
+
       {picking && (
         <ClipPicker
           onClose={() => setPicking(null)}
@@ -313,7 +318,7 @@ function Tempo({ deck, update }: { deck: VisualDeck; update: ReturnType<typeof u
   useEffect(() => {
     let raf = 0;
     const tick = () => {
-      const { phase } = beatAt(tempo.current, Date.now());
+      const { phase } = beatAt(tempo.current, visualsNow());
       if (light.current) light.current.style.opacity = phase < 0.2 ? "1" : "0.18";
       raf = requestAnimationFrame(tick);
     };
@@ -322,7 +327,7 @@ function Tempo({ deck, update }: { deck: VisualDeck; update: ReturnType<typeof u
   }, []);
 
   const tap = () => {
-    const now = Date.now();
+    const now = visualsNow();
     taps.current = [...taps.current.slice(-15), now];
     const bpm = tapTempo(taps.current);
     // Every tap is also a beat, so the pulse lands where the hand does.
@@ -350,7 +355,7 @@ function Tempo({ deck, update }: { deck: VisualDeck; update: ReturnType<typeof u
       </button>
       <PillButton label="Halve the tempo" onClick={() => setBpm(deck.bpm / 2)}>÷2</PillButton>
       <PillButton label="Double the tempo" onClick={() => setBpm(deck.bpm * 2)}>×2</PillButton>
-      <PillButton onClick={() => update((d) => ({ ...d, beatAnchor: Date.now() }), { save: false })}>
+      <PillButton onClick={() => update((d) => ({ ...d, beatAnchor: visualsNow() }), { save: false })}>
         Beat 1 now
       </PillButton>
       <PillButton
@@ -792,6 +797,119 @@ function ClipPicker({ onClose, onPick }: { onClose: () => void; onPick: (c: Visu
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * MIDI: link a pad, key, knob or fader on a controller to something here.
+ * Choose what it should do, press Learn, then press or move the control.
+ */
+function MidiCard({ deck, update }: { deck: VisualDeck; update: ReturnType<typeof useVisualsEditor>["update"] }) {
+  const targets = useMemo(() => midiTargets(deck), [deck]);
+  const [target, setTarget] = useState(0);
+  const [learning, setLearning] = useState(false);
+  const [devices, setDevices] = useState<string[] | null>(null);
+  const [last, setLast] = useState<string>("");
+  const learnRef = useRef(false);
+  learnRef.current = learning;
+  const targetRef = useRef(targets[target]);
+  targetRef.current = targets[target];
+  const supported = midiSupported();
+  const [open, setOpen] = useState(deck.midi.length > 0);
+
+  useEffect(() => {
+    if (!supported || !open) return;
+    return listenMidi(
+      (m) => {
+        const key = midiKey(m);
+        setLast(midiLabel(key));
+        if (!learnRef.current || !targetRef.current) return;
+        // A knob or fader sends a stream of values; one is enough to learn it.
+        const action = targetRef.current.action;
+        update((d) => ({ ...d, midi: [...d.midi.filter((x) => x.key !== key), { key, action }] }));
+        setLearning(false);
+      },
+      setDevices,
+    );
+  }, [supported, open, update]);
+
+  useEffect(() => {
+    if (!learning) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setLearning(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [learning]);
+
+  return (
+    <div className="rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Piano className="h-4 w-4 text-[var(--v-accent)]" aria-hidden />
+        <span className="text-sm font-semibold">MIDI controller</span>
+        {open && devices && (
+          <span className="text-[12px] text-[var(--v-text-faint)]">
+            {devices.length ? `Connected: ${devices.join(", ")}` : "No MIDI device found. Plug one in; it is picked up straight away."}
+          </span>
+        )}
+        <PillButton active={open} onClick={() => setOpen((o) => !o)}>
+          {open ? "Hide" : deck.midi.length ? `Show (${deck.midi.length} linked)` : "Set up"}
+        </PillButton>
+      </div>
+      {open && !supported && (
+        <p className="mt-2 text-[12px] text-[var(--v-text-faint)]">
+          This browser has no MIDI. Use the Vifug desktop app, Chrome or Edge.
+        </p>
+      )}
+      {open && supported && (
+        <>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <select
+              value={target}
+              onChange={(e) => setTarget(Number(e.target.value))}
+              aria-label="What the control should do"
+              className="min-w-0 flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs text-[var(--v-text)]"
+            >
+              {targets.map((t, i) => (
+                <option key={i} value={i}>{t.label}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setLearning((l) => !l)}
+              aria-pressed={learning}
+              className={`min-h-8 rounded-md px-3 text-[12px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] ${
+                learning ? "animate-pulse bg-amber-400 text-black" : "bg-[var(--v-accent)] text-black"
+              }`}
+            >
+              {learning ? "Press or move a control… (Esc to cancel)" : "Learn"}
+            </button>
+          </div>
+          <p className="mt-1 text-[11px] text-[var(--v-text-faint)]" aria-live="polite">
+            {last ? `Last control heard: ${last}` : "Pads and keys fire; knobs and faders set levels and effect amounts."}
+          </p>
+          {deck.midi.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {deck.midi.map((m) => {
+                const label = midiActionLabel(deck, m.action);
+                return (
+                  <li key={m.key} className="flex items-center gap-2 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1 text-[12px]">
+                    <span className="w-44 shrink-0 font-medium tabular-nums">{midiLabel(m.key)}</span>
+                    <span className={`min-w-0 flex-1 truncate ${label ? "" : "text-amber-300"}`}>{label ?? "Its layer or effect has been removed"}</span>
+                    <button
+                      type="button"
+                      onClick={() => update((d) => ({ ...d, midi: d.midi.filter((x) => x.key !== m.key) }))}
+                      aria-label={`Unlink ${midiLabel(m.key)}`}
+                      className="grid h-7 w-7 place-items-center rounded text-[var(--v-text-faint)] hover:bg-red-500/10 hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      )}
     </div>
   );
 }

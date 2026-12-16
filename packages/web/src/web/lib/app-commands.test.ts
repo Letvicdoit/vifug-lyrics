@@ -30,6 +30,14 @@ describe("parseAppCommands", () => {
   });
 });
 
+describe("visuals tab", () => {
+  it("goes to Visuals", () => {
+    expect(parseAppCommands("go to the visuals tab").map((x) => x.command)).toEqual([{ kind: "tab", tab: "visuals" }]);
+    expect(parseAppCommands("switch to the video mixer page").map((x) => x.command)).toEqual([{ kind: "tab", tab: "visuals" }]);
+    expect(parseAppCommands("show the videos tab").map((x) => x.command)).toEqual([{ kind: "tab", tab: "media" }]);
+  });
+});
+
 describe("bestByName", () => {
   const items = ["Amazing Grace", "Amazing Love", "Great Is Thy Faithfulness"];
   it("matches", () => {

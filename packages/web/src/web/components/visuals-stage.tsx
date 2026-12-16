@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useMediaUrl } from "../hooks/use-media-url";
+import { visualsNow } from "../lib/visuals-bus";
 import {
   beatAt, beatPulse, blendCss, cornerPinMatrix, cropTransform, effectCss, isMapped,
   type EffectCss, type VisualClip, type VisualDeck, type VisualLayer, type VisualOutput,
@@ -34,7 +35,7 @@ export function VisualsStage({
     const tick = () => {
       const el = root.current;
       if (el) {
-        const now = Date.now();
+        const now = visualsNow();
         const { beat, phase } = beatAt(tempo.current, now);
         el.style.setProperty("--vb", beatPulse(phase).toFixed(3));
         el.style.setProperty("--vs", phase < 0.16 ? "1" : "0");
@@ -103,7 +104,22 @@ function Effected({ css, opacity, blend, children }: { css: EffectCss; opacity: 
  * Mirror: the left half, and the left half flipped on the right. Kaleidoscope:
  * the top-left quarter four times, flipped into each corner.
  */
+/*
+ * Mirrored copies of a video have to show the same frame. Two <video> elements
+ * playing one file drift apart within seconds, so only the first copy plays a
+ * real video; every other copy is a canvas that draws that video's current
+ * frame. Videos register here under their clip key.
+ */
+type CopyCtx = { mirrored: boolean; videos: Map<string, HTMLVideoElement> };
+const CopyContext = createContext<CopyCtx | null>(null);
+
+/** The key a clip's video registers under, set by LayerView for each clip it shows. */
+const ClipKeyContext = createContext<string>("");
+
 function Copies({ copies, children }: { copies: EffectCss["copies"]; children: ReactNode }) {
+  const parent = useContext(CopyContext);
+  const own = useRef<Map<string, HTMLVideoElement>>(new Map());
+  const videos = parent?.videos ?? own.current;
   if (copies === "one") return <>{children}</>;
   const cells =
     copies === "mirror"
@@ -123,7 +139,9 @@ function Copies({ copies, children }: { copies: EffectCss["copies"]; children: R
         <div key={i} style={{ position: "absolute", left: c.left, top: c.top, width: c.w, height: c.h, overflow: "hidden" }}>
           {/* The flip happens about the cell, so its inner picture starts at the cell's own corner. */}
           <div style={{ position: "absolute", inset: 0, transform: `scale(${c.sx}, ${c.sy})` }}>
-            <div style={{ position: "absolute", left: 0, top: 0, width: c.iw, height: c.ih }}>{children}</div>
+            <div style={{ position: "absolute", left: 0, top: 0, width: c.iw, height: c.ih }}>
+              <CopyContext.Provider value={{ mirrored: (parent?.mirrored ?? false) || i > 0, videos }}>{children}</CopyContext.Provider>
+            </div>
           </div>
         </div>
       ))}
@@ -169,7 +187,9 @@ function LayerView({ layer }: { layer: VisualLayer }) {
             animation: i > 0 || shown.length === 1 ? `vfx-in ${layer.fadeMs}ms ease-out both` : undefined,
           }}
         >
-          <ClipView clip={s.clip} />
+          <ClipKeyContext.Provider value={s.key}>
+            <ClipView clip={s.clip} />
+          </ClipKeyContext.Provider>
         </div>
       ))}
     </Effected>
@@ -179,18 +199,63 @@ function LayerView({ layer }: { layer: VisualLayer }) {
 export function ClipView({ clip, still = false }: { clip: VisualClip; still?: boolean }) {
   const url = useMediaUrl(clip.kind === "video" || clip.kind === "image" ? clip.src : null);
   const video = useRef<HTMLVideoElement>(null);
+  const copy = useContext(CopyContext);
+  const clipKey = useContext(ClipKeyContext);
   useEffect(() => {
     if (video.current) video.current.playbackRate = clip.speed ?? 1;
   }, [clip.speed, url]);
+  // The real video registers itself so mirrored copies can draw from it.
+  useEffect(() => {
+    const el = video.current;
+    if (!copy || copy.mirrored || !el || !clipKey) return;
+    copy.videos.set(clipKey, el);
+    return () => {
+      if (copy.videos.get(clipKey) === el) copy.videos.delete(clipKey);
+    };
+  }, [copy, clipKey, url]);
   const fill: React.CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" };
   if (clip.kind === "color") return <div style={{ ...fill, background: clip.src }} />;
   if (clip.kind === "image") return url ? <img src={url} alt="" style={fill} draggable={false} /> : null;
   if (clip.kind === "video") {
+    if (copy?.mirrored && clipKey) return <VideoCopy videos={copy.videos} clipKey={clipKey} />;
     return url ? (
       <video ref={video} src={url} style={fill} autoPlay={!still} muted loop playsInline preload={still ? "metadata" : "auto"} />
     ) : null;
   }
   return <Generator id={clip.src} color={clip.color ?? "#7c3aed"} still={still} />;
+}
+
+/** A mirrored copy of a video: draws the real one's current frame, cropped to cover. */
+function VideoCopy({ videos, clipKey }: { videos: Map<string, HTMLVideoElement>; clipKey: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let raf = 0;
+    const draw = () => {
+      const c = canvas.current;
+      const v = videos.get(clipKey);
+      if (c && v && v.readyState >= 2 && v.videoWidth) {
+        const w = c.clientWidth;
+        const h = c.clientHeight;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+          c.width = Math.round(w * dpr);
+          c.height = Math.round(h * dpr);
+        }
+        const ctx = c.getContext("2d");
+        if (ctx && w && h) {
+          // object-fit: cover, the same crop the real video has.
+          const s = Math.max(c.width / v.videoWidth, c.height / v.videoHeight);
+          const dw = v.videoWidth * s;
+          const dh = v.videoHeight * s;
+          ctx.drawImage(v, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+        }
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [videos, clipKey]);
+  return <canvas ref={canvas} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />;
 }
 
 function Generator({ id, color, still }: { id: string; color: string; still: boolean }) {

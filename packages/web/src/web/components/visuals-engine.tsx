@@ -1,16 +1,60 @@
 import { useEffect, useRef, useState } from "react";
-import { publishBeat, publishDeck, subscribeVisuals, visualsSnapshot } from "../lib/visuals-bus";
-import { BeatDetector, autoClipAt, beatAt, type VisualDeck } from "../lib/visuals";
+import { publishBeat, publishDeck, subscribeVisuals, visualsNow, visualsSnapshot } from "../lib/visuals-bus";
+import { BeatDetector, applyMidi, autoClipAt, beatAt, tapTempo, type VisualDeck } from "../lib/visuals";
+import { listenMidi } from "../lib/midi";
 
 /**
  * What keeps the visuals moving while the operator is on another tab:
  * layers on autopilot change clip on the beat, and with the beat coming from
  * the microphone, the tempo and the moment of each beat follow the music.
  *
- * Mounted once, on the operator screen, so there is one clock deciding when
- * clips change - every screen then simply draws what it is sent.
+ * Every Vifug window on this computer mounts it (the operator screen, each
+ * projector window, Studio), and they take turns: one window holds a lock and
+ * runs it, and when that window closes the next one takes over. So closing
+ * the operator window does not stop the beat or the autopilot while a
+ * projector is still showing them. There is always exactly one clock deciding
+ * when clips change; every screen simply draws what it is sent.
  */
 export function VisualsEngine({ micDeviceId }: { micDeviceId: string | null | undefined }) {
+  const leader = useEngineLock();
+  return leader ? <EngineRun micDeviceId={micDeviceId} /> : null;
+}
+
+/** Whether this window is the one that runs the engine. */
+function useEngineLock(): boolean {
+  const [leader, setLeader] = useState(false);
+  useEffect(() => {
+    const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+    if (!locks) {
+      // No Web Locks (very old browser): run here, as before.
+      setLeader(true);
+      return;
+    }
+    let release: (() => void) | null = null;
+    let cancelled = false;
+    const ac = new AbortController();
+    locks
+      .request("vifug-visuals-engine", { signal: ac.signal }, () => {
+        if (cancelled) return Promise.resolve();
+        setLeader(true);
+        return new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      })
+      .catch(() => {
+        /* aborted on the way out */
+      });
+    return () => {
+      cancelled = true;
+      ac.abort();
+      release?.();
+      setLeader(false);
+    };
+  }, []);
+  return leader;
+}
+
+function EngineRun({ micDeviceId }: { micDeviceId: string | null | undefined }) {
   const deckRef = useRef<VisualDeck | null>(visualsSnapshot());
   const [source, setSource] = useState(deckRef.current?.beatSource ?? "tap");
   const [anyAuto, setAnyAuto] = useState(false);
@@ -32,7 +76,7 @@ export function VisualsEngine({ micDeviceId }: { micDeviceId: string | null | un
     const timer = setInterval(() => {
       const d = deckRef.current;
       if (!d) return;
-      const { beat } = beatAt(d, Date.now());
+      const { beat } = beatAt(d, visualsNow());
       if (beat === last) return;
       const first = Number.isNaN(last);
       last = beat;
@@ -48,6 +92,40 @@ export function VisualsEngine({ micDeviceId }: { micDeviceId: string | null | un
     }, 20);
     return () => clearInterval(timer);
   }, [anyAuto]);
+
+  // MIDI controllers: whatever has been linked in the Visuals tab.
+  const hasMidi = useRef(false);
+  const [midiOn, setMidiOn] = useState(() => !!visualsSnapshot()?.midi.length);
+  useEffect(
+    () =>
+      subscribeVisuals((d) => {
+        const on = d.midi.length > 0;
+        if (on !== hasMidi.current) {
+          hasMidi.current = on;
+          setMidiOn(on);
+        }
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (!midiOn && !(deckRef.current?.midi.length)) return;
+    const taps: number[] = [];
+    return listenMidi((m) => {
+      const d = deckRef.current;
+      if (!d) return;
+      const r = applyMidi(d, m);
+      const now = visualsNow();
+      if (r.tap) {
+        taps.push(now);
+        if (taps.length > 16) taps.shift();
+        publishBeat(tapTempo(taps) ?? d.bpm, now);
+      } else if (r.beat1) {
+        publishBeat(d.bpm, now);
+      } else if (r.deck !== d) {
+        publishDeck(r.deck);
+      }
+    });
+  }, [midiOn]);
 
   // The beat from the microphone: low-frequency energy jumps are beats.
   useEffect(() => {
@@ -84,7 +162,7 @@ export function VisualsEngine({ micDeviceId }: { micDeviceId: string | null | un
           analyser.getByteFrequencyData(bins);
           let sum = 0;
           for (let i = 1; i < top; i++) sum += bins[i]!;
-          const now = Date.now();
+          const now = visualsNow();
           if (det.feed(sum / (top - 1) / 255, now)) {
             const d = deckRef.current;
             if (d) publishBeat(det.bpm ?? d.bpm, now);
