@@ -13,7 +13,7 @@ One command per system. Each downloads the newest release from GitHub; run it ag
 **macOS and Linux**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/abahvictor360-sketch/vifug-lyrics/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Letvicdoit/vifug-lyrics/main/install.sh | bash
 ```
 
 macOS puts Vifug in `/Applications`. Linux (x86_64) puts the AppImage at `~/.local/bin/vifug` and adds a menu entry.
@@ -21,7 +21,7 @@ macOS puts Vifug in `/Applications`. Linux (x86_64) puts the AppImage at `~/.loc
 **Windows (PowerShell)**
 
 ```powershell
-irm https://raw.githubusercontent.com/abahvictor360-sketch/vifug-lyrics/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Letvicdoit/vifug-lyrics/main/install.ps1 | iex
 ```
 
 This runs the normal installer. For no installer windows, run `$env:VIFUG_SILENT = "1"` first.

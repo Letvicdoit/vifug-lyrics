@@ -3191,7 +3191,7 @@ function AiSection({
         </label>
         <p className="mt-1 text-[12px] text-[var(--v-text-faint)]">
           Powers the live speech recognition. New to this?{" "}
-          <a href="https://vifug.com/deepgram-api-key.html" target="_blank" rel="noreferrer" className="text-[var(--v-accent)] hover:underline">
+          <a href="https://www.vifug.com/deepgram-api-key" target="_blank" rel="noreferrer" className="text-[var(--v-accent)] hover:underline">
             How to get a Deepgram key
           </a>{" "}
 - a free key from <a href="https://deepgram.com" target="_blank" rel="noreferrer" className="text-[var(--v-accent)] hover:underline">deepgram.com</a> takes a few minutes.
@@ -3416,7 +3416,7 @@ function StreamingSection({
         <p className="mt-2 text-[12px] text-[var(--v-text-faint)]">
           Frame rate, bitrate and encoder are set in OBS, not here - see the{" "}
           <a
-            href="https://vifug.com/guide.html#streaming"
+            href="https://www.vifug.com/guide#streaming"
             target="_blank"
             rel="noreferrer"
             className="text-[var(--v-accent)] hover:underline"
@@ -4395,7 +4395,7 @@ function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
         <SupportGive />
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <a
-            href="https://vifug.com/support.html"
+            href="https://www.vifug.com/support"
             target="_blank"
             rel="noreferrer"
             className="inline-flex h-9 items-center gap-2 rounded-lg bg-gradient-to-b from-[var(--v-accent)] to-[var(--v-accent-2)] px-3.5 text-sm font-semibold text-black"
@@ -4436,7 +4436,7 @@ function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
         </p>
         <div className="mt-3.5 flex flex-wrap gap-x-4 gap-y-2 text-[12px] text-[var(--v-text-faint)]">
           <a
-            href="https://vifug.com/guide.html"
+            href="https://www.vifug.com/guide"
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 hover:text-[var(--v-text)]"
@@ -4444,7 +4444,7 @@ function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
             <BookOpen className="h-3.5 w-3.5" /> Read the guide
           </a>
           <a
-            href="https://vifug.com/contact.html"
+            href="https://www.vifug.com/contact"
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 hover:text-[var(--v-text)]"

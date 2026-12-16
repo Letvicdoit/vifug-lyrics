@@ -52,7 +52,7 @@ export const DEFAULT_POLICY: EntitlementPolicy = {
   message: "Vifug is moving to a paid plan. Subscribe to carry on.",
   checkoutUrl: "",
   minVersion: "",
-  updateUrl: "https://vifug.com/download.html",
+  updateUrl: "https://www.vifug.com/download",
   nagEveryHours: 24,
   keyHashes: [],
   updatedAt: "",

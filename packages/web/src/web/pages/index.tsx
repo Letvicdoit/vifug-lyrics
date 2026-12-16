@@ -2684,13 +2684,13 @@ function UpdateNotice({ update }: { update: ReturnType<typeof useUpdateCheck> })
 
 
 /** Help menu - everything routes to the guides hosted on the landing page. */
-const HELP_BASE = "https://vifug.com";
+const HELP_BASE = "https://www.vifug.com";
 const HELP_LINKS = [
-  { icon: BookOpen, label: "How to use Vifug", href: `${HELP_BASE}/guide.html` },
-  { icon: Mic, label: "Set up AI auto-follow (Deepgram)", href: `${HELP_BASE}/deepgram-api-key.html` },
-  { icon: Radio, label: "Streaming & NDI setup", href: `${HELP_BASE}/guide.html#streaming` },
-  { icon: HelpCircle, label: "FAQ", href: `${HELP_BASE}/index.html#faq` },
-  { icon: Mail, label: "Contact us", href: `${HELP_BASE}/contact.html` },
+  { icon: BookOpen, label: "How to use Vifug", href: `${HELP_BASE}/guide` },
+  { icon: Mic, label: "Set up AI auto-follow (Deepgram)", href: `${HELP_BASE}/deepgram-api-key` },
+  { icon: Radio, label: "Streaming & NDI setup", href: `${HELP_BASE}/guide#streaming` },
+  { icon: HelpCircle, label: "FAQ", href: `${HELP_BASE}/#faq` },
+  { icon: Mail, label: "Contact us", href: `${HELP_BASE}/contact` },
 ];
 
 /**

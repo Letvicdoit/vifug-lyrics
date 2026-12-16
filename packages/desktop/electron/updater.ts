@@ -23,7 +23,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const RELEASES_REPO = "abahvictor360-sketch/vifug-lyrics";
+const RELEASES_REPO = "Letvicdoit/vifug-lyrics";
 
 const ASSETS: Partial<Record<NodeJS.Platform, string>> = {
   win32: "VifugLyrics-Windows-Setup.exe",

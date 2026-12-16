@@ -7,16 +7,17 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.54.1] — 2026-12-16
+
+- FIX: **links and update checks go straight to their real addresses.** The apps used the GitHub project's old owner name and old website addresses (`vifug.com/guide.html`), which only worked through redirects. Update checks, update downloads, the add-on download buttons, the Help menu, the guide and support links, and the install scripts now use `github.com/Letvicdoit/vifug-lyrics` and `https://www.vifug.com/guide` directly, so they keep working if the redirects ever stop. The TV app's update check is moved the same way for its next build.
+- Tablet 2.12.1: the same fix.
 - CHANGED: **the website is easier for search and answer engines to read.** Every page, the sitemap, the blog and llms.txt now name the addresses the site really serves (`https://www.vifug.com/guide`, not `vifug.com/guide.html`, which only redirected). The sitemap is rebuilt by `tools/sitemap.py` with real dates and every guide and add-on video. The home page describes Vifug as an organization and a website for search engines, answers two more questions (the add-ons, and Vifug on a phone) and gives the current version; the Add-ons, Download and Contact pages describe their apps, downloads and contact details the same way. Shorter titles and descriptions where search results cut them off, a main heading on the Support page, download links straight to the releases, and robots.txt names the search and AI crawlers that are welcome.
 
 ## [1.54.0] — 2026-12-16
 
 - NEW: **VLyrics, VTheme and Vlume in the tablet app.** **Add-ons** opens each one in place (a tablet has one window), with **Open Vifug** at the top to come back; the add-ons screen there shows no desktop downloads. Vlume's **Show on the projector** uses the screen plugged into the tablet. On the start page, **This device** can open straight into VLyrics, VTheme or Vlume, and a Vifug computer can be opened as any of them too.
 - NEW: **the Vifug app on phones.** The tablet app now installs on Android phones and iPhones and turns upright there (tablets stay landscape). It is the way to get a real app on a phone with a Vifug computer: browsers install full apps only from `https://` pages, so on a computer's Wi-Fi address (`http://`) they can only add a shortcut. The app opens that address full screen, with its own icon, as the remote, stage display, VLyrics, VTheme, Vlume or the operator screen. A phone that opens the address in its browser sees **Get the Vifug app** in the add-ons, on the remote's PIN screen and in the menu.
-- Tablet 2.12.0: all of the above.
-
-## [1.53.1] — 2026-12-16
-
+- Tablet 2.12.0: the two changes above.
 - FIX: **VLyrics shows the main screen again.** The picture at the top right had shrunk to a thin line once the style gallery made the column tall; the column now scrolls instead.
 - CHANGED: **the home page has an Add-ons section** with VLyrics, VTheme and Vlume, each with Windows, Mac and Linux download buttons (the visitor's own system highlighted) and a link to the Add-ons page; **Add-ons** is in the top menu and next to Download at the bottom.
 

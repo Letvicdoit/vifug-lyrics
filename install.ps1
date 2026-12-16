@@ -1,12 +1,12 @@
 # Install Vifug from the terminal (Windows, PowerShell).
 #
-#   irm https://raw.githubusercontent.com/abahvictor360-sketch/vifug-lyrics/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/Letvicdoit/vifug-lyrics/main/install.ps1 | iex
 #
 # Downloads the newest release from GitHub and runs its installer.
 # Run it again to update. Set $env:VIFUG_SILENT = "1" first to install
 # without the installer's windows.
 $ErrorActionPreference = "Stop"
-$url = "https://github.com/abahvictor360-sketch/vifug-lyrics/releases/latest/download/VifugLyrics-Windows-Setup.exe"
+$url = "https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VifugLyrics-Windows-Setup.exe"
 $setup = Join-Path $env:TEMP "VifugLyrics-Windows-Setup.exe"
 
 Write-Host "==> Downloading Vifug for Windows..."
