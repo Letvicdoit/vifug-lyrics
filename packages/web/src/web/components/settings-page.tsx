@@ -1397,30 +1397,32 @@ function OverrideEditor({
         )}
       </label>
 
-      {isLowerThird && (
-        <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Lower third position</span>
-          <div className="flex gap-1.5">
-            {([
-              { v: "top", l: "Top" },
-              { v: "center", l: "Middle" },
-              { v: "bottom", l: "Bottom" },
-            ] as const).map((p) => (
-              <button
-                key={p.v}
-                onClick={() => set({ verticalPos: p.v })}
-                className={`flex-1 rounded-md border py-2 text-xs transition-colors ${
-                  (o.verticalPos ?? "bottom") === p.v
-                    ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                    : "border-[var(--v-border)] bg-[var(--v-surface-3)] text-[var(--v-text-dim)] hover:text-[var(--v-text)]"
-                }`}
-              >
-                {p.l}
-              </button>
-            ))}
-          </div>
-        </label>
-      )}
+      <label className="block">
+        <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">{isLowerThird ? "Lower third position" : "Where the words sit"}</span>
+        <div className="flex gap-1.5">
+          {([
+            { v: "top", l: "Top" },
+            { v: "center", l: "Middle" },
+            { v: "bottom", l: "Bottom" },
+          ] as const).map((p) => (
+            <button
+              key={p.v}
+              onClick={() => set({ verticalPos: !isLowerThird && o.verticalPos === p.v ? undefined : p.v })}
+              aria-pressed={(o.verticalPos ?? (isLowerThird ? "bottom" : null)) === p.v}
+              className={`flex-1 rounded-md border py-2 text-xs transition-colors ${
+                (o.verticalPos ?? (isLowerThird ? "bottom" : null)) === p.v
+                  ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+                  : "border-[var(--v-border)] bg-[var(--v-surface-3)] text-[var(--v-text-dim)] hover:text-[var(--v-text)]"
+              }`}
+            >
+              {p.l}
+            </button>
+          ))}
+        </div>
+        {!isLowerThird && !o.verticalPos && (
+          <span className="mt-1 block text-[11px] text-[var(--v-text-faint)]">{inheritLabel}. Pick one to override.</span>
+        )}
+      </label>
 
       <MarginField value={o} onChange={set} inheritLabel={inheritLabel} inherited={inheritedMargin} />
 

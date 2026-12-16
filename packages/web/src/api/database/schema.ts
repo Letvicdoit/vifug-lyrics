@@ -187,6 +187,8 @@ export const themes = sqliteTable("themes", {
   screen: text("screen"),
   // How the words sit beside or over a camera: JSON {overlay, pip}, see LiveTheme.captureLooks.
   captureLooks: text("capture_looks"),
+  // Lyric animation: JSON {style, emphasis, size, color, stepMs}, see web/lib/lyric-motion.ts.
+  lyricMotion: text("lyric_motion"),
 });
 
 export const fonts = sqliteTable("fonts", {

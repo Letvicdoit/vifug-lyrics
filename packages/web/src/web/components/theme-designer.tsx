@@ -16,6 +16,7 @@ import { useCaptureList } from "../lib/capture-list";
 import { parseCaptureLooks, type CaptureLooks, type PipBox } from "../lib/live-bus";
 import type { StageDisplayPayload } from "../lib/stage-display";
 import { SlideRender } from "./slide-render";
+import { DEFAULT_LYRIC_MOTION, LYRIC_MOTION_STYLES, parseLyricMotion, type LyricMotion, type LyricMotionStyle } from "../lib/lyric-motion";
 import { FontPicker } from "./font-picker";
 import { MediaPicker } from "./media-picker";
 import { useDialog } from "../hooks/use-dialog";
@@ -42,16 +43,20 @@ const PRESETS: { label: string; frame: TextFrame | null }[] = [
 ];
 
 const SAMPLES: { label: string; lines: string[]; caption: string; sub?: string }[] = [
-  { label: "2 lines", lines: ["Amazing grace, how sweet the sound", "That saved a wretch like me"], caption: "Verse 1" },
-  { label: "4 lines", lines: ["Amazing grace, how sweet the sound", "That saved a wretch like me", "I once was lost, but now am found", "Was blind, but now I see"], caption: "Verse 1" },
+  // Lyrics carry no "Verse 1" on the audience screen (only the stage display
+  // shows the section name), so the samples do not either.
+  { label: "1 line", lines: ["Amazing grace, how sweet the sound"], caption: "" },
+  { label: "2 lines", lines: ["Amazing grace, how sweet the sound", "That saved a wretch like me"], caption: "" },
+  { label: "4 lines", lines: ["Amazing grace, how sweet the sound", "That saved a wretch like me", "I once was lost, but now am found", "Was blind, but now I see"], caption: "" },
   { label: "Scripture", lines: ["For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."], caption: "John 3:16 · KJV" },
   // A speaker's name bar: the name, with the title under it in smaller type.
   { label: "Speaker", lines: ["Pastor John Adeyemi"], caption: "", sub: "Senior Pastor" },
   // A presentation slide: a heading and a few short points.
   { label: "Slide", lines: ["Three ways to pray", "Ask  ·  Seek  ·  Knock"], caption: "" },
 ];
+const sampleIndex = (label: string) => Math.max(0, SAMPLES.findIndex((x) => x.label === label));
 const sampleFor = (purpose: string | null | undefined) =>
-  purpose === "scripture" ? 2 : purpose === "speaker" ? 3 : purpose === "presentation" ? 4 : 0;
+  sampleIndex(purpose === "scripture" ? "Scripture" : purpose === "speaker" ? "Speaker" : purpose === "presentation" ? "Slide" : "2 lines");
 
 type Handle = "move" | "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 const HANDLES: { id: Exclude<Handle, "move">; style: React.CSSProperties; cursor: string }[] = [
@@ -656,10 +661,10 @@ export function ThemeDesigner({
 
   const stageSample: StageDisplayPayload = {
     status: "live",
-    current: { lines: s.lines, caption: s.caption || "Verse 1", title: sample === 2 ? "Scripture" : "Amazing Grace", index: 0, count: 4 },
+    current: { lines: s.lines, caption: s.caption || "Verse 1", title: scripture ? "Scripture" : "Amazing Grace", index: 0, count: 4 },
     next: { lines: ["’Twas grace that taught my heart to fear", "And grace my fears relieved"], caption: "Verse 2" },
     notes: "Key of G. Slow down for the last chorus.",
-    mode: sample === 2 ? "bible" : "lyrics",
+    mode: scripture ? "bible" : "lyrics",
     rev: 0,
   };
 
@@ -1414,6 +1419,10 @@ export function ThemeDesigner({
                 Plays each time the slide changes. Pictures, videos and cameras have their own motion, set on each one in the list above.
               </p>
               </div>
+              <LyricMotionControls
+                value={parseLyricMotion(row.lyricMotion)}
+                onChange={(m) => { change({ lyricMotion: m ? JSON.stringify(m) : null }); setReplay((n) => n + 1); }}
+              />
             </Panel>
 
             <Panel id="outline" title="Outline and shadow">
@@ -1477,6 +1486,77 @@ export function ThemeDesigner({
 
         {body}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Lyric animation: the words arrive one by one, and the key word of each line
+ * can be drawn bigger, as in a lyric video.
+ */
+function LyricMotionControls({ value, onChange }: { value: LyricMotion | null; onChange: (m: LyricMotion | null) => void }) {
+  const m = value ?? { ...DEFAULT_LYRIC_MOTION, style: "none" as LyricMotionStyle, emphasis: false };
+  const set = (patch: Partial<LyricMotion>) => {
+    const next = { ...m, ...patch };
+    onChange(next.style === "none" && !next.emphasis ? null : next);
+  };
+  return (
+    <div className="mt-3 border-t border-[var(--v-border)] pt-3">
+      <p className={label}>Lyric animation</p>
+      <label className="block text-[11px] text-[var(--v-text-faint)]">
+        Each word
+        <select
+          value={m.style}
+          onChange={(e) => set({ style: e.target.value as LyricMotionStyle })}
+          className="mt-1 w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs"
+          aria-label="How each word arrives"
+        >
+          {LYRIC_MOTION_STYLES.map((s) => (
+            <option key={s.id} value={s.id}>{s.label}</option>
+          ))}
+        </select>
+      </label>
+      {m.style !== "none" && (
+        <label className="mt-2 block text-[11px] text-[var(--v-text-faint)]">
+          Pace {m.stepMs < 90 ? "quick" : m.stepMs > 180 ? "slow" : "steady"}
+          <input type="range" min={40} max={300} step={10} value={m.stepMs} onChange={(e) => set({ stepMs: Number(e.target.value) })} className="w-full" aria-label="Time between words" />
+        </label>
+      )}
+      <label className="mt-2 flex min-h-8 items-center gap-2 text-xs">
+        <input type="checkbox" checked={m.emphasis} onChange={(e) => set({ emphasis: e.target.checked })} />
+        Make the key word of each line bigger
+      </label>
+      {m.emphasis && (
+        <div className="mt-1 grid grid-cols-2 gap-2">
+          <label className="text-[11px] text-[var(--v-text-faint)]">
+            Bigger by {Math.round((m.size - 1) * 100)}%
+            <input type="range" min={110} max={180} step={5} value={Math.round(m.size * 100)} onChange={(e) => set({ size: Number(e.target.value) / 100 })} className="w-full" aria-label="How much bigger the key word is" />
+          </label>
+          <div className="text-[11px] text-[var(--v-text-faint)]">
+            Colour
+            <div className="mt-1 flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => set({ color: null })}
+                className={`rounded-md border px-2 py-1 text-[11px] ${m.color ? "border-[var(--v-border)]" : "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"}`}
+              >
+                Same
+              </button>
+              <input
+                type="color"
+                value={m.color ?? "#f4c025"}
+                onChange={(e) => set({ color: e.target.value })}
+                className="h-7 w-9 cursor-pointer rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)]"
+                aria-label="Key word colour"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+      <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
+        The key word is the longest word on the line that is not a small word like &ldquo;the&rdquo; or &ldquo;and&rdquo;.
+        To choose the big words yourself, select them in the song editor and use its size buttons; a slide formatted that way is shown as written.
+      </p>
     </div>
   );
 }

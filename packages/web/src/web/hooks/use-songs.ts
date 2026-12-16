@@ -138,6 +138,8 @@ export type ThemeDraft = {
   screen?: string | null;
   /** {overlay, pip} as JSON: how the words sit over or beside a camera. */
   captureLooks?: string | null;
+  /** Lyric animation as JSON, see lib/lyric-motion.ts. */
+  lyricMotion?: string | null;
 };
 
 /** Whether a theme belongs in a picker for this kind of content. */

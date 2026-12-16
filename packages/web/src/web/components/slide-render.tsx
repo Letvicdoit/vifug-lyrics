@@ -7,6 +7,7 @@ import { colorFilterCss } from "../lib/color-filters";
 import { useMediaUrl } from "../hooks/use-media-url";
 import { ThemeLayers } from "./theme-layers";
 import { textMotionKeyframes } from "../lib/live-bus";
+import { LYRIC_MOTION_CSS, keyWordIndex, wordAnimation, wordStep } from "../lib/lyric-motion";
 
 /**
  * The ONE render engine. Produces the lyric slide from live state + theme.
@@ -263,14 +264,27 @@ export function SlideRender({
   const fontSpec = `${t.fontWeight || 600} 100px ${t.fontFamily || '"Archivo", system-ui, sans-serif'}`;
   // The scripture reference / section caption adds roughly half a line.
   const captionLines = t.showCaption && state.sectionLabel ? 0.7 : 0;
-  const srcM = state.sourceLines.map((l) => wordWidthsEm(l, fontSpec));
+  // Lyric animation can draw one word per line bigger, and heavier; measure it
+  // that way, or the line it is on wraps where the slide did not.
+  const KEY_WEIGHT_WIDEN = 1.12;
+  const lm = t.lyricMotion ?? null;
+  const keyWords = state.sourceLines.map((l) => (lm?.emphasis && !state.sourceRuns?.length ? keyWordIndex(l) : -1));
+  const srcM = state.sourceLines.map((l, i) => {
+    const m = wordWidthsEm(l, fontSpec);
+    const k = keyWords[i];
+    return k >= 0 && k < m.words.length && lm ? { ...m, words: m.words.map((w, j) => (j === k ? w * lm.size * KEY_WEIGHT_WIDEN : w)) } : m;
+  });
   const trM = state.translationLines.map((l) => wordWidthsEm(l, fontSpec));
   /** Height the text block would render at, for a font size and a box width. */
   const heightAt = (f: number, boxW: number) => {
     const maxEm = boxW / f;
     let h = 0;
     if (captionLines) h += f * 0.55 * 1.2 + f * 0.45;       // caption + its margin
-    for (const m of srcM) h += wrappedLineCount(m, maxEm) * lineHeight * f;
+    srcM.forEach((m, i) => {
+      h += wrappedLineCount(m, maxEm) * lineHeight * f;
+      // A bigger key word makes its row taller than the line height allows.
+      if (lm && keyWords[i] >= 0) h += Math.max(0, lm.size - lineHeight) * f;
+    });
     if (trM.length) {
       h += f * 0.5;                                         // marginTop on the block
       const trMax = maxEm / 0.7;                             // translation renders at 0.7em
@@ -387,7 +401,14 @@ export function SlideRender({
         ? "flex-end"
         : "center"
     : !isLowerThird
-      ? "center"
+      ? // Fullscreen words sit in the middle unless the theme says top or
+        // bottom. The theme designer offered Top / Middle / Bottom for every
+        // layout, but fullscreen ignored it and always centred.
+        t.verticalPos === "top"
+        ? "flex-start"
+        : t.verticalPos === "bottom"
+          ? "flex-end"
+          : "center"
       : t.verticalPos === "top"
         ? "flex-start"
         : t.verticalPos === "center"
@@ -541,7 +562,7 @@ export function SlideRender({
     state.sectionLabel, t.fontSize, t.fontFamily, t.fontWeight, t.safeMargin,
     JSON.stringify(t.safeMarginEdges ?? null),
     JSON.stringify(t.textFrame ?? null),
-    t.displayMode, t.showCaption,
+    t.displayMode, t.showCaption, JSON.stringify(t.lyricMotion ?? null),
   ].join("|");
   useLayoutEffect(() => {
     setShrink(1); // content or type changed - re-measure from full size
@@ -773,7 +794,51 @@ export function SlideRender({
               wordBreak: "break-word",
             }}
           >
-            {state.sourceLines.map((line, i) => {
+            {lm && state.status === "live" && !state.sourceRuns?.length && (() => {
+              /*
+               * Lyric animation: each word its own span, so it can arrive on
+               * its own and the key word can be bigger. Keyed by the slide, so
+               * a new slide remounts the words and plays them again. A slide
+               * with its own formatting is drawn as written instead.
+               */
+              const instant = typeof window !== "undefined" && /[?&]instant=1\b/.test(window.location.hash);
+              const total = state.sourceLines.reduce((n, l) => n + l.split(/\s+/).filter(Boolean).length, 0);
+              const step = wordStep(lm, total);
+              let n = 0;
+              return (
+                <>
+                  <style>{LYRIC_MOTION_CSS}</style>
+                  {state.sourceLines.map((line, i) => {
+                    const words = line.split(/\s+/).filter(Boolean);
+                    if (!words.length) return <div key={`${slideKey}|${i}`}>{"\u00A0"}</div>;
+                    return (
+                      <div key={`${slideKey}|${i}`}>
+                        {words.map((w, j) => {
+                          const big = keyWords[i] === j;
+                          const anim = instant ? undefined : wordAnimation(lm, n++, step);
+                          return (
+                            <span key={j}>
+                              {j > 0 && " "}
+                              <span
+                                className="vlm-w"
+                                style={{
+                                  display: "inline-block",
+                                  animation: anim,
+                                  ...(big ? { fontSize: `${lm.size}em`, fontWeight: 800, lineHeight: 1, color: lm.color ?? undefined } : {}),
+                                }}
+                              >
+                                {w}
+                              </span>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </>
+              );
+            })()}
+            {!(lm && state.status === "live" && !state.sourceRuns?.length) && state.sourceLines.map((line, i) => {
               // Formatted runs when the slide has any, plain text otherwise.
               // Runs are matched to lines by index, and a line without them
               // still renders - a mismatch degrades to plain rather than

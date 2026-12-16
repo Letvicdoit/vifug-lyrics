@@ -6,6 +6,7 @@
  */
 
 import type { TextRun } from "./rich-text";
+import { parseLyricMotion, type LyricMotion } from "./lyric-motion";
 import { MAIN_SCREEN, busChannel, snapshotKey } from "./screens";
 
 export type LiveBackground = {
@@ -178,6 +179,8 @@ export type LiveTheme = {
    * a look of its own (LiveCapture.ownLook).
    */
   captureLooks?: CaptureLooks | null;
+  /** Words arriving one by one, and key words drawn bigger. null = off. */
+  lyricMotion?: LyricMotion | null;
   /** Caption color; null = accent default. */
   captionColor?: string | null;
   /** Color of the secondary/translation line; null = textColor at reduced opacity. */
@@ -534,6 +537,7 @@ export function themeToLive(t: Record<string, unknown> | undefined): LiveTheme {
       : DEFAULT_THEME.textShadow) as LiveTheme["textShadow"],
     background: DEFAULT_THEME.background,
     captureLooks: parseCaptureLooks(t.captureLooks),
+    lyricMotion: parseLyricMotion(t.lyricMotion),
   };
 }
 
