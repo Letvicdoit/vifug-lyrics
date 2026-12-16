@@ -183,13 +183,15 @@ export function SlideRender({
 }) {
   const t = state.theme;
   const isLowerThird = t.displayMode !== "fullscreen";
-  const media = state.status === "blank" ? null : t.background;
+  const media = state.status === "blank" || t.wordsOnly ? null : t.background;
   // A background held in this browser arrives as a marker rather than a URL;
   // this resolves it against the bytes, wherever this surface got them.
   const mediaUrl = useMediaUrl(media?.type === "color" ? null : media?.url);
   const showMediaColor = media?.type === "color";
   const bg =
-    state.status === "blank"
+    t.wordsOnly
+      ? "transparent"
+      : state.status === "blank"
       ? "#000000"
       : transparent || isLowerThird
         ? "transparent"

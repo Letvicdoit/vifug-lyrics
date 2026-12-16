@@ -49,8 +49,10 @@ import {
   Volume2,
   Columns3,
   Sparkles,
+  Clapperboard,
 } from "lucide-react";
 import { VLyricsSettings } from "./vlyrics-settings";
+import { VisualsSettings } from "./visuals-settings";
 import { openStudio } from "../lib/studio";
 import { pickDesignFiles, useDesignOpener } from "./design-import";
 import {
@@ -132,7 +134,7 @@ export type ProjectorApi = {
 };
 
 export type SectionId =
-  | "lyrics" | "vlyrics" | "bible" | "presentations" | "streaming" | "timer" | "ai" | "shortcuts" | "layout" | "general" | "about";
+  | "lyrics" | "vlyrics" | "visuals" | "bible" | "presentations" | "streaming" | "timer" | "ai" | "shortcuts" | "layout" | "general" | "about";
 
 /**
  * Streaming, AI and Shortcuts used to live inside General, which had grown
@@ -142,6 +144,7 @@ export type SectionId =
 const SECTIONS: { id: SectionId; label: string; icon: typeof Music4; hint: string }[] = [
   { id: "lyrics", label: "Lyrics", icon: Music4, hint: "Theme, background & fonts" },
   { id: "vlyrics", label: "VLyrics", icon: Sparkles, hint: "Songs a few words at a time" },
+  { id: "visuals", label: "Visuals", icon: Clapperboard, hint: "Clips, effects and mapping per screen" },
   { id: "bible", label: "Bible", icon: BookOpen, hint: "Versions & scripture look" },
   { id: "presentations", label: "Presentations", icon: MonitorPlay, hint: "Slide look & media defaults" },
   { id: "streaming", label: "Streaming & output", icon: Radio, hint: "NDI, OBS & screens" },
@@ -157,6 +160,7 @@ const SECTIONS: { id: SectionId; label: string; icon: typeof Music4; hint: strin
 const SECTION_TITLES: Record<SectionId, string> = {
   lyrics: "Lyrics",
   vlyrics: "VLyrics",
+  visuals: "Visuals",
   bible: "Bible",
   presentations: "Presentations",
   streaming: "Streaming & output",
@@ -361,6 +365,7 @@ export function SettingsPage({
               />
             )}
             {section === "vlyrics" && <VLyricsSettings settings={settings} patchSettings={patchSettings} />}
+            {section === "visuals" && <VisualsSettings settings={settings} />}
             {section === "timer" && <TimerSettings settings={settings} patchSettings={patchSettings} />}
             {section === "ai" && (
               <AiSection

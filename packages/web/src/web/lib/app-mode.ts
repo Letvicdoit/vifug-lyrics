@@ -14,7 +14,7 @@
 
 export type AppMode = "church" | "media" | "presentation";
 
-export type ModeTab = "lyrics" | "bible" | "presentation" | "media" | "plans" | "history";
+export type ModeTab = "lyrics" | "bible" | "presentation" | "media" | "visuals" | "plans" | "history";
 
 export type AppModeInfo = {
   id: AppMode;
@@ -37,7 +37,7 @@ export const APP_MODES: AppModeInfo[] = [
     id: "church",
     label: "Church",
     summary: "Hymns, worship songs, Bible and service plans.",
-    tabs: ["lyrics", "bible", "presentation", "media", "plans", "history"],
+    tabs: ["lyrics", "bible", "presentation", "media", "visuals", "plans", "history"],
     bible: true,
     songs: true,
     plansLabel: "Plans",
@@ -46,7 +46,7 @@ export const APP_MODES: AppModeInfo[] = [
     id: "media",
     label: "Media & entertainment",
     summary: "Studios, broadcasters, events, conferences, schools and live streams. No hymns or Bible.",
-    tabs: ["lyrics", "presentation", "media", "plans", "history"],
+    tabs: ["lyrics", "presentation", "media", "visuals", "plans", "history"],
     bible: false,
     songs: true,
     plansLabel: "Run of show",

@@ -23,7 +23,7 @@ export function VLyricsStage({ state, look }: { state: LiveState; look: VLook })
   const font = t.fontFamily || "var(--font-lyric)";
   const line = state.sourceLines[p.line] ?? "";
   const translation = state.translationLines[p.line] ?? "";
-  const ownBackground = !t.background;
+  const ownBackground = !t.background && !t.wordsOnly;
   // Keyed by the slide and the piece, so each new piece mounts fresh and
   // plays its entrance.
   const key = `${state.slideId ?? ""}|${state.sourceLines.join("/")}|${index}`;

@@ -39,6 +39,8 @@ Allow: /
 # - Vifug Studio (its own window) with the theme designer: drag the text box, fonts (including your own font files), colours,
 #   motion, a bar behind the words, and picture, video and camera layers
 # - A theme for each kind of content (lyrics, Scripture, presentations) and for each screen
+# - Visuals: a live video mixer - a grid of clips in layers, blend modes, effects that pump on the beat (tap tempo or the microphone),
+#   autopilot clip changes, and per screen: words only, visuals only, visuals behind the words or words as a layer, plus crop and corner-pin mapping
 # - Lower thirds and speaker name bars, designed in the theme designer
 # - Cameras, capture cards, a phone camera or a shared screen: full screen, over lyrics, or side by side
 # - Live streaming from the desktop app to YouTube, Facebook, Twitch or any RTMP server, to several at once

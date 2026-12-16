@@ -62,6 +62,8 @@ export type AppSettings = {
   autoFollowThreshold?: number;
   /** VLyrics: on/off and how its pieces move on. See lib/vlyrics.ts. */
   vlyrics?: Partial<import("../lib/vlyrics").VSettings> | null;
+  /** Visuals: the clip grid, layers, effects, tempo and what each screen shows. See lib/visuals.ts. */
+  visuals?: import("../lib/visuals").VisualDeck | null;
   /**
    * How readily Auto-Follow leaves the chapter on screen for another passage.
    * "careful" (default) waits for real evidence; "quick" jumps on the first sign.

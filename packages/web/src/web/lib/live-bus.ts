@@ -186,6 +186,12 @@ export type LiveTheme = {
   textCase?: "upper" | null;
   /** VLyrics look: lyrics played a few words at a time. null = the whole slide as usual. */
   vlyrics?: VLook | null;
+  /**
+   * Draw the words and nothing behind them: no background colour, picture or
+   * video, and no VLyrics backdrop. Set by a screen that shows the words over
+   * Visuals (see lib/visuals.ts), never saved on a theme.
+   */
+  wordsOnly?: boolean;
   /** Caption color; null = accent default. */
   captionColor?: string | null;
   /** Color of the secondary/translation line; null = textColor at reduced opacity. */
