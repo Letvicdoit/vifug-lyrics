@@ -13,6 +13,7 @@ import {
 } from "../lib/visuals";
 import { MAIN_SCREEN } from "../lib/screens";
 import { getDesktopAPI, type DisplayInfo } from "../lib/desktop";
+import { canUseExternalDisplay, showProjector } from "../lib/tablet-shell";
 import { listenMidi, midiSupported } from "../lib/midi";
 import { midiActionLabel, midiKey, midiLabel, midiTargets } from "../lib/visuals";
 import { ClipView, VisualsStage } from "./visuals-stage";
@@ -966,6 +967,9 @@ function OutputControl({ onOpen }: { onOpen: () => void }) {
     if (desktop) {
       const r = await desktop.openProjector({ displayId: displayId ?? undefined, fullscreen: true, screenId: MAIN_SCREEN });
       setOpen(r.ok);
+    } else if (canUseExternalDisplay()) {
+      // The tablet and phone app: the screen plugged in by HDMI, USB-C or cast.
+      setOpen(await showProjector());
     } else {
       window.open(`${location.origin}${location.pathname}#/projector`, "vifug-projector", "popup,width=960,height=540");
       setOpen(true);
@@ -995,7 +999,7 @@ function OutputControl({ onOpen }: { onOpen: () => void }) {
           onClick={() => void show()}
           className="min-h-8 rounded-md bg-[var(--v-accent)] px-3 text-[12px] font-semibold text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
-          {open ? "Show again" : desktop ? "Show on the projector" : "Open the output"}
+          {open ? "Show again" : desktop || canUseExternalDisplay() ? "Show on the projector" : "Open the output"}
         </button>
         {desktop && open && (
           <button

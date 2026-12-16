@@ -97,7 +97,7 @@ import type { Slide } from "../lib/paginator";
 import type { DisplayInfo } from "../lib/desktop";
 import { subscribeRemoteCommands } from "../lib/realtime";
 import { MAIN_SCREEN } from "../lib/screens";
-import { canInstall, isInstalled, promptInstall, subscribeInstall } from "../lib/pwa";
+import { canInstall, isInstalled, nativeAppLink, promptInstall, subscribeInstall, wantsNativeApp } from "../lib/pwa";
 import {
   browserProjectorOpen, browserScreens, closeBrowserProjector, loadBrowserScreens,
   looksMultiScreen, openBrowserProjector, restoreBrowserScreens, screensGranted,
@@ -2801,6 +2801,12 @@ function AppMenu({
                 <button role="menuitem" className={item} onClick={() => { done(); void promptInstall(); }}>
                   <MonitorDown className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Install Vifug on this device
                 </button>
+              )}
+              {/* A phone on the Wi-Fi address can only add a shortcut; the app opens this computer full screen. */}
+              {wantsNativeApp() && (
+                <a role="menuitem" href={nativeAppLink().href} target="_blank" rel="noreferrer" onClick={done} className={item}>
+                  <MonitorDown className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> {nativeAppLink().label}
+                </a>
               )}
               <a role="menuitem" href={DOWNLOAD_PAGE} target="_blank" rel="noreferrer" onClick={done} className={item}>
                 <Download className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Download the desktop app

@@ -8,6 +8,7 @@ import { IDLE_STATE, DEFAULT_THEME } from "../lib/live-bus";
 import { subscribeSnapshot } from "../lib/realtime";
 import { uploadMediaFile } from "../hooks/use-media";
 import { phoneMicUrl } from "../lib/phone-mic";
+import { nativeAppLink, wantsNativeApp } from "../lib/pwa";
 
 /**
  * Phone / tablet remote.
@@ -111,6 +112,16 @@ function PinGate({ onUnlock }: { onUnlock: (pin: string) => void }) {
         >
           {checking ? "Checking…" : "Unlock"}
         </button>
+        {wantsNativeApp() && (
+          <a
+            href={nativeAppLink().href}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-4 block text-center text-sm text-white/60 underline"
+          >
+            {nativeAppLink().label}: full screen, with its own icon (choose My Vifug computer, then Remote)
+          </a>
+        )}
       </div>
     </div>
   );

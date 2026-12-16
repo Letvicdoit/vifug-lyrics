@@ -27,6 +27,8 @@
 			try {
 				var c = JSON.parse(localStorage.getItem("vifug.tablet.v1") || "null");
 				if (c && (c.kind === "local" || c.kind === "online") && location.hash !== "#stay") location.replace("connect.html");
+				// "This device" opening straight into an add-on (VLyrics, VTheme, Vlume) chosen on the start page.
+				else if (c && c.kind === "this" && /^#\/(vlyrics|vtheme|vlume)$/.test(c.mode || "") && !location.hash) location.replace(c.mode);
 			} catch (e) {}
 		</script>
 	</head>

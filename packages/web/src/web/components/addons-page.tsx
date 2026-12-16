@@ -4,6 +4,8 @@ import { Apple, Download, ExternalLink, Monitor, Smartphone, X } from "lucide-re
 import { ADDONS, addonDownload, openAddon, type Addon } from "../lib/addons";
 import { useDesktop } from "../hooks/use-desktop";
 import { useNetworkOrigin } from "../hooks/use-network-origin";
+import { isTabletShell } from "../lib/tablet-shell";
+import { ANDROID_APP_URL, IOS_APP_HELP } from "../lib/pwa";
 
 /**
  * Add-ons: VLyrics, VTheme and Vlume, each opened from here, installed on this
@@ -13,6 +15,24 @@ import { useNetworkOrigin } from "../hooks/use-network-origin";
 export function AddonsContent() {
   const desktop = useDesktop();
   const { networkOrigin } = useNetworkOrigin(desktop);
+  // The tablet and phone app has all three inside it: no installers to offer.
+  const inApp = isTabletShell();
+  if (inApp) {
+    return (
+      <div className="space-y-4">
+        <p className="max-w-2xl text-sm text-[var(--v-text-dim)]">
+          All three are inside this app. Each opens in place; <b>Open Vifug</b> at the top brings you back. They use
+          the same songs, themes, media and screens as the rest of Vifug, and the screen plugged into this device shows
+          what they put up.
+        </p>
+        <div className="grid gap-3 lg:grid-cols-3">
+          {ADDONS.map((a) => (
+            <AddonCard key={a.id} addon={a} phoneUrl="" inApp />
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <p className="max-w-2xl text-sm text-[var(--v-text-dim)]">
@@ -38,7 +58,7 @@ export function AddonsContent() {
   );
 }
 
-function AddonCard({ addon: a, phoneUrl }: { addon: Addon; phoneUrl: string }) {
+function AddonCard({ addon: a, phoneUrl, inApp = false }: { addon: Addon; phoneUrl: string; inApp?: boolean }) {
   const dl = (os: "windows" | "mac" | "linux", label: string, Icon: typeof Monitor) => (
     <a
       href={addonDownload(a.id, os)}
@@ -67,6 +87,8 @@ function AddonCard({ addon: a, phoneUrl }: { addon: Addon; phoneUrl: string }) {
       >
         <ExternalLink className="h-4 w-4" /> Open {a.name}
       </button>
+      {!inApp && (
+        <>
       <p className="mb-1.5 mt-4 text-[10px] font-semibold uppercase tracking-wider text-[var(--v-text-faint)]">Download for your computer</p>
       <div className="flex flex-wrap gap-1.5">
         {dl("windows", "Windows", Monitor)}
@@ -77,9 +99,14 @@ function AddonCard({ addon: a, phoneUrl }: { addon: Addon; phoneUrl: string }) {
         <Smartphone className="h-3 w-3" aria-hidden /> On a phone or tablet
       </p>
       <p className="text-[12px] text-[var(--v-text-dim)]">
-        Open <span className="select-all break-all font-mono text-[var(--v-text)]">{phoneUrl}</span>, then{" "}
-        <b>Install app</b> or <b>Add to Home Screen</b> in the browser menu.
+        Install the Vifug app (
+        <a href={ANDROID_APP_URL} target="_blank" rel="noreferrer" className="underline hover:text-[var(--v-text)]">Android</a>,{" "}
+        <a href={IOS_APP_HELP} target="_blank" rel="noreferrer" className="underline hover:text-[var(--v-text)]">iPhone and iPad</a>
+        ), choose <b>My Vifug computer</b>, type <span className="select-all break-all font-mono text-[var(--v-text)]">{phoneUrl.replace(/^https?:\/\//, "").replace(/\/#.*$/, "")}</span>{" "}
+        and pick <b>{a.name}</b>. Or open <span className="select-all break-all font-mono text-[var(--v-text)]">{phoneUrl}</span> in the browser and add it to the home screen.
       </p>
+        </>
+      )}
     </article>
   );
 }
