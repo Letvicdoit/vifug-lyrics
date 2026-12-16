@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.53.0] — 2026-12-16
+
 - NEW: **Three more VLyrics styles:** **Build** (the line builds up word by word, main words big and small words small, on bright colour; a word sung again and again scrolls across), **Headline** (the whole line in big letters, lighting up as it is sung, the next line small below) and **Minimal** (one quiet word in the middle, the line small at the top, the part of the song in the corner). Each ships as a ready look.
 - NEW: **Every VLyrics style playing side by side.** VLyrics and Settings › VLyrics show each look as a small moving picture; click one to put it on the main screen.
 - NEW: **Make your own VLyrics style.** **Make your own style** opens VTheme on Lyric looks with a copy of the look you were on. Under **Make it your own**: how the main word comes in (slide, wipe, rise, pop, zoom, drop, soft fade, or none), its size and colour, words as written or in capitals, the small words on or off, and the giant outline behind on or off. Font, colours and background come from the look's theme as before.
