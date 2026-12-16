@@ -206,7 +206,7 @@ export default function VLyricsPage() {
         </section>
 
         {/* Screen and controls */}
-        <aside className="v-scroll flex min-h-0 flex-col gap-3 overflow-y-auto border-l border-[var(--v-border)] bg-[var(--v-surface)] p-3">
+        <aside className="v-scroll flex min-h-0 flex-col gap-3 overflow-y-auto *:shrink-0 border-l border-[var(--v-border)] bg-[var(--v-surface)] p-3">
           <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-[var(--v-border)] bg-black">
             <CaptureStage state={live} scale playAudio={false} />
             <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">

@@ -7,6 +7,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- FIX: **VLyrics shows the main screen again.** The picture at the top right had shrunk to a thin line once the style gallery made the column tall; the column now scrolls instead.
 - CHANGED: **the home page has an Add-ons section** with VLyrics, VTheme and Vlume, each with Windows, Mac and Linux download buttons (the visitor's own system highlighted) and a link to the Add-ons page; **Add-ons** is in the top menu and next to Download at the bottom.
 
 ## [1.53.0] — 2026-12-16
