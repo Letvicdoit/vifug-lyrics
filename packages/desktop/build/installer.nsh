@@ -71,6 +71,8 @@ Var vifugWasRunning
 !macroend
 
 !macro customInstall
+  ; Vifug Studio: the same Vifug, opened straight into its design window.
+  CreateShortCut "$SMPROGRAMS\Vifug Studio.lnk" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--studio" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" 0
   nsExec::Exec 'netsh advfirewall firewall delete rule name="Vifug companion screens"'
   nsExec::Exec 'netsh advfirewall firewall add rule name="Vifug companion screens" dir=in action=allow program="$INSTDIR\Vifug.exe" enable=yes profile=any remoteip=localsubnet'
   !insertmacro vifugEnsureVcRuntime
@@ -138,5 +140,6 @@ Var vifugWasRunning
 ; Leaving a rule behind pointing at a deleted executable is untidy and confusing
 ; to anyone auditing their firewall later.
 !macro customUnInstall
+  Delete "$SMPROGRAMS\Vifug Studio.lnk"
   nsExec::Exec 'netsh advfirewall firewall delete rule name="Vifug companion screens"'
 !macroend

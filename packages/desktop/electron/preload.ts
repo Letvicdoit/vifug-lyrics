@@ -122,6 +122,14 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("deep-link", (_, url) => cb(url));
     return () => ipcRenderer.removeAllListeners("deep-link");
   },
+  // Vifug Studio, in a window of its own.
+  openStudio: () => ipcRenderer.invoke("studio:open"),
+  // .vtheme / .vsong files opened with Vifug from the system.
+  onOpenDesignFile: (cb: (file: { name: string; text: string }) => void) => {
+    const listener = (_: unknown, file: { name: string; text: string }) => cb(file);
+    ipcRenderer.on("design:open", listener);
+    return () => ipcRenderer.removeListener("design:open", listener);
+  },
   onMenuAction: (cb: (action: string) => void) => {
     const listener = (_: unknown, action: string) => cb(action);
     ipcRenderer.on("menu:action", listener);

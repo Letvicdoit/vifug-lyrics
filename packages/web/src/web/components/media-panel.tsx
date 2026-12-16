@@ -601,7 +601,7 @@ export function MediaPanel({
                     </label>
                     {speakerThemes.length === 0 && (
                       <p className="text-[11px] text-[var(--v-text-faint)]">
-                        Design your own in Settings → Theme designer: make a theme and set "For" to Speaker name.
+                        Design your own in Vifug Studio: make a theme and set "For" to Speaker name.
                       </p>
                     )}
                     {currentCapture.nameplate?.style === "social" && (

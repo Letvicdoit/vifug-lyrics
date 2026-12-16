@@ -68,6 +68,11 @@ export interface ElectronAPI {
     }) => void,
   ) => () => void;
 
+  /** Open (or bring forward) the Vifug Studio window. */
+  openStudio?: () => Promise<void>;
+  /** Design files (.vtheme/.vsong) opened with Vifug from the system: their text, once each. */
+  onOpenDesignFile?: (cb: (file: { name: string; text: string }) => void) => () => void;
+
   // NDI output (native, optional - resolves gracefully if unavailable)
   ndiStatus?: () => Promise<NdiStatus>;
   ndiStart?: (opts: { sourceName: string; frameRate: number }) => Promise<NdiStatus>;

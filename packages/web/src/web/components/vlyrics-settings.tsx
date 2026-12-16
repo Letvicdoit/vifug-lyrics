@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Sparkles, Gauge, Palette, Monitor } from "lucide-react";
 import type { AppSettings } from "../hooks/use-settings";
-import { useThemes, useUpdateTheme, type Theme as ThemeRow } from "../hooks/use-songs";
+import { useCreateTheme, useThemes, useUpdateTheme, type Theme as ThemeRow } from "../hooks/use-songs";
+import { freeName } from "../lib/design-file";
 import { themeToLive, type LiveState } from "../lib/live-bus";
 import { MAIN_SCREEN } from "../lib/screens";
 import { DEFAULT_VLOOK, VPACKS, parseVLook, piecesOf, tempoStepMs, vsettingsOf, type VLook, type VSettings } from "../lib/vlyrics";
 import { SlideRender } from "./slide-render";
+import { openStudio } from "../lib/studio";
 
 const SAMPLE = ["I want to see You high and lifted up", "Shining in the light of Your glory"];
 
@@ -29,10 +31,7 @@ export function VLyricsSettings({
   const vs = vsettingsOf(settings.vlyrics);
   const setVs = (p: Partial<VSettings>) => patchSettings({ vlyrics: { ...vs, ...p } });
   const themes = useThemes().data ?? [];
-  const update = useUpdateTheme();
   const looks = themes.filter((t) => parseVLook(t.vlyrics));
-  const [picked, setPicked] = useState<string | null>(null);
-  const editing = looks.find((t) => t.id === picked) ?? looks[0] ?? null;
 
   // Where VLyrics shows: the main screen's lyric theme and each extra screen's.
   const screens = settings.screens ?? [];
@@ -109,63 +108,102 @@ export function VLyricsSettings({
         )}
       </Card>
 
-      <Card title="Looks" icon={Palette}>
-        {!looks.length ? (
-          <p className="text-sm text-[var(--v-text-faint)]">Loading the VLyrics looks…</p>
-        ) : (
-          <>
-            <div className="mb-3 flex flex-wrap gap-1.5">
-              {looks.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  aria-pressed={editing?.id === t.id}
-                  onClick={() => setPicked(t.id)}
-                  className={`rounded-md border px-3 py-1.5 text-xs ${editing?.id === t.id ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)]"}`}
+      <Card title="Screens" icon={Monitor}>
+        <ul className="space-y-2">
+          {[{ id: MAIN_SCREEN, name: "Main screen" }, ...screens.filter((s) => s.id !== MAIN_SCREEN)].map((sc) => {
+            const current = lyricThemeOf(sc.id);
+            const look = looks.find((t) => t.id === current);
+            return (
+              <li key={sc.id} className="flex flex-wrap items-center gap-2 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm">
+                <span className="font-medium">{sc.name}</span>
+                <span className="text-[12px] text-[var(--v-text-faint)]">{look ? `Plays ${look.name}` : "Shows the whole slide"}</span>
+                <select
+                  value={look?.id ?? ""}
+                  onChange={(e) => e.target.value && putOn(sc.id, e.target.value)}
+                  aria-label={`VLyrics look for ${sc.name}`}
+                  className="ml-auto rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] px-2 py-1 text-xs"
                 >
-                  {t.name}
-                </button>
-              ))}
-            </div>
-            {editing && <LookEditor theme={editing} onLook={(l) => update.mutate({ id: editing.id, patch: { vlyrics: JSON.stringify(l) } })} />}
-            <p className="mt-2 text-[12px] text-[var(--v-text-faint)]">
-              Any theme can have a VLyrics look: open it in the <b>Theme designer</b> and choose one under <b>Motion › VLyrics</b>. Its font,
-              colour and background are used.
-            </p>
-          </>
-        )}
+                  {!look && <option value="">Choose a look…</option>}
+                  {looks.map((t) => (
+                    <option key={t.id} value={t.id}>{t.name}</option>
+                  ))}
+                </select>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-2 text-[12px] text-[var(--v-text-faint)]">
+          A screen added under <b>Streaming &amp; output</b> is set to follow the live output when it is given a look here. To stop VLyrics
+          on a screen, give it another lyric theme there, or switch VLyrics off above.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--v-border)] pt-3">
+          <button
+            type="button"
+            onClick={openStudio}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-[var(--v-border)] px-3 text-xs hover:border-[var(--v-accent)]"
+          >
+            <Palette className="h-3.5 w-3.5" /> Design looks in Vifug Studio
+          </button>
+          <span className="text-[12px] text-[var(--v-text-faint)]">Style, colours and new looks are made in Studio; they show up here as soon as they are saved.</span>
+        </div>
       </Card>
+    </div>
+  );
+}
 
-      {editing && (
-        <Card title="Screens" icon={Monitor}>
-          <ul className="space-y-2">
-            {[{ id: MAIN_SCREEN, name: "Main screen" }, ...screens.filter((s) => s.id !== MAIN_SCREEN)].map((sc) => {
-              const on = lyricThemeOf(sc.id) === editing.id;
-              const other = !on && showsVl(sc.id) ? themes.find((t) => t.id === lyricThemeOf(sc.id))?.name : null;
-              return (
-                <li key={sc.id} className="flex flex-wrap items-center gap-2 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm">
-                  <span className="font-medium">{sc.name}</span>
-                  <span className="text-[12px] text-[var(--v-text-faint)]">
-                    {on ? `Plays ${editing.name}` : other ? `Plays ${other}` : "Shows the whole slide"}
-                  </span>
-                  {!on && (
-                    <button
-                      type="button"
-                      onClick={() => putOn(sc.id, editing.id)}
-                      className="ml-auto rounded-md border border-[var(--v-border)] px-2.5 py-1 text-xs hover:border-[var(--v-accent)]"
-                    >
-                      Use {editing.name} here
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-2 text-[12px] text-[var(--v-text-faint)]">
-            A screen added under <b>Streaming &amp; output</b> is set to follow the live output when it is given a look here. To stop VLyrics
-            on a screen, give it another lyric theme there, or switch VLyrics off above.
-          </p>
-        </Card>
+/**
+ * Vifug Studio's Lyric looks tab: every theme with a VLyrics look, the chosen
+ * one playing a sample, and its choices. Saved as you go.
+ */
+export function VLyricsLooks({ toolbar }: { toolbar?: (theme: ThemeRow) => React.ReactNode }) {
+  const themes = useThemes().data ?? [];
+  const update = useUpdateTheme();
+  const create = useCreateTheme();
+  const looks = themes.filter((t) => parseVLook(t.vlyrics));
+  const [picked, setPicked] = useState<string | null>(null);
+  const editing = looks.find((t) => t.id === picked) ?? looks[0] ?? null;
+  const newLook = () =>
+    create.mutate(
+      {
+        name: freeName("My VLyrics look", themes.map((t) => t.name)),
+        purpose: "lyrics",
+        displayMode: "fullscreen",
+        fontWeight: 900,
+        textColor: "#FFFFFF",
+        textAlign: "center",
+        bgColor: "#0b0d1a",
+        vlyrics: JSON.stringify(DEFAULT_VLOOK),
+      },
+      { onSuccess: (r) => setPicked(r.id) },
+    );
+  return (
+    <div>
+      <p className="mb-4 text-sm text-[var(--v-text-dim)]">
+        A VLyrics look plays a song a few words at a time, like a lyric video. Pick a look to change it, or make a new one. Its
+        font, colours and background come from its theme, so the <b>Themes</b> tab changes those. Vifug plays a look on a screen
+        once VLyrics is on there (Settings › VLyrics).
+      </p>
+      <div className="mb-3 flex flex-wrap items-center gap-1.5">
+        {looks.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            aria-pressed={editing?.id === t.id}
+            onClick={() => setPicked(t.id)}
+            className={`rounded-md border px-3 py-1.5 text-xs ${editing?.id === t.id ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)]"}`}
+          >
+            {t.name}
+          </button>
+        ))}
+        <button type="button" onClick={newLook} className="rounded-md border border-dashed border-[var(--v-border)] px-3 py-1.5 text-xs hover:border-[var(--v-accent)]">
+          + New look
+        </button>
+        {editing && <span className="ml-auto flex flex-wrap gap-1.5">{toolbar?.(editing)}</span>}
+      </div>
+      {editing ? (
+        <LookEditor theme={editing} onLook={(l) => update.mutate({ id: editing.id, patch: { vlyrics: JSON.stringify(l) } })} />
+      ) : (
+        <p className="text-sm text-[var(--v-text-faint)]">Loading the VLyrics looks…</p>
       )}
     </div>
   );

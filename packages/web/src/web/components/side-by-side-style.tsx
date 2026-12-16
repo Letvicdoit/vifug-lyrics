@@ -262,7 +262,7 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
           </div>
         ) : (
           <p className="mt-1 text-[12px] text-[var(--v-text-faint)]">
-            Set by the style, side and width. To place them anywhere, drag the video or the words in the theme designer&rsquo;s preview.
+            Set by the style, side and width. To place them anywhere, drag the video or the words in Vifug Studio&rsquo;s preview.
           </p>
         )}
       </div>
@@ -353,7 +353,7 @@ function CornerControls({ look, onChange }: { look: PipLook; onChange: (patch: P
       <OverlaySlider label="Video size" min={15} max={50} value={Math.round(cornerSizeOf(look) * 100)} onChange={(v) => onChange({ pipCornerSize: v / 100 })} />
       <Swatches label="Ring round the video" value={look.pipFrame ?? null} colours={["#ffffff", ...ACCENTS.slice(0, 5)]} fallback="None" onChange={(c) => onChange({ pipFrame: c })} />
       <p className="text-[11px] text-[var(--v-text-faint)]">
-        The words keep the theme&rsquo;s full screen look and move clear of the video. In the theme designer you can also drag the video anywhere; the words move round it.
+        The words keep the theme&rsquo;s full screen look and move clear of the video. In Vifug Studio you can also drag the video anywhere; the words move round it.
       </p>
     </>
   );
@@ -488,7 +488,7 @@ export function LogoAndTag({ look, onChange }: { look: BrandLook; onChange: (pat
           <Swatches label="Tag colour" value={look.brandTagColor ?? "#d92d20"} colours={["#d92d20", ...ACCENTS.slice(0, 4), "#ffffff"]} onChange={(c) => onChange({ brandTagColor: c ?? "#d92d20" })} />
         </>
       )}
-      <p className="text-[11px] text-[var(--v-text-faint)]">In the theme designer, drag the logo or the tag anywhere, and pull a corner to resize.</p>
+      <p className="text-[11px] text-[var(--v-text-faint)]">In Vifug Studio, drag the logo or the tag anywhere, and pull a corner to resize.</p>
     </div>
   );
 }

@@ -27,6 +27,11 @@
     { "from": "build/ffmpeg", "to": "ffmpeg" }
   ],
   "productName": "Vifug",
+  // Design files saved from Vifug Studio open in Vifug when double-clicked.
+  "fileAssociations": [
+    { "ext": "vtheme", "name": "Vifug theme", "description": "Vifug theme or lyric look", "role": "Editor" },
+    { "ext": "vsong", "name": "Vifug song", "description": "Vifug song with its look", "role": "Editor" }
+  ],
   "directories": {
     "output": "release/${version}"
   },

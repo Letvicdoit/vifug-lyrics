@@ -7,6 +7,8 @@ import StagePage from "./pages/stage";
 import RemotePage from "./pages/remote";
 import CastPage from "./pages/cast";
 import MultiviewPage from "./pages/multiview";
+import StudioPage from "./pages/studio";
+import { useStudioSync } from "./lib/studio";
 import { EntitlementGate } from "./components/entitlement-gate";
 import { Provider } from "./components/provider";
 import { CustomFontFaces } from "./hooks/use-fonts";
@@ -19,6 +21,7 @@ function App() {
     <Provider>
       {/* The operator's own fonts, registered on every surface that draws words. */}
       <CustomFontFaces />
+      <StudioSync />
       <Switch>
         <Route path="/" component={Index} />
         <Route path="/projector" component={ProjectorPage} />
@@ -28,6 +31,7 @@ function App() {
         <Route path="/remote" component={RemotePage} />
         <Route path="/cast" component={CastPage} />
         <Route path="/multiview" component={MultiviewPage} />
+        <Route path="/studio" component={StudioPage} />
       </Switch>
       {/* Off unless the owner switches the subscription policy on; operator screen only. */}
       <EntitlementGate />
@@ -35,6 +39,12 @@ function App() {
       {import.meta.env.DEV && <AgentFeedback />}
     </Provider>
   );
+}
+
+/** Inside Provider, where the query client is. */
+function StudioSync() {
+  useStudioSync();
+  return null;
 }
 
 export default App;

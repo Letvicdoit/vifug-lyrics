@@ -280,6 +280,96 @@ function sendMenuAction(action: string) {
   win?.webContents.send("menu:action", action);
 }
 
+/*
+ * Vifug Studio: designing themes, lyric looks and styled songs, in a window of
+ * its own. It is the same app on the same local server - so the same library -
+ * opened at /#/studio. `Vifug --studio` (the Studio shortcut, the taskbar and
+ * Dock menus) opens just this window.
+ */
+let studioWin: BrowserWindow | null = null;
+
+function wantsStudio(argv: readonly string[]): boolean {
+  return argv.includes("--studio");
+}
+
+function openStudioWindow() {
+  if (studioWin && !studioWin.isDestroyed()) {
+    if (studioWin.isMinimized()) studioWin.restore();
+    studioWin.show();
+    studioWin.focus();
+    return;
+  }
+  studioWin = new BrowserWindow({
+    width: 1440,
+    height: 920,
+    minWidth: 1024,
+    minHeight: 680,
+    backgroundColor: "#0a0a0c",
+    title: "Vifug Studio",
+    webPreferences: {
+      preload: path.join(__dirname, "preload.mjs"),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  studioWin.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith("http://") || url.startsWith("https://")) shell.openExternal(url);
+    return { action: "deny" };
+  });
+  loadRoute(studioWin, "/studio");
+  studioWin.on("closed", () => {
+    studioWin = null;
+    // Opened on its own (the Studio shortcut): closing it is closing Vifug.
+    if (!win) app.quit();
+  });
+}
+
+ipcMain.handle("studio:open", () => {
+  openStudioWindow();
+});
+
+/*
+ * .vtheme and .vsong files opened with Vifug - double-clicked in Explorer or a
+ * file manager (they arrive on the command line), or in Finder (open-file,
+ * which can come before the app is ready). Each is read and handed to the
+ * operator window, which adds it to the library and offers what to do with it.
+ */
+const pendingDesignFiles: string[] = [];
+
+function designFilesIn(argv: readonly string[]): string[] {
+  return argv.filter((a) => /\.(vtheme|vsong)$/i.test(a) && fsSync.existsSync(a));
+}
+
+async function deliverDesignFiles() {
+  if (!pendingDesignFiles.length || !baseUrl) return;
+  if (!win || win.isDestroyed()) {
+    createWindow();
+  }
+  const target = win!;
+  const send = async () => {
+    while (pendingDesignFiles.length) {
+      const file = pendingDesignFiles.shift()!;
+      try {
+        const text = await fs.readFile(file, "utf8");
+        target.webContents.send("design:open", { name: path.basename(file), text });
+      } catch (err) {
+        logStartupError(`could not read ${file}`, err);
+      }
+    }
+    if (target.isMinimized()) target.restore();
+    target.focus();
+  };
+  if (target.webContents.isLoading()) target.webContents.once("did-finish-load", () => setTimeout(() => void send(), 800));
+  else await send();
+}
+
+app.on("open-file", (e, file) => {
+  e.preventDefault();
+  if (!/\.(vtheme|vsong)$/i.test(file)) return;
+  pendingDesignFiles.push(file);
+  if (app.isReady()) void deliverDesignFiles();
+});
+
 function buildAppMenu() {
   const isMac = process.platform === "darwin";
   const cmdOrCtrl = "CmdOrCtrl";
@@ -372,6 +462,8 @@ function buildAppMenu() {
           },
         },
         { label: "Cast to a TV or Device…", click: () => sendMenuAction("cast") },
+        { type: "separator" },
+        { label: "Vifug Studio", accelerator: `${cmdOrCtrl}+Shift+D`, click: () => openStudioWindow() },
         { type: "separator" },
         { role: "minimize" },
         { role: "close" },
@@ -1288,8 +1380,18 @@ if (!gotTheLock) {
    */
   app.exit(0);
 } else {
-  app.on("second-instance", () => {
+  app.on("second-instance", (_e, argv) => {
     logStartup("a second launch was folded into this one");
+    const files = designFilesIn(argv);
+    if (files.length && baseUrl) {
+      pendingDesignFiles.push(...files);
+      void deliverDesignFiles();
+      return;
+    }
+    if (wantsStudio(argv) && baseUrl) {
+      openStudioWindow();
+      return;
+    }
     if (win && !win.isDestroyed()) {
       // What the operator actually wanted: the window they already have.
       if (win.isMinimized()) win.restore();
@@ -1308,6 +1410,28 @@ if (!gotTheLock) {
   });
 }
 
+/** Vifug Studio in the taskbar's right-click menu (Windows) and the Dock menu (Mac). */
+function addStudioShortcuts() {
+  try {
+    if (process.platform === "win32") {
+      app.setUserTasks([
+        {
+          program: process.execPath,
+          arguments: "--studio",
+          iconPath: process.execPath,
+          iconIndex: 0,
+          title: "Vifug Studio",
+          description: "Design themes, lyric looks and styled songs",
+        },
+      ]);
+    } else if (process.platform === "darwin") {
+      app.dock?.setMenu(Menu.buildFromTemplate([{ label: "Vifug Studio", click: () => openStudioWindow() }]));
+    }
+  } catch (err) {
+    logStartupError("could not add the Studio shortcuts", err);
+  }
+}
+
 app.whenReady().then(async () => {
   if (!gotTheLock) return;
   beginStartupLog();
@@ -1317,9 +1441,17 @@ app.whenReady().then(async () => {
     watchDisplays();
     buildAppMenu();
     await ensureProductionServer();
-    logStartup("opening the main window");
-    createWindow();
-    logStartup("main window created");
+    pendingDesignFiles.push(...designFilesIn(process.argv));
+    if (wantsStudio(process.argv) && !pendingDesignFiles.length) {
+      logStartup("opening Vifug Studio on its own");
+      openStudioWindow();
+    } else {
+      logStartup("opening the main window");
+      createWindow();
+      logStartup("main window created");
+      void deliverDesignFiles();
+    }
+    addStudioShortcuts();
   } catch (err) {
     reportFatalStartup("starting Vifug's own server", err);
   }

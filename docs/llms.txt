@@ -36,7 +36,7 @@ Allow: /
 #   Underline, highlight, bold, italic, colour and resize words in a verse; styled copy and paste keeps the style inside the app
 #   Search for a remembered sentence or phrase and get the verses that contain it (exact wording first, then close wording), with the reference and the matching words marked
 # - Presentations: build slides in the app or import PowerPoint (.pptx) and PDF
-# - Theme designer: drag the text box, fonts (including your own font files), colours,
+# - Vifug Studio (its own window) with the theme designer: drag the text box, fonts (including your own font files), colours,
 #   motion, a bar behind the words, and picture, video and camera layers
 # - A theme for each kind of content (lyrics, Scripture, presentations) and for each screen
 # - Lower thirds and speaker name bars, designed in the theme designer

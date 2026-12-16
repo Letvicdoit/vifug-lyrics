@@ -548,6 +548,13 @@ const app = new Hono()
 
   // ---------- ARRANGEMENT (default: reorder + repeats) ----------
   // Save the ordered list of sectionIds (repeats allowed) for the default arrangement.
+  // A song's own look (a theme), or null to follow the lyric theme in use.
+  .patch("/songs/:id/look", jsonBody(), async (c) => {
+    const id = c.req.param("id");
+    const body = await c.req.json<{ themeId?: string | null }>();
+    await db.update(schema.songs).set({ themeId: body.themeId ?? null, updatedAt: nowIso() }).where(eq(schema.songs.id, id));
+    return c.json({ ok: true }, 200);
+  })
   .put("/songs/:id/arrangement", jsonBody(), async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<{ sectionIds: string[] }>();
