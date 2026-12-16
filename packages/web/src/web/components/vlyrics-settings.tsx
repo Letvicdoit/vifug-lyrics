@@ -5,9 +5,10 @@ import { useCreateTheme, useThemes, useUpdateTheme, type Theme as ThemeRow } fro
 import { freeName } from "../lib/design-file";
 import { themeToLive, type LiveState } from "../lib/live-bus";
 import { MAIN_SCREEN } from "../lib/screens";
-import { DEFAULT_VLOOK, VPACKS, parseVLook, piecesOf, tempoStepMs, vsettingsOf, type VLook, type VSettings } from "../lib/vlyrics";
+import { DEFAULT_VLOOK, VMOTIONS, VPACKS, parseVLook, piecesOf, tempoStepMs, vsettingsOf, type VLook, type VMotion, type VSettings } from "../lib/vlyrics";
 import { SlideRender } from "./slide-render";
 import { openStudio } from "../lib/studio";
+import { openLyricLooks } from "../lib/addons";
 
 const SAMPLE = ["I want to see You high and lifted up", "Shining in the light of Your glory"];
 
@@ -109,6 +110,10 @@ export function VLyricsSettings({
       </Card>
 
       <Card title="Screens" icon={Monitor}>
+        <p className="mb-2 text-[12px] text-[var(--v-text-faint)]">Pick a style for the main screen. Each one is playing below.</p>
+        <div className="mb-3">
+          <LookGallery looks={looks} value={lyricThemeOf(MAIN_SCREEN) ?? null} onPick={(id) => putOn(MAIN_SCREEN, id)} label="VLyrics look for the main screen" onMakeOwn={openLyricLooks} />
+        </div>
         <ul className="space-y-2">
           {[{ id: MAIN_SCREEN, name: "Main screen" }, ...screens.filter((s) => s.id !== MAIN_SCREEN)].map((sc) => {
             const current = lyricThemeOf(sc.id);
@@ -152,6 +157,87 @@ export function VLyricsSettings({
 }
 
 /**
+ * Every VLyrics look side by side, each one playing the sample, so the styles
+ * can be seen and not just read as names. Picking one puts it on the screen
+ * the caller chooses.
+ */
+export function LookGallery({
+  looks,
+  value,
+  onPick,
+  label = "VLyrics looks",
+  onMakeOwn,
+}: {
+  looks: ThemeRow[];
+  value: string | null;
+  onPick: (id: string) => void;
+  label?: string;
+  /** Shows a last card that opens the place where looks are made. */
+  onMakeOwn?: () => void;
+}) {
+  const [piece, setPiece] = useState(0);
+  const pieces = piecesOf(SAMPLE).length;
+  useEffect(() => {
+    const id = setInterval(() => setPiece((p) => (p + 1) % pieces), 1400);
+    return () => clearInterval(id);
+  }, [pieces]);
+  return (
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-2">
+      {looks.map((theme) => {
+        const look = parseVLook(theme.vlyrics) ?? DEFAULT_VLOOK;
+        const pack = VPACKS.find((p) => p.id === look.pack);
+        const state: LiveState = {
+          status: "live",
+          sourceLines: SAMPLE,
+          translationLines: [],
+          sectionLabel: "Chorus",
+          songTitle: "",
+          slideId: `vl-gallery-${theme.id}`,
+          slideIndex: 0,
+          slideCount: 1,
+          kind: "lyric",
+          theme: { ...themeToLive(theme as unknown as Record<string, unknown>), background: null, vlyrics: look },
+          rev: 0,
+          vlPiece: piece,
+        };
+        const on = value === theme.id;
+        return (
+          <button
+            key={theme.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            aria-label={`${theme.name}: ${pack?.hint ?? ""}`}
+            title={pack?.hint}
+            onClick={() => onPick(theme.id)}
+            className={`overflow-hidden rounded-md border text-left transition-colors ${on ? "border-[var(--v-accent)] ring-1 ring-[var(--v-accent)]" : "border-[var(--v-border)] hover:border-[var(--v-text-faint)]"}`}
+          >
+            <span className="relative block aspect-video bg-black">
+              <SlideRender state={state} scale />
+            </span>
+            <span className="block px-2 py-1.5">
+              <span className="block truncate text-xs font-semibold">{theme.name}</span>
+              <span className="block text-[10px] text-[var(--v-text-faint)]">{pack?.label ?? "Bold"}{on ? " · on the screen" : ""}</span>
+            </span>
+          </button>
+        );
+      })}
+      {onMakeOwn && (
+        <button
+          type="button"
+          onClick={onMakeOwn}
+          className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-[var(--v-border)] p-2 text-center text-xs hover:border-[var(--v-accent)] hover:text-[var(--v-accent)]"
+        >
+          <span className="text-lg leading-none">+</span>
+          <span className="font-semibold">Make your own style</span>
+          <span className="text-[10px] text-[var(--v-text-faint)]">Motion, size, colours and more, in VTheme</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
  * Vifug Studio's Lyric looks tab: every theme with a VLyrics look, the chosen
  * one playing a sample, and its choices. Saved as you go.
  */
@@ -162,20 +248,32 @@ export function VLyricsLooks({ toolbar }: { toolbar?: (theme: ThemeRow) => React
   const looks = themes.filter((t) => parseVLook(t.vlyrics));
   const [picked, setPicked] = useState<string | null>(null);
   const editing = looks.find((t) => t.id === picked) ?? looks[0] ?? null;
-  const newLook = () =>
+  // A new look starts as a copy of the one being looked at (its font, colours,
+  // background and style), so making your own begins from something you like.
+  const newLook = () => {
+    const from = editing;
+    const base = from
+      ? {
+          fontId: from.fontId,
+          fontSize: from.fontSize,
+          fontWeight: from.fontWeight,
+          fontFamily: from.fontFamily,
+          textColor: from.textColor,
+          textAlign: from.textAlign,
+          textOutline: from.textOutline,
+          textShadow: from.textShadow,
+          backgroundId: from.backgroundId,
+          bgColor: from.bgColor,
+          overlayScrim: from.overlayScrim,
+          layers: from.layers,
+          vlyrics: from.vlyrics,
+        }
+      : { fontWeight: 900, textColor: "#FFFFFF", textAlign: "center", bgColor: "#0b0d1a", vlyrics: JSON.stringify(DEFAULT_VLOOK) };
     create.mutate(
-      {
-        name: freeName("My VLyrics look", themes.map((t) => t.name)),
-        purpose: "lyrics",
-        displayMode: "fullscreen",
-        fontWeight: 900,
-        textColor: "#FFFFFF",
-        textAlign: "center",
-        bgColor: "#0b0d1a",
-        vlyrics: JSON.stringify(DEFAULT_VLOOK),
-      },
+      { ...base, name: freeName("My VLyrics style", themes.map((t) => t.name)), purpose: "lyrics", displayMode: "fullscreen" },
       { onSuccess: (r) => setPicked(r.id) },
     );
+  };
   return (
     <div>
       <p className="mb-4 text-sm text-[var(--v-text-dim)]">
@@ -196,7 +294,7 @@ export function VLyricsLooks({ toolbar }: { toolbar?: (theme: ThemeRow) => React
           </button>
         ))}
         <button type="button" onClick={newLook} className="rounded-md border border-dashed border-[var(--v-border)] px-3 py-1.5 text-xs hover:border-[var(--v-accent)]">
-          + New look
+          + Make your own{editing ? ` (from ${editing.name})` : ""}
         </button>
         {editing && <span className="ml-auto flex flex-wrap gap-1.5">{toolbar?.(editing)}</span>}
       </div>
@@ -271,7 +369,7 @@ function LookEditor({ theme, onLook }: { theme: ThemeRow; onLook: (l: VLook) => 
     vlPiece: piece,
   };
   return (
-    <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_220px]">
+    <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_260px]">
       <div className="relative aspect-video overflow-hidden rounded-lg border border-[var(--v-border)] bg-black">
         <SlideRender state={state} scale />
       </div>
@@ -311,6 +409,64 @@ function LookEditor({ theme, onLook }: { theme: ThemeRow; onLook: (l: VLook) => 
             className="h-7 w-9 cursor-pointer rounded-md border border-[var(--v-border)]"
             aria-label="Colour of the small words"
           />
+        </div>
+        <div className="space-y-2 border-t border-[var(--v-border)] pt-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--v-text-faint)]">Make it your own</p>
+          <label className="block text-xs">
+            How the main word comes in
+            <select
+              value={look.motion ?? "mix"}
+              onChange={(e) => onLook({ ...look, motion: e.target.value as VMotion })}
+              className="mt-1 w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs"
+            >
+              {VMOTIONS.map((m) => (
+                <option key={m.id} value={m.id}>{m.label}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-xs">
+            Main word size · <b>{Math.round((look.size ?? 1) * 100)}%</b>
+            <input
+              type="range"
+              min={60}
+              max={140}
+              step={5}
+              value={Math.round((look.size ?? 1) * 100)}
+              onChange={(e) => onLook({ ...look, size: Number(e.target.value) / 100 })}
+              className="w-full"
+              aria-label="Main word size"
+            />
+          </label>
+          <div className="flex items-center gap-2 text-xs">
+            <span>Main word colour</span>
+            <button
+              type="button"
+              onClick={() => onLook({ ...look, heroColor: null })}
+              className={`rounded-md border px-2 py-1 text-[11px] ${look.heroColor ? "border-[var(--v-border)]" : "border-[var(--v-accent)] text-[var(--v-accent)]"}`}
+            >
+              Same
+            </button>
+            <input
+              type="color"
+              value={look.heroColor ?? "#ffffff"}
+              onChange={(e) => onLook({ ...look, heroColor: e.target.value })}
+              className="h-7 w-9 cursor-pointer rounded-md border border-[var(--v-border)]"
+              aria-label="Colour of the main word"
+            />
+          </div>
+          <label className="flex min-h-7 items-center gap-2 text-xs">
+            <input type="checkbox" checked={!!look.asWritten} onChange={(e) => onLook({ ...look, asWritten: e.target.checked })} />
+            Words as written, not in capitals
+          </label>
+          <label className="flex min-h-7 items-center gap-2 text-xs">
+            <input type="checkbox" checked={!look.hideLead} onChange={(e) => onLook({ ...look, hideLead: !e.target.checked })} />
+            Show the small words
+          </label>
+          <label className="flex min-h-7 items-center gap-2 text-xs">
+            <input type="checkbox" checked={look.ghost ?? look.pack === "layers"} onChange={(e) => onLook({ ...look, ghost: e.target.checked })} />
+            Giant outline of the word behind
+          </label>
+          <p className="text-[11px] text-[var(--v-text-faint)]">Font, text colour and background come from the look's theme (Themes tab).</p>
         </div>
       </div>
     </div>

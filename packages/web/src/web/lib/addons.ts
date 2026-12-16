@@ -91,3 +91,16 @@ export function currentAddon(): AddonId | null {
   const m = /^#\/(vlyrics|vtheme|vlume)\b/.exec(location.hash);
   return m ? (m[1] as AddonId) : null;
 }
+
+/** Where a VTheme window should open: read by the Studio page. */
+export const STUDIO_TAB_KEY = "vifug.studio.openTab";
+
+/** Opens VTheme on its Lyric looks tab, where VLyrics styles are made. */
+export function openLyricLooks() {
+  try {
+    localStorage.setItem(STUDIO_TAB_KEY, "looks");
+  } catch {
+    /* storage off: VTheme opens on its first tab */
+  }
+  openAddon("vtheme");
+}

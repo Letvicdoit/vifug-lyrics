@@ -10,6 +10,7 @@ import { VLyricsLooks } from "../components/vlyrics-settings";
 import { SongEditor } from "../components/song-editor";
 import { downloadDesign, isDesignFileName, openDesign, songToFile, themeToFile, type SaveResult } from "../lib/design-io";
 import { announceChange } from "../lib/studio";
+import { STUDIO_TAB_KEY } from "../lib/addons";
 import { api } from "../lib/api";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -27,6 +28,17 @@ const TABS: { id: Tab; label: string; icon: typeof Palette; hint: string }[] = [
  * is there in Vifug at once; Save to file makes a .vtheme or .vsong to carry
  * to another computer, and Open file brings one in.
  */
+/** Whether something asked VTheme to open on Lyric looks; the ask is used up. */
+function takeAskedTab(): boolean {
+  try {
+    if (localStorage.getItem(STUDIO_TAB_KEY) !== "looks") return false;
+    localStorage.removeItem(STUDIO_TAB_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export default function StudioPage() {
   // Opened as the VTheme app (#/vtheme) it carries that name and icon; #/studio
   // is the same page under the name it had inside Vifug.
@@ -39,7 +51,20 @@ export default function StudioPage() {
   };
   const themes = (useThemes().data ?? []) as ThemeRow[];
   const media = useMedia().data;
-  const [tab, setTab] = useState<Tab>(() => (location.hash.includes("tab=songs") ? "songs" : location.hash.includes("tab=looks") ? "looks" : "themes"));
+  const [tab, setTab] = useState<Tab>(() => {
+    if (location.hash.includes("tab=songs")) return "songs";
+    if (location.hash.includes("tab=looks") || takeAskedTab()) return "looks";
+    return "themes";
+  });
+  // "Make your own style" in VLyrics asks for the Lyric looks tab; a VTheme
+  // window that is already open switches to it.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STUDIO_TAB_KEY && takeAskedTab()) setTab("looks");
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);

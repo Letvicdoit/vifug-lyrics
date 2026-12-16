@@ -13,7 +13,8 @@ import { MAIN_SCREEN } from "../lib/screens";
 import type { StageSlide } from "../lib/stage";
 import { mediaToBackground, mergeOverride, trimLyricFont } from "../lib/theme-resolve";
 import { parseVLook, piecesOf, tempoStepMs, vsettingsOf, type VSettings } from "../lib/vlyrics";
-import { openAddon } from "../lib/addons";
+import { openAddon, openLyricLooks } from "../lib/addons";
+import { LookGallery } from "../components/vlyrics-settings";
 
 /**
  * VLyrics: songs played a few words at a time, as an app of its own.
@@ -269,19 +270,15 @@ export default function VLyricsPage() {
           </Card>
 
           <Card title="Look on the main screen" icon={Palette}>
-            <select
-              value={mainLookOn ? settings?.activeThemeId ?? "" : ""}
-              onChange={(e) => e.target.value && patch({ activeThemeId: e.target.value })}
-              aria-label="VLyrics look on the main screen"
-              className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] px-2 py-1.5 text-sm"
-            >
-              {!mainLookOn && <option value="">No VLyrics look (whole lines)</option>}
-              {looks.map((t) => (
-                <option key={t.id} value={t.id}>{t.name}</option>
-              ))}
-            </select>
+            <LookGallery
+              looks={looks}
+              value={mainLookOn ? settings?.activeThemeId ?? null : null}
+              onPick={(id) => patch({ activeThemeId: id })}
+              label="VLyrics look on the main screen"
+              onMakeOwn={openLyricLooks}
+            />
             <p className="mt-1.5 text-[11px] text-[var(--v-text-faint)]">
-              Screens without a VLyrics look show whole lines.{" "}
+              {mainLookOn ? "" : "The main screen shows whole lines until you pick a style. "}
               <button type="button" onClick={() => openAddon("vtheme")} className="underline hover:text-[var(--v-text)]">Design a look in VTheme</button>
             </p>
           </Card>

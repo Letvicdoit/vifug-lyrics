@@ -37,9 +37,7 @@ module.exports = {
     { caption: "6. Choose a VLyrics look for the main screen.",
       say: "Choose a VLyrics look for the main screen. Screens without one keep showing whole lines.",
       run: async (h) => {
-        const sel = h.page.getByLabel("VLyrics look on the main screen");
-        await h.click(sel, { after: 0.3 });
-        await sel.selectOption({ label: "VLyrics Bold" }); await h.sleep(0.8);
+        await h.click(h.page.getByRole("radio", { name: /^VLyrics Bold:/ }), { after: 0.8 });
       }, minHold: 5 },
     { caption: "7. Click a line to put it on the screens.", say: "Click a line to put it on the screens.",
       run: async (h) => { await h.click(h.page.locator("ol button").first(), { after: 1.2 }); } },
