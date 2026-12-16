@@ -70,6 +70,8 @@ export interface ElectronAPI {
 
   /** Open (or bring forward) the Vifug Studio window. */
   openStudio?: () => Promise<void>;
+  /** Open VLyrics, VTheme or Vlume in a window of its own. */
+  openAddon?: (id: "vlyrics" | "vtheme" | "vlume") => Promise<void>;
   /** Design files (.vtheme/.vsong) opened with Vifug from the system: their text, once each. */
   onOpenDesignFile?: (cb: (file: { name: string; text: string }) => void) => () => void;
 

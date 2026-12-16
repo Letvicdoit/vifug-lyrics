@@ -28,6 +28,9 @@ const TABS: { id: Tab; label: string; icon: typeof Palette; hint: string }[] = [
  * to another computer, and Open file brings one in.
  */
 export default function StudioPage() {
+  // Opened as the VTheme app (#/vtheme) it carries that name and icon; #/studio
+  // is the same page under the name it had inside Vifug.
+  const asVTheme = location.hash.startsWith("#/vtheme");
   const settingsQ = useSettings();
   const settings = settingsQ.data;
   const updateSettings = useUpdateSettings();
@@ -43,8 +46,8 @@ export default function StudioPage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    document.title = "Vifug Studio";
-  }, []);
+    document.title = asVTheme ? "VTheme" : "Vifug Studio";
+  }, [asVTheme]);
 
   useEffect(() => {
     if (!note || note.bad) return;
@@ -131,8 +134,9 @@ export default function StudioPage() {
       }}
     >
       <header className="flex flex-wrap items-center gap-3 border-b border-[var(--v-border)] bg-[var(--v-surface)] px-5 py-3">
+        {asVTheme && <img src="/addon-vtheme.svg" alt="" className="h-8 w-8 rounded-lg" />}
         <div className="mr-2">
-          <h1 className="text-base font-semibold tracking-tight">Vifug Studio</h1>
+          <h1 className="text-base font-semibold tracking-tight">{asVTheme ? "VTheme" : "Vifug Studio"}</h1>
           <p className="text-[11px] text-[var(--v-text-faint)]">Designs save into your Vifug library as you go</p>
         </div>
         <nav className="flex gap-1" role="tablist" aria-label="What to design">

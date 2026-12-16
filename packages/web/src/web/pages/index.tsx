@@ -5,12 +5,12 @@ import {
   Cast,
   Search, Plus, Upload, Music4, Pencil, Trash2, Monitor, MonitorX,
   ChevronLeft, ChevronRight, Square, Ban, Settings2, Repeat, X, Clapperboard,
-  Image as ImageIcon, Radio, Languages, Ear, Check, Palette, Link2, Loader2, Rocket,
+  Image as ImageIcon, Radio, Languages, Ear, Check, Link2, Loader2, Rocket,
   BookOpen, SendHorizontal, Eye, Maximize, PictureInPicture2,
   ListChecks, ArrowUp, ArrowDown, CalendarDays, PlayCircle, GripVertical, History,
   Mic, MicOff, HelpCircle, Mail, Download, MonitorPlay, Volume2, VolumeX, SlidersHorizontal, Circle,
   Timer as TimerIcon,
-  Frame, MonitorDown, Menu as MenuIcon, LayoutGrid, ChevronDown,
+  Frame, MonitorDown, Menu as MenuIcon, LayoutGrid, ChevronDown, Blocks,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { VButton, SectionChip, Spinner, VuMeter, dbLabel } from "../components/bits";
@@ -55,9 +55,9 @@ import { VisualsPanel } from "../components/visuals-panel";
 import { ScreenPicture } from "../components/screen-picture";
 import { VisualsEngine } from "../components/visuals-engine";
 import { DesignImport } from "../components/design-import";
-import { openStudio } from "../lib/studio";
+import { AddonsDialog } from "../components/addons-page";
 import { CastDialog } from "../components/cast-dialog";
-import { useMedia, useUpdateMedia, type MediaItem } from "../hooks/use-media";
+import { useMedia, useUpdateMedia } from "../hooks/use-media";
 import { useTranslations, useSaveTranslation, LANGS, langLabel } from "../hooks/use-translations";
 import { contextFromCaption } from "../lib/spoken-ref";
 import { findQuotedVerse, quoteToQuery, quoteConfidence } from "../lib/quoted-verse";
@@ -88,7 +88,8 @@ import {
 import { clockText, nextItem, prevItem, scheduleOf, scheduleTimes, startSchedule, stopSchedule, tickSchedule, enterItem } from "../lib/timer-schedule";
 import { liveBus, themeToLive, type LiveTheme, type LiveBackground, type LiveState, type LiveCapture } from "../lib/live-bus";
 import { publishCaptureTo, stageToState, type StageSlide } from "../lib/stage";
-import { MEDIA_FITS, resolveFit, type MediaFit } from "../lib/media-fit";
+import { MEDIA_FITS, type MediaFit } from "../lib/media-fit";
+import { mediaToBackground, mergeOverride, trimLyricFont } from "../lib/theme-resolve";
 import { publishStageDisplay, STAGE_IDLE, type StageDisplayPayload } from "../lib/stage-display";
 import { StagePeek } from "../components/stage-peek";
 import { loadHistory, recordHistory, clearHistory, type LiveHistoryEntry } from "../lib/history";
@@ -135,73 +136,6 @@ function tightenMargin(theme: LiveTheme, override?: ThemeOverride | null): LiveT
   // half as far and leave them dragging a slider that lies.
   if (override?.safeMargin != null || override?.safeMarginEdges) return theme;
   return { ...theme, safeMargin: Number((theme.safeMargin * TIGHT_MARGIN_SCALE).toFixed(2)) };
-}
-
-/**
- * Lyrics are drawn a little under the size that would fill the screen.
- *
- * Auto-fit finds the largest type that fits, which for two short lines of a
- * chorus is enormous - it fills the screen because there is nothing else to
- * fill it with, not because the words want to be that big. Backing off leaves
- * the line breathing room and stops the size lurching between a short line and
- * a long one. Only lyrics: scripture and slides are already fighting for room.
- */
-const LYRIC_FONT_SCALE = 0.9;
-
-function scaleFont(theme: LiveTheme, factor: number): LiveTheme {
-  return { ...theme, fontScale: (theme.fontScale ?? 1) * factor };
-}
-
-function trimLyricFont(theme: LiveTheme): LiveTheme {
-  return scaleFont(theme, LYRIC_FONT_SCALE);
-}
-
-/**
- * Layer operator overrides (from Settings) over a base theme.
- * undefined = inherit; fontSize null = explicit auto-fit.
- */
-/**
- * A library row as a live background.
- *
- * One function because four places needed the same six fields and the same
- * narrowing: MediaItem can be audio, which has no picture and cannot be a
- * backdrop, so it resolves to "no background" rather than being forced into a
- * shape it does not fit.
- */
-function mediaToBackground(
-  m: MediaItem | undefined,
-  role: "background" | "slide" = "background",
-): LiveBackground {
-  if (!m) return null;
-  if (m.type !== "image" && m.type !== "video" && m.type !== "color") return null;
-  return {
-    type: m.type,
-    url: m.url,
-    fit: resolveFit(m.fit, role),
-    loop: !!m.loop,
-    muted: m.muted !== 0,
-    colorFilter: m.colorFilter,
-  };
-}
-
-function mergeOverride(base: LiveTheme, o: ThemeOverride | null | undefined): LiveTheme {
-  if (!o) return base;
-  return {
-    ...base,
-    bgColor: o.bgColor ?? base.bgColor,
-    textColor: o.textColor ?? base.textColor,
-    textAlign: o.textAlign ?? base.textAlign,
-    fontWeight: o.fontWeight ?? base.fontWeight,
-    fontSize: o.fontSize === undefined ? base.fontSize : o.fontSize,
-    fontFamily: o.fontFamily ?? base.fontFamily,
-    displayMode: o.displayMode ?? base.displayMode,
-    verticalPos: o.verticalPos ?? base.verticalPos,
-    captionColor: o.referenceColor ?? base.captionColor ?? null,
-    translationColor: o.translationColor ?? base.translationColor ?? null,
-    textShadow: o.textShadow === undefined ? base.textShadow : o.textShadow,
-    safeMargin: o.safeMargin ?? base.safeMargin,
-    safeMarginEdges: o.safeMarginEdges === undefined ? base.safeMarginEdges : o.safeMarginEdges,
-  };
 }
 
 /**
@@ -2657,6 +2591,7 @@ function TopBar({
   /** What the run-of-service tab is called here. */
   plansLabel: string;
 }) {
+  const [addonsOpen, setAddonsOpen] = useState(false);
   // z-40: v-glass's backdrop-filter makes the header a stacking context, so
   // the Menu dropdown's own z-index can't escape it - the header itself must
   // outrank the preview/live panels below.
@@ -2714,12 +2649,13 @@ function TopBar({
         <VButton
           variant="ghost"
           size="sm"
-          onClick={openStudio}
-          aria-label="Vifug Studio"
-          title="Vifug Studio: design themes, lyric looks and styled songs in a window of its own"
+          onClick={() => setAddonsOpen(true)}
+          aria-label="Add-ons"
+          title="Add-ons: VLyrics, VTheme (Studio) and Vlume, each in a window of its own"
         >
-          <Palette className="h-4 w-4" /> <span className="hidden lg:inline">Studio</span>
+          <Blocks className="h-4 w-4" /> <span className="hidden lg:inline">Add-ons</span>
         </VButton>
+        {addonsOpen && <AddonsDialog onClose={() => setAddonsOpen(false)} />}
         <VButton variant="ghost" size="sm" onClick={onSettings} aria-label="Settings" title="Settings">
           <Settings2 className="h-4 w-4" /> <span className="hidden lg:inline">Settings</span>
         </VButton>

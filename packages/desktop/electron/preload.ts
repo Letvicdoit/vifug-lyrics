@@ -124,6 +124,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   },
   // Vifug Studio, in a window of its own.
   openStudio: () => ipcRenderer.invoke("studio:open"),
+  openAddon: (id: "vlyrics" | "vtheme" | "vlume") => ipcRenderer.invoke("addon:open", id),
   // .vtheme / .vsong files opened with Vifug from the system.
   onOpenDesignFile: (cb: (file: { name: string; text: string }) => void) => {
     const listener = (_: unknown, file: { name: string; text: string }) => cb(file);

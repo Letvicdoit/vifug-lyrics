@@ -131,6 +131,34 @@ jobs:
           done
           ls -la "$MOD"
 
+      # The add-on apps: VLyrics, VTheme and Vlume, each the same app built
+      # with its own name, icon and app id, and `vifugAddon` in its
+      # package.json so it opens straight to that app's window. They share
+      # Vifug's library and single-instance lock (see the add-on notes in
+      # electron/main.ts), so with Vifug running they just open inside it.
+      # After the Vifug installer and its checks, since each build rewrites
+      # the unpacked folder those checks read.
+      - name: Package add-on installers
+        shell: bash
+        working-directory: packages/desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          for pair in vlyrics:VLyrics vtheme:VTheme vlume:Vlume; do
+            id="${pair%%:*}"; name="${pair##*:}"
+            bunx electron-builder ${{ matrix.target }} --publish never \
+              -c.productName="$name" \
+              -c.appId="com.vifug.$id" \
+              -c.extraMetadata.vifugAddon="$id" \
+              -c.mac.icon="build/addon-$id.png" \
+              -c.win.icon="build/addon-$id.ico" \
+              -c.linux.icon="build/addon-$id.png" \
+              -c.mac.artifactName="$name-Mac-Installer.\${ext}" \
+              -c.win.artifactName="$name-Windows-Setup.\${ext}" \
+              -c.linux.artifactName="$name-Linux.\${ext}"
+          done
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:

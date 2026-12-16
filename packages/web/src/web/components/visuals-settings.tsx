@@ -69,7 +69,7 @@ export function VisualsSettings({ settings }: { settings: AppSettings | undefine
         </ul>
         <p className="mt-2 text-[12px] text-[var(--v-text-faint)]">
           {OUTPUT_MODES.find((m) => m.id === out.mode)?.hint}. Screens are added under <b>Streaming &amp; output</b>; a screen there
-          has to follow the live output to show words. Visuals reach screens on this computer.
+          has to follow the live output to show words. Every screen gets the visuals, phones and tablets used as screens too.
         </p>
       </Card>
 

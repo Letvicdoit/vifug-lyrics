@@ -41,6 +41,9 @@ Allow: /
 # - A theme for each kind of content (lyrics, Scripture, presentations) and for each screen
 # - Visuals: a live video mixer - a grid of clips in layers, blend modes, effects that pump on the beat (tap tempo or the microphone),
 #   autopilot clip changes, and per screen: words only, visuals only, visuals behind the words or words as a layer, plus crop and corner-pin mapping
+# - Add-ons: VLyrics (songs a few words at a time), VTheme (Vifug Studio) and Vlume (the Visuals mixer), each also an app of its own -
+#   desktop installers that join a running Vifug or run its server, and installable on phones and tablets; Vlume can put the
+#   main screen on a projector by itself. Same library and screens as Vifug. https://vifug.com/addons.html
 # - Lower thirds and speaker name bars, designed in the theme designer
 # - Cameras, capture cards, a phone camera or a shared screen: full screen, over lyrics, or side by side
 # - Live streaming from the desktop app to YouTube, Facebook, Twitch or any RTMP server, to several at once

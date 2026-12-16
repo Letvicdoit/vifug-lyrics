@@ -12,6 +12,7 @@ import {
   type BlendMode, type Effect, type EffectType, type OutputMode, type VisualClip, type VisualDeck, type VisualLayer,
 } from "../lib/visuals";
 import { MAIN_SCREEN } from "../lib/screens";
+import { getDesktopAPI, type DisplayInfo } from "../lib/desktop";
 import { listenMidi, midiSupported } from "../lib/midi";
 import { midiActionLabel, midiKey, midiLabel, midiTargets } from "../lib/visuals";
 import { ClipView, VisualsStage } from "./visuals-stage";
@@ -27,7 +28,11 @@ type FxTarget = { kind: "layer"; id: string } | { kind: "master" };
  * slots: clicking a column's number fires that column on every layer at once,
  * which is how a whole look changes on a downbeat.
  */
-export function VisualsPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
+export function VisualsPanel({ onOpenSettings, standalone }: {
+  onOpenSettings?: () => void;
+  /** Running as Vlume, maybe with no operator window: offer to open the screen output from here. */
+  standalone?: boolean;
+}) {
   const { deck, update } = useVisualsEditor();
   const settings = useSettings().data;
   const [fx, setFx] = useState<FxTarget>({ kind: "master" });
@@ -105,7 +110,7 @@ export function VisualsPanel({ onOpenSettings }: { onOpenSettings?: () => void }
   const selClip = sel && selected ? sel.clips[selected.col] ?? null : null;
 
   return (
-    <div className="v-scroll flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+    <div className="v-scroll flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 *:shrink-0">
       {/* Mix, tempo and master */}
       <div className="flex flex-wrap items-stretch gap-3">
         <div className="w-full max-w-[320px] shrink-0">
@@ -162,6 +167,15 @@ export function VisualsPanel({ onOpenSettings }: { onOpenSettings?: () => void }
                 </li>
               ))}
             </ul>
+            {standalone && (
+              <OutputControl
+                onOpen={() => {
+                  // Opened from Vlume to show visuals: a main screen still on words
+                  // only would open showing no visuals at all.
+                  if ((deck.outputs[MAIN_SCREEN] ?? DEFAULT_OUTPUT).mode === "words") setMode(MAIN_SCREEN, "visuals");
+                }}
+              />
+            )}
             {screens.every((sc) => (deck.outputs[sc.id] ?? DEFAULT_OUTPUT).mode === "words") && (
               <p className="mt-2 text-[12px] text-[var(--v-text-faint)]">
                 Every screen shows words only, so the visuals are not on any screen yet. Choose what a screen shows above.
@@ -186,6 +200,7 @@ export function VisualsPanel({ onOpenSettings }: { onOpenSettings?: () => void }
                     type="button"
                     onClick={() => fireColumn(c)}
                     title="Play this column on every layer"
+                    aria-label={`Play column ${c + 1}`}
                     className="min-h-7 w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] text-[11px] font-semibold tabular-nums text-[var(--v-text-dim)] hover:border-[var(--v-accent)] hover:text-[var(--v-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)]"
                   >
                     {c + 1}
@@ -910,6 +925,93 @@ function MidiCard({ deck, update }: { deck: VisualDeck; update: ReturnType<typeo
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/**
+ * Vlume on its own: put the main screen on a projector or monitor without the
+ * operator window. In the desktop app it opens Vifug's own projector window on
+ * the chosen display; in a browser it opens the output in a window to drag to
+ * the projector. Either way it is Vifug's main screen, so Vifug, VLyrics and
+ * Vlume all drive the same picture.
+ */
+function OutputControl({ onOpen }: { onOpen: () => void }) {
+  const desktop = getDesktopAPI();
+  const [displays, setDisplays] = useState<DisplayInfo[]>([]);
+  const [displayId, setDisplayId] = useState<number | null>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!desktop) return;
+    const take = (list: DisplayInfo[]) => {
+      setDisplays(list);
+      // A second screen if there is one: that is where a projector is.
+      setDisplayId((cur) => (cur != null && list.some((d) => d.id === cur) ? cur : (list.find((d) => !d.isPrimary) ?? list[0])?.id ?? null));
+    };
+    void desktop.listDisplays().then(take).catch(() => {});
+    void desktop.projectorStatus({ screenId: MAIN_SCREEN }).then((s) => setOpen(s.open)).catch(() => {});
+    const offDisplays = desktop.onDisplaysChanged(take);
+    const offState = desktop.onProjectorState((s) => {
+      if (!s.screenId || s.screenId === MAIN_SCREEN) setOpen(s.open);
+    });
+    return () => {
+      offDisplays();
+      offState();
+    };
+  }, [desktop]);
+
+  const show = async () => {
+    onOpen();
+    if (desktop) {
+      const r = await desktop.openProjector({ displayId: displayId ?? undefined, fullscreen: true, screenId: MAIN_SCREEN });
+      setOpen(r.ok);
+    } else {
+      window.open(`${location.origin}${location.pathname}#/projector`, "vifug-projector", "popup,width=960,height=540");
+      setOpen(true);
+    }
+  };
+
+  return (
+    <div className="mt-3 border-t border-[var(--v-border)] pt-3">
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">Show on a screen</p>
+      <div className="flex flex-wrap items-center gap-2">
+        {desktop && displays.length > 0 && (
+          <select
+            value={displayId ?? ""}
+            onChange={(e) => setDisplayId(Number(e.target.value))}
+            aria-label="Which screen or projector"
+            className="min-w-0 flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1 text-xs text-[var(--v-text)]"
+          >
+            {displays.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.label || `Display ${d.id}`} · {d.size.width}×{d.size.height}{d.isPrimary ? " (this screen)" : ""}
+              </option>
+            ))}
+          </select>
+        )}
+        <button
+          type="button"
+          onClick={() => void show()}
+          className="min-h-8 rounded-md bg-[var(--v-accent)] px-3 text-[12px] font-semibold text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          {open ? "Show again" : desktop ? "Show on the projector" : "Open the output"}
+        </button>
+        {desktop && open && (
+          <button
+            type="button"
+            onClick={() => void desktop.closeProjector({ screenId: MAIN_SCREEN }).then(() => setOpen(false))}
+            className="min-h-8 rounded-md border border-[var(--v-border)] px-3 text-[12px] text-[var(--v-text-dim)] hover:text-[var(--v-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)]"
+          >
+            Close it
+          </button>
+        )}
+      </div>
+      <p className="mt-1.5 text-[11px] text-[var(--v-text-faint)]">
+        {desktop
+          ? "Vifug's main screen, full screen on that display. Vifug and VLyrics send to the same screen, so words and visuals mix as chosen above."
+          : "Drag the window onto the projector and press F for full screen. Phones and TVs can open the same output from Vifug's address."}
+      </p>
     </div>
   );
 }

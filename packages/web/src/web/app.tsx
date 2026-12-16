@@ -8,6 +8,9 @@ import RemotePage from "./pages/remote";
 import CastPage from "./pages/cast";
 import MultiviewPage from "./pages/multiview";
 import StudioPage from "./pages/studio";
+import VLyricsPage from "./pages/vlyrics";
+import VlumePage from "./pages/vlume";
+import AddonsPage from "./components/addons-page";
 import { useStudioSync } from "./lib/studio";
 import { EntitlementGate } from "./components/entitlement-gate";
 import { Provider } from "./components/provider";
@@ -32,6 +35,11 @@ function App() {
         <Route path="/cast" component={CastPage} />
         <Route path="/multiview" component={MultiviewPage} />
         <Route path="/studio" component={StudioPage} />
+        {/* The add-on apps (see lib/addons.ts). VTheme is Studio under its app name. */}
+        <Route path="/vtheme" component={StudioPage} />
+        <Route path="/vlyrics" component={VLyricsPage} />
+        <Route path="/vlume" component={VlumePage} />
+        <Route path="/addons" component={AddonsPage} />
       </Switch>
       {/* Off unless the owner switches the subscription policy on; operator screen only. */}
       <EntitlementGate />
