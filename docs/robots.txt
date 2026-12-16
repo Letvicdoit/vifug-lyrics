@@ -1,4 +1,17 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://vifug.com/sitemap.xml
+# Search and answer engines are welcome to read and cite every page.
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: https://www.vifug.com/sitemap.xml

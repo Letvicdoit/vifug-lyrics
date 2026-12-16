@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- CHANGED: **the website is easier for search and answer engines to read.** Every page, the sitemap, the blog and llms.txt now name the addresses the site really serves (`https://www.vifug.com/guide`, not `vifug.com/guide.html`, which only redirected). The sitemap is rebuilt by `tools/sitemap.py` with real dates and every guide and add-on video. The home page describes Vifug as an organization and a website for search engines, answers two more questions (the add-ons, and Vifug on a phone) and gives the current version; the Add-ons, Download and Contact pages describe their apps, downloads and contact details the same way. Shorter titles and descriptions where search results cut them off, a main heading on the Support page, download links straight to the releases, and robots.txt names the search and AI crawlers that are welcome.
+
 ## [1.54.0] — 2026-12-16
 
 - NEW: **VLyrics, VTheme and Vlume in the tablet app.** **Add-ons** opens each one in place (a tablet has one window), with **Open Vifug** at the top to come back; the add-ons screen there shows no desktop downloads. Vlume's **Show on the projector** uses the screen plugged into the tablet. On the start page, **This device** can open straight into VLyrics, VTheme or Vlume, and a Vifug computer can be opened as any of them too.

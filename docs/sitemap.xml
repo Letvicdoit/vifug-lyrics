@@ -1,182 +1,448 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
-    <loc>https://vifug.com/</loc>
-    <lastmod>2026-11-15</lastmod>
+    <loc>https://www.vifug.com/</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/first-song.jpg</video:thumbnail_loc>
+      <video:title>Vifug: your first song on screen</video:title>
+      <video:description>A 48-second walkthrough of Vifug's Preview to Live workflow: search for a song, cue a slide, send it live, move through the song, blank and clear the screen.</video:description>
+      <video:content_loc>https://www.vifug.com/video/first-song.mp4</video:content_loc>
+      <video:duration>48</video:duration>
+    </video:video>
   </url>
   <url>
-    <loc>https://vifug.com/addons.html</loc>
+    <loc>https://www.vifug.com/download</loc>
     <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://vifug.com/download.html</loc>
-    <lastmod>2026-09-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://vifug.com/guide.html</loc>
-    <lastmod>2026-11-15</lastmod>
+    <loc>https://www.vifug.com/addons</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/addon-vlyrics.jpg</video:thumbnail_loc>
+      <video:title>How to use VLyrics</video:title>
+      <video:description>A 83-second walkthrough of VLyrics, the Vifug add-on.</video:description>
+      <video:content_loc>https://www.vifug.com/video/addon-vlyrics.mp4</video:content_loc>
+      <video:duration>83</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/addon-vtheme.jpg</video:thumbnail_loc>
+      <video:title>How to use VTheme</video:title>
+      <video:description>A 66-second walkthrough of VTheme, the Vifug add-on.</video:description>
+      <video:content_loc>https://www.vifug.com/video/addon-vtheme.mp4</video:content_loc>
+      <video:duration>66</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/addon-vlume.jpg</video:thumbnail_loc>
+      <video:title>How to use Vlume</video:title>
+      <video:description>A 90-second walkthrough of Vlume, the Vifug add-on.</video:description>
+      <video:content_loc>https://www.vifug.com/video/addon-vlume.mp4</video:content_loc>
+      <video:duration>90</video:duration>
+    </video:video>
   </url>
   <url>
-    <loc>https://vifug.com/deepgram-api-key.html</loc>
-    <lastmod>2026-07-14</lastmod>
-    <changefreq>monthly</changefreq>
+    <loc>https://www.vifug.com/guide</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/vlyrics-styles.jpg</video:thumbnail_loc>
+      <video:title>Vifug: VLyrics styles, and making your own</video:title>
+      <video:description>The five VLyrics styles (Bold, Layers, Build, Headline and Minimal) on the main screen, then building your own style in VTheme: how the main word comes in, its size and colour, capitals or as written, the small words and a giant outline behind.</video:description>
+      <video:content_loc>https://www.vifug.com/video/vlyrics-styles.mp4</video:content_loc>
+      <video:duration>110</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/addon-vlyrics.jpg</video:thumbnail_loc>
+      <video:title>Vifug: VLyrics as an app of its own</video:title>
+      <video:description>Open VLyrics from Add-ons, pick a song, switch VLyrics on, choose a look, put a line on the screens and tap through it a few words at a time, or let the tempo move it on.</video:description>
+      <video:content_loc>https://www.vifug.com/video/addon-vlyrics.mp4</video:content_loc>
+      <video:duration>83</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/addon-vtheme.jpg</video:thumbnail_loc>
+      <video:title>Vifug: VTheme, designing themes and looks</video:title>
+      <video:description>VTheme is Vifug Studio as an app of its own: themes, VLyrics lyric looks, songs with their own look, and .vtheme and .vsong files.</video:description>
+      <video:content_loc>https://www.vifug.com/video/addon-vtheme.mp4</video:content_loc>
+      <video:duration>66</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/addon-vlume.jpg</video:thumbnail_loc>
+      <video:title>Vifug: Vlume, live visuals on the beat</video:title>
+      <video:description>Play clips and columns, set layers and blend modes, add a beat effect, tap the tempo, choose what each screen shows, put the mix on a projector by itself, map screens and link a MIDI controller.</video:description>
+      <video:content_loc>https://www.vifug.com/video/addon-vlume.mp4</video:content_loc>
+      <video:duration>90</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/bible-verse.jpg</video:thumbnail_loc>
+      <video:title>Vifug: put a Bible verse on screen</video:title>
+      <video:description>Type a Bible reference, cue the verse in Preview, send it live and move to the next verse.</video:description>
+      <video:content_loc>https://www.vifug.com/video/bible-verse.mp4</video:content_loc>
+      <video:duration>39</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/theme-designer.jpg</video:thumbnail_loc>
+      <video:title>Vifug: design the look of your slides</video:title>
+      <video:description>Open the theme designer, place the words with a preset or by dragging, align them, set a font size and check the samples.</video:description>
+      <video:content_loc>https://www.vifug.com/video/theme-designer.mp4</video:content_loc>
+      <video:duration>55</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/add-lyrics.jpg</video:thumbnail_loc>
+      <video:title>Vifug: add a song</video:title>
+      <video:description>Add a song to Vifug: type in a verse and a chorus and save it, or paste the words into Import.</video:description>
+      <video:content_loc>https://www.vifug.com/video/add-lyrics.mp4</video:content_loc>
+      <video:duration>69</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/side-by-side-corner.jpg</video:thumbnail_loc>
+      <video:title>Vifug: side by side with the camera in a corner, a logo and a tag</video:title>
+      <video:description>Show a picture or video from Media like a camera, put the camera in a corner so the verse keeps the full screen, and design side by side and the lower third in the theme designer: drag the camera, logo, tag, video, words and band anywhere.</video:description>
+      <video:content_loc>https://www.vifug.com/video/side-by-side-corner.mp4</video:content_loc>
+      <video:duration>154</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/easyworship-import.jpg</video:thumbnail_loc>
+      <video:title>Vifug: move your songs from EasyWorship</video:title>
+      <video:description>Import a whole EasyWorship 2009, 6 or 7 song library into Vifug in one go: Import, From EasyWorship, and every song comes across with its sections.</video:description>
+      <video:content_loc>https://www.vifug.com/video/easyworship-import.mp4</video:content_loc>
+      <video:duration>79</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/youtube-link-live.jpg</video:thumbnail_loc>
+      <video:title>Vifug: show a YouTube live service from a link</video:title>
+      <video:description>Show a live YouTube service full screen in Vifug: paste its link in the capture picker, see it in the preview at once, cue it and send it live.</video:description>
+      <video:content_loc>https://www.vifug.com/video/youtube-link-live.mp4</video:content_loc>
+      <video:duration>86</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/add-lyrics-link.jpg</video:thumbnail_loc>
+      <video:title>Vifug: add a song from a link</video:title>
+      <video:description>Import a song into Vifug from a lyrics page: paste the link, let Vifug fetch and clean the words, check what it changed, and import it to the library.</video:description>
+      <video:content_loc>https://www.vifug.com/video/add-lyrics-link.mp4</video:content_loc>
+      <video:duration>65</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/change-background.jpg</video:thumbnail_loc>
+      <video:title>Vifug: change the background for lyrics, Bible and presentations</video:title>
+      <video:description>Set a picture as the background for lyrics, Bible verses and presentations in Vifug.</video:description>
+      <video:content_loc>https://www.vifug.com/video/change-background.mp4</video:content_loc>
+      <video:duration>70</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/add-sound.jpg</video:thumbnail_loc>
+      <video:title>Vifug: add sound</video:title>
+      <video:description>Add a video with sound to Vifug, switch its sound on or off, watch the audio mixer and choose the speakers.</video:description>
+      <video:content_loc>https://www.vifug.com/video/add-sound.mp4</video:content_loc>
+      <video:duration>64</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/video-capture.jpg</video:thumbnail_loc>
+      <video:title>Vifug: show a camera on screen</video:title>
+      <video:description>Show a camera on screen with Vifug: choose a camera, go live, change the layout and add a speaker name bar.</video:description>
+      <video:content_loc>https://www.vifug.com/video/video-capture.mp4</video:content_loc>
+      <video:duration>77</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/remote-control.jpg</video:thumbnail_loc>
+      <video:title>Vifug: control Vifug from your phone</video:title>
+      <video:description>Control Vifug from a phone: find the remote PIN, enter it, and tap Next, Prev and Blank.</video:description>
+      <video:content_loc>https://www.vifug.com/video/remote-control.mp4</video:content_loc>
+      <video:duration>71</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/live-stream.jpg</video:thumbnail_loc>
+      <video:title>Vifug: go live to YouTube and Facebook</video:title>
+      <video:description>Set up live streaming to YouTube and Facebook in Vifug, and choose a lower third for online viewers.</video:description>
+      <video:content_loc>https://www.vifug.com/video/live-stream.mp4</video:content_loc>
+      <video:duration>80</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/ai-follow.jpg</video:thumbnail_loc>
+      <video:title>Vifug: let Vifug follow along by itself</video:title>
+      <video:description>Set up AI auto-follow in Vifug: choose the engine, microphone and language, then switch it on.</video:description>
+      <video:content_loc>https://www.vifug.com/video/ai-follow.mp4</video:content_loc>
+      <video:duration>81</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/layout.jpg</video:thumbnail_loc>
+      <video:title>Vifug: choose how the operator screen is laid out</video:title>
+      <video:description>Switch the Vifug operator screen between the Vifug layout and the Broadcast layout, with Preview and Live across the top, in Settings, Layout.</video:description>
+      <video:content_loc>https://www.vifug.com/video/layout.mp4</video:content_loc>
+      <video:duration>66</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/add-bible.jpg</video:thumbnail_loc>
+      <video:title>Vifug: add Bible versions</video:title>
+      <video:description>Add Bible versions in Vifug: 31 English translations are built in, other languages are a switch, and your own translation imports from a text, CSV, JSON, OSIS, USFX or Zefania file.</video:description>
+      <video:content_loc>https://www.vifug.com/video/add-bible.mp4</video:content_loc>
+      <video:duration>46</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/add-presentation.jpg</video:thumbnail_loc>
+      <video:title>Vifug: add a presentation</video:title>
+      <video:description>Build a slide deck in Vifug with headings and body text, or import an existing PowerPoint .pptx or PDF, then cue a slide and send it live.</video:description>
+      <video:content_loc>https://www.vifug.com/video/add-presentation.mp4</video:content_loc>
+      <video:duration>58</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/media-plans-history.jpg</video:thumbnail_loc>
+      <video:title>Vifug: media, service plans and history</video:title>
+      <video:description>Use the Media tab for pictures and video, Plans to line up a service in advance, and History to put a song or scripture you already showed straight back on the screen.</video:description>
+      <video:content_loc>https://www.vifug.com/video/media-plans-history.mp4</video:content_loc>
+      <video:duration>78</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/setup-screen.jpg</video:thumbnail_loc>
+      <video:title>Vifug: set up Vifug and send it to the screen</video:title>
+      <video:description>Set up Vifug in Settings, then send the output to a projector or second screen - full screen, picture-in-picture or a chosen monitor.</video:description>
+      <video:content_loc>https://www.vifug.com/video/setup-screen.mp4</video:content_loc>
+      <video:duration>49</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/backup-and-move-library.jpg</video:thumbnail_loc>
+      <video:title>Vifug: how to back up, restore and move your library</video:title>
+      <video:description>Walkthrough of the Backup group in Settings, General: what Back up now, Import from another Vifug and Restore from backup are for, and how to add single songs with Import in the library.</video:description>
+      <video:content_loc>https://www.vifug.com/video/backup-and-move-library.mp4</video:content_loc>
+      <video:duration>72</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/browser-and-phones.jpg</video:thumbnail_loc>
+      <video:title>Vifug: how Vifug works in a browser and how phones connect</video:title>
+      <video:description>What the browser version of Vifug is, how a phone opens the remote page with the PIN, and what only the desktop app does.</video:description>
+      <video:content_loc>https://www.vifug.com/video/browser-and-phones.mp4</video:content_loc>
+      <video:duration>73</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/install-first-run.jpg</video:thumbnail_loc>
+      <video:title>Vifug: how to install Vifug and answer the first-run questions</video:title>
+      <video:description>How to download and install Vifug, then answer its first-run welcome questions to arrive at a working song library.</video:description>
+      <video:content_loc>https://www.vifug.com/video/install-first-run.mp4</video:content_loc>
+      <video:duration>67</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/keyboard-shortcuts.jpg</video:thumbnail_loc>
+      <video:title>Vifug: how to run the live controls from the keyboard</video:title>
+      <video:description>Using the arrow keys, Enter, Space and Escape to cue, send live, blank and clear, and where to view or change the keys in Settings.</video:description>
+      <video:content_loc>https://www.vifug.com/video/keyboard-shortcuts.mp4</video:content_loc>
+      <video:duration>66</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/lower-thirds-speaker-bars.jpg</video:thumbnail_loc>
+      <video:title>Vifug: how to design a speaker name bar and show a lower third online</video:title>
+      <video:description>Design a speaker name bar in the Vifug theme designer, choose a lower third for the online audience, and put the name bar over a camera.</video:description>
+      <video:content_loc>https://www.vifug.com/video/lower-thirds-speaker-bars.mp4</video:content_loc>
+      <video:duration>69</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/obs-vmix-ndi.jpg</video:thumbnail_loc>
+      <video:title>Vifug: how to put your lyrics into OBS or vMix</video:title>
+      <video:description>How to find the transparent stream overlay address in Vifug's Settings, add it to OBS or vMix as a Browser source or with Teleport, and where NDI fits.</video:description>
+      <video:content_loc>https://www.vifug.com/video/obs-vmix-ndi.mp4</video:content_loc>
+      <video:duration>73</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/overlays-timer-ticker-logo.jpg</video:thumbnail_loc>
+      <video:title>Vifug: how to add a countdown timer, an announcement and your logo to the live screen</video:title>
+      <video:description>Show a countdown timer, a scrolling announcement and a church logo over a live song in Vifug.</video:description>
+      <video:content_loc>https://www.vifug.com/video/overlays-timer-ticker-logo.mp4</video:content_loc>
+      <video:duration>70</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/staying-up-to-date.jpg</video:thumbnail_loc>
+      <video:title>Vifug: how to stay up to date</video:title>
+      <video:description>Explains how Vifug checks for new versions on launch, shows release notes, and lets you check any time from the Help menu.</video:description>
+      <video:content_loc>https://www.vifug.com/video/staying-up-to-date.mp4</video:content_loc>
+      <video:duration>57</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/translate-two-languages.jpg</video:thumbnail_loc>
+      <video:title>Vifug: how to show songs and Scripture in two languages</video:title>
+      <video:description>Shows adding a Yoruba translation to a John 3:16 song with the Translate button, turning on dual-language display, and choosing a Bible version in another language.</video:description>
+      <video:content_loc>https://www.vifug.com/video/translate-two-languages.mp4</video:content_loc>
+      <video:duration>69</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/troubleshooting.jpg</video:thumbnail_loc>
+      <video:title>Vifug: how to fix a missing screen, no sound and phones that will not connect</video:title>
+      <video:description>A short checklist for the usual Sunday problems: no picture on the projector, no sound, lyrics missing in OBS, and phones or the stage display that will not load.</video:description>
+      <video:content_loc>https://www.vifug.com/video/troubleshooting.mp4</video:content_loc>
+      <video:duration>71</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/stage-display-screens.jpg</video:thumbnail_loc>
+      <video:title>Vifug: how the stage display and every screen stay in sync</video:title>
+      <video:description>See Vifug's stage display beside the main screen, type notes for the band, press Next and watch every screen follow, then give an extra screen its own theme.</video:description>
+      <video:content_loc>https://www.vifug.com/video/stage-display-screens.mp4</video:content_loc>
+      <video:duration>58</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://www.vifug.com/video/recording-and-scenes.jpg</video:thumbnail_loc>
+      <video:title>Vifug: how to record the service and save camera scenes</video:title>
+      <video:description>A walkthrough of Vifug's Record button, its F10 shortcut and REC indicator, and of saving and recalling camera set-ups as named scenes.</video:description>
+      <video:content_loc>https://www.vifug.com/video/recording-and-scenes.mp4</video:content_loc>
+      <video:duration>81</video:duration>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://www.vifug.com/blog/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://vifug.com/support.html</loc>
-    <lastmod>2026-11-18</lastmod>
-    <changefreq>yearly</changefreq>
+    <loc>https://www.vifug.com/deepgram-api-key</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/contact.html</loc>
-    <lastmod>2026-08-17</lastmod>
+    <loc>https://www.vifug.com/support</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/</loc>
-    <lastmod>2026-10-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>https://www.vifug.com/contact</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/accessible-presentations-for-everyone</loc>
-    <lastmod>2026-10-14</lastmod>
+    <loc>https://www.vifug.com/blog/accessible-presentations-for-everyone</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/presentation-software-beyond-church</loc>
-    <lastmod>2026-10-13</lastmod>
+    <loc>https://www.vifug.com/blog/best-free-presentation-software-for-churches</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/switching-from-propresenter-or-easyworship</loc>
-    <lastmod>2026-10-12</lastmod>
+    <loc>https://www.vifug.com/blog/choosing-worship-backgrounds-and-motion</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/offline-reliability-and-backups</loc>
-    <lastmod>2026-10-10</lastmod>
+    <loc>https://www.vifug.com/blog/church-presentation-software-vs-powerpoint</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/one-theme-per-content-type</loc>
-    <lastmod>2026-10-08</lastmod>
+    <loc>https://www.vifug.com/blog/designing-readable-lyric-slides</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/preview-and-live-workflow</loc>
-    <lastmod>2026-10-06</lastmod>
+    <loc>https://www.vifug.com/blog/different-pictures-for-the-room-and-online</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/presenting-bible-verses-well</loc>
-    <lastmod>2026-10-05</lastmod>
+    <loc>https://www.vifug.com/blog/how-ai-auto-follow-works</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/service-planning-and-run-sheets</loc>
-    <lastmod>2026-10-03</lastmod>
+    <loc>https://www.vifug.com/blog/how-many-lines-per-slide</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/lower-thirds-and-speaker-name-bars</loc>
-    <lastmod>2026-10-01</lastmod>
+    <loc>https://www.vifug.com/blog/how-to-choose-presentation-software</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/church-presentation-software-vs-powerpoint</loc>
-    <lastmod>2026-09-29</lastmod>
+    <loc>https://www.vifug.com/blog/livestream-lyrics-with-obs-vmix-and-ndi</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/how-ai-auto-follow-works</loc>
-    <lastmod>2026-09-28</lastmod>
+    <loc>https://www.vifug.com/blog/lower-thirds-and-speaker-name-bars</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/training-new-media-team-volunteers</loc>
-    <lastmod>2026-09-26</lastmod>
+    <loc>https://www.vifug.com/blog/offline-reliability-and-backups</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/choosing-worship-backgrounds-and-motion</loc>
-    <lastmod>2026-09-24</lastmod>
+    <loc>https://www.vifug.com/blog/one-theme-per-content-type</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/how-to-choose-presentation-software</loc>
-    <lastmod>2026-09-22</lastmod>
+    <loc>https://www.vifug.com/blog/presentation-software-beyond-church</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/different-pictures-for-the-room-and-online</loc>
-    <lastmod>2026-09-21</lastmod>
+    <loc>https://www.vifug.com/blog/presenting-bible-verses-well</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/stage-display-and-multiple-screens</loc>
-    <lastmod>2026-09-19</lastmod>
+    <loc>https://www.vifug.com/blog/preview-and-live-workflow</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/how-many-lines-per-slide</loc>
-    <lastmod>2026-09-17</lastmod>
+    <loc>https://www.vifug.com/blog/service-planning-and-run-sheets</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/best-free-presentation-software-for-churches</loc>
-    <lastmod>2026-09-15</lastmod>
+    <loc>https://www.vifug.com/blog/setting-up-a-projector-and-second-screen</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/livestream-lyrics-with-obs-vmix-and-ndi</loc>
-    <lastmod>2026-09-14</lastmod>
+    <loc>https://www.vifug.com/blog/stage-display-and-multiple-screens</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/setting-up-a-projector-and-second-screen</loc>
-    <lastmod>2026-09-12</lastmod>
+    <loc>https://www.vifug.com/blog/switching-from-propresenter-or-easyworship</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/designing-readable-lyric-slides</loc>
-    <lastmod>2026-09-10</lastmod>
+    <loc>https://www.vifug.com/blog/training-new-media-team-volunteers</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://vifug.com/blog/what-is-presentation-software</loc>
-    <lastmod>2026-09-08</lastmod>
+    <loc>https://www.vifug.com/blog/what-is-presentation-software</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
