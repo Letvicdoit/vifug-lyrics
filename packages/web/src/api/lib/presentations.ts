@@ -16,6 +16,8 @@ export type PresentationSlideInput = {
   format?: string | null;
   /** Alignment override; null = inherit the theme's. */
   textAlign?: string | null;
+  /** Speaker notes; AI follow listens for these as well as the slide text. */
+  notes?: string | null;
 };
 
 export type FullPresentation = {
@@ -52,6 +54,7 @@ export async function createPresentation(input: {
         textColor: s.textColor ?? null,
         format: s.format ?? null,
         textAlign: s.textAlign ?? null,
+        notes: s.notes ?? null,
       })),
     );
   }
@@ -106,6 +109,7 @@ export async function replacePresentation(
           textColor: s.textColor ?? null,
           format: s.format ?? null,
           textAlign: s.textAlign ?? null,
+          notes: s.notes ?? null,
         })),
       );
     }

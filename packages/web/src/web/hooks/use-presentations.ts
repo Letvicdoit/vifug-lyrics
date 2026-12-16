@@ -24,6 +24,8 @@ export type PresentationSlide = {
   /** JSON TextFormat[] over `body`; null = plain text. */
   format: string | null;
   textAlign: string | null;
+  /** Speaker notes from an imported deck, newline-separated. */
+  notes?: string | null;
 };
 
 export type FullPresentation = {
@@ -45,6 +47,7 @@ export type SlideDraft = {
   textColor?: string | null;
   format?: string | null;
   textAlign?: string | null;
+  notes?: string | null;
 };
 
 export function usePresentationList() {

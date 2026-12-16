@@ -110,11 +110,12 @@ export function longestRun(a: string[], b: string[]): number {
  * mean it (4 to 6 words, depending on how much the slide has), and it has to be
  * heard of ONE slide more than any other, so a phrase repeated across slides
  * ("the Lord is good") decides nothing. Slides with fewer than four words
- * cannot be found this way. Never the slide already on screen.
+ * cannot be found this way. Never the slide already on screen. A slide's
+ * speaker notes count too, so a presenter reading from notes is followed.
  */
 export function findSpokenSlide(
   spoken: string[],
-  slides: { sourceLines: string[] }[],
+  slides: { sourceLines: string[]; notes?: string[] }[],
   current: number,
 ): number {
   if (spoken.length < 4) return -1;
@@ -123,11 +124,17 @@ export function findSpokenSlide(
   let bestRun = 0;
   let second = 0;
   slides.forEach((s, i) => {
-    const t = tokens(s.sourceLines.join(" "));
-    if (t.length < 4) return;
-    const need = Math.max(4, Math.min(6, Math.ceil(t.length * 0.6)));
-    const run = longestRun(tail, t);
-    if (run < need) return;
+    // The slide's words and its speaker notes are matched apart, so a run
+    // cannot be pieced together across the join between them.
+    let run = 0;
+    for (const part of [s.sourceLines, s.notes ?? []]) {
+      const t = tokens(part.join(" "));
+      if (t.length < 4) continue;
+      const need = Math.max(4, Math.min(6, Math.ceil(t.length * 0.6)));
+      const r = longestRun(tail, t);
+      if (r >= need && r > run) run = r;
+    }
+    if (!run) return;
     if (run > bestRun) {
       second = bestRun;
       bestRun = run;

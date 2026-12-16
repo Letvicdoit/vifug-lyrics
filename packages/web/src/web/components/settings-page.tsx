@@ -3454,8 +3454,8 @@ function AiSection({
             Follow a presentation by voice
             <span className="block text-[12px] text-[var(--v-text-faint)]">
               With a PDF or PowerPoint deck up, say &ldquo;next slide&rdquo;, &ldquo;go back one slide&rdquo; or
-              &ldquo;slide five&rdquo; and it moves. With a PowerPoint deck, say the words written on a slide and
-              it jumps to that slide, forward or back; a PDF comes in as pictures, so it follows the commands only.
+              &ldquo;slide five&rdquo; and it moves. With a PowerPoint deck, say the words written on a slide or in its
+              speaker notes and it jumps to that slide, forward or back; a PDF comes in as pictures, so it follows the commands only.
             </span>
           </span>
         </label>

@@ -17,7 +17,7 @@ function titleCase(ref: string): string {
 }
 
 /** Minimal slide shape auto-follow needs (satisfied by lyric & bible slides). */
-type FollowSlide = { sourceLines: string[]; translationLines: string[] };
+type FollowSlide = { sourceLines: string[]; translationLines: string[]; notes?: string[] };
 
 /**
  * AI auto-follow via Deepgram live transcription.

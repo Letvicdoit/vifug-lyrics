@@ -148,6 +148,8 @@ export const presentationSlides = sqliteTable("presentation_slides", {
   format: text("format"),
   /** Per-slide alignment override; null = inherit the theme's. */
   textAlign: text("text_align"),
+  /** Speaker notes from an imported deck; AI follow listens for them too. */
+  notes: text("notes"),
 });
 
 export const themes = sqliteTable("themes", {

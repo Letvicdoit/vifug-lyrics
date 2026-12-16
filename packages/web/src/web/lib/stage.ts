@@ -42,6 +42,8 @@ export type StageSlide = {
   textAlign?: TextAlign | null;
   /** Bible slides: the verses and translation, so a screen can show another translation. */
   bibleRef?: BibleRef | null;
+  /** Presentation slides: the speaker notes, one entry per line. */
+  notes?: string[];
 };
 
 export function stageToState(

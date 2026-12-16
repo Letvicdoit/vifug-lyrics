@@ -7,6 +7,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **AI auto-follow reads speaker notes.** Importing a PowerPoint deck now brings in each slide's speaker notes, and a presenter speaking from them is followed: six words in a row from a slide's notes jump to that slide, as the words on the slide itself already did. Notes are kept when the deck is edited.
 - CHANGED: **a tidier theme designer.** The controls beside the preview are folding cards with one heading style: the layout's own card first (Lower third or Side by side, split into Band, Background, Bible verses, Logo and tag, or Style, Video, Background, Logo and tag, Words), then the words' cards, used in every layout: Position and size, Font, Colours and background, Pictures, video and camera on the slide, Motion, and Outline and shadow. Which cards are open is remembered.
 - NEW: **choose the Bible translation on the lower third.** How the lower third looks has **Bible verses on the lower third**: a **Translation** list (or "The one on screen"), so the stream's lower third can show a verse in English while the room reads it in Yoruba, or the other way round. Every verse sent from the Bible tab knows its book, chapter and verses, and the lower third looks it up in the translation chosen. Songs are not changed.
 - NEW: **place the Bible reference on the lower third:** above or below the verse, left, centre or right, or hidden; **As the theme has it** keeps the theme's own.

@@ -24,6 +24,8 @@ export type ParsedPptxSlide = {
   bgColor: string | null;
   /** Body/title text color as #RRGGBB (from the deck's design), or null. */
   textColor: string | null;
+  /** Speaker notes, newline-separated, may be empty. */
+  notes: string;
 };
 
 export type ParsedPptx = {
@@ -51,6 +53,26 @@ function extractLines(slideXml: string): string[] {
     if (trimmed) lines.push(trimmed);
   }
   return lines;
+}
+
+/**
+ * The presenter's own notes. A notes page holds a picture of the slide, the
+ * slide number and the notes themselves; only the shape whose placeholder is
+ * type="body" is the notes, so read just that one.
+ */
+export function extractNotes(notesXml: string | undefined): string {
+  if (!notesXml) return "";
+  const doc = new DOMParser().parseFromString(notesXml, "text/xml");
+  const lines: string[] = [];
+  for (const shape of Array.from(doc.getElementsByTagName("p:sp"))) {
+    const ph = shape.getElementsByTagName("p:ph")[0];
+    if (!ph || ph.getAttribute("type") !== "body") continue;
+    for (const para of Array.from(shape.getElementsByTagName("a:p"))) {
+      const line = Array.from(para.getElementsByTagName("a:t")).map((r) => r.textContent ?? "").join("").replace(/\s+/g, " ").trim();
+      if (line) lines.push(line);
+    }
+  }
+  return lines.join("\n");
 }
 
 /* ---------------- design: colors from the deck's theme ---------------- */
@@ -326,9 +348,12 @@ export async function parsePptx(buffer: Buffer, fallbackTitle: string): Promise<
     // on the background we just imported (see readableTextOn).
     const textColor = textColorOf(xml, scheme) ?? (bgColor ? readableTextOn(bgColor) : null);
 
+    const notesPath = await relTargetOf(zip, relsPath, "/notesSlide");
+    const notes = notesPath ? extractNotes(await zip.file(notesPath)?.async("string")) : "";
+
     // Skip fully-empty slides (no text, no image) rather than importing blanks.
     if (!heading && !rest.length && !image) continue;
-    slides.push({ heading, body: rest.join("\n"), image, bgColor, textColor });
+    slides.push({ heading, body: rest.join("\n"), image, bgColor, textColor, notes });
   }
 
   return { title, slides };
