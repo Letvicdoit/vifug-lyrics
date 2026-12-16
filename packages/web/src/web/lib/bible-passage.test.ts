@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { passageLines, verseRange, verseSpan } from "./bible-passage";
 
 describe("bible passage", () => {

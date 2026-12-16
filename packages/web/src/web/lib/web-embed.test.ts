@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { embedFor, isWebSource, parseWebSource, webSourceId, youtubeStart } from "./web-embed";
 
 const src = (u: string, m = false) => { const e = embedFor(u, m); return "error" in e ? e.error : e.src; };

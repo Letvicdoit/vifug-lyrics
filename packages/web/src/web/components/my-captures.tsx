@@ -54,7 +54,7 @@ export function MyCaptures({
   onCue,
   onAdd,
 }: {
-  live: LiveCapture;
+  live: LiveCapture | undefined;
   pending: LiveCapture;
   onCue: (capture: LiveCapture) => void;
   onAdd: () => void;
@@ -186,7 +186,7 @@ function StatusBar({
   onCue,
   loose,
 }: {
-  live: LiveCapture;
+  live: LiveCapture | undefined;
   pending: LiveCapture;
   onCue: (c: LiveCapture) => void;
   loose: NonNullable<LiveCapture>[];

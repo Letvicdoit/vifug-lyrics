@@ -50,7 +50,7 @@
   ],
   "applicationCategory": "MultimediaApplication",
   "applicationSubCategory": "Church presentation and live production software",
-  "operatingSystem": "Windows, macOS, Linux",
+  "operatingSystem": "Windows, macOS, Linux, Android, iPadOS",
   "description": "Vifug is free presentation and live-production software for churches, media houses, presenters, events and schools. It projects song lyrics, Bible verses, slides, pictures and video to one or more screens with a Preview to Live workflow, adds cameras, lower thirds and speaker name bars, and streams the result to YouTube, Facebook, Twitch or any RTMP server. It works without internet.",
   "url": "https://vifug.com/",
   "downloadUrl": "https://vifug.com/download.html",
@@ -113,7 +113,7 @@
     {
       "@type": "Question",
       "name": "What is Vifug?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Vifug is free presentation software for churches, media houses, presenters, events and schools. It puts song lyrics, Bible verses, slides, pictures and video on your projector or TV, with a Preview to Live workflow so nothing appears until you send it. It also handles cameras, lower thirds and speaker name bars, and can stream the result to YouTube, Facebook and Twitch. It runs on Windows, macOS and Linux and works without internet." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Vifug is free presentation software for churches, media houses, presenters, events and schools. Churches use it for songs, the Bible and service plans; media houses use it for titles, lower thirds, cameras and the stream; presenters use it for slides, pictures and video only, with no songs or Bible in the way. It puts all of this on your projector or TV with a Preview to Live workflow, so nothing appears until you send it, and it can stream the result to YouTube, Facebook and Twitch. It runs on Windows, macOS and Linux, there is a tablet app for Android and iPad, and it works without internet." }
     },
     {
       "@type": "Question",
@@ -163,7 +163,7 @@
     {
       "@type": "Question",
       "name": "Which platforms are supported?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Windows (installer), macOS (DMG) and Linux (AppImage)." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Windows (installer), macOS (DMG) and Linux (AppImage) for computers, and a tablet app for Android tablets (APK) and iPad. The tablet app runs the whole of Vifug on the tablet, with no computer and no internet. NDI, streaming, recording and the phone remote need the desktop app." }
     },
     {
       "@type": "Question",
@@ -534,6 +534,8 @@
   .about-name { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
   .about-version { font-weight: 400; color: var(--faint); font-size: 13px; margin-left: 4px; }
   .about-tagline { color: var(--dim); font-size: 13px; margin-top: 3px; }
+  .about-text { color: var(--dim); font-size: 14px; line-height: 1.6; margin: 0 0 12px; }
+  .about-text a { color: var(--live); }
   .about-made { display: flex; align-items: center; gap: 7px; color: var(--dim); font-size: 13.5px; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid var(--line-soft); }
   .about-made a { color: var(--live); font-weight: 600; }
   .about-made a:hover { text-decoration: underline; }
@@ -616,6 +618,23 @@
   .tour-video-title { font-family: var(--font-display); font-weight: 600; font-size: 17px; margin-bottom: 10px; }
   .tour-video-title span { font-family: var(--font-ui, inherit); font-weight: 400; font-size: 13px; color: var(--faint); margin-left: 8px; }
   .tour-video video { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); background: #000; }
+  /* Add-ons band */
+  .lad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 40px; }
+  @media (max-width: 960px) { .lad-grid { grid-template-columns: 1fr; } }
+  .lad-card { display: flex; flex-direction: column; background: var(--sanctuary); border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 18px; padding: 24px 22px 22px; }
+  .lad-top { display: flex; gap: 14px; align-items: center; }
+  .lad-top img { border-radius: 13px; flex: none; }
+  .lad-top h3 { font-family: var(--font-display); font-size: 21px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; margin: 0; }
+  .lad-tag { color: var(--c); font-size: 14px; font-weight: 600; margin: 0; }
+  .lad-blurb { color: var(--dim); font-size: 15px; margin-top: 14px; flex: 1; }
+  .lad-label { margin-top: 18px; font-size: 11.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--faint); }
+  .lad-dl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .lad-btn { padding: 10px 16px; font-size: 14px; }
+  .lad-btn.is-yours { background: var(--c); color: var(--ink); border-color: transparent; font-weight: 700; }
+  .lad-more { margin-top: 16px; font-weight: 600; color: var(--c); font-size: 14.5px; }
+  .lad-more:hover { text-decoration: underline; }
+  .lad-foot { margin-top: 26px; text-align: center; color: var(--dim); font-size: 15px; }
+  .lad-foot a { color: var(--text, #fff); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 </style>
 </head>
 <body>
@@ -635,6 +654,7 @@
         <a href="#tablet">Tablet</a>
         <a href="#wifi">Over Wi-Fi</a>
         <a href="#streaming">Streaming</a>
+        <a href="#addons">Add-ons</a>
         <a href="guide.html">Guide</a>
         <a href="#faq">FAQ</a>
         <a href="support.html">Support</a>
@@ -658,6 +678,7 @@
       <a href="guide.html">Guide</a>
       <a href="blog/">Blog</a>
       <a href="download.html">Download</a>
+      <a href="#addons">Add-ons</a>
       <a href="#faq">FAQ</a>
       <a href="support.html">Support</a>
       <a href="#contact">Contact</a>
@@ -827,7 +848,7 @@
     <div class="band-head center">
       <span class="eyebrow" data-aos="fade-up">Who it's for</span>
       <h2 data-aos="fade-up" data-aos-delay="60">Built for any media team</h2>
-      <p data-aos="fade-up" data-aos-delay="120">Tell Vifug what it is for on first run and it shows only what that kind of team needs. Switch any time - nothing is deleted.</p>
+      <p data-aos="fade-up" data-aos-delay="120">Tell Vifug what it is for on first run - <b>Church</b>, <b>Media &amp; entertainment</b> or <b>Presentations only</b> - and it shows only what that kind of team needs. Switch any time - nothing is deleted.</p>
     </div>
     <div class="who">
       <div class="who-card" data-aos="fade-up"><h3>Churches &amp; ministries</h3><p>Hymns and worship songs, an offline Bible in 31 versions, service plans and auto-follow that keeps up with the preacher.</p><p class="uses">Sunday services · conventions · online church</p></div>
@@ -851,13 +872,13 @@
 
     <div class="show">
       <div class="shot" data-aos="fade-up">
-        <div class="shot-bar"><i></i><i></i><i></i><span>Settings - Theme designer</span></div>
+        <div class="shot-bar"><i></i><i></i><i></i><span>Vifug Studio - Themes</span></div>
         <img src="img/app-theme-designer.png" width="2880" height="1800" alt="The theme designer: a slide with a draggable text box set to a lower third, with font, colour and background controls beside it" loading="lazy" />
       </div>
       <div class="show-text" data-aos="fade-up" data-aos-delay="80">
         <span class="tag-new">New</span>
         <h3>A theme designer you drag, not configure</h3>
-        <p>Drag the box your words sit in, resize it by its edges, and watch the slide change as you go.</p>
+        <p>Drag the box your words sit in, resize it by its edges, and watch the slide change as you go. It lives in <b>Vifug Studio</b>, a window of its own, so the operator screen stays simple; save a design as a file to take it to another computer.</p>
         <ul>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Presets for full screen, lower third, top band, halves and a centre card.</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Font, size, colours, outline, shadow and a picture or video behind the words.</li>
@@ -933,6 +954,7 @@
       <div class="feat" data-aos="fade-up" data-aos-delay="140"><div class="ic"><svg viewBox="0 0 24 24"><path d="m21 15-5-5L5 21"/><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/></svg></div><h3>Media library</h3><p>Images, video and audio kept in a plain folder in your Documents, so you can add or back them up without opening the app.</p></div>
       <div class="feat" data-aos="fade-up"><div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="11" r="3"/><path d="M12 18h.01"/></svg></div><h3>Phone camera &amp; screen cast</h3><p>Scan a QR code and send a phone's camera - or another computer's screen - to Vifug over Wi-Fi. Use it like any camera: over lyrics, beside scripture, or full screen.</p></div>
       <div class="feat" data-aos="fade-up" data-aos-delay="70"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="12" width="10" height="5" rx="1" stroke-dasharray="2 2"/></svg></div><h3>Visual theme designer</h3><p>Drag and resize the box your words sit in on a large slide, choose font, colours, outline, shadow and a picture or video behind it, and save it as a theme.</p></div>
+      <div class="feat" data-aos="fade-up" data-aos-delay="70"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M13 4v5"/></svg></div><h3>Visuals on the beat</h3><p>A live video mixer: a grid of clips in layers, blend modes and effects that pump with the music, behind the words or on their own, mapped on to LED walls and angled screens.</p></div>
       <div class="feat" data-aos="fade-up" data-aos-delay="140"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 17h13"/><path d="M3 13h9"/><rect x="2" y="3" width="20" height="18" rx="2"/></svg></div><h3>Lower thirds &amp; broadcast layouts</h3><p>Name bars for your speaker in five styles, a framed side-by-side layout with branded bars, and video cut to a shape: 16:9, 4:3, square, 9:16 portrait or a circle.</p></div>
       <div class="feat" data-aos="fade-up"><div class="ic"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/><path d="M12 8v4M10 10h4"/></svg></div><h3>Your own Bible versions</h3><p>Import a translation from a text, CSV, JSON, OSIS, USFX or Zefania file. It sits beside the built-in versions, with search and reference lookup, and stays on your computer.</p></div>
       <div class="feat" data-aos="fade-up" data-aos-delay="70"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div><h3>Smart lyric import &amp; song search</h3><p>Paste a link and Vifug finds the song on the page, then tidies it: chords, timestamps and doubled copies out, with a note of what changed. Or search a song by name.</p></div>
@@ -1061,14 +1083,14 @@
       <h2 data-aos="fade-up" data-aos-delay="60">Good to know</h2>
     </div>
     <div class="faq" data-aos="fade-up" data-aos-delay="120">
-      <details open><summary>What is Vifug?</summary><div class="a">Vifug is free presentation software for churches, media houses, presenters, events and schools. It puts song lyrics, Bible verses, slides, pictures and video on your projector or TV, with a Preview to Live workflow so nothing appears until you send it. It also handles cameras, lower thirds and speaker name bars, and can stream the result to YouTube, Facebook and Twitch. It runs on Windows, macOS and Linux and works without internet.</div></details>
+      <details open><summary>What is Vifug?</summary><div class="a">Vifug is free presentation software for churches, media houses, presenters, events and schools. Churches use it for songs, the Bible and service plans; media houses use it for titles, lower thirds, cameras and the stream; presenters use it for slides, pictures and video only, with no songs or Bible in the way. It puts all of this on your projector or TV with a Preview to Live workflow, so nothing appears until you send it, and it can stream the result to YouTube, Facebook and Twitch. It runs on Windows, macOS and Linux, there is a tablet app for Android and iPad, and it works without internet.</div></details>
       <details><summary>Can I lay the operator screen out like OBS?</summary><div class="a">Yes. Settings, Layout offers two shapes for the operator's own screen. Vifug, the original, puts the words in the middle with preview and live in a rail down the right. Broadcast puts preview and live across the top at full size and turns the list, the slides and the controls into docks underneath, the way OBS and other streaming desks are laid out. Nothing is missing from either one and the screen changes as you click, with no restart. The choice is remembered per device, so the laptop at the desk and a phone at the back can differ. This is about the operator's screen only - it changes nothing the congregation or the stream sees.</div></details>
       <details><summary>Is Vifug really free?</summary><div class="a">Yes - free to download, install and use on as many machines as your church needs. No licence fee, no per-seat cost, no watermark and no subscription. Anything you make with it - your songs, slides and recordings - is entirely yours, including for services you stream or charge admission to.</div></details>
       <details><summary>Can I modify it or build my own version?</summary><div class="a">Vifug is free to <em>use</em>, but it is not open source - the software remains the property of its author, and copying, modifying or redistributing it needs written permission. That permission is often given freely for reasonable requests, so <a href="#contact">just ask</a>.</div></details>
       <details><summary>Can I use Vifug outside church?</summary><div class="a">Yes. On first launch you choose what it is for: Church, Media &amp; entertainment, or Presentations only. Outside church the Bible and the hymn library are hidden and you start with a few public-domain songs, with the same projector, screens, capture and streaming tools. Nothing is deleted, so you can switch back to Church in Settings any time.</div></details>
       <details><summary>Does it work without internet?</summary><div class="a">Everything you need to run a service works offline: songs, the whole Bible, themes, slides, your settings, the projector, the stage display and the phone remote on your own Wi-Fi. Church Wi-Fi going down will never take your lyrics down. A few optional extras do use the internet: Deepgram speech recognition for AI auto-follow (the on-device engine works offline once its model is downloaded), searching for a song or importing lyrics from a link, pairing a phone camera, and checking for updates.</div></details>
-      <details><summary>Do I have to install anything?</summary><div class="a">Not to try it. Vifug also runs in a browser at <a href="https://app.vifug.com" target="_blank" rel="noreferrer">app.vifug.com</a> - the same operator screen, projector, stage display and phone remote, with nothing to install and no need for the devices to share a Wi-Fi network. Install the desktop app for Sunday: it works with no internet at all and sends NDI straight onto your network. <a href="guide.html#hosted">Chapter 15 of the guide</a> sets out what differs.</div></details>
-      <details><summary>Which platforms are supported?</summary><div class="a">Windows (installer), macOS (DMG) and Linux (AppImage). All three are on the <a href="download.html">download page</a>, with the first-run steps for each.</div></details>
+      <details><summary>Do I have to install anything?</summary><div class="a">Not to try it. Vifug also runs in a browser at <a href="https://app.vifug.com" target="_blank" rel="noreferrer">app.vifug.com</a> - the same operator screen, projector, stage display and phone remote, with nothing to install and no need for the devices to share a Wi-Fi network. Install the desktop app for Sunday: it works with no internet at all and sends NDI straight onto your network. <a href="guide.html#hosted">Chapter 17 of the guide</a> sets out what differs.</div></details>
+      <details><summary>Which platforms are supported?</summary><div class="a">Windows (installer), macOS (DMG) and Linux (AppImage) for computers, and a tablet app for Android tablets (APK) and iPad. The tablet app runs the whole of Vifug on the tablet, with no computer and no internet; NDI, streaming, recording and the phone remote need the desktop app. All of them are on the <a href="download.html">download page</a>, the tablet files under <a href="download.html#tablets">Vifug on a tablet</a>.</div></details>
       "acceptedAnswer": { "@type": "Answer", "text": "Yes. Besides a reference read out (\"John three sixteen\") and a verse quoted word for word, Vifug ranks the verses that share the key words of what was said and offers the best match with a confidence figure; it waits until the same verse stays on top so the preview does not flicker. You choose, for each of the three, whether it goes to Preview or straight to the live screen. For wording that shares no words with the verse, an optional on-device AI model (a one-time download of about 23 MB, then offline) matches by meaning instead. It is a guess either way, which is why the confidence is always shown." }
       <details><summary>Can I use my phone as a camera?</summary><div class="a">Yes. In the capture picker, scan the QR code with the phone and tap Send my camera (or share a computer's screen). It then works like any other camera: full screen, under lyrics, or beside scripture. The picture travels directly between the devices over your Wi-Fi; only the pairing uses the internet, because phones only allow their camera on a secure page.</div></details>
       <details><summary>How do I set up AI auto-follow?</summary><div class="a">Pick an engine in Settings → AI auto-follow. <b>Deepgram</b> is fast and needs a free key: follow the <a href="deepgram-api-key.html">Deepgram API key guide</a> and paste it in. <b>On this machine</b> runs a Whisper speech model on your own computer: no key, no account, and once the model is downloaded no internet, slower and rougher than Deepgram. It has a setting for accented English, a language picker, and lets you choose any Whisper model from Hugging Face.</div></details>
@@ -1128,15 +1150,72 @@
   </div>
 </section>
 
+<!-- ===================== ADD-ONS ===================== -->
+<section class="band" id="addons">
+  <div class="wrap">
+    <div class="band-head center">
+      <span class="eyebrow" data-aos="fade-up">Add-ons</span>
+      <h2 data-aos="fade-up" data-aos-delay="60">VLyrics, VTheme and Vlume, as apps of their own</h2>
+      <p data-aos="fade-up" data-aos-delay="120">Three parts of Vifug you can also install on their own. They share Vifug's songs, themes, media and screens. Open one while Vifug is running and it opens inside Vifug; on its own, it runs everything it needs itself.</p>
+    </div>
+    <div class="lad-grid">
+      <article class="lad-card" style="--c:#f59e0b" data-aos="fade-up" data-aos-delay="0">
+        <div class="lad-top">
+          <img src="img/addon-vlyrics.svg" alt="" width="52" height="52" loading="lazy" />
+          <div><h3>VLyrics</h3><p class="lad-tag">Songs a few words at a time</p></div>
+        </div>
+        <p class="lad-blurb">Play any song like a lyric video. Five ready styles, or build your own, then tap along or let the tempo move the words on.</p>
+        <p class="lad-label">Download VLyrics</p>
+        <div class="lad-dl">
+          <a class="btn lad-btn" data-os="windows" href="https://github.com/abahvictor360-sketch/vifug-lyrics/releases/latest/download/VLyrics-Windows-Setup.exe">Windows</a>
+          <a class="btn lad-btn" data-os="mac" href="https://github.com/abahvictor360-sketch/vifug-lyrics/releases/latest/download/VLyrics-Mac-Installer.dmg">Mac</a>
+          <a class="btn lad-btn" data-os="linux" href="https://github.com/abahvictor360-sketch/vifug-lyrics/releases/latest/download/VLyrics-Linux.AppImage">Linux</a>
+        </div>
+        <a class="lad-more" href="addons.html#vlyrics">More about VLyrics →</a>
+      </article>
+      <article class="lad-card" style="--c:#a78bfa" data-aos="fade-up" data-aos-delay="80">
+        <div class="lad-top">
+          <img src="img/addon-vtheme.svg" alt="" width="52" height="52" loading="lazy" />
+          <div><h3>VTheme</h3><p class="lad-tag">Design themes and looks</p></div>
+        </div>
+        <p class="lad-blurb">Vifug Studio as an app of its own: themes, VLyrics styles and songs with their own look, saved as files you can carry anywhere.</p>
+        <p class="lad-label">Download VTheme</p>
+        <div class="lad-dl">
+          <a class="btn lad-btn" data-os="windows" href="https://github.com/abahvictor360-sketch/vifug-lyrics/releases/latest/download/VTheme-Windows-Setup.exe">Windows</a>
+          <a class="btn lad-btn" data-os="mac" href="https://github.com/abahvictor360-sketch/vifug-lyrics/releases/latest/download/VTheme-Mac-Installer.dmg">Mac</a>
+          <a class="btn lad-btn" data-os="linux" href="https://github.com/abahvictor360-sketch/vifug-lyrics/releases/latest/download/VTheme-Linux.AppImage">Linux</a>
+        </div>
+        <a class="lad-more" href="addons.html#vtheme">More about VTheme →</a>
+      </article>
+      <article class="lad-card" style="--c:#22d3ee" data-aos="fade-up" data-aos-delay="160">
+        <div class="lad-top">
+          <img src="img/addon-vlume.svg" alt="" width="52" height="52" loading="lazy" />
+          <div><h3>Vlume</h3><p class="lad-tag">Live visuals on the beat</p></div>
+        </div>
+        <p class="lad-blurb">A video mixer for your screens: clips in layers, beat-synced effects and MIDI. Shows on a projector by itself, or under Vifug's words.</p>
+        <p class="lad-label">Download Vlume</p>
+        <div class="lad-dl">
+          <a class="btn lad-btn" data-os="windows" href="https://github.com/abahvictor360-sketch/vifug-lyrics/releases/latest/download/Vlume-Windows-Setup.exe">Windows</a>
+          <a class="btn lad-btn" data-os="mac" href="https://github.com/abahvictor360-sketch/vifug-lyrics/releases/latest/download/Vlume-Mac-Installer.dmg">Mac</a>
+          <a class="btn lad-btn" data-os="linux" href="https://github.com/abahvictor360-sketch/vifug-lyrics/releases/latest/download/Vlume-Linux.AppImage">Linux</a>
+        </div>
+        <a class="lad-more" href="addons.html#vlume">More about Vlume →</a>
+      </article>
+    </div>
+    <p class="lad-foot" data-aos="fade-up">Free for Windows, macOS and Linux, and installable on phones and tablets. <a href="addons.html">See all add-ons and how to install them</a></p>
+  </div>
+</section>
+
 <!-- ===================== CTA ===================== -->
 <section class="cta" id="download">
   <div class="wrap">
     <span class="eyebrow" style="justify-content:center" data-aos="fade-up">Get started</span>
     <h2 data-aos="fade-up" data-aos-delay="60">Your next service, one download away</h2>
-    <p data-aos="fade-up" data-aos-delay="120">Free forever for your church. Windows, macOS and Linux - with the whole library already inside.</p>
+    <p data-aos="fade-up" data-aos-delay="120">Free forever, for churches, media houses and presenters. Windows, macOS and Linux - with the whole library already inside - and a <a href="download.html#tablets">tablet app</a> for Android and iPad.</p>
     <div class="dl-row" style="justify-content:center" data-aos="fade-up" data-aos-delay="180">
       <a class="btn btn-live btn-lg" href="download.html">Download Vifug</a>
       <a class="btn btn-lg" href="guide.html">Read the guide</a>
+      <a class="btn btn-lg" href="#addons">Get the add-ons</a>
     </div>
     <div class="install" data-aos="fade-up" data-aos-delay="220">
       <p>Or install from the terminal. macOS and Linux:</p>
@@ -1158,6 +1237,17 @@
           <p class="about-tagline">Free, offline-first live presentation software for churches, media houses and presenters.</p>
         </div>
       </div>
+      <p class="about-text">
+        Vifug puts lyrics, scripture, slides, pictures, video and cameras on your screens and your stream.
+        <b>Churches</b> use it for songs, the Bible and the service plan. <b>Media houses</b> - TV, radio
+        visuals, studios and live-stream teams - use it for titles, lower thirds, tickers, cameras and an NDI or
+        OBS feed. <b>Presenters</b> use it for slides, pictures and video only: choose Presentations only and the
+        songs and the Bible stay out of the way.
+      </p>
+      <p class="about-text">
+        It runs on Windows, macOS and Linux, and there is a <a href="download.html#tablets">tablet app for Android
+        and iPad</a> that runs the whole of Vifug on the tablet, with no computer and no internet.
+      </p>
       <p class="about-made">
         <svg class="heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-6.7-4.35-9.3-8.1C1 10.2 1.7 6.9 4.6 5.4c2.2-1.1 4.6-.4 6 1.3l1.4 1.7 1.4-1.7c1.4-1.7 3.8-2.4 6-1.3 2.9 1.5 3.6 4.8 1.9 7.5C18.7 16.65 12 21 12 21Z"/></svg>
         Made by Victor Abah
@@ -1185,6 +1275,7 @@
     <span>© <span id="year"></span> Vifug · Free live presentation software · Made by Victor Abah · All rights reserved</span>
     <nav class="foot-links">
       <a href="download.html">Download</a>
+      <a href="addons.html">Add-ons</a>
       <a href="guide.html">Guide</a>
       <a href="blog/">Blog</a>
       <a href="contact.html">Contact</a>
@@ -1385,6 +1476,14 @@
     });
   });
 })();
+</script>
+<script>
+  // Add-ons band: mark the visitor's own operating system.
+  (function () {
+    var ua = navigator.userAgent, os = /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua) ? "mac" : /Linux/i.test(ua) && !/Android/i.test(ua) ? "linux" : null;
+    if (!os) return;
+    document.querySelectorAll('.lad-btn[data-os="' + os + '"]').forEach(function (a) { a.classList.add("is-yours"); });
+  })();
 </script>
 </body>
 </html>

@@ -173,6 +173,7 @@ export function PresentationsPanel({
         textColor: s.textColor,
         sourceRuns,
         textAlign: (s.textAlign as TextAlign | null) ?? null,
+        notes: s.notes ? s.notes.split("\n").filter((l) => l.trim()) : undefined,
       };
     });
   }, [full.data, media.data]);
@@ -201,6 +202,7 @@ export function PresentationsPanel({
       textColor: s.textColor,
       format: s.format,
       textAlign: s.textAlign,
+      notes: s.notes ?? null,
     }));
     saveDeck.mutate({
       id: full.data.presentation.id,

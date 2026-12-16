@@ -121,7 +121,7 @@ export async function uploadMediaFile(file: File, role?: "slide"): Promise<Media
     browserOnlyMedia = true;
     return addSessionMedia(file);
   }
-  if (!presign.ok) throw new Error(`Could not prepare the upload (${presign.status}).`);
+  if (!presign.ok) throw new Error(`Could not prepare the upload (${(presign as Response).status}).`);
 
   const { url, key } = await presign.json();
 

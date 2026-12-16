@@ -8,7 +8,7 @@ import { useSessionMedia, useMedia, useUploadMedia, useDeleteMedia, useUpdateMed
 import { UploadError } from "./upload-error";
 import { CapturePicker, snapshotSource } from "./capture";
 import { MyCaptures } from "./my-captures";
-import { LogoAndTag, SideBySideStyle } from "./side-by-side-style";
+import { BackgroundPicture, BandBible, LogoAndTag, SideBySideStyle } from "./side-by-side-style";
 import { useThemeLooks } from "../hooks/use-theme-looks";
 import { captureList, useCaptureList } from "../lib/capture-list";
 import type { CaptureSource } from "../lib/desktop";
@@ -135,7 +135,6 @@ export function MediaPanel({
       void snapshotSource(s).then((t) => t && captureList.setThumb(id, t));
     }, 400);
   };
-  const bgImages = (media.data ?? []).filter((m) => m.type === "image");
 
   const items = useMemo<MediaItem[]>(
     () =>
@@ -335,7 +334,7 @@ export function MediaPanel({
                   </p>
                   <LookSource
                     own={!!rawCapture?.ownLook}
-                    designed={!!themeLooks?.[currentCapture.layout === "pip" ? "pip" : "overlay"]}
+                    designed={!!themeLooks?.overlay}
                     onTheme={() => updateCapture({ ownLook: false })}
                   />
                   <div className="flex gap-1.5">
@@ -404,35 +403,8 @@ export function MediaPanel({
                                 className="h-6 w-8 cursor-pointer rounded border border-[var(--v-border)] bg-transparent p-0"
                               />
                             </label>
-                            {currentCapture.overlayBgImage && (
-                              <button
-                                onClick={() => updateCapture({ overlayBgImage: null })}
-                                className="text-[12px] text-[var(--v-text-faint)] underline hover:text-[var(--v-text)]"
-                              >
-                                Clear image
-                              </button>
-                            )}
                           </div>
-                          {bgImages.length > 0 && (
-                            <div>
-                              <p className="mb-1 text-[12px] text-[var(--v-text-faint)]">Or use an image background</p>
-                              <div className="flex flex-wrap gap-1.5">
-                                {bgImages.map((m) => (
-                                  <button
-                                    key={m.id}
-                                    onClick={() => updateCapture({ overlayBgImage: m.url })}
-                                    className={`h-9 w-14 overflow-hidden rounded border-2 ${
-                                      currentCapture.overlayBgImage === m.url
-                                        ? "border-[var(--v-accent)]"
-                                        : "border-[var(--v-border)] hover:border-[var(--v-accent)]"
-                                    }`}
-                                  >
-                                    <MediaImg src={m.url} alt="" className="h-full w-full object-cover" />
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          )}
+                          <BackgroundPicture value={currentCapture.overlayBgImage ?? null} onChange={(url) => updateCapture({ overlayBgImage: url })} />
                         </>
                       ) : (
                         <p className="text-[11px] text-[var(--v-text-faint)]">
@@ -441,6 +413,7 @@ export function MediaPanel({
                       )}
                     </>
                   )}
+                  {currentCapture.overlayMode === "lower_third" && <BandBible look={currentCapture} onChange={updateCapture} />}
                   {currentCapture.overlayMode === "lower_third" && <LogoAndTag look={currentCapture} onChange={updateCapture} />}
                 </div>
               )}
@@ -628,7 +601,7 @@ export function MediaPanel({
                     </label>
                     {speakerThemes.length === 0 && (
                       <p className="text-[11px] text-[var(--v-text-faint)]">
-                        Design your own in Settings → Theme designer: make a theme and set "For" to Speaker name.
+                        Design your own in Vifug Studio: make a theme and set "For" to Speaker name.
                       </p>
                     )}
                     {currentCapture.nameplate?.style === "social" && (

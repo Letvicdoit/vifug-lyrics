@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LiveTheme } from "../lib/live-bus";
 import { publishLive, stageToState, type StageSlide } from "../lib/stage";
 import { MAIN_SCREEN, screenShows, type Screen } from "../lib/screens";
+import { piecesOf } from "../lib/vlyrics";
+
+/** VLyrics as the stage needs it: is it on, and does it step by itself. */
+export type StageVLyrics = { enabled: boolean; tempoMs: number | null };
 
 export type StageController = ReturnType<typeof useStage>;
 
@@ -38,7 +42,7 @@ function locateLiveSlide(slides: StageSlide[], liveId: string): number {
   );
 }
 
-export function useStage(opts: { slides: StageSlide[]; theme: LiveTheme; followScreens?: Screen[] }) {
+export function useStage(opts: { slides: StageSlide[]; theme: LiveTheme; followScreens?: Screen[]; vlyrics?: StageVLyrics }) {
   const { slides, theme } = opts;
   const followRef = useRef<Screen[]>(opts.followScreens ?? []);
   followRef.current = opts.followScreens ?? [];
@@ -46,6 +50,8 @@ export function useStage(opts: { slides: StageSlide[]; theme: LiveTheme; followS
   const [previewIndex, setPreviewIndex] = useState(-1);
   const [liveIndex, setLiveIndex] = useState(-1);
   const [status, setStatus] = useState<"idle" | "live" | "blank" | "clear">("idle");
+  const statusRef = useRef(status);
+  statusRef.current = status;
 
   const liveRef = useRef(liveIndex);
   liveRef.current = liveIndex;
@@ -57,10 +63,23 @@ export function useStage(opts: { slides: StageSlide[]; theme: LiveTheme; followS
   // id rather than by a positional index that may now point at other content.
   const liveIdRef = useRef<string | null>(null);
 
+  /*
+   * VLyrics: which piece of the live song slide is on. Every screen works the
+   * pieces out from the slide itself; only this number travels with it.
+   */
+  const vlRef = useRef(opts.vlyrics ?? { enabled: false, tempoMs: null });
+  vlRef.current = opts.vlyrics ?? { enabled: false, tempoMs: null };
+  const pieceRef = useRef(0);
+  const [piece, setPiece] = useState(0);
+  /** Set just before goLive to land on a piece other than the first. */
+  const landOnRef = useRef<"first" | "last">("first");
+  const vlOn = (slide: StageSlide | null | undefined) => !!slide && vlRef.current.enabled && slide.kind === "lyric";
+
   const publishAt = useCallback((index: number, st: "live" | "blank" | "clear" | "idle") => {
     const list = slidesRef.current;
     const slide = index >= 0 && index < list.length ? list[index] : null;
-    const state = stageToState(slide, st, themeRef.current);
+    const base = stageToState(slide, st, themeRef.current);
+    const state = vlOn(slide) && st === "live" ? { ...base, vlPiece: pieceRef.current } : base;
     publishLive(state);
     // Screens set to follow the live output get the same words; each one
     // dresses them in its own theme, so nothing has to be sent to them by hand.
@@ -123,6 +142,10 @@ export function useStage(opts: { slides: StageSlide[]; theme: LiveTheme; followS
     }
     pending.current = null;
     liveIdRef.current = slidesRef.current[at].slideId;
+    const land = landOnRef.current;
+    landOnRef.current = "first";
+    pieceRef.current = land === "last" ? Math.max(0, piecesOf(slidesRef.current[at].sourceLines).length - 1) : 0;
+    setPiece(pieceRef.current);
     setLiveIndex(at);
     setPreviewIndex(at);
     setStatus("live");
@@ -180,6 +203,33 @@ export function useStage(opts: { slides: StageSlide[]; theme: LiveTheme; followS
     const i = liveRef.current;
     goLive(i < 0 ? 0 : Math.max(i - 1, 0));
   }, [goLive]);
+
+  /**
+   * VLyrics: move to the next or previous piece of the live song slide.
+   * Returns false when there is no piece that way (or VLyrics is off), so
+   * the caller moves to the next slide as usual. Stepping back from the
+   * first piece goes to the LAST piece of the slide before.
+   */
+  const stepPiece = useCallback((delta: 1 | -1): boolean => {
+    const i = liveRef.current;
+    const slide = i >= 0 ? slidesRef.current[i] : null;
+    if (!vlOn(slide) || statusRef.current !== "live") return false;
+    const count = piecesOf(slide!.sourceLines).length;
+    const np = pieceRef.current + delta;
+    if (np >= 0 && np < count) {
+      pieceRef.current = np;
+      setPiece(np);
+      publishAt(i, "live");
+      return true;
+    }
+    if (delta < 0 && i > 0 && vlOn(slidesRef.current[i - 1])) {
+      landOnRef.current = "last";
+      goLive(i - 1);
+      return true;
+    }
+    return false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goLive, publishAt]);
 
   const previewNext = useCallback(() => {
     setPreviewIndex((p) => Math.min((p < 0 ? -1 : p) + 1, slidesRef.current.length - 1));
@@ -239,6 +289,25 @@ export function useStage(opts: { slides: StageSlide[]; theme: LiveTheme; followS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [followKey]);
 
+  /*
+   * VLyrics tempo: the pieces step on by themselves at the song's speed, and
+   * wait on the last one; moving to the next slide stays with the operator
+   * (or auto-follow). Restarted on every slide so each gets its full time.
+   */
+  const tempoMs = opts.vlyrics?.enabled ? opts.vlyrics.tempoMs : null;
+  useEffect(() => {
+    if (!tempoMs || status !== "live" || liveIndex < 0) return;
+    const id = setInterval(() => stepPiece(1), tempoMs);
+    return () => clearInterval(id);
+  }, [tempoMs, status, liveIndex, stepPiece]);
+
+  // Turning VLyrics on or off re-sends the live slide, so screens switch at once.
+  const vlEnabled = !!opts.vlyrics?.enabled;
+  useEffect(() => {
+    if (status === "live" && liveRef.current >= 0) publishAt(liveRef.current, "live");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vlEnabled]);
+
   const previewSlide = useMemo(
     () => (previewIndex >= 0 && previewIndex < slides.length ? slides[previewIndex] : null),
     [previewIndex, slides],
@@ -270,6 +339,6 @@ export function useStage(opts: { slides: StageSlide[]; theme: LiveTheme; followS
   return {
     slides, previewIndex, liveIndex, status, previewSlide,
     preview, sendLive, goLive, next, prev, previewNext, previewPrev, blank, clear,
-    sendToScreen, setScreenStatus,
+    sendToScreen, setScreenStatus, stepPiece, piece,
   };
 }

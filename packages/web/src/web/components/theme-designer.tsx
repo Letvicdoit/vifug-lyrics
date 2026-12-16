@@ -3,8 +3,8 @@ import {
   X, RotateCcw, Image as ImageIcon, Film, Camera, Trash2,
   AlignStartVertical, AlignCenterVertical, AlignEndVertical,
   AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
-  ArrowDownToLine, ArrowDown, ArrowUp, ArrowUpToLine, Play,
-  Monitor, MonitorSpeaker, Type, PanelBottom, Columns2, Check,
+  ArrowDownToLine, ArrowDown, ArrowUp, ArrowUpToLine, Play, Undo2, Redo2,
+  Monitor, MonitorSpeaker, Type, PanelBottom, Columns2, Check, ChevronDown,
 } from "lucide-react";
 import { useSettings, useUpdateSettings } from "../hooks/use-settings";
 import { MAIN_SCREEN } from "../lib/screens";
@@ -16,6 +16,8 @@ import { useCaptureList } from "../lib/capture-list";
 import { parseCaptureLooks, type CaptureLooks, type PipBox } from "../lib/live-bus";
 import type { StageDisplayPayload } from "../lib/stage-display";
 import { SlideRender } from "./slide-render";
+import { DEFAULT_VLOOK, VPACKS, parseVLook, type VPack } from "../lib/vlyrics";
+import { DEFAULT_LYRIC_MOTION, LYRIC_MOTION_STYLES, parseLyricMotion, type LyricMotion, type LyricMotionStyle } from "../lib/lyric-motion";
 import { FontPicker } from "./font-picker";
 import { MediaPicker } from "./media-picker";
 import { useDialog } from "../hooks/use-dialog";
@@ -42,16 +44,20 @@ const PRESETS: { label: string; frame: TextFrame | null }[] = [
 ];
 
 const SAMPLES: { label: string; lines: string[]; caption: string; sub?: string }[] = [
-  { label: "2 lines", lines: ["Amazing grace, how sweet the sound", "That saved a wretch like me"], caption: "Verse 1" },
-  { label: "4 lines", lines: ["Amazing grace, how sweet the sound", "That saved a wretch like me", "I once was lost, but now am found", "Was blind, but now I see"], caption: "Verse 1" },
+  // Lyrics carry no "Verse 1" on the audience screen (only the stage display
+  // shows the section name), so the samples do not either.
+  { label: "1 line", lines: ["Amazing grace, how sweet the sound"], caption: "" },
+  { label: "2 lines", lines: ["Amazing grace, how sweet the sound", "That saved a wretch like me"], caption: "" },
+  { label: "4 lines", lines: ["Amazing grace, how sweet the sound", "That saved a wretch like me", "I once was lost, but now am found", "Was blind, but now I see"], caption: "" },
   { label: "Scripture", lines: ["For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."], caption: "John 3:16 · KJV" },
   // A speaker's name bar: the name, with the title under it in smaller type.
   { label: "Speaker", lines: ["Pastor John Adeyemi"], caption: "", sub: "Senior Pastor" },
   // A presentation slide: a heading and a few short points.
   { label: "Slide", lines: ["Three ways to pray", "Ask  ·  Seek  ·  Knock"], caption: "" },
 ];
+const sampleIndex = (label: string) => Math.max(0, SAMPLES.findIndex((x) => x.label === label));
 const sampleFor = (purpose: string | null | undefined) =>
-  purpose === "scripture" ? 2 : purpose === "speaker" ? 3 : purpose === "presentation" ? 4 : 0;
+  sampleIndex(purpose === "scripture" ? "Scripture" : purpose === "speaker" ? "Speaker" : purpose === "presentation" ? "Slide" : "2 lines");
 
 type Handle = "move" | "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 const HANDLES: { id: Exclude<Handle, "move">; style: React.CSSProperties; cursor: string }[] = [
@@ -97,6 +103,41 @@ function parseOutline(raw: string | null | undefined): { color: string; width: n
 const label = "mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]";
 const field = "w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2.5 py-1.5 text-sm outline-none focus:border-[var(--v-accent)]";
 
+/**
+ * One group of the designer's controls, folded or open. Which groups are open
+ * is remembered, so the column stays as short as the operator left it.
+ */
+function Panel({ id, title, defaultOpen, children }: { id: string; title: string; defaultOpen?: boolean; children: React.ReactNode }) {
+  const key = `vifug.themeDesigner.panel.${id}`;
+  const [open, setOpen] = useState(() => {
+    try {
+      const v = localStorage.getItem(key);
+      return v === null ? !!defaultOpen : v === "1";
+    } catch {
+      return !!defaultOpen;
+    }
+  });
+  const toggle = () =>
+    setOpen((o) => {
+      try { localStorage.setItem(key, o ? "0" : "1"); } catch { /* private mode */ }
+      return !o;
+    });
+  return (
+    <section className="rounded-lg border border-[var(--v-border)] bg-[var(--v-surface)]">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={toggle}
+        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 text-left text-[13px] font-semibold text-[var(--v-text)] hover:bg-[var(--v-surface-2)]"
+      >
+        {title}
+        <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--v-text-faint)] transition-transform duration-200 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {open && <div className="space-y-4 border-t border-[var(--v-border)] p-3">{children}</div>}
+    </section>
+  );
+}
+
 export function ThemeDesigner({
   theme,
   patch,
@@ -125,14 +166,89 @@ export function ThemeDesigner({
   // moment later, so what is drawn is never waiting on the network.
   const [draft, setDraft] = useState<ThemeDraft>({});
   const row = { ...theme, ...draft } as ThemeRow;
-  const change = useCallback(
+  /*
+   * Undo and redo. Each change remembers what the fields it touched held
+   * before, so stepping back is just saving those again. Changes to the same
+   * fields in quick succession (a run of arrow-key nudges) are one step.
+   */
+  const rowRef = useRef(row);
+  rowRef.current = row;
+  type Step = { before: ThemeDraft; after: ThemeDraft; at: number };
+  const undoStack = useRef<Step[]>([]);
+  const redoStack = useRef<Step[]>([]);
+  const [, setHistoryTick] = useState(0);
+  // Set by the arrow-key handlers just before they change something, so a
+  // run of nudges is one undo step and nothing else gets folded into it.
+  const nudging = useRef(false);
+  const apply = useCallback(
     (p: ThemeDraft) => {
       setDraft((d) => ({ ...d, ...p }));
       patch(p);
     },
     [patch],
   );
-  useEffect(() => setDraft({}), [theme.id]);
+  const change = useCallback(
+    (p: ThemeDraft) => {
+      const cur = rowRef.current as unknown as Record<string, unknown>;
+      const keys = Object.keys(p);
+      const before = Object.fromEntries(keys.map((k) => [k, cur[k] ?? null])) as ThemeDraft;
+      const last = undoStack.current[undoStack.current.length - 1];
+      const now = Date.now();
+      const sameKeys = !!last && keys.length === Object.keys(last.after).length && keys.every((k) => k in last.after);
+      const merge = nudging.current;
+      nudging.current = false;
+      if (merge && last && sameKeys && now - last.at < 800) {
+        last.after = { ...p };
+        last.at = now;
+      } else {
+        undoStack.current = [...undoStack.current.slice(-99), { before, after: { ...p }, at: now }];
+      }
+      redoStack.current = [];
+      setHistoryTick((n) => n + 1);
+      apply(p);
+    },
+    [apply],
+  );
+  const undo = useCallback(() => {
+    const step = undoStack.current.pop();
+    if (!step) return;
+    redoStack.current.push(step);
+    setHistoryTick((n) => n + 1);
+    apply(step.before);
+  }, [apply]);
+  const redo = useCallback(() => {
+    const step = redoStack.current.pop();
+    if (!step) return;
+    undoStack.current.push({ ...step, at: 0 });
+    setHistoryTick((n) => n + 1);
+    apply(step.after);
+  }, [apply]);
+  useEffect(() => {
+    setDraft({});
+    undoStack.current = [];
+    redoStack.current = [];
+  }, [theme.id]);
+  // Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (or Ctrl+Y), except while typing in a
+  // field, where the field's own undo is the one wanted.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+      else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redo(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo]);
+  /**
+   * A click on a box gives it the keyboard, so the arrow keys and Delete act
+   * on what was just clicked. The drag handlers cancel the press's default,
+   * which is what used to keep focus from ever arriving.
+   */
+  const focusGroup = (e: React.PointerEvent) =>
+    ((e.currentTarget as HTMLElement).closest('[role="group"]') as HTMLElement | null)?.focus({ preventScroll: true });
 
   // Which screen this design is for. Stored on the theme, so it opens on the
   // same screen next time; using it on that screen is a separate, explicit step.
@@ -204,6 +320,7 @@ export function ThemeDesigner({
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     pipDrag.current = { which, mode, sx: e.clientX, sy: e.clientY, start: pipStart() };
+    focusGroup(e);
   }
   function pipMove(e: React.PointerEvent) {
     const d = pipDrag.current;
@@ -245,6 +362,7 @@ export function ThemeDesigner({
     if (!d) return;
     e.preventDefault();
     e.stopPropagation();
+    nudging.current = true;
     if (cornerMode) {
       const v = cornerLayout(looks.pip ?? {}, parseTextFrame(row.textFrame)).video;
       const box = { ...v, x: round(Math.min(100 - v.w, Math.max(0, v.x + d[0]))), y: round(Math.min(100 - v.h, Math.max(0, v.y + d[1]))) };
@@ -270,6 +388,7 @@ export function ThemeDesigner({
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     extraDrag.current = { which, mode, sx: e.clientX, sy: e.clientY, start: extraBox(which) };
+    focusGroup(e);
   }
   function extraMove(e: React.PointerEvent) {
     const d = extraDrag.current;
@@ -294,11 +413,24 @@ export function ThemeDesigner({
     setLiveExtra(null);
   }
   function extraKeyDown(e: React.KeyboardEvent, which: "logo" | "tag") {
+    if (e.key === "Delete" || e.key === "Backspace") {
+      e.preventDefault();
+      e.stopPropagation();
+      setCaptureLook(extraLayout, which === "logo" ? { brandLogo: null } : { brandTag: null });
+      canvasRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      (e.currentTarget as HTMLElement).blur();
+      return;
+    }
     const step = e.shiftKey ? 5 : 1;
     const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (!d) return;
     e.preventDefault();
     e.stopPropagation();
+    nudging.current = true;
     const b = extraBox(which);
     setCaptureLook(extraLayout, { [extraKey(which)]: { ...b, x: round(Math.min(100 - b.w, Math.max(0, b.x + d[0]))), y: round(Math.min(100 - b.h, Math.max(0, b.y + d[1]))) } });
   }
@@ -317,6 +449,7 @@ export function ThemeDesigner({
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     bandDrag.current = { mode, sx: e.clientX, sy: e.clientY, start: bandBox() };
+    focusGroup(e);
   }
   function bandMove(e: React.PointerEvent) {
     const d = bandDrag.current;
@@ -346,6 +479,7 @@ export function ThemeDesigner({
     if (!d) return;
     e.preventDefault();
     e.stopPropagation();
+    nudging.current = true;
     const b = bandBox();
     setCaptureLook("overlay", { overlayBandPos: { x: round(Math.min(100 - b.w, Math.max(0, b.x + d[0]))), y: round(Math.min(100 - b.h, Math.max(0, b.y + d[1]))) } });
   }
@@ -414,6 +548,7 @@ export function ThemeDesigner({
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     layerDrag.current = { mode, sx: e.clientX, sy: e.clientY, start: { ...l } };
     setSelectedLayer(l.id);
+    canvasRef.current?.focus({ preventScroll: true });
   }
   function layerMove(e: React.PointerEvent) {
     const d = layerDrag.current;
@@ -442,6 +577,7 @@ export function ThemeDesigner({
     e.preventDefault();
     e.stopPropagation();
     setSelectedLayer(null);
+    canvasRef.current?.focus({ preventScroll: true });
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = { h, sx: e.clientX, sy: e.clientY, start: { ...box } };
   }
@@ -579,6 +715,20 @@ export function ThemeDesigner({
   ];
   /** Arrow keys nudge the selection half a percent; with Shift, five. */
   const nudge = (e: React.KeyboardEvent) => {
+    // Delete takes away the selected picture, video or camera. The words'
+    // box is not something that can be deleted, so it ignores the key.
+    if ((e.key === "Delete" || e.key === "Backspace") && selected) {
+      e.preventDefault();
+      saveLayers(layers.filter((l) => l.id !== selected.id));
+      setSelectedLayer(null);
+      return;
+    }
+    if (e.key === "Escape" && selected) {
+      e.preventDefault();
+      e.stopPropagation();
+      setSelectedLayer(null);
+      return;
+    }
     const step = e.shiftKey ? 5 : 0.5;
     const d: Record<string, Partial<TextFrame>> = {
       ArrowLeft: { x: selBox.x - step },
@@ -589,6 +739,8 @@ export function ThemeDesigner({
     const move = d[e.key];
     if (!move) return;
     e.preventDefault();
+    e.stopPropagation();
+    nudging.current = true;
     placeSelected(move);
   };
 
@@ -602,12 +754,16 @@ export function ThemeDesigner({
   };
   const s = SAMPLES[sample]!;
   const bar = liveTheme.textBar ?? null;
+  // The Scripture sample is a real verse, so the lower third can show it in
+  // another translation, as it would a verse sent from the Bible tab.
+  const scripture = s.label === "Scripture";
   const state: LiveState = {
     status: "live",
     sourceLines: s.lines,
     translationLines: s.sub ? [s.sub] : [],
-    sectionLabel: s.caption,
-    songTitle: "",
+    sectionLabel: scripture ? "John 3:16" : s.caption,
+    songTitle: scripture ? "KJV" : "",
+    ...(scripture ? { kind: "bible" as const, bibleRef: { versionId: "kjv", code: "JHN", chapter: 3, verses: [16] } } : {}),
     slideId: `sample-${sample}-${replay}`,
     slideIndex: 0,
     slideCount: 1,
@@ -617,10 +773,10 @@ export function ThemeDesigner({
 
   const stageSample: StageDisplayPayload = {
     status: "live",
-    current: { lines: s.lines, caption: s.caption || "Verse 1", title: sample === 2 ? "Scripture" : "Amazing Grace", index: 0, count: 4 },
+    current: { lines: s.lines, caption: s.caption || "Verse 1", title: scripture ? "Scripture" : "Amazing Grace", index: 0, count: 4 },
     next: { lines: ["’Twas grace that taught my heart to fear", "And grace my fears relieved"], caption: "Verse 2" },
     notes: "Key of G. Slow down for the last chorus.",
-    mode: sample === 2 ? "bible" : "lyrics",
+    mode: scripture ? "bible" : "lyrics",
     rev: 0,
   };
 
@@ -816,7 +972,7 @@ export function ThemeDesigner({
                         key={which}
                         role="group"
                         tabIndex={0}
-                        aria-label={`${label}. Drag to move, arrow keys to nudge.`}
+                        aria-label={`${label}. Drag to move, arrow keys to nudge, Delete to remove.`}
                         onPointerDown={(e) => extraBegin(e, which, "move")}
                         onPointerMove={extraMove}
                         onPointerUp={extraEnd}
@@ -900,7 +1056,15 @@ export function ThemeDesigner({
                   {x.label}
                 </button>
               ))}
-              <span className="ml-auto text-[11px] text-[var(--v-text-faint)]">
+              <span className="ml-auto flex items-center gap-1">
+                <button type="button" onClick={undo} disabled={!undoStack.current.length} title="Undo (Ctrl+Z)" aria-label="Undo" className="grid h-7 w-7 place-items-center rounded-md border border-[var(--v-border)] hover:border-[var(--v-accent)] disabled:opacity-40">
+                  <Undo2 className="h-3.5 w-3.5" />
+                </button>
+                <button type="button" onClick={redo} disabled={!redoStack.current.length} title="Redo (Ctrl+Shift+Z)" aria-label="Redo" className="grid h-7 w-7 place-items-center rounded-md border border-[var(--v-border)] hover:border-[var(--v-accent)] disabled:opacity-40">
+                  <Redo2 className="h-3.5 w-3.5" />
+                </button>
+              </span>
+              <span className="text-[11px] text-[var(--v-text-faint)]">
                 {stageMode ? "Saved as you go." : layoutTab === "overlay" ? "Drag the band, the logo or the tag to move them, a corner to resize. Saved as you go." : layoutTab === "pip" ? (cornerMode ? "Drag the video anywhere, its handle to resize. The words move round it. Saved as you go." : "Drag the video and the words to place them, the corner to resize. Saved as you go.") : "Drag the box to move it, its edges to resize. Saved as you go."}
               </span>
             </div>
@@ -926,36 +1090,40 @@ export function ThemeDesigner({
           </div>
 
           {/* Everything else about the look. */}
-          <div className="space-y-4">
+          <div className="space-y-3">
             {!stageMode && layoutTab === "overlay" && (
-              <div>
+              <Panel id="lowerThird" title="Lower third" defaultOpen>
                 <LowerThirdStyle
+                  bare
                   look={looks.overlay ?? { overlayMode: "lower_third", overlayHeightPct: 32, overlayWidthPct: 100, overlayBgEnabled: true, overlayBgColor: "#0a0a0c", overlayTextVerticalPos: "center", overlayTextAlign: "center" }}
                   onChange={(p) => setCaptureLook("overlay", p)}
                   hint="Seen in the preview. The font, colour, outline and shadow below are the words' own, in every layout."
                 />
                 {looks.overlay && (
-                  <button type="button" onClick={() => resetCaptureLook("overlay")} className="-mt-2 inline-flex items-center gap-1.5 text-[11px] text-[var(--v-text-faint)] underline">
+                  <button type="button" onClick={() => resetCaptureLook("overlay")} className="inline-flex items-center gap-1.5 text-[11px] text-[var(--v-text-faint)] underline">
                     <RotateCcw className="h-3 w-3" /> Back to the standard lower third
                   </button>
                 )}
-              </div>
+              </Panel>
             )}
             {!stageMode && layoutTab === "pip" && (
-              <section className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3">
-                <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">How side by side looks</p>
+              <Panel id="sideBySide" title="Side by side" defaultOpen>
                 <SideBySideStyle look={looks.pip ?? {}} onChange={(p) => setCaptureLook("pip", p)} />
                 {looks.pip && (
-                  <button type="button" onClick={() => resetCaptureLook("pip")} className="mt-3 inline-flex items-center gap-1.5 text-[11px] text-[var(--v-text-faint)] underline">
+                  <button type="button" onClick={() => resetCaptureLook("pip")} className="inline-flex items-center gap-1.5 text-[11px] text-[var(--v-text-faint)] underline">
                     <RotateCcw className="h-3 w-3" /> Back to the standard side by side
                   </button>
                 )}
-              </section>
+              </Panel>
             )}
             {/* The stage display places its own words: no box to move there. */}
             {!stageMode && (
             <>
-            <section>
+            {layoutTab !== "words" && (
+              <p className="px-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">The words, in every layout</p>
+            )}
+            <Panel id="position" title="Position and size" defaultOpen>
+              <div>
               <p className={label}>Align &amp; position</p>
               <div className="mb-2 flex flex-wrap gap-1">
                 <button
@@ -1060,11 +1228,11 @@ export function ThemeDesigner({
                 </div>
               )}
               <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
-                Acts on {selected ? <b className="text-sky-300">{selected.name}</b> : <b className="text-[var(--v-accent)]">the words</b>}. Numbers are percent of the slide. Click the slide and use the arrow keys to nudge; hold Shift for bigger steps.
+                Acts on {selected ? <b className="text-sky-300">{selected.name}</b> : <b className="text-[var(--v-accent)]">the words</b>}. Numbers are percent of the slide. Click an item and use the arrow keys to nudge it (Shift for bigger steps); Delete removes a picture, video, logo or tag, Escape lets go, and Ctrl+Z undoes.
               </p>
-            </section>
+              </div>
 
-            <section>
+              <div>
               <p className={label}>Text box</p>
               <div className="mb-2 grid grid-cols-3 gap-1">
                 {PRESETS.map((p) => (
@@ -1089,12 +1257,13 @@ export function ThemeDesigner({
                 ))}
               </div>
               <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">Where the words sit inside the box.</p>
-            </section>
+              </div>
+            </Panel>
             </>
             )}
 
-            <section>
-              <p className={label}>Font</p>
+            <Panel id="font" title="Font" defaultOpen>
+              <div>
               <FontPicker value={row.fontFamily ?? null} onChange={(v) => change({ fontFamily: v })} />
               <div className="mt-2">
                 <div className="flex items-center justify-between text-[11px] text-[var(--v-text-faint)]">
@@ -1133,6 +1302,10 @@ export function ThemeDesigner({
                   Auto-fit sizes the words to fill the box. A fixed size stays put and shows on the canvas straight away.
                 </p>
               </div>
+              <label className="mt-2 flex min-h-8 items-center gap-2 text-xs">
+                <input type="checkbox" checked={row.textCase === "upper"} onChange={(e) => change({ textCase: e.target.checked ? "upper" : null })} />
+                All capitals
+              </label>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <label className="text-[11px] text-[var(--v-text-faint)]">
                   Weight
@@ -1154,9 +1327,11 @@ export function ThemeDesigner({
                   </button>
                 ))}
               </div>
-            </section>
+              </div>
+            </Panel>
 
-            <section>
+            <Panel id="colours" title="Colours and background">
+              <div>
               <p className={label}>Colours</p>
               <div className="grid grid-cols-2 gap-2">
                 <label className="text-[11px] text-[var(--v-text-faint)]">
@@ -1195,9 +1370,9 @@ export function ThemeDesigner({
                 Dim the background picture {row.overlayScrim ?? 0}%
                 <input type="range" min={0} max={90} value={row.overlayScrim ?? 0} onChange={(e) => change({ overlayScrim: Number(e.target.value) })} className="w-full" />
               </label>
-            </section>
+              </div>
 
-            <section>
+              <div>
               <p className={label}>Background picture or video</p>
               <MediaPicker
                 activeId={draft.backgroundId !== undefined ? draft.backgroundId : (activeBackgroundId ?? theme.backgroundId ?? null)}
@@ -1211,10 +1386,11 @@ export function ThemeDesigner({
               <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
                 Upload an image or video, paste a link, or pick a colour. It is saved with this theme and shows on the canvas straight away.
               </p>
-            </section>
+              </div>
+            </Panel>
 
-            <section>
-              <p className={label}>Pictures, video &amp; camera on the slide</p>
+            <Panel id="layers" title="Pictures, video and camera on the slide">
+              <div>
               <p className="mb-2 text-[11px] text-[var(--v-text-faint)]">
                 Add a logo, a looping video or a live camera to this theme. Drag each one on the slide to place it and
                 its corner to resize it.
@@ -1339,10 +1515,11 @@ export function ThemeDesigner({
                   ))}
                 </ul>
               )}
-            </section>
+              </div>
+            </Panel>
 
-            <section>
-              <p className={label}>Motion</p>
+            <Panel id="motion" title="Motion">
+              <div>
               <label className="block text-[11px] text-[var(--v-text-faint)]">
                 The words come in with
                 <select value={row.transition ?? "fade"} onChange={(e) => { change({ transition: e.target.value }); setReplay((n) => n + 1); }} className={field}>
@@ -1365,10 +1542,39 @@ export function ThemeDesigner({
               <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
                 Plays each time the slide changes. Pictures, videos and cameras have their own motion, set on each one in the list above.
               </p>
-            </section>
+              </div>
+              <LyricMotionControls
+                value={parseLyricMotion(row.lyricMotion)}
+                onChange={(m) => { change({ lyricMotion: m ? JSON.stringify(m) : null }); setReplay((n) => n + 1); }}
+              />
+              <div className="mt-3 border-t border-[var(--v-border)] pt-3">
+                <p className={label}>VLyrics</p>
+                <label className="block text-[11px] text-[var(--v-text-faint)]">
+                  Songs a few words at a time
+                  <select
+                    value={parseVLook(row.vlyrics)?.pack ?? ""}
+                    onChange={(e) => {
+                      const pack = e.target.value as VPack | "";
+                      const cur = parseVLook(row.vlyrics) ?? DEFAULT_VLOOK;
+                      change({ vlyrics: pack ? JSON.stringify({ ...cur, pack }) : null });
+                    }}
+                    className="mt-1 w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs"
+                    aria-label="VLyrics look"
+                  >
+                    <option value="">Off: show the whole slide</option>
+                    {VPACKS.map((p) => (
+                      <option key={p.id} value={p.id}>{p.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
+                  Plays only while VLyrics is on in Settings › VLyrics, where its other choices are.
+                </p>
+              </div>
+            </Panel>
 
-            <section>
-              <p className={label}>Outline &amp; shadow</p>
+            <Panel id="outline" title="Outline and shadow">
+              <div>
               <div className="grid grid-cols-2 gap-2">
                 <label className="text-[11px] text-[var(--v-text-faint)]">
                   Outline {outline.width}px
@@ -1393,7 +1599,8 @@ export function ThemeDesigner({
                   className="w-full"
                 />
               </label>
-            </section>
+              </div>
+            </Panel>
 
             <button
               onClick={() => change({ textFrame: null, fontFamily: null, textShadow: null, fontSize: null, verticalPos: "center", textAlign: "center" })}
@@ -1427,6 +1634,77 @@ export function ThemeDesigner({
 
         {body}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Lyric animation: the words arrive one by one, and the key word of each line
+ * can be drawn bigger, as in a lyric video.
+ */
+function LyricMotionControls({ value, onChange }: { value: LyricMotion | null; onChange: (m: LyricMotion | null) => void }) {
+  const m = value ?? { ...DEFAULT_LYRIC_MOTION, style: "none" as LyricMotionStyle, emphasis: false };
+  const set = (patch: Partial<LyricMotion>) => {
+    const next = { ...m, ...patch };
+    onChange(next.style === "none" && !next.emphasis ? null : next);
+  };
+  return (
+    <div className="mt-3 border-t border-[var(--v-border)] pt-3">
+      <p className={label}>Lyric animation</p>
+      <label className="block text-[11px] text-[var(--v-text-faint)]">
+        Each word
+        <select
+          value={m.style}
+          onChange={(e) => set({ style: e.target.value as LyricMotionStyle })}
+          className="mt-1 w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs"
+          aria-label="How each word arrives"
+        >
+          {LYRIC_MOTION_STYLES.map((s) => (
+            <option key={s.id} value={s.id}>{s.label}</option>
+          ))}
+        </select>
+      </label>
+      {m.style !== "none" && (
+        <label className="mt-2 block text-[11px] text-[var(--v-text-faint)]">
+          Pace {m.stepMs < 90 ? "quick" : m.stepMs > 180 ? "slow" : "steady"}
+          <input type="range" min={40} max={300} step={10} value={m.stepMs} onChange={(e) => set({ stepMs: Number(e.target.value) })} className="w-full" aria-label="Time between words" />
+        </label>
+      )}
+      <label className="mt-2 flex min-h-8 items-center gap-2 text-xs">
+        <input type="checkbox" checked={m.emphasis} onChange={(e) => set({ emphasis: e.target.checked })} />
+        Make the key word of each line bigger
+      </label>
+      {m.emphasis && (
+        <div className="mt-1 grid grid-cols-2 gap-2">
+          <label className="text-[11px] text-[var(--v-text-faint)]">
+            Bigger by {Math.round((m.size - 1) * 100)}%
+            <input type="range" min={110} max={180} step={5} value={Math.round(m.size * 100)} onChange={(e) => set({ size: Number(e.target.value) / 100 })} className="w-full" aria-label="How much bigger the key word is" />
+          </label>
+          <div className="text-[11px] text-[var(--v-text-faint)]">
+            Colour
+            <div className="mt-1 flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => set({ color: null })}
+                className={`rounded-md border px-2 py-1 text-[11px] ${m.color ? "border-[var(--v-border)]" : "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"}`}
+              >
+                Same
+              </button>
+              <input
+                type="color"
+                value={m.color ?? "#f4c025"}
+                onChange={(e) => set({ color: e.target.value })}
+                className="h-7 w-9 cursor-pointer rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)]"
+                aria-label="Key word colour"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+      <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
+        The key word is the longest word on the line that is not a small word like &ldquo;the&rdquo; or &ldquo;and&rdquo;.
+        To choose the big words yourself, select them in the song editor and use its size buttons; a slide formatted that way is shown as written.
+      </p>
     </div>
   );
 }

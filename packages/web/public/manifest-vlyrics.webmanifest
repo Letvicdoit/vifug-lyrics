@@ -1,0 +1,50 @@
+{
+  "name": "VLyrics by Vifug",
+  "short_name": "VLyrics",
+  "description": "Play songs a few words at a time, like a lyric video, on Vifug's screens.",
+  "id": "/vlyrics",
+  "start_url": "/#/vlyrics",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0a0c",
+  "theme_color": "#0a0a0c",
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/addon-vlyrics-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/addon-vlyrics-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/addon-vlyrics-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/addon-vlyrics-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Open Vifug",
+      "short_name": "Vifug",
+      "url": "/",
+      "description": "The full Vifug operator screen"
+    }
+  ]
+}

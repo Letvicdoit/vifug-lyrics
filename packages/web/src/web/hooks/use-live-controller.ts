@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { liveBus, DEFAULT_THEME, type LiveTheme } from "../lib/live-bus";
+import { liveBus, type LiveTheme } from "../lib/live-bus";
 import { buildRenderList, type Slide, type SectionInput, type PaginatorMode } from "../lib/paginator";
 import type { FullSongResponse } from "./use-songs";
 

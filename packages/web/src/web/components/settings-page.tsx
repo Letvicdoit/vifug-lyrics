@@ -48,7 +48,13 @@ import {
   Pencil,
   Volume2,
   Columns3,
+  Sparkles,
+  Clapperboard,
 } from "lucide-react";
+import { VLyricsSettings } from "./vlyrics-settings";
+import { VisualsSettings } from "./visuals-settings";
+import { openStudio } from "../lib/studio";
+import { pickDesignFiles, useDesignOpener } from "./design-import";
 import {
   SHORTCUT_ACTIONS, comboFromEvent, conflictsFor, formatCombo, resolveShortcuts,
   type ShortcutAction,
@@ -95,7 +101,7 @@ import { LogoOverlay, DEFAULT_LOGO, type LogoSettings, type LogoPosition } from 
 import type { AppSettings, ThemeOverride } from "../hooks/use-settings";
 import { LANGS } from "../hooks/use-translations";
 import type { LiveState, LiveTheme } from "../lib/live-bus";
-import { themeToLive, TEXT_MOTIONS } from "../lib/live-bus";
+import { themeToLive } from "../lib/live-bus";
 import { MAIN_SCREEN, screenIdFrom, screenUrl } from "../lib/screens";
 import type { useDesktop } from "../hooks/use-desktop";
 import { useCreateTheme, useUpdateTheme, useDeleteTheme, useThemes, themeSuits, type ThemeDraft, type Theme as ThemeRow } from "../hooks/use-songs";
@@ -128,7 +134,7 @@ export type ProjectorApi = {
 };
 
 export type SectionId =
-  | "lyrics" | "designer" | "bible" | "presentations" | "streaming" | "timer" | "ai" | "shortcuts" | "layout" | "general" | "about";
+  | "lyrics" | "vlyrics" | "visuals" | "bible" | "presentations" | "streaming" | "timer" | "ai" | "shortcuts" | "layout" | "general" | "about";
 
 /**
  * Streaming, AI and Shortcuts used to live inside General, which had grown
@@ -137,7 +143,8 @@ export type SectionId =
  */
 const SECTIONS: { id: SectionId; label: string; icon: typeof Music4; hint: string }[] = [
   { id: "lyrics", label: "Lyrics", icon: Music4, hint: "Theme, background & fonts" },
-  { id: "designer", label: "Theme designer", icon: Palette, hint: "Text box, fonts & colours" },
+  { id: "vlyrics", label: "VLyrics", icon: Sparkles, hint: "Songs a few words at a time" },
+  { id: "visuals", label: "Visuals", icon: Clapperboard, hint: "Clips, effects and mapping per screen" },
   { id: "bible", label: "Bible", icon: BookOpen, hint: "Versions & scripture look" },
   { id: "presentations", label: "Presentations", icon: MonitorPlay, hint: "Slide look & media defaults" },
   { id: "streaming", label: "Streaming & output", icon: Radio, hint: "NDI, OBS & screens" },
@@ -152,7 +159,8 @@ const SECTIONS: { id: SectionId; label: string; icon: typeof Music4; hint: strin
 /** Heading shown above each section's panels. */
 const SECTION_TITLES: Record<SectionId, string> = {
   lyrics: "Lyrics",
-  designer: "Theme designer",
+  vlyrics: "VLyrics",
+  visuals: "Visuals",
   bible: "Bible",
   presentations: "Presentations",
   streaming: "Streaming & output",
@@ -278,7 +286,7 @@ export function SettingsPage({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 sm:p-8">
-      <div ref={dialog.ref} {...dialog.dialogProps} aria-label={`Settings - ${SECTION_TITLES[section]}`} className={`focus:outline-none flex h-full w-full ${section === "designer" ? "max-w-[1400px]" : "max-w-6xl"} flex-col overflow-hidden rounded-2xl border border-[var(--v-border)] bg-[var(--v-surface)] shadow-2xl sm:flex-row`}>
+      <div ref={dialog.ref} {...dialog.dialogProps} aria-label={`Settings - ${SECTION_TITLES[section]}`} className={`focus:outline-none flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[var(--v-border)] bg-[var(--v-surface)] shadow-2xl sm:flex-row`}>
         {/* Section nav: a column beside the panel on a desktop, a scrolling
             strip above it on a phone, where 13rem of fixed side nav left the
             settings themselves about a thumb wide. */}
@@ -338,15 +346,7 @@ export function SettingsPage({
                 patchSettings={patchSettings}
                 themes={themes}
                 previewTheme={lyricPreviewTheme}
-                onOpenDesigner={() => setSection("designer")}
-              />
-            )}
-            {section === "designer" && (
-              <DesignerSection
-                settings={settings}
-                patchSettings={patchSettings}
-                themes={themes}
-                previewTheme={lyricPreviewTheme}
+                onOpenDesigner={openStudio}
               />
             )}
             {section === "bible" && (
@@ -364,6 +364,8 @@ export function SettingsPage({
                 onStageNotes={onStageNotes}
               />
             )}
+            {section === "vlyrics" && <VLyricsSettings settings={settings} patchSettings={patchSettings} />}
+            {section === "visuals" && <VisualsSettings settings={settings} />}
             {section === "timer" && <TimerSettings settings={settings} patchSettings={patchSettings} />}
             {section === "ai" && (
               <AiSection
@@ -790,6 +792,7 @@ function ThemeEditor({
   const create = useCreateTheme();
   const update = useUpdateTheme();
   const remove = useDeleteTheme();
+  const designs = useDesignOpener();
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
@@ -920,255 +923,26 @@ function ThemeEditor({
           </p>
         ) : null}
 
-        <VButton variant="primary" size="sm" className="mt-3" onClick={onOpenDesigner}>
-          <Palette className="h-4 w-4" /> Open the theme designer
-        </VButton>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <VButton variant="primary" size="sm" onClick={onOpenDesigner}>
+            <Palette className="h-4 w-4" /> Design in Vifug Studio
+          </VButton>
+          <VButton variant="subtle" size="sm" onClick={() => pickDesignFiles(designs.open)} title="Add .vtheme or .vsong files to the library">
+            <Upload className="h-4 w-4" /> Open a design file
+          </VButton>
+        </div>
 
         <p className="mt-2 text-[12px] text-[var(--v-text-faint)]">
-          Editing <b className="text-[var(--v-text-dim)]">{theme.name}</b> - the theme every song
-          follows unless it carries a look of its own. Changes apply to the live screen straight away.
+          <b className="text-[var(--v-text-dim)]">{theme.name}</b> is the theme every song follows unless it carries a look of its
+          own. Fonts, colours, the text box, layers and lyric looks are designed in Vifug Studio, in a window of its own, and
+          show here as soon as they are saved.
         </p>
       </Group>
-
-      <Group title="Text" icon={Type}>
-        <ThemeFields theme={theme} patch={patch} />
-      </Group>
     </div>
   );
 }
 
-/** The theme row's own styling fields, bound straight to the row. */
-function ThemeFields({ theme, patch }: { theme: ThemeRow; patch: (p: ThemeDraft) => void }) {
-  const outline = parseOutline(theme.textOutline);
-  return (
-    <div className="space-y-4">
-      <label className="block">
-        <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Display mode</span>
-        <div className="flex gap-1.5">
-          {([
-            { v: "fullscreen", l: "Fullscreen" },
-            { v: "lower_third", l: "Lower third" },
-            { v: "lower_third_bg", l: "Lower third + bar" },
-          ] as const).map((m) => (
-            <button
-              key={m.v}
-              onClick={() => patch({ displayMode: m.v })}
-              className={`flex-1 rounded-md border px-2 py-1.5 text-[13px] transition-colors ${
-                (theme.displayMode ?? "fullscreen") === m.v
-                  ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                  : "border-[var(--v-border)] bg-[var(--v-surface-3)] text-[var(--v-text-dim)] hover:text-[var(--v-text)]"
-              }`}
-            >
-              {m.l}
-            </button>
-          ))}
-        </div>
-      </label>
 
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Text colour</span>
-          <input
-            type="color"
-            value={theme.textColor ?? "#FFFFFF"}
-            onChange={(e) => patch({ textColor: e.target.value })}
-            className="h-9 w-full cursor-pointer rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)]"
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Background colour</span>
-          <input
-            type="color"
-            value={theme.bgColor ?? "#000000"}
-            onChange={(e) => patch({ bgColor: e.target.value })}
-            className="h-9 w-full cursor-pointer rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)]"
-          />
-        </label>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">
-            Font size {theme.fontSize ? `${theme.fontSize}px` : "(auto-fit)"}
-          </span>
-          <input
-            type="number"
-            min={12}
-            max={200}
-            placeholder="auto"
-            value={theme.fontSize ?? ""}
-            onChange={(e) => patch({ fontSize: e.target.value === "" ? null : Number(e.target.value) })}
-            className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm outline-none focus:border-[var(--v-accent)]"
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Weight</span>
-          <select
-            value={theme.fontWeight ?? 600}
-            onChange={(e) => patch({ fontWeight: Number(e.target.value) })}
-            className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm outline-none focus:border-[var(--v-accent)]"
-          >
-            {[300, 400, 500, 600, 700, 800, 900].map((w) => (
-              <option key={w} value={w}>{w}</option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Alignment</span>
-          <div className="flex gap-1.5">
-            {(["left", "center", "right", "justify"] as const).map((a) => (
-              <button
-                key={a}
-                onClick={() => patch({ textAlign: a })}
-                title={a === "justify" ? "Spaces out the words so a line reaches both edges. A line short enough not to wrap is left as it is." : undefined}
-                className={`flex-1 rounded-md border px-1.5 py-1.5 text-[13px] capitalize transition-colors ${
-                  (theme.textAlign ?? "center") === a
-                    ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                    : "border-[var(--v-border)] bg-[var(--v-surface-3)] text-[var(--v-text-dim)] hover:text-[var(--v-text)]"
-                }`}
-              >
-                {a}
-              </button>
-            ))}
-          </div>
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Vertical</span>
-          <div className="flex gap-1.5">
-            {(["top", "center", "bottom"] as const).map((v) => (
-              <button
-                key={v}
-                onClick={() => patch({ verticalPos: v })}
-                className={`flex-1 rounded-md border px-2 py-1.5 text-[13px] capitalize transition-colors ${
-                  (theme.verticalPos ?? "center") === v
-                    ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                    : "border-[var(--v-border)] bg-[var(--v-surface-3)] text-[var(--v-text-dim)] hover:text-[var(--v-text)]"
-                }`}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-        </label>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">
-            Lines per slide: {theme.maxLines ?? 2}
-          </span>
-          <input
-            type="range" min={1} max={8} step={1}
-            value={theme.maxLines ?? 2}
-            onChange={(e) => patch({ maxLines: Number(e.target.value) })}
-            className="w-full accent-[var(--v-accent)]"
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">
-            Safe margin: {theme.safeMargin ?? 6}%
-          </span>
-          <input
-            type="range" min={0} max={20} step={1}
-            value={theme.safeMargin ?? 6}
-            onChange={(e) => patch({ safeMargin: Number(e.target.value) })}
-            className="w-full accent-[var(--v-accent)]"
-          />
-        </label>
-      </div>
-      <span className="-mt-1 block text-[12px] text-[var(--v-text-faint)]">
-        The margin keeps the words clear of an edge your screen might crop. A slide
-        with a lot of text on it gives back up to half of the margin rather than
-        shrink the words to where the back row cannot read them.
-      </span>
-
-      <label className="block">
-        <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">
-          Background dimming: {theme.overlayScrim ?? 0}%
-        </span>
-        <input
-          type="range" min={0} max={90} step={5}
-          value={theme.overlayScrim ?? 0}
-          onChange={(e) => patch({ overlayScrim: Number(e.target.value) })}
-          className="w-full accent-[var(--v-accent)]"
-        />
-        <span className="mt-1 block text-[12px] text-[var(--v-text-faint)]">
-          Darkens a busy photo or video so the words stay readable over it.
-        </span>
-      </label>
-
-      {/* Outline is stored as a JSON string on the row, so it is edited as two
-          fields and written back whole. Width 0 means no outline at all. */}
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">
-            Text outline: {outline.width}px
-          </span>
-          <input
-            type="range" min={0} max={12} step={1}
-            value={outline.width}
-            onChange={(e) => {
-              const width = Number(e.target.value);
-              patch({ textOutline: width === 0 ? null : JSON.stringify({ ...outline, width }) });
-            }}
-            className="w-full accent-[var(--v-accent)]"
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Outline colour</span>
-          <input
-            type="color"
-            value={outline.color}
-            onChange={(e) =>
-              patch({ textOutline: JSON.stringify({ ...outline, color: e.target.value, width: outline.width || 2 }) })
-            }
-            className="h-9 w-full cursor-pointer rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)]"
-          />
-        </label>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Transition</span>
-          <select
-            value={theme.transition ?? "fade"}
-            onChange={(e) => patch({ transition: e.target.value })}
-            className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm outline-none focus:border-[var(--v-accent)]"
-          >
-            {TEXT_MOTIONS.map((m) => (
-              <option key={m.id} value={m.id}>{m.label}</option>
-            ))}
-          </select>
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">
-            Transition speed: {theme.transitionMs ?? 300}ms
-          </span>
-          <input
-            type="range" min={0} max={1200} step={50}
-            value={theme.transitionMs ?? 300}
-            onChange={(e) => patch({ transitionMs: Number(e.target.value) })}
-            className="w-full accent-[var(--v-accent)]"
-          />
-        </label>
-      </div>
-    </div>
-  );
-}
-
-/** textOutline is a JSON string on the row; tolerate null and malformed. */
-function parseOutline(raw: string | null | undefined): { color: string; width: number } {
-  if (!raw) return { color: "#000000", width: 0 };
-  try {
-    const o = JSON.parse(raw) as { color?: string; width?: number };
-    return { color: o.color ?? "#000000", width: Number(o.width) || 0 };
-  } catch {
-    return { color: "#000000", width: 0 };
-  }
-}
 
 
 function PreviewStrip({ theme, lines, caption }: { theme: LiveTheme; lines: string[]; caption?: string }) {
@@ -1397,30 +1171,32 @@ function OverrideEditor({
         )}
       </label>
 
-      {isLowerThird && (
-        <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Lower third position</span>
-          <div className="flex gap-1.5">
-            {([
-              { v: "top", l: "Top" },
-              { v: "center", l: "Middle" },
-              { v: "bottom", l: "Bottom" },
-            ] as const).map((p) => (
-              <button
-                key={p.v}
-                onClick={() => set({ verticalPos: p.v })}
-                className={`flex-1 rounded-md border py-2 text-xs transition-colors ${
-                  (o.verticalPos ?? "bottom") === p.v
-                    ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                    : "border-[var(--v-border)] bg-[var(--v-surface-3)] text-[var(--v-text-dim)] hover:text-[var(--v-text)]"
-                }`}
-              >
-                {p.l}
-              </button>
-            ))}
-          </div>
-        </label>
-      )}
+      <label className="block">
+        <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">{isLowerThird ? "Lower third position" : "Where the words sit"}</span>
+        <div className="flex gap-1.5">
+          {([
+            { v: "top", l: "Top" },
+            { v: "center", l: "Middle" },
+            { v: "bottom", l: "Bottom" },
+          ] as const).map((p) => (
+            <button
+              key={p.v}
+              onClick={() => set({ verticalPos: !isLowerThird && o.verticalPos === p.v ? undefined : p.v })}
+              aria-pressed={(o.verticalPos ?? (isLowerThird ? "bottom" : null)) === p.v}
+              className={`flex-1 rounded-md border py-2 text-xs transition-colors ${
+                (o.verticalPos ?? (isLowerThird ? "bottom" : null)) === p.v
+                  ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+                  : "border-[var(--v-border)] bg-[var(--v-surface-3)] text-[var(--v-text-dim)] hover:text-[var(--v-text)]"
+              }`}
+            >
+              {p.l}
+            </button>
+          ))}
+        </div>
+        {!isLowerThird && !o.verticalPos && (
+          <span className="mt-1 block text-[11px] text-[var(--v-text-faint)]">{inheritLabel}. Pick one to override.</span>
+        )}
+      </label>
 
       <MarginField value={o} onChange={set} inheritLabel={inheritLabel} inherited={inheritedMargin} />
 
@@ -1694,7 +1470,7 @@ function OnlineAudienceGroup({
               ))}
             </select>
             <span className="mt-1 block text-[11px] text-[var(--v-text-faint)]">
-              Or design your own in the Theme designer (start from the Lower third preset) and pick it here.
+              Or design your own in Vifug Studio (Themes, starting from the Lower third preset) and pick it here.
             </span>
           </label>
           <p className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-[12px] text-[var(--v-text-dim)]">
@@ -1887,16 +1663,19 @@ function GoLiveGroup({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
  * menu, instead of a dialog opened on top of the Settings dialog. It edits
  * whichever theme is picked here; "Use for lyrics" puts that theme on screen.
  */
-function DesignerSection({
+export function DesignerSection({
   settings,
   patchSettings,
   themes,
   previewTheme,
+  toolbar,
 }: {
   settings: AppSettings | undefined;
   patchSettings: (p: Partial<AppSettings>) => void;
   themes: ThemeRow[];
   previewTheme: LiveTheme;
+  /** Extra buttons for the theme being designed (Vifug Studio's Save to file). */
+  toolbar?: (theme: ThemeRow) => React.ReactNode;
 }) {
   const update = useUpdateTheme();
   const create = useCreateTheme();
@@ -2005,6 +1784,7 @@ function DesignerSection({
             <Check className="h-4 w-4" /> Use for lyrics
           </VButton>
         )}
+        {toolbar?.(theme)}
         <span className="ml-auto text-[12px] text-[var(--v-text-faint)]">
           {usedBy.length ? `Used by ${usedBy.join(", ")}` : "Not on any screen yet"} · saved as you go
         </span>
@@ -3428,6 +3208,13 @@ function AiSection({
             {AUTOFOLLOW_LANGS.map((l) => (
               <option key={l.code} value={l.code}>{l.label}</option>
             ))}
+            {/* A language chosen for the on-device engine that Deepgram does
+                not offer: the cloud engine auto-detects instead. */}
+            {!AUTOFOLLOW_LANGS.some((l) => l.code === (settings?.autoFollowLang ?? "en")) && (
+              <option value={settings?.autoFollowLang ?? ""}>
+                {(WHISPER_LANGS.find((l) => l.code === settings?.autoFollowLang)?.label ?? settings?.autoFollowLang) + " (cloud engine auto-detects)"}
+              </option>
+            )}
           </select>
           <span className="mt-1 block text-[12px] text-[var(--v-text-faint)]">
             Match the language your congregation sings in. &ldquo;Multi (auto-detect)&rdquo;
@@ -3447,8 +3234,8 @@ function AiSection({
             Follow a presentation by voice
             <span className="block text-[12px] text-[var(--v-text-faint)]">
               With a PDF or PowerPoint deck up, say &ldquo;next slide&rdquo;, &ldquo;go back one slide&rdquo; or
-              &ldquo;slide five&rdquo; and it moves. Say the words written on a slide and it jumps to that slide,
-              forward or back.
+              &ldquo;slide five&rdquo; and it moves. With a PowerPoint deck, say the words written on a slide or in its
+              speaker notes and it jumps to that slide, forward or back; a PDF comes in as pictures, so it follows the commands only.
             </span>
           </span>
         </label>
@@ -4459,6 +4246,39 @@ function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
           around the way a live event actually runs: you cue what is coming next in preview, then send it
           to the screen when the moment arrives, so nothing reaches the audience before you mean it to.
         </p>
+        <ul className="mt-3 space-y-1.5 text-[14px] leading-relaxed text-[var(--v-text-dim)]">
+          <li>
+            <span className="font-semibold text-[var(--v-text)]">Churches:</span> songs and hymns, the Bible,
+            service plans and AI auto-follow for the preacher and the worship leader.
+          </li>
+          <li>
+            <span className="font-semibold text-[var(--v-text)]">Media houses:</span> TV, studios and live-stream
+            teams use it for titles, lower thirds, tickers, cameras and a clean NDI or OBS feed, and stream
+            straight to YouTube, Facebook and Twitch.
+          </li>
+          <li>
+            <span className="font-semibold text-[var(--v-text)]">Presenters:</span> slides, PowerPoint and PDF
+            decks, pictures and video only, with no songs or Bible in the way.
+          </li>
+        </ul>
+        <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--v-text-faint)]">
+          Choose Church, Media &amp; entertainment or Presentations only in General, under What Vifug is for.
+          It hides what that kind of team does not use, and nothing is deleted.
+        </p>
+        <p className="mt-3 text-[14px] leading-relaxed text-[var(--v-text-dim)]">
+          Vifug runs on Windows, macOS and Linux, in a browser, and as a tablet app for Android tablets and
+          iPad. The tablet app runs the whole of Vifug on the tablet, with no computer and no internet, and
+          puts the live output on a projector plugged into it.{" "}
+          <a
+            href={`${DOWNLOAD_PAGE}#tablets`}
+            target="_blank"
+            rel="noreferrer"
+            className="text-[var(--v-accent)] hover:underline"
+          >
+            Get the tablet app
+          </a>
+          .
+        </p>
         <p className="mt-3 text-[14px] leading-relaxed text-[var(--v-text-dim)]">
           Everything lives on your computer. Your songs, Bible versions, media and service plans are
           stored in a local database and a folder in your Documents, so the app opens and runs at full
@@ -4559,7 +4379,7 @@ function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
         </p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {[
-            ["Give once", "A gift of any size keeps development going and the app free for every church."],
+            ["Give once", "A gift of any size keeps development going and the app free for everyone who uses it."],
             ["Give monthly", "Regular support lets us plan ahead."],
             ["Sponsor as a church or business", "Put your name behind a feature, or fund one your church has asked for."],
             ["Give your time or skills", "Translate Vifug, test new builds, add songs or Bible versions in your language."],
@@ -4602,7 +4422,7 @@ function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
           <span className="font-medium text-[var(--v-text)]">Victor Abah</span>
         </p>
         <p className="mt-2.5 text-[12px] leading-relaxed text-[var(--v-text-dim)]">
-          Vifug is free for your church to download, install and use on as many machines as
+          Vifug is free for your church, media house or event to download, install and use on as many machines as
           you need, with no licence fee and no per-seat cost. Anything you make with it - your songs,
           slides and recordings - is entirely yours.
         </p>
@@ -4761,8 +4581,8 @@ function NdiPanel({
         const s = await desktop.ndiStart({ sourceName: ndi.sourceName, frameRate: ndi.frameRate });
         setStatus(s);
       } else {
-        const s = await desktop.ndiStop();
-        setStatus(s);
+        const s = await desktop.ndiStop?.();
+        if (s) setStatus(s);
       }
     } catch {
       /* leave last status */

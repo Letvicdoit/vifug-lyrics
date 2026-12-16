@@ -59,6 +59,15 @@ describe("findSpokenSlide", () => {
     expect(findSpokenSlide(tokens("revenue grew twelve percent year on year"), deck, 1)).toBe(-1);
     expect(findSpokenSlide(tokens("thank you very much everyone"), deck, 0)).toBe(-1);
   });
+  test("speaker notes are followed as well as the slide's words", () => {
+    const d = [
+      { sourceLines: ["Welcome"] },
+      { sourceLines: ["Q3 results"], notes: ["Thank the finance team first", "then walk through the regional numbers slowly"] },
+      { sourceLines: ["Questions"] },
+    ];
+    expect(findSpokenSlide(tokens("okay now let us walk through the regional numbers slowly"), d, 0)).toBe(1);
+    expect(findSpokenSlide(tokens("okay now let us walk through the regional numbers slowly"), d, 1)).toBe(-1);
+  });
   test("a phrase shared by two slides decides nothing", () => {
     const d = [
       { sourceLines: ["the Lord is good all the time"] },

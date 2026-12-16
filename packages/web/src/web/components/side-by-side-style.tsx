@@ -4,6 +4,7 @@ import { ImageIcon, Loader2, Upload } from "lucide-react";
 import type { CaptureShape, LiveCapture, PipBox, TextFrame } from "../lib/live-bus";
 import { useMedia, useUploadMedia } from "../hooks/use-media";
 import { useMediaUrl } from "../hooks/use-media-url";
+import { useBibleManifest, versionAbbr } from "../hooks/use-bible";
 import { OverlaySlider } from "./overlay-controls";
 
 /*
@@ -170,6 +171,11 @@ const input =
   "w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs outline-none focus:border-[var(--v-accent)]";
 const heading = "text-[12px] font-medium text-[var(--v-text-faint)]";
 
+/** A titled part of a settings panel, set off from the part above by a rule. */
+export function Rule({ title }: { title: string }) {
+  return <p className="border-t border-[var(--v-border)] pt-3 text-[11px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">{title}</p>;
+}
+
 export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (patch: Partial<PipLook>) => void }) {
   const style = pipStyleOf(look);
   const side = pipSideOf(look);
@@ -203,6 +209,7 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
         <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">{STYLES.find((s) => s.id === style)?.hint}.</p>
       </fieldset>
 
+      <Rule title="Video" />
       {style === "corner" && <CornerControls look={look} onChange={onChange} />}
 
       {style !== "corner" && (
@@ -219,8 +226,11 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
       </fieldset>
 
       <OverlaySlider label="Video width" min={20} max={80} value={width} onChange={(v) => onChange({ pipVideoWidth: v / 100 })} />
+      </>
+      )}
 
-      {style !== "broadcast" && (
+      <Rule title="Background" />
+      {style !== "corner" && style !== "broadcast" && (
         <Swatches
           label={style === "split" ? "Behind the words" : "Card colour"}
           value={look.pipBgColor ?? null}
@@ -229,15 +239,15 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
           onChange={(c) => onChange({ pipBgColor: c ?? undefined })}
         />
       )}
-      </>
-      )}
 
       <BackgroundPicture value={look.pipBgImage ?? null} onChange={(url) => onChange({ pipBgImage: url })} />
 
+      <Rule title="Logo and tag" />
       <LogoAndTag look={look} onChange={onChange} />
 
+      {style !== "corner" && <Rule title="Words" />}
       {style !== "corner" && (
-      <div className="rounded-md border border-[var(--v-border)] p-2.5">
+      <div>
         <p className={heading}>Placement</p>
         {pipIsFree(look) ? (
           <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
@@ -252,7 +262,7 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
           </div>
         ) : (
           <p className="mt-1 text-[12px] text-[var(--v-text-faint)]">
-            Set by the style, side and width. To place them anywhere, drag the video or the words in the theme designer&rsquo;s preview.
+            Set by the style, side and width. To place them anywhere, drag the video or the words in Vifug Studio&rsquo;s preview.
           </p>
         )}
       </div>
@@ -343,7 +353,7 @@ function CornerControls({ look, onChange }: { look: PipLook; onChange: (patch: P
       <OverlaySlider label="Video size" min={15} max={50} value={Math.round(cornerSizeOf(look) * 100)} onChange={(v) => onChange({ pipCornerSize: v / 100 })} />
       <Swatches label="Ring round the video" value={look.pipFrame ?? null} colours={["#ffffff", ...ACCENTS.slice(0, 5)]} fallback="None" onChange={(c) => onChange({ pipFrame: c })} />
       <p className="text-[11px] text-[var(--v-text-faint)]">
-        The words keep the theme&rsquo;s full screen look and move clear of the video. In the theme designer you can also drag the video anywhere; the words move round it.
+        The words keep the theme&rsquo;s full screen look and move clear of the video. In Vifug Studio you can also drag the video anywhere; the words move round it.
       </p>
     </>
   );
@@ -351,6 +361,68 @@ function CornerControls({ look, onChange }: { look: PipLook; onChange: (patch: P
 
 /** A logo and a short tag on top of the picture, each put in a corner (or dragged in the designer). */
 export type BrandLook = Pick<NonNullable<LiveCapture>, "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox">;
+
+/** The lower third's say over a Bible verse: which translation it shows, and where the reference goes. */
+export type BandBibleLook = Pick<NonNullable<LiveCapture>, "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign">;
+
+export function BandBible({ look, onChange, bare }: { look: BandBibleLook; onChange: (patch: Partial<BandBibleLook>) => void; bare?: boolean }) {
+  const versions = useBibleManifest().data?.versions ?? [];
+  const byLanguage = new Map<string, typeof versions>();
+  for (const v of versions) byLanguage.set(v.language, [...(byLanguage.get(v.language) ?? []), v]);
+  const pos = look.overlayRefPos ?? null;
+  return (
+    <fieldset className="space-y-2">
+      <legend className={bare ? "sr-only" : `${heading} mb-1.5`}>Bible verses on the lower third</legend>
+      <label className="block">
+        <span className={heading}>Translation</span>
+        <select
+          aria-label="Bible translation on the lower third"
+          value={look.overlayBibleVersion ?? ""}
+          onChange={(e) => onChange({ overlayBibleVersion: e.target.value || null })}
+          className={`${input} mt-1`}
+        >
+          <option value="">The one on screen</option>
+          {[...byLanguage].map(([language, list]) => (
+            <optgroup key={language} label={language}>
+              {list.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.label === versionAbbr(v) ? v.label : `${v.label} (${versionAbbr(v)})`}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <div>
+        <span className={heading}>Reference</span>
+        <div className="mt-1 grid grid-cols-2 gap-1.5">
+          {([
+            [null, "As the theme has it"],
+            ["top", "Above the verse"],
+            ["bottom", "Below the verse"],
+            ["hide", "Hide it"],
+          ] as const).map(([v, label]) => (
+            <button key={String(v)} type="button" aria-pressed={pos === v} onClick={() => onChange({ overlayRefPos: v })} className={pill(pos === v)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {(pos === "top" || pos === "bottom") && (
+          <div className="mt-1.5 flex gap-1.5" role="group" aria-label="Reference alignment">
+            {(["left", "center", "right"] as const).map((a) => (
+              <button key={a} type="button" aria-pressed={(look.overlayRefAlign ?? "center") === a} onClick={() => onChange({ overlayRefAlign: a })} className={pill((look.overlayRefAlign ?? "center") === a)}>
+                {a === "left" ? "Left" : a === "center" ? "Centre" : "Right"}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <p className="text-[11px] text-[var(--v-text-faint)]">
+        A verse shows here in this translation, whichever one the screen shows it in. Songs are not changed.
+      </p>
+    </fieldset>
+  );
+}
 
 export function LogoAndTag({ look, onChange }: { look: BrandLook; onChange: (patch: Partial<BrandLook>) => void }) {
   const images = (useMedia().data ?? []).filter((m) => m.type === "image").slice(0, 24);
@@ -374,7 +446,7 @@ export function LogoAndTag({ look, onChange }: { look: BrandLook; onChange: (pat
     </div>
   );
   return (
-    <div className="space-y-3 rounded-md border border-[var(--v-border)] p-2.5">
+    <div className="space-y-3">
       <fieldset>
         <legend className={`${heading} mb-1.5`}>Logo</legend>
         <div className="flex flex-wrap gap-2">
@@ -416,7 +488,7 @@ export function LogoAndTag({ look, onChange }: { look: BrandLook; onChange: (pat
           <Swatches label="Tag colour" value={look.brandTagColor ?? "#d92d20"} colours={["#d92d20", ...ACCENTS.slice(0, 4), "#ffffff"]} onChange={(c) => onChange({ brandTagColor: c ?? "#d92d20" })} />
         </>
       )}
-      <p className="text-[11px] text-[var(--v-text-faint)]">In the theme designer, drag the logo or the tag anywhere, and pull a corner to resize.</p>
+      <p className="text-[11px] text-[var(--v-text-faint)]">In Vifug Studio, drag the logo or the tag anywhere, and pull a corner to resize.</p>
     </div>
   );
 }
@@ -466,7 +538,7 @@ function UploadPicture({ label, onUploaded }: { label: string; onUploaded: (url:
 }
 
 /** A picture from the media library behind the words (or the whole frame when placed by hand). */
-function BackgroundPicture({ value, onChange }: { value: string | null; onChange: (url: string | null) => void }) {
+export function BackgroundPicture({ value, onChange }: { value: string | null; onChange: (url: string | null) => void }) {
   const images = (useMedia().data ?? []).filter((m) => m.type === "image").slice(0, 24);
   const ring = (on: boolean) => (on ? "ring-2 ring-[var(--v-accent)] ring-offset-2 ring-offset-[var(--v-surface-2)]" : "");
   return (

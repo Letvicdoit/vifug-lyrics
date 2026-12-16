@@ -1,0 +1,50 @@
+{
+  "name": "VTheme by Vifug",
+  "short_name": "VTheme",
+  "description": "Design themes, lyric looks and styled songs for Vifug.",
+  "id": "/vtheme",
+  "start_url": "/#/vtheme",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0a0c",
+  "theme_color": "#0a0a0c",
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/addon-vtheme-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/addon-vtheme-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/addon-vtheme-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/addon-vtheme-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Open Vifug",
+      "short_name": "Vifug",
+      "url": "/",
+      "description": "The full Vifug operator screen"
+    }
+  ]
+}

@@ -148,6 +148,8 @@ export const presentationSlides = sqliteTable("presentation_slides", {
   format: text("format"),
   /** Per-slide alignment override; null = inherit the theme's. */
   textAlign: text("text_align"),
+  /** Speaker notes from an imported deck; AI follow listens for them too. */
+  notes: text("notes"),
 });
 
 export const themes = sqliteTable("themes", {
@@ -185,6 +187,12 @@ export const themes = sqliteTable("themes", {
   screen: text("screen"),
   // How the words sit beside or over a camera: JSON {overlay, pip}, see LiveTheme.captureLooks.
   captureLooks: text("capture_looks"),
+  // Lyric animation: JSON {style, emphasis, size, color, stepMs}, see web/lib/lyric-motion.ts.
+  lyricMotion: text("lyric_motion"),
+  // "upper" = the words in capitals on screen; null = as written.
+  textCase: text("text_case"),
+  // VLyrics look: JSON {pack, showLine, accent}, see web/lib/vlyrics.ts. null = words as usual.
+  vlyrics: text("vlyrics"),
 });
 
 export const fonts = sqliteTable("fonts", {

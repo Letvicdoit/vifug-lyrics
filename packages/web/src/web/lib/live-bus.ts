@@ -6,6 +6,8 @@
  */
 
 import type { TextRun } from "./rich-text";
+import { parseLyricMotion, type LyricMotion } from "./lyric-motion";
+import { parseVLook, type VLook } from "./vlyrics";
 import { MAIN_SCREEN, busChannel, snapshotKey } from "./screens";
 
 export type LiveBackground = {
@@ -178,6 +180,18 @@ export type LiveTheme = {
    * a look of its own (LiveCapture.ownLook).
    */
   captureLooks?: CaptureLooks | null;
+  /** Words arriving one by one, and key words drawn bigger. null = off. */
+  lyricMotion?: LyricMotion | null;
+  /** "upper" = the words in capitals, whatever case they were typed in. */
+  textCase?: "upper" | null;
+  /** VLyrics look: lyrics played a few words at a time. null = the whole slide as usual. */
+  vlyrics?: VLook | null;
+  /**
+   * Draw the words and nothing behind them: no background colour, picture or
+   * video, and no VLyrics backdrop. Set by a screen that shows the words over
+   * Visuals (see lib/visuals.ts), never saved on a theme.
+   */
+  wordsOnly?: boolean;
   /** Caption color; null = accent default. */
   captionColor?: string | null;
   /** Color of the secondary/translation line; null = textColor at reduced opacity. */
@@ -201,11 +215,14 @@ export type CaptureLayout = "full" | "overlay" | "pip";
 
 export type PipBox = { x: number; y: number; w: number; h: number };
 
+/** Which verses a Bible slide shows, and in which translation. */
+export type BibleRef = { versionId: string; code: string; chapter: number; verses: number[] };
+
 /** The parts of a capture that say how the words sit with the video. */
 export type CaptureLooks = {
   overlay?: Pick<
     NonNullable<LiveCapture>,
-    "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayTextVerticalPos" | "overlayTextAlign" | "overlayBandPos" | "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox"
+    "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayTextVerticalPos" | "overlayTextAlign" | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox"
   >;
   pip?: Pick<
     NonNullable<LiveCapture>,
@@ -223,7 +240,7 @@ export function parseCaptureLooks(raw: unknown): CaptureLooks | null {
 }
 
 /** The capture as it should be drawn: the theme's look, unless the capture has its own. */
-export function withThemeLook<C extends LiveCapture>(capture: C, theme: LiveTheme | null | undefined): C {
+export function withThemeLook<C extends LiveCapture | null | undefined>(capture: C, theme: LiveTheme | null | undefined): C {
   if (!capture || capture.ownLook) return capture;
   const k = capture.layout === "overlay" ? "overlay" : capture.layout === "pip" ? "pip" : null;
   const look = k ? theme?.captureLooks?.[k] ?? capture.themeLooks?.[k] : null;
@@ -354,6 +371,20 @@ export type LiveCapture = {
   /** overlay + lower_third: where the text sits within the band. undefined = bottom/center. */
   overlayTextVerticalPos?: "top" | "center" | "bottom";
   overlayTextAlign?: "left" | "center" | "right";
+  /**
+   * overlay + lower_third: the Bible translation a verse is shown in on the
+   * band, by version id, e.g. English on the stream while the room reads it in
+   * Yoruba. null/absent = the translation the verse went out in.
+   */
+  overlayBibleVersion?: string | null;
+  /**
+   * overlay + lower_third: where a verse's reference sits on the band. "top" =
+   * above the verse, "bottom" = below it, "hide" = left off. null/absent = as
+   * the theme puts it.
+   */
+  overlayRefPos?: "top" | "bottom" | "hide" | null;
+  /** overlay + lower_third: the reference's alignment when overlayRefPos places it. */
+  overlayRefAlign?: "left" | "center" | "right";
   /** Preacher/speaker nameplate shown over the capture, any layout. null/absent = hidden. */
   nameplate?: {
     name: string;
@@ -431,6 +462,8 @@ export type LiveState = {
   slideCount: number;
   /** What kind of content this is (lyric, bible, presentation, media): screens pick a look by it. */
   kind?: "lyric" | "bible" | "presentation" | "media";
+  /** A verse's place in the Bible, so a screen can show it in another translation. */
+  bibleRef?: BibleRef | null;
   theme: LiveTheme;
   rev: number; // monotonic revision, per publishing browser
   /**
@@ -444,6 +477,11 @@ export type LiveState = {
    * Absent on a frame that came straight over the local bus.
    */
   srev?: number;
+  /**
+   * VLyrics: which piece of the slide is on (see lib/vlyrics.ts). Absent =
+   * VLyrics is off; screens whose theme has no VLyrics look ignore it.
+   */
+  vlPiece?: number | null;
 };
 
 export const DEFAULT_THEME: LiveTheme = {
@@ -515,6 +553,9 @@ export function themeToLive(t: Record<string, unknown> | undefined): LiveTheme {
       : DEFAULT_THEME.textShadow) as LiveTheme["textShadow"],
     background: DEFAULT_THEME.background,
     captureLooks: parseCaptureLooks(t.captureLooks),
+    lyricMotion: parseLyricMotion(t.lyricMotion),
+    textCase: t.textCase === "upper" ? "upper" : null,
+    vlyrics: parseVLook(t.vlyrics),
   };
 }
 

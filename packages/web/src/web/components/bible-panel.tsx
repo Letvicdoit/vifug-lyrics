@@ -37,6 +37,7 @@ export function verseSlide(
     slideId: `${version.id}-${code}-${chapter}-${verse}${second ? `+${second.version.id}` : ""}`,
     slideIndex,
     slideCount,
+    bibleRef: { versionId: version.id, code, chapter, verses: [verse] },
     // A verse is one line, so its runs are a single-entry list. Omitted
     // entirely when unformatted so the output keeps rendering plain strings.
     ...(formats.length ? { sourceRuns: toRunLines(text, formats) } : {}),
@@ -68,6 +69,7 @@ export function passageSlide(
     slideId: `${version.id}-${code}-${chapter}-${span.replace(/,/g, "_")}${second.length && compare ? `+${compare.version.id}` : ""}`,
     slideIndex,
     slideCount,
+    bibleRef: { versionId: version.id, code, chapter, verses: [...new Set(nums)].sort((a, b) => a - b) },
   };
 }
 
@@ -95,7 +97,8 @@ export function BiblePanel({
   previewId: string | null;
   liveId: string | null;
   /** Language packs enabled in Settings → Bible. */
-  langs: BibleLangToggles;
+  /** Language packs switched on in Settings; missing means on. */
+  langs: Record<string, boolean>;
   /** External navigation request (e.g. cued from a service plan). */
   cue?: { versionId?: string; ref: string; nonce: number; live?: boolean } | null;
 }) {
@@ -104,7 +107,7 @@ export function BiblePanel({
   // English core is always on; other language packs are gated by settings.
   // Version ids yor/hau/ibo map directly to the toggle keys.
   const versions = allVersions.filter(
-    (v) => v.lang === "en" || (langs as Record<string, boolean>)[v.id] !== false,
+    (v) => v.lang === "en" || langs[v.id] !== false,
   );
   const [versionId, setVersionId] = useState<string>("");
   useEffect(() => {

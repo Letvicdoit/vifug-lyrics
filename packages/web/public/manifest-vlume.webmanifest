@@ -1,0 +1,50 @@
+{
+  "name": "Vlume by Vifug",
+  "short_name": "Vlume",
+  "description": "Live visuals on the beat: a clip mixer for Vifug's screens.",
+  "id": "/vlume",
+  "start_url": "/#/vlume",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0a0c",
+  "theme_color": "#0a0a0c",
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/addon-vlume-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/addon-vlume-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/addon-vlume-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/addon-vlume-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Open Vifug",
+      "short_name": "Vifug",
+      "url": "/",
+      "description": "The full Vifug operator screen"
+    }
+  ]
+}

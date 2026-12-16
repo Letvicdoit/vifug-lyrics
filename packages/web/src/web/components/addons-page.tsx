@@ -1,0 +1,138 @@
+import { useEffect } from "react";
+import { createPortal } from "react-dom";
+import { Apple, Download, ExternalLink, Monitor, Smartphone, X } from "lucide-react";
+import { ADDONS, addonDownload, openAddon, type Addon } from "../lib/addons";
+import { useDesktop } from "../hooks/use-desktop";
+import { useNetworkOrigin } from "../hooks/use-network-origin";
+
+/**
+ * Add-ons: VLyrics, VTheme and Vlume, each opened from here, installed on this
+ * device, or downloaded as a desktop app of its own. Shown as a dialog on the
+ * operator screen and as the page at #/addons.
+ */
+export function AddonsContent() {
+  const desktop = useDesktop();
+  const { networkOrigin } = useNetworkOrigin(desktop);
+  return (
+    <div className="space-y-4">
+      <p className="max-w-2xl text-sm text-[var(--v-text-dim)]">
+        Three parts of Vifug that also work as apps of their own. Each opens from its own icon, but it is still
+        Vifug underneath: the same songs, themes, media and screens, so whatever you do in one is in the others at
+        once.
+      </p>
+      <div className="grid gap-3 lg:grid-cols-3">
+        {ADDONS.map((a) => (
+          <AddonCard key={a.id} addon={a} phoneUrl={`${networkOrigin}/#${a.route}`} />
+        ))}
+      </div>
+      <details className="rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-3 text-[12px] text-[var(--v-text-dim)]">
+        <summary className="cursor-pointer font-semibold text-[var(--v-text)]">How the desktop add-ons work with Vifug</summary>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          <li>Install Vifug first, then any add-on. The add-on uses Vifug's own library on this computer.</li>
+          <li>With Vifug open, starting an add-on opens its window inside the running Vifug.</li>
+          <li>With Vifug closed, the add-on starts Vifug's server by itself and shows only its own window. Screens, phones and the remote connect exactly as they do to Vifug.</li>
+          <li>Vifug already has all three: the add-on installers only give each one its own icon in the Start menu, Dock or app list.</li>
+        </ul>
+      </details>
+    </div>
+  );
+}
+
+function AddonCard({ addon: a, phoneUrl }: { addon: Addon; phoneUrl: string }) {
+  const dl = (os: "windows" | "mac" | "linux", label: string, Icon: typeof Monitor) => (
+    <a
+      href={addonDownload(a.id, os)}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--v-border)] px-2.5 text-[12px] text-[var(--v-text-dim)] hover:border-[var(--v-text-faint)] hover:text-[var(--v-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)]"
+    >
+      <Icon className="h-3.5 w-3.5" aria-hidden /> {label}
+    </a>
+  );
+  return (
+    <article className="flex flex-col rounded-xl border border-[var(--v-border)] bg-[var(--v-surface-2)] p-4">
+      <div className="flex items-center gap-3">
+        <img src={a.icon} alt="" className="h-11 w-11 rounded-xl" />
+        <div>
+          <h3 className="text-base font-semibold tracking-tight">{a.name}</h3>
+          <p className="text-[12px]" style={{ color: a.color }}>{a.tagline}</p>
+        </div>
+      </div>
+      <p className="mt-3 flex-1 text-[13px] leading-relaxed text-[var(--v-text-dim)]">{a.blurb}</p>
+      <button
+        type="button"
+        onClick={() => openAddon(a.id)}
+        className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg text-sm font-semibold text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        style={{ background: a.color }}
+      >
+        <ExternalLink className="h-4 w-4" /> Open {a.name}
+      </button>
+      <p className="mb-1.5 mt-4 text-[10px] font-semibold uppercase tracking-wider text-[var(--v-text-faint)]">Download for your computer</p>
+      <div className="flex flex-wrap gap-1.5">
+        {dl("windows", "Windows", Monitor)}
+        {dl("mac", "Mac", Apple)}
+        {dl("linux", "Linux", Download)}
+      </div>
+      <p className="mb-1 mt-4 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--v-text-faint)]">
+        <Smartphone className="h-3 w-3" aria-hidden /> On a phone or tablet
+      </p>
+      <p className="text-[12px] text-[var(--v-text-dim)]">
+        Open <span className="select-all break-all font-mono text-[var(--v-text)]">{phoneUrl}</span>, then{" "}
+        <b>Install app</b> or <b>Add to Home Screen</b> in the browser menu.
+      </p>
+    </article>
+  );
+}
+
+/** Add-ons in a dialog over the operator screen. */
+export function AddonsDialog({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  // A portal: the operator's top bar is a containing block for fixed children.
+  return createPortal(
+    <div className="fixed inset-0 z-50 grid place-items-center overscroll-contain bg-black/60 p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Add-ons"
+        onClick={(e) => e.stopPropagation()}
+        className="v-scroll max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-[var(--v-border)] bg-[var(--v-surface)] p-5 text-[var(--v-text)]"
+      >
+        <div className="mb-3 flex items-center">
+          <h2 className="text-lg font-semibold tracking-tight">Add-ons</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="ml-auto grid h-8 w-8 place-items-center rounded-md text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <AddonsContent />
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** #/addons: the same, as a page. */
+export default function AddonsPage() {
+  useEffect(() => {
+    document.title = "Vifug add-ons";
+  }, []);
+  return (
+    <div className="min-h-screen bg-[var(--v-bg)] p-6 text-[var(--v-text)]">
+      <div className="mx-auto max-w-5xl">
+        <div className="mb-4 flex items-center gap-3">
+          <h1 className="text-xl font-semibold tracking-tight">Add-ons</h1>
+          <a href="#/" className="ml-auto text-[12px] text-[var(--v-text-dim)] underline hover:text-[var(--v-text)]">Back to Vifug</a>
+        </div>
+        <AddonsContent />
+      </div>
+    </div>
+  );
+}

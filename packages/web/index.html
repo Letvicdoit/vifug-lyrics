@@ -22,6 +22,21 @@
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 		<meta name="apple-mobile-web-app-title" content="Vifug" />
+		<script>
+		  // VLyrics, VTheme and Vlume install as apps of their own: opened at
+		  // #/vlyrics, #/vtheme or #/vlume, the page offers that app's manifest
+		  // (name, icon, start page) instead of Vifug's. See lib/addons.ts.
+		  (function () {
+		    var m = /^#\/(vlyrics|vtheme|vlume)\b/.exec(location.hash);
+		    if (!m) return;
+		    var names = { vlyrics: "VLyrics", vtheme: "VTheme", vlume: "Vlume" };
+		    document.querySelector('link[rel="manifest"]').href = "/manifest-" + m[1] + ".webmanifest";
+		    document.querySelector('link[rel="apple-touch-icon"]').href = "/addon-" + m[1] + "-apple.png";
+		    document.querySelector('meta[name="apple-mobile-web-app-title"]').content = names[m[1]];
+		    document.querySelector('link[rel="icon"]').href = "/addon-" + m[1] + ".svg";
+		    document.title = names[m[1]];
+		  })();
+		</script>
 		<meta name="mobile-web-app-capable" content="yes" />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

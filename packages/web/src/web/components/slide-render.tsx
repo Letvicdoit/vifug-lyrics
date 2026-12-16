@@ -7,6 +7,8 @@ import { colorFilterCss } from "../lib/color-filters";
 import { useMediaUrl } from "../hooks/use-media-url";
 import { ThemeLayers } from "./theme-layers";
 import { textMotionKeyframes } from "../lib/live-bus";
+import { LYRIC_MOTION_CSS, keyWordIndex, wordAnimation, wordStep } from "../lib/lyric-motion";
+import { VLyricsStage } from "./vlyrics-stage";
 
 /**
  * The ONE render engine. Produces the lyric slide from live state + theme.
@@ -123,16 +125,28 @@ export function marginEdges(t: LiveTheme): { top: number; right: number; bottom:
   };
 }
 
-function outlineStyle(t: LiveTheme): React.CSSProperties {
+/**
+ * The width a theme's pixel values are written for.
+ *
+ * A typed font size, an outline width and a shadow offset are all pixels on a
+ * Full HD screen - the size the theme designer shows and the size most
+ * projector PCs run at. Every surface scales them by its own width against
+ * this, so the operator's small Preview and a 1280x720 projector draw the
+ * same picture as a 1920x1080 one, only smaller or larger.
+ */
+export const DESIGN_WIDTH = 1920;
+
+function outlineStyle(t: LiveTheme, k = 1): React.CSSProperties {
   const parts: string[] = [];
+  const px = (n: number) => `${+(n * k).toFixed(2)}px`;
   if (t.textOutline && t.textOutline.width) {
     const w = t.textOutline.width;
     const c = t.textOutline.color;
-    parts.push(`0 0 ${w}px ${c}`, `${w}px ${w}px ${w}px ${c}`, `-${w}px -${w}px ${w}px ${c}`);
+    parts.push(`0 0 ${px(w)} ${c}`, `${px(w)} ${px(w)} ${px(w)} ${c}`, `${px(-w)} ${px(-w)} ${px(w)} ${c}`);
   }
   if (t.textShadow) {
     const { x, y, blur, color } = t.textShadow;
-    parts.push(`${x}px ${y}px ${blur}px ${color}`);
+    parts.push(`${px(x)} ${px(y)} ${px(blur)} ${color}`);
   }
   return parts.length ? { textShadow: parts.join(", ") } : {};
 }
@@ -169,13 +183,15 @@ export function SlideRender({
 }) {
   const t = state.theme;
   const isLowerThird = t.displayMode !== "fullscreen";
-  const media = state.status === "blank" ? null : t.background;
+  const media = state.status === "blank" || t.wordsOnly ? null : t.background;
   // A background held in this browser arrives as a marker rather than a URL;
   // this resolves it against the bytes, wherever this surface got them.
   const mediaUrl = useMediaUrl(media?.type === "color" ? null : media?.url);
   const showMediaColor = media?.type === "color";
   const bg =
-    state.status === "blank"
+    t.wordsOnly
+      ? "transparent"
+      : state.status === "blank"
       ? "#000000"
       : transparent || isLowerThird
         ? "transparent"
@@ -186,6 +202,10 @@ export function SlideRender({
             : t.bgColor;
 
   const showText = state.status === "live" && state.sourceLines.length > 0;
+  // VLyrics: a song slide played a few words at a time, on a screen whose
+  // theme has a VLyrics look, while the operator has it switched on.
+  const vl =
+    showText && !!t.vlyrics && state.vlPiece != null && (state.kind === undefined || state.kind === "lyric");
 
   /**
    * The output box in real pixels, so the font size below can be solved
@@ -261,16 +281,31 @@ export function SlideRender({
       : null;
 
   const fontSpec = `${t.fontWeight || 600} 100px ${t.fontFamily || '"Archivo", system-ui, sans-serif'}`;
+  // A theme in all capitals is measured in capitals: they are wider.
+  const cased = (l: string) => (t.textCase === "upper" ? l.toUpperCase() : l);
   // The scripture reference / section caption adds roughly half a line.
   const captionLines = t.showCaption && state.sectionLabel ? 0.7 : 0;
-  const srcM = state.sourceLines.map((l) => wordWidthsEm(l, fontSpec));
-  const trM = state.translationLines.map((l) => wordWidthsEm(l, fontSpec));
+  // Lyric animation can draw one word per line bigger, and heavier; measure it
+  // that way, or the line it is on wraps where the slide did not.
+  const KEY_WEIGHT_WIDEN = 1.12;
+  const lm = t.lyricMotion ?? null;
+  const keyWords = state.sourceLines.map((l) => (lm?.emphasis && !state.sourceRuns?.length ? keyWordIndex(l) : -1));
+  const srcM = state.sourceLines.map((l, i) => {
+    const m = wordWidthsEm(cased(l), fontSpec);
+    const k = keyWords[i];
+    return k >= 0 && k < m.words.length && lm ? { ...m, words: m.words.map((w, j) => (j === k ? w * lm.size * KEY_WEIGHT_WIDEN : w)) } : m;
+  });
+  const trM = state.translationLines.map((l) => wordWidthsEm(cased(l), fontSpec));
   /** Height the text block would render at, for a font size and a box width. */
   const heightAt = (f: number, boxW: number) => {
     const maxEm = boxW / f;
     let h = 0;
     if (captionLines) h += f * 0.55 * 1.2 + f * 0.45;       // caption + its margin
-    for (const m of srcM) h += wrappedLineCount(m, maxEm) * lineHeight * f;
+    srcM.forEach((m, i) => {
+      h += wrappedLineCount(m, maxEm) * lineHeight * f;
+      // A bigger key word makes its row taller than the line height allows.
+      if (lm && keyWords[i] >= 0) h += Math.max(0, lm.size - lineHeight) * f;
+    });
     if (trM.length) {
       h += f * 0.5;                                         // marginTop on the block
       const trMax = maxEm / 0.7;                             // translation renders at 0.7em
@@ -300,6 +335,49 @@ export function SlideRender({
     return lo * 0.98;
   };
 
+  /*
+   * The largest size at which every line stays on ONE row - the slide drawn
+   * with the line breaks it was written with.
+   *
+   * largestThatFits is free to re-wrap a line to buy a bigger font, and on a
+   * two-line lyric it nearly always does: "Amazing grace! how sweet the
+   * sound! / That saved a wretch like me:" came out as four ragged rows on
+   * the screen while the slide list showed the two lines the song has. Worse,
+   * where a row breaks depends on fractions of a pixel, so the small Preview
+   * and the projector could break the same line at different words.
+   *
+   * Unwrapped, the width of the longest line decides the size outright, and
+   * that is a ratio of the box - the same on every surface - so Preview, the
+   * Live monitor and the projector show the same two lines in the same
+   * proportions.
+   */
+  const lineEm = (m: { words: number[]; space: number }) =>
+    m.words.reduce((a, w) => a + w, 0) + m.space * Math.max(0, m.words.length - 1);
+  const widestEm = Math.max(
+    0,
+    ...srcM.map(lineEm),
+    ...trM.map((m) => lineEm(m) * 0.7),
+  );
+  const largestUnwrapped = (box: { w: number; h: number }) => {
+    if (widestEm <= 0) return largestThatFits(box);
+    const byWidth = box.w / widestEm;
+    // Below byWidth no line wraps, so height is a straight line in the size;
+    // if the width-limited size is too tall, the height limit is lower still
+    // and largestThatFits finds it (with no wraps, by the same token).
+    return heightAt(byWidth * 0.999, box.w) <= box.h ? byWidth * 0.98 : largestThatFits(box);
+  };
+  /*
+   * Keep the written lines unless that makes the words too small to read: a
+   * Bible verse arrives as one long paragraph-line, which unwrapped would be
+   * a thin strip of tiny type. A sixteenth of the screen's height is about
+   * 68px on a 1080p screen - comfortably readable from the back of a room -
+   * and every ordinary lyric line clears it.
+   */
+  const bestFit = (box: { w: number; h: number }) => {
+    const unwrapped = largestUnwrapped(box);
+    return outerPx && unwrapped >= outerPx.h / 16 ? unwrapped : largestThatFits(box);
+  };
+
   // Use container-query units (cqw/cqh) when rendered as a scaled preview so
   // the font sizes relative to the small box, not the whole viewport. The full
   // projector uses viewport units (vw/vh).
@@ -310,20 +388,35 @@ export function SlideRender({
   const fullRoom = roomInside(fullEdges);
   const measured = fullRoom && fullRoom.w > 20 && fullRoom.h > 20 ? fullRoom : null;
 
+  // Pixels per design pixel on this surface (see DESIGN_WIDTH).
+  const designK = outerPx && outerPx.w > 0 ? outerPx.w / DESIGN_WIDTH : null;
   if (t.fontSize) {
-    fontSize = scale ? `${t.fontSize * 0.28}cqw` : `${t.fontSize}px`;
+    /*
+     * A typed size is pixels on a Full HD screen, scaled to this one.
+     *
+     * The Preview used to draw it as fontSize x 0.28cqw - more than five
+     * times the size the projector drew it at (plain pixels), so Preview
+     * showed big words the fit guard had squeezed into the box while the
+     * screen showed small ones, and a 1280x720 projector got relatively
+     * bigger type than a 1920x1080 one. One rule for every surface makes the
+     * Preview a true picture of the screen.
+     */
+    const px = t.fontSize * (designK ?? 1);
+    fontSize = designK
+      ? `${px.toFixed(2)}px`
+      : `${(t.fontSize / (DESIGN_WIDTH / 100)).toFixed(3)}${scale ? "cqw" : "vw"}`;
     /*
      * A size the operator typed is a decision, so the margin yields to it
      * before the fit guard starts shrinking it back down. Without this the
      * guard would quietly undo their choice while two strips of empty screen
      * sat either side of the words.
      */
-    if (!isLowerThird && measured && !scale && heightAt(t.fontSize, measured.w) > measured.h) {
+    if (!isLowerThird && measured && heightAt(px, measured.w) > measured.h) {
       margins = tightEdges;
     }
   } else if (!isLowerThird) {
     if (measured) {
-      const atFull = largestThatFits(measured);
+      const atFull = bestFit(measured);
       /*
        * Readability floor, below which the margins are worth less than the
        * words: type under an eighth of the screen's height - about seven
@@ -337,7 +430,7 @@ export function SlideRender({
        */
       if (atFull < measured.h / 8) {
         const tightRoom = roomInside(tightEdges)!;
-        const atTight = largestThatFits(tightRoom);
+        const atTight = bestFit(tightRoom);
         if (atTight > atFull) margins = tightEdges;
         fontSize = `${Math.max(atFull, atTight).toFixed(2)}px`;
       } else {
@@ -353,8 +446,8 @@ export function SlideRender({
       // Total text width in em; translation renders at 0.7em, so scale it down.
       const emTotal = Math.max(
         1.5, // floor so a 1-2 char slide doesn't explode
-        state.sourceLines.reduce((s, l) => s + longestLineEm([l], fontSpec), 0) +
-          state.translationLines.reduce((s, l) => s + longestLineEm([l], fontSpec) * 0.7, 0),
+        state.sourceLines.reduce((s, l) => s + longestLineEm([cased(l)], fontSpec), 0) +
+          state.translationLines.reduce((s, l) => s + longestLineEm([cased(l)], fontSpec) * 0.7, 0),
       );
       let best = { fillW: 0, fillH: 0, score: 0 };
       for (let n = blockLines; n <= blockLines + 8; n++) {
@@ -387,7 +480,14 @@ export function SlideRender({
         ? "flex-end"
         : "center"
     : !isLowerThird
-      ? "center"
+      ? // Fullscreen words sit in the middle unless the theme says top or
+        // bottom. The theme designer offered Top / Middle / Bottom for every
+        // layout, but fullscreen ignored it and always centred.
+        t.verticalPos === "top"
+        ? "flex-start"
+        : t.verticalPos === "bottom"
+          ? "flex-end"
+          : "center"
       : t.verticalPos === "top"
         ? "flex-start"
         : t.verticalPos === "center"
@@ -541,7 +641,10 @@ export function SlideRender({
     state.sectionLabel, t.fontSize, t.fontFamily, t.fontWeight, t.safeMargin,
     JSON.stringify(t.safeMarginEdges ?? null),
     JSON.stringify(t.textFrame ?? null),
-    t.displayMode, t.showCaption,
+    t.displayMode, t.showCaption, JSON.stringify(t.lyricMotion ?? null),
+    // A typed size follows the surface's width (DESIGN_WIDTH), so a resized
+    // window is new type and has to be measured again from full size.
+    outerPx ? `${Math.round(outerPx.w)}x${Math.round(outerPx.h)}` : "",
   ].join("|");
   useLayoutEffect(() => {
     setShrink(1); // content or type changed - re-measure from full size
@@ -672,6 +775,7 @@ export function SlideRender({
         color: t.textColor,
         fontFamily: t.fontFamily || "var(--font-lyric)",
         fontWeight: t.fontWeight,
+        textTransform: t.textCase === "upper" ? "uppercase" : undefined,
         textAlign: align,
         // @ts-expect-error css var
         "--tr-ms": `${t.transitionMs}ms`,
@@ -731,7 +835,7 @@ export function SlideRender({
       {/* The theme's own pictures, videos and cameras, behind the words. */}
       {state.status !== "blank" && <ThemeLayers layers={t.layers} front={false} />}
 
-      {showText && (
+      {showText && !vl && (
         <div
           ref={textRef}
           style={{
@@ -758,7 +862,7 @@ export function SlideRender({
                 fontWeight: 700,
                 letterSpacing: "0.02em",
                 color: t.captionColor || "#f4c025",
-                ...outlineStyle(t),
+                ...outlineStyle(t, designK ?? 1),
               }}
             >
               {captionText}
@@ -768,12 +872,56 @@ export function SlideRender({
             style={{
               fontSize: fittedSize,
               lineHeight,
-              ...outlineStyle(t),
+              ...outlineStyle(t, designK ?? 1),
               whiteSpace: "pre-wrap",
               wordBreak: "break-word",
             }}
           >
-            {state.sourceLines.map((line, i) => {
+            {lm && state.status === "live" && !state.sourceRuns?.length && (() => {
+              /*
+               * Lyric animation: each word its own span, so it can arrive on
+               * its own and the key word can be bigger. Keyed by the slide, so
+               * a new slide remounts the words and plays them again. A slide
+               * with its own formatting is drawn as written instead.
+               */
+              const instant = typeof window !== "undefined" && /[?&]instant=1\b/.test(window.location.hash);
+              const total = state.sourceLines.reduce((n, l) => n + l.split(/\s+/).filter(Boolean).length, 0);
+              const step = wordStep(lm, total);
+              let n = 0;
+              return (
+                <>
+                  <style>{LYRIC_MOTION_CSS}</style>
+                  {state.sourceLines.map((line, i) => {
+                    const words = line.split(/\s+/).filter(Boolean);
+                    if (!words.length) return <div key={`${slideKey}|${i}`}>{"\u00A0"}</div>;
+                    return (
+                      <div key={`${slideKey}|${i}`}>
+                        {words.map((w, j) => {
+                          const big = keyWords[i] === j;
+                          const anim = instant ? undefined : wordAnimation(lm, n++, step);
+                          return (
+                            <span key={j}>
+                              {j > 0 && " "}
+                              <span
+                                className="vlm-w"
+                                style={{
+                                  display: "inline-block",
+                                  animation: anim,
+                                  ...(big ? { fontSize: `${lm.size}em`, fontWeight: 800, lineHeight: 1, color: lm.color ?? undefined } : {}),
+                                }}
+                              >
+                                {w}
+                              </span>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </>
+              );
+            })()}
+            {!(lm && state.status === "live" && !state.sourceRuns?.length) && state.sourceLines.map((line, i) => {
               // Formatted runs when the slide has any, plain text otherwise.
               // Runs are matched to lines by index, and a line without them
               // still renders - a mismatch degrades to plain rather than
@@ -799,7 +947,7 @@ export function SlideRender({
                 color: t.translationColor || undefined,
                 opacity: t.translationColor ? 1 : 0.78,
                 lineHeight: trLineHeight,
-                ...outlineStyle(t),
+                ...outlineStyle(t, designK ?? 1),
                 whiteSpace: "pre-wrap",
                 wordBreak: "break-word",
               }}
@@ -811,6 +959,7 @@ export function SlideRender({
           )}
         </div>
       )}
+      {vl && <VLyricsStage state={state} look={t.vlyrics!} />}
       {/* ...and the ones the theme puts over the words (a logo, a frame). */}
       {state.status !== "blank" && <ThemeLayers layers={t.layers} front />}
     </div>

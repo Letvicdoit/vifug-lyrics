@@ -138,6 +138,12 @@ export type ThemeDraft = {
   screen?: string | null;
   /** {overlay, pip} as JSON: how the words sit over or beside a camera. */
   captureLooks?: string | null;
+  /** Lyric animation as JSON, see lib/lyric-motion.ts. */
+  lyricMotion?: string | null;
+  /** "upper" = show the words in capitals; null = as written. */
+  textCase?: string | null;
+  /** VLyrics look as JSON, see lib/vlyrics.ts; null = the words as usual. */
+  vlyrics?: string | null;
 };
 
 /** Whether a theme belongs in a picker for this kind of content. */

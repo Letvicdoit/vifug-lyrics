@@ -5,17 +5,16 @@ import {
   Cast,
   Search, Plus, Upload, Music4, Pencil, Trash2, Monitor, MonitorX,
   ChevronLeft, ChevronRight, Square, Ban, Settings2, Repeat, X, Clapperboard,
-  Image as ImageIcon, Radio, Languages, Ear, Check, Film, Palette, Link2, Loader2, Rocket,
+  Image as ImageIcon, Radio, Languages, Ear, Check, Link2, Loader2, Rocket,
   BookOpen, SendHorizontal, Eye, Maximize, PictureInPicture2,
   ListChecks, ArrowUp, ArrowDown, CalendarDays, PlayCircle, GripVertical, History,
   Mic, MicOff, HelpCircle, Mail, Download, MonitorPlay, Volume2, VolumeX, SlidersHorizontal, Circle,
   Timer as TimerIcon,
-  Frame, MonitorDown, Menu as MenuIcon, LayoutGrid, ChevronDown,
+  Frame, MonitorDown, Menu as MenuIcon, LayoutGrid, ChevronDown, Blocks,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { VButton, SectionChip, Spinner, VuMeter, dbLabel } from "../components/bits";
 import { PresentationsPanel } from "../components/presentation-panel";
-import { SlideRender } from "../components/slide-render";
 import { usePublishAudioOutput } from "../hooks/use-audio-output";
 import { useLayoutMode } from "../hooks/use-layout-mode";
 import { createPortal } from "react-dom";
@@ -43,6 +42,7 @@ import { CaptureStage } from "../components/capture-stage";
 import { TimerOverlay } from "../components/timer-overlay";
 import { useLiveController } from "../hooks/use-live-controller";
 import { useStage, type StageController } from "../hooks/use-stage";
+import { piecesOf, tempoStepMs, vsettingsOf } from "../lib/vlyrics";
 import { useLiveState } from "../hooks/use-live";
 import { chipClass } from "../lib/sections";
 import { useStreamer, useStreamConfig } from "../hooks/use-streamer";
@@ -51,8 +51,13 @@ import { useDesktop } from "../hooks/use-desktop";
 import { useUpdateCheck, DOWNLOAD_PAGE } from "../hooks/use-update-check";
 import { UpdateDialog } from "../components/update-dialog";
 import { UpdateBanner } from "../components/update-banner";
+import { VisualsPanel } from "../components/visuals-panel";
+import { ScreenPicture } from "../components/screen-picture";
+import { VisualsEngine } from "../components/visuals-engine";
+import { DesignImport } from "../components/design-import";
+import { AddonsDialog } from "../components/addons-page";
 import { CastDialog } from "../components/cast-dialog";
-import { useMedia, useAddMediaUrl, useDeleteMedia, useUploadMedia, useUpdateMedia, type MediaItem } from "../hooks/use-media";
+import { useMedia, useUpdateMedia } from "../hooks/use-media";
 import { useTranslations, useSaveTranslation, LANGS, langLabel } from "../hooks/use-translations";
 import { contextFromCaption } from "../lib/spoken-ref";
 import { findQuotedVerse, quoteToQuery, quoteConfidence } from "../lib/quoted-verse";
@@ -81,9 +86,10 @@ import {
   type ServiceTimer,
 } from "../lib/timer";
 import { clockText, nextItem, prevItem, scheduleOf, scheduleTimes, startSchedule, stopSchedule, tickSchedule, enterItem } from "../lib/timer-schedule";
-import { DEFAULT_THEME, liveBus, themeToLive, type LiveTheme, type LiveBackground, type LiveState, type LiveCapture } from "../lib/live-bus";
+import { liveBus, themeToLive, type LiveTheme, type LiveBackground, type LiveState, type LiveCapture } from "../lib/live-bus";
 import { publishCaptureTo, stageToState, type StageSlide } from "../lib/stage";
-import { MEDIA_FITS, resolveFit, type MediaFit } from "../lib/media-fit";
+import { MEDIA_FITS, type MediaFit } from "../lib/media-fit";
+import { mediaToBackground, mergeOverride, trimLyricFont } from "../lib/theme-resolve";
 import { publishStageDisplay, STAGE_IDLE, type StageDisplayPayload } from "../lib/stage-display";
 import { StagePeek } from "../components/stage-peek";
 import { loadHistory, recordHistory, clearHistory, type LiveHistoryEntry } from "../lib/history";
@@ -105,7 +111,7 @@ import { useElementWidth, useViewportSize } from "../hooks/use-element-width";
 import { clampPane, MIN_CENTER_WIDTH, PANE_LIMITS } from "../lib/pane-sizes";
 
 /** Operator top-level content mode - the tabs shown in the top bar. */
-type OperatorMode = "lyrics" | "bible" | "presentation" | "media" | "plans" | "history";
+type OperatorMode = "lyrics" | "bible" | "presentation" | "media" | "visuals" | "plans" | "history";
 
 
 /**
@@ -130,73 +136,6 @@ function tightenMargin(theme: LiveTheme, override?: ThemeOverride | null): LiveT
   // half as far and leave them dragging a slider that lies.
   if (override?.safeMargin != null || override?.safeMarginEdges) return theme;
   return { ...theme, safeMargin: Number((theme.safeMargin * TIGHT_MARGIN_SCALE).toFixed(2)) };
-}
-
-/**
- * Lyrics are drawn a little under the size that would fill the screen.
- *
- * Auto-fit finds the largest type that fits, which for two short lines of a
- * chorus is enormous - it fills the screen because there is nothing else to
- * fill it with, not because the words want to be that big. Backing off leaves
- * the line breathing room and stops the size lurching between a short line and
- * a long one. Only lyrics: scripture and slides are already fighting for room.
- */
-const LYRIC_FONT_SCALE = 0.9;
-
-function scaleFont(theme: LiveTheme, factor: number): LiveTheme {
-  return { ...theme, fontScale: (theme.fontScale ?? 1) * factor };
-}
-
-function trimLyricFont(theme: LiveTheme): LiveTheme {
-  return scaleFont(theme, LYRIC_FONT_SCALE);
-}
-
-/**
- * Layer operator overrides (from Settings) over a base theme.
- * undefined = inherit; fontSize null = explicit auto-fit.
- */
-/**
- * A library row as a live background.
- *
- * One function because four places needed the same six fields and the same
- * narrowing: MediaItem can be audio, which has no picture and cannot be a
- * backdrop, so it resolves to "no background" rather than being forced into a
- * shape it does not fit.
- */
-function mediaToBackground(
-  m: MediaItem | undefined,
-  role: "background" | "slide" = "background",
-): LiveBackground {
-  if (!m) return null;
-  if (m.type !== "image" && m.type !== "video" && m.type !== "color") return null;
-  return {
-    type: m.type,
-    url: m.url,
-    fit: resolveFit(m.fit, role),
-    loop: !!m.loop,
-    muted: m.muted !== 0,
-    colorFilter: m.colorFilter,
-  };
-}
-
-function mergeOverride(base: LiveTheme, o: ThemeOverride | null | undefined): LiveTheme {
-  if (!o) return base;
-  return {
-    ...base,
-    bgColor: o.bgColor ?? base.bgColor,
-    textColor: o.textColor ?? base.textColor,
-    textAlign: o.textAlign ?? base.textAlign,
-    fontWeight: o.fontWeight ?? base.fontWeight,
-    fontSize: o.fontSize === undefined ? base.fontSize : o.fontSize,
-    fontFamily: o.fontFamily ?? base.fontFamily,
-    displayMode: o.displayMode ?? base.displayMode,
-    verticalPos: o.verticalPos ?? base.verticalPos,
-    captionColor: o.referenceColor ?? base.captionColor ?? null,
-    translationColor: o.translationColor ?? base.translationColor ?? null,
-    textShadow: o.textShadow === undefined ? base.textShadow : o.textShadow,
-    safeMargin: o.safeMargin ?? base.safeMargin,
-    safeMarginEdges: o.safeMarginEdges === undefined ? base.safeMarginEdges : o.safeMarginEdges,
-  };
 }
 
 /**
@@ -784,7 +723,14 @@ export default function OperatorPage() {
     () => (settings?.screens ?? []).filter((sc) => sc.follow),
     [settings?.screens],
   );
-  const stage = useStage({ slides: stageSlides, theme: stageTheme, followScreens });
+  // VLyrics: songs played a few words at a time on screens whose theme has a
+  // VLyrics look. On or off, and tap or tempo, are set once for the app.
+  const vls = vsettingsOf(settings?.vlyrics);
+  const stageVLyrics = useMemo(
+    () => ({ enabled: vls.enabled, tempoMs: vls.advance === "tempo" ? tempoStepMs(vls) : null }),
+    [vls.enabled, vls.advance, vls.bpm, vls.beatsPerPiece], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const stage = useStage({ slides: stageSlides, theme: stageTheme, followScreens, vlyrics: stageVLyrics });
 
   // Screens set to show the camera get the main screen's capture, lower third
   // included, now and whenever it changes; ones that stop asking lose it.
@@ -865,7 +811,8 @@ export default function OperatorPage() {
         current,
         next,
         notes: stageNotes,
-        mode,
+        // The stage display only tells Scripture apart from everything else.
+        mode: mode === "bible" ? "bible" : "lyrics",
       }),
     );
   }, [stage.status, stage.liveIndex, stage.slides, stageNotes, mode]);
@@ -878,14 +825,23 @@ export default function OperatorPage() {
   const advanceGoesLive = settings?.advanceGoesLive ?? true;
   const advanceGoesLiveRef = useRef(advanceGoesLive);
   advanceGoesLiveRef.current = advanceGoesLive;
-  const advanceNext = () => (advanceGoesLiveRef.current ? stageRef.current.next() : stageRef.current.previewNext());
-  const advancePrev = () => (advanceGoesLiveRef.current ? stageRef.current.prev() : stageRef.current.previewPrev());
+  // With VLyrics on, Next and Prev walk the live song slide's pieces first.
+  const advanceNext = () => {
+    if (stageRef.current.stepPiece(1)) return;
+    if (advanceGoesLiveRef.current) stageRef.current.next();
+    else stageRef.current.previewNext();
+  };
+  const advancePrev = () => {
+    if (stageRef.current.stepPiece(-1)) return;
+    if (advanceGoesLiveRef.current) stageRef.current.prev();
+    else stageRef.current.previewPrev();
+  };
   useEffect(() => {
     return subscribeRemoteCommands((cmd) => {
       const s = stageRef.current;
       switch (cmd.action) {
-        case "next": if (advanceGoesLiveRef.current) s.next(); else s.previewNext(); break;
-        case "prev": if (advanceGoesLiveRef.current) s.prev(); else s.previewPrev(); break;
+        case "next": if (s.stepPiece(1)) break; if (advanceGoesLiveRef.current) s.next(); else s.previewNext(); break;
+        case "prev": if (s.stepPiece(-1)) break; if (advanceGoesLiveRef.current) s.prev(); else s.previewPrev(); break;
         case "sendLive": sendLiveRef.current(); break;
         case "goLive": if (typeof cmd.index === "number") s.goLive(cmd.index); break;
         case "blank": s.blank(); break;
@@ -1340,7 +1296,7 @@ export default function OperatorPage() {
   const allSongsForVoice = useSongList("");
   const presentationsForVoice = usePresentationList();
   const tabLabel: Record<OperatorMode, string> = {
-    lyrics: "Lyrics", bible: "Bible", presentation: "Presentations", media: "Media", plans: "Service plan", history: "History",
+    lyrics: "Lyrics", bible: "Bible", presentation: "Presentations", media: "Media", visuals: "Visuals", plans: "Service plan", history: "History",
   };
   // Read the words off pictures in the background so "look for the welcome flyer" can find one by what it says.
   const voiceOn = settings?.autoFollowAppCommands ?? true;
@@ -1600,7 +1556,9 @@ export default function OperatorPage() {
         layout === "broadcast" ? "min-h-0" : "min-h-[60vh] lg:min-h-0"
       }`}
     >
-      {mode === "history" ? (
+      {mode === "visuals" ? (
+        <VisualsPanel onOpenSettings={() => { setSettingsSection("visuals"); setSettingsOpen(true); }} />
+      ) : mode === "history" ? (
         <HistoryPanel entries={history} onRecall={recallHistory} onClear={() => setHistory(clearHistory())} />
       ) : mode === "plans" ? (
         <PlansPanel onCueSong={cueSong} onCueScripture={cueScripture} />
@@ -1795,8 +1753,10 @@ export default function OperatorPage() {
             * surface has the sound and this one stays quiet - the same
             * clip out of two windows a few frames apart is an echo.
             */}
-          <CaptureStage
+          {/* With the main screen's visuals, as the projector draws them. */}
+          <ScreenPicture
             state={liveState}
+            screenId={MAIN_SCREEN}
             scale
             playAudio={!projector.open && !fullScreenOutput}
           />
@@ -2040,6 +2000,15 @@ export default function OperatorPage() {
           Next <ChevronRight className="h-4 w-4" />
         </VButton>
       </div>
+      {vls.enabled && stage.liveIndex >= 0 && stage.slides[stage.liveIndex]?.kind === "lyric" && (() => {
+        const n = piecesOf(stage.slides[stage.liveIndex]!.sourceLines).length;
+        return n > 0 ? (
+          <p className="mt-1.5 text-center text-[11px] text-[var(--v-text-faint)]" aria-live="polite">
+            VLyrics: piece {Math.min(stage.piece + 1, n)} of {n}
+            {vls.advance === "tempo" ? ` · steps every ${(tempoStepMs(vls) / 1000).toFixed(1)}s` : " · Next moves on"}
+          </p>
+        ) : null;
+      })()}
       <div className="mt-2 grid grid-cols-2 gap-2">
         <VButton size="lg" variant={liveState.status === "blank" ? "primary" : "subtle"} onClick={stage.blank}>
           <Square className="h-5 w-5" /> Blank
@@ -2129,6 +2098,13 @@ export default function OperatorPage() {
     <div className="flex h-screen flex-col overflow-x-hidden bg-[var(--v-bg)] text-[var(--v-text)]">
       {topBar}
       <UpdateBanner update={update} />
+      <VisualsEngine micDeviceId={settings?.audio?.inputDeviceId} />
+      <DesignImport
+        currentSongId={selectedId}
+        currentSongTitle={full.data?.song.title ?? null}
+        patchSettings={patchSettings}
+        onOpenSong={(id) => cueSong(id)}
+      />
 
       {layout === "broadcast" ? (
         /*
@@ -2209,6 +2185,8 @@ export default function OperatorPage() {
                     ? "Presentations"
                     : mode === "media"
                       ? "Media"
+                      : mode === "visuals"
+                      ? "Visuals"
                       : mode === "plans"
                         ? "Plans"
                         : mode === "history"
@@ -2511,6 +2489,7 @@ const MODE_TABS: { id: OperatorMode; label: string; icon: typeof Music4 }[] = [
   { id: "bible", label: "Bible", icon: BookOpen },
   { id: "presentation", label: "Presentations", icon: MonitorPlay },
   { id: "media", label: "Media", icon: ImageIcon },
+  { id: "visuals", label: "Visuals", icon: Clapperboard },
   { id: "plans", label: "Plans", icon: ListChecks },
   { id: "history", label: "History", icon: History },
 ];
@@ -2612,6 +2591,7 @@ function TopBar({
   /** What the run-of-service tab is called here. */
   plansLabel: string;
 }) {
+  const [addonsOpen, setAddonsOpen] = useState(false);
   // z-40: v-glass's backdrop-filter makes the header a stacking context, so
   // the Menu dropdown's own z-index can't escape it - the header itself must
   // outrank the preview/live panels below.
@@ -2666,6 +2646,16 @@ function TopBar({
         {!desktop?.onMenuAction && (
           <AppMenu onCheckUpdates={update.checkNow} onOpenMultiview={onOpenMultiview} onCast={onCast} onMedia={onMedia} />
         )}
+        <VButton
+          variant="ghost"
+          size="sm"
+          onClick={() => setAddonsOpen(true)}
+          aria-label="Add-ons"
+          title="Add-ons: VLyrics, VTheme (Studio) and Vlume, each in a window of its own"
+        >
+          <Blocks className="h-4 w-4" /> <span className="hidden lg:inline">Add-ons</span>
+        </VButton>
+        {addonsOpen && <AddonsDialog onClose={() => setAddonsOpen(false)} />}
         <VButton variant="ghost" size="sm" onClick={onSettings} aria-label="Settings" title="Settings">
           <Settings2 className="h-4 w-4" /> <span className="hidden lg:inline">Settings</span>
         </VButton>
@@ -3127,7 +3117,6 @@ function SlideGrid({
   slides,
   rawSlides,
   stage,
-  order,
   song,
   onRepeat,
   onRemove,
