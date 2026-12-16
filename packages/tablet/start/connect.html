@@ -53,14 +53,14 @@
 <body>
 <main>
   <div class="brand"><div class="logo">V</div><h1>Vifug</h1></div>
-  <p class="lead">Choose where this tablet gets Vifug from.</p>
+  <p class="lead">Choose where this device gets Vifug from.</p>
 
   <section>
     <h2>1. Which Vifug?</h2>
-    <p class="hint">Run it on this tablet, or open one that is running somewhere else.</p>
+    <p class="hint">Run it on this device, or open one that is running somewhere else.</p>
     <div class="choices" role="group" aria-label="Server">
       <button class="choice" type="button" id="pick-this" aria-pressed="true">
-        <b>This tablet</b><span>Songs, Bible and media are kept on this tablet. Works with no computer and no internet.</span>
+        <b>This device</b><span>Songs, Bible and media are kept on this phone or tablet. Works with no computer and no internet.</span>
       </button>
       <button class="choice" type="button" id="pick-local" aria-pressed="false">
         <b>My Vifug computer</b><span>The Vifug app running on a computer on this Wi-Fi.</span>
@@ -78,12 +78,15 @@
   </section>
 
   <section id="modes-box">
-    <h2>2. What should this tablet be?</h2>
+    <h2>2. What should this device be?</h2>
     <div class="choices modes" role="group" aria-label="Screen">
       <button class="choice" type="button" data-mode="" aria-pressed="true"><b>Operator</b><span>The full control screen.</span></button>
-      <button class="choice" type="button" data-mode="#/remote" aria-pressed="false"><b>Remote</b><span>Next, back and blank, with a PIN.</span></button>
-      <button class="choice" type="button" data-mode="#/stage" aria-pressed="false"><b>Stage display</b><span>Current and next slide for the platform.</span></button>
-      <button class="choice" type="button" data-mode="#/projector" aria-pressed="false"><b>Projector output</b><span>The live picture on this tablet's screen.</span></button>
+      <button class="choice" type="button" data-mode="#/remote" data-far aria-pressed="false"><b>Remote</b><span>Next, back and blank, with a PIN.</span></button>
+      <button class="choice" type="button" data-mode="#/stage" data-far aria-pressed="false"><b>Stage display</b><span>Current and next slide for the platform.</span></button>
+      <button class="choice" type="button" data-mode="#/projector" data-far aria-pressed="false"><b>Projector output</b><span>The live picture on this device's screen.</span></button>
+      <button class="choice" type="button" data-mode="#/vlyrics" aria-pressed="false"><b>VLyrics</b><span>Songs a few words at a time.</span></button>
+      <button class="choice" type="button" data-mode="#/vtheme" aria-pressed="false"><b>VTheme</b><span>Design themes and lyric looks.</span></button>
+      <button class="choice" type="button" data-mode="#/vlume" aria-pressed="false"><b>Vlume</b><span>Live visuals on the beat.</span></button>
     </div>
   </section>
 
@@ -131,12 +134,17 @@
   function paint() {
     $("pick-this").setAttribute("aria-pressed", String(state.kind === "this"));
     $("pick-local").setAttribute("aria-pressed", String(state.kind === "local"));
-    $("modes-box").hidden = state.kind === "this";
+    // On this device there is no other screen to be: only the operator and the add-ons.
+    var here = state.kind === "this";
+    if (here && document.querySelector('[data-mode="' + state.mode + '"][data-far]')) state.mode = "";
     $("pick-online").setAttribute("aria-pressed", String(state.kind === "online"));
     $("local-box").hidden = state.kind !== "local";
     $("addr").value = state.addr || "";
     var modes = document.querySelectorAll("[data-mode]");
-    for (var i = 0; i < modes.length; i++) modes[i].setAttribute("aria-pressed", String(modes[i].getAttribute("data-mode") === state.mode));
+    for (var i = 0; i < modes.length; i++) {
+      modes[i].setAttribute("aria-pressed", String(modes[i].getAttribute("data-mode") === state.mode));
+      modes[i].hidden = here && modes[i].hasAttribute("data-far");
+    }
   }
 
   function say(text, bad) { var m = $("msg"); m.textContent = text || ""; m.className = bad ? "bad" : ""; }
@@ -144,7 +152,7 @@
   function open(base) {
     save();
     // On this tablet the app is a page of the app itself: no server to find.
-    if (state.kind === "this") { location.replace("index.html"); return; }
+    if (state.kind === "this") { location.replace("index.html" + state.mode); return; }
     location.replace(base + state.mode);
   }
 
@@ -167,7 +175,7 @@
     reachable(base).then(function (ok) {
       $("go").disabled = false;
       if (ok) { open(base); return; }
-      say("Could not reach " + base.replace(/\/$/, "") + ". Check that Vifug is open on that computer, that this tablet is on the same Wi-Fi, and that the address is right.", true);
+      say("Could not reach " + base.replace(/\/$/, "") + ". Check that Vifug is open on that computer, that this device is on the same Wi-Fi, and that the address is right.", true);
       $("open-anyway").hidden = false;
       $("open-anyway").onclick = function () { open(base); };
     });

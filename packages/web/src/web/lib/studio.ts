@@ -10,6 +10,7 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getDesktopAPI } from "./desktop";
+import { isTabletShell } from "./tablet-shell";
 
 const CHANNEL = "vifug-studio";
 /** The lists a design change can touch. */
@@ -22,8 +23,12 @@ function bus(): BroadcastChannel | null {
   return channel;
 }
 
-/** Open Studio: its own window in the desktop app, a new tab in a browser. */
+/** Open Studio: its own window in the desktop app, a new tab in a browser, in place in the tablet and phone app. */
 export function openStudio() {
+  if (isTabletShell()) {
+    location.hash = "/studio";
+    return;
+  }
   const desktop = getDesktopAPI();
   if (desktop?.openStudio) {
     void desktop.openStudio();

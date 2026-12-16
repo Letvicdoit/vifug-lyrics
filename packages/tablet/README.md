@@ -1,6 +1,9 @@
-# Vifug for tablets (Android and iOS)
+# Vifug for tablets and phones (Android and iOS)
 
-A native app for Android and iPad tablets that runs Vifug **on the tablet itself**. The whole
+A native app for Android and iPad tablets that runs Vifug **on the tablet itself**. The same app
+installs on Android phones and iPhones (tablets stay landscape, phones turn either way): there it is
+how a phone gets Vifug as a real app with a Vifug computer, since browsers install full apps only from
+`https://` pages and a computer on the Wi-Fi is plain `http://`. The whole
 web app is inside it, and so is the Vifug server code and your library, so it works with no
 computer and no internet. Songs, Bible, themes, presentations and media are stored on the tablet.
 
@@ -15,6 +18,9 @@ How it fits together:
   screen while the tablet stays the control screen. The `vifug-display` plugin
   (`plugins/vifug-display`) puts a second web view on the external display and carries the
   `/api` calls between the two web views.
+- **Add-ons.** VLyrics, VTheme and Vlume open in place from **Add-ons** (one web view, no second
+  window), and the start page can open straight into one of them (`#/vlyrics`, `#/vtheme`, `#/vlume`),
+  on this device or on a Vifug computer.
 - It can instead open a Vifug that runs on a computer (same Wi-Fi) or online. Settings, About, **Use a
   Vifug on a computer instead** leads to the start page (`start/connect.html`), where that is chosen.
 

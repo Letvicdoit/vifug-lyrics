@@ -11,6 +11,7 @@ import { SongEditor } from "../components/song-editor";
 import { downloadDesign, isDesignFileName, openDesign, songToFile, themeToFile, type SaveResult } from "../lib/design-io";
 import { announceChange } from "../lib/studio";
 import { STUDIO_TAB_KEY } from "../lib/addons";
+import { isTabletShell } from "../lib/tablet-shell";
 import { api } from "../lib/api";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -194,6 +195,14 @@ export default function StudioPage() {
           <StudioButton onClick={() => fileRef.current?.click()} disabled={busy} title="Open .vtheme or .vsong files into the library">
             <FileUp className="h-4 w-4" /> Open file
           </StudioButton>
+          {isTabletShell() && (
+            <a
+              href="#/"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--v-border)] px-3 text-sm text-[var(--v-text-dim)] hover:text-[var(--v-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)]"
+            >
+              Open Vifug
+            </a>
+          )}
         </div>
       </header>
 

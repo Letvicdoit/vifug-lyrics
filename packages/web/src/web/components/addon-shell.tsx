@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Download, ExternalLink } from "lucide-react";
 import { addonById, type AddonId } from "../lib/addons";
-import { canInstall, isInstalled, promptInstall, subscribeInstall } from "../lib/pwa";
+import { canInstall, isInstalled, nativeAppLink, promptInstall, subscribeInstall, wantsNativeApp } from "../lib/pwa";
 import { isDesktop } from "../lib/desktop";
 
 /**
@@ -36,6 +36,18 @@ export function AddonShell({ id, children, actions }: { id: AddonId; children: R
             >
               <Download className="h-3.5 w-3.5" /> Install {a.name}
             </button>
+          )}
+          {!standalone && !installable && wantsNativeApp() && (
+            <a
+              href={nativeAppLink().href}
+              target="_blank"
+              rel="noreferrer"
+              title="Full screen with its own icon. Choose My Vifug computer, then this add-on."
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-3 text-[12px] font-semibold text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              style={{ background: a.color }}
+            >
+              <Download className="h-3.5 w-3.5" /> Get the app
+            </a>
           )}
           {!isDesktop() && (
             <a

@@ -7,6 +7,12 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.54.0] — 2026-12-16
+
+- NEW: **VLyrics, VTheme and Vlume in the tablet app.** **Add-ons** opens each one in place (a tablet has one window), with **Open Vifug** at the top to come back; the add-ons screen there shows no desktop downloads. Vlume's **Show on the projector** uses the screen plugged into the tablet. On the start page, **This device** can open straight into VLyrics, VTheme or Vlume, and a Vifug computer can be opened as any of them too.
+- NEW: **the Vifug app on phones.** The tablet app now installs on Android phones and iPhones and turns upright there (tablets stay landscape). It is the way to get a real app on a phone with a Vifug computer: browsers install full apps only from `https://` pages, so on a computer's Wi-Fi address (`http://`) they can only add a shortcut. The app opens that address full screen, with its own icon, as the remote, stage display, VLyrics, VTheme, Vlume or the operator screen. A phone that opens the address in its browser sees **Get the Vifug app** in the add-ons, on the remote's PIN screen and in the menu.
+- Tablet 2.12.0: all of the above.
+
 ## [1.53.1] — 2026-12-16
 
 - FIX: **VLyrics shows the main screen again.** The picture at the top right had shrunk to a thin line once the style gallery made the column tall; the column now scrolls instead.

@@ -10,6 +10,7 @@
  * manifest-*.webmanifest files.
  */
 import { getDesktopAPI } from "./desktop";
+import { isTabletShell } from "./tablet-shell";
 
 export type AddonId = "vlyrics" | "vtheme" | "vlume";
 
@@ -72,8 +73,16 @@ export function addonDownload(id: AddonId, os: "windows" | "mac" | "linux"): str
   return `${RELEASES}/${name}-Linux.AppImage`;
 }
 
-/** Open an add-on: its own window in the desktop app, its own tab in a browser. */
+/**
+ * Open an add-on: its own window in the desktop app, its own tab in a browser,
+ * and in the tablet and phone app (one web view, no second window) in place,
+ * with "Open Vifug" at the top to come back.
+ */
 export function openAddon(id: AddonId) {
+  if (isTabletShell()) {
+    location.hash = addonById(id).route;
+    return;
+  }
   const desktop = getDesktopAPI();
   if (desktop?.openAddon) {
     void desktop.openAddon(id);
