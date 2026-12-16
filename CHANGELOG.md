@@ -7,6 +7,9 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- TV 1.2.1: the update check uses the GitHub project's real address (`Letvicdoit/vifug-lyrics`) instead of the old one, which only worked through a redirect.
+- CHANGED: **the guide shows the tablet and phone app's new parts:** the add-ons inside the tablet app, the start page with VLyrics, VTheme and Vlume, and the **Get the app** offer on a phone.
+
 ## [1.54.1] — 2026-12-16
 
 - FIX: **links and update checks go straight to their real addresses.** The apps used the GitHub project's old owner name and old website addresses (`vifug.com/guide.html`), which only worked through redirects. Update checks, update downloads, the add-on download buttons, the Help menu, the guide and support links, and the install scripts now use `github.com/Letvicdoit/vifug-lyrics` and `https://www.vifug.com/guide` directly, so they keep working if the redirects ever stop. The TV app's update check is moved the same way for its next build.
