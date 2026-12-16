@@ -111,6 +111,7 @@ const COLUMN_MIGRATIONS: { table: string; column: string; ddl: string }[] = [
   { table: "themes", column: "screen", ddl: "ALTER TABLE themes ADD COLUMN screen TEXT" },
   { table: "themes", column: "capture_looks", ddl: "ALTER TABLE themes ADD COLUMN capture_looks TEXT" },
   { table: "media", column: "color_filter", ddl: "ALTER TABLE media ADD COLUMN color_filter TEXT" },
+  { table: "themes", column: "vlyrics", ddl: "ALTER TABLE themes ADD COLUMN vlyrics TEXT" },
   { table: "themes", column: "text_case", ddl: "ALTER TABLE themes ADD COLUMN text_case TEXT" },
   { table: "themes", column: "lyric_motion", ddl: "ALTER TABLE themes ADD COLUMN lyric_motion TEXT" },
   { table: "presentation_slides", column: "notes", ddl: "ALTER TABLE presentation_slides ADD COLUMN notes TEXT" },

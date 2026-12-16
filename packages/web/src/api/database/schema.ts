@@ -191,6 +191,8 @@ export const themes = sqliteTable("themes", {
   lyricMotion: text("lyric_motion"),
   // "upper" = the words in capitals on screen; null = as written.
   textCase: text("text_case"),
+  // VLyrics look: JSON {pack, showLine, accent}, see web/lib/vlyrics.ts. null = words as usual.
+  vlyrics: text("vlyrics"),
 });
 
 export const fonts = sqliteTable("fonts", {

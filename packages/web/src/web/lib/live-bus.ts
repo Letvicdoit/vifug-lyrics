@@ -7,6 +7,7 @@
 
 import type { TextRun } from "./rich-text";
 import { parseLyricMotion, type LyricMotion } from "./lyric-motion";
+import { parseVLook, type VLook } from "./vlyrics";
 import { MAIN_SCREEN, busChannel, snapshotKey } from "./screens";
 
 export type LiveBackground = {
@@ -183,6 +184,8 @@ export type LiveTheme = {
   lyricMotion?: LyricMotion | null;
   /** "upper" = the words in capitals, whatever case they were typed in. */
   textCase?: "upper" | null;
+  /** VLyrics look: lyrics played a few words at a time. null = the whole slide as usual. */
+  vlyrics?: VLook | null;
   /** Caption color; null = accent default. */
   captionColor?: string | null;
   /** Color of the secondary/translation line; null = textColor at reduced opacity. */
@@ -468,6 +471,11 @@ export type LiveState = {
    * Absent on a frame that came straight over the local bus.
    */
   srev?: number;
+  /**
+   * VLyrics: which piece of the slide is on (see lib/vlyrics.ts). Absent =
+   * VLyrics is off; screens whose theme has no VLyrics look ignore it.
+   */
+  vlPiece?: number | null;
 };
 
 export const DEFAULT_THEME: LiveTheme = {
@@ -541,6 +549,7 @@ export function themeToLive(t: Record<string, unknown> | undefined): LiveTheme {
     captureLooks: parseCaptureLooks(t.captureLooks),
     lyricMotion: parseLyricMotion(t.lyricMotion),
     textCase: t.textCase === "upper" ? "upper" : null,
+    vlyrics: parseVLook(t.vlyrics),
   };
 }
 

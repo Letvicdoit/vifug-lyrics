@@ -8,6 +8,7 @@ import { useMediaUrl } from "../hooks/use-media-url";
 import { ThemeLayers } from "./theme-layers";
 import { textMotionKeyframes } from "../lib/live-bus";
 import { LYRIC_MOTION_CSS, keyWordIndex, wordAnimation, wordStep } from "../lib/lyric-motion";
+import { VLyricsStage } from "./vlyrics-stage";
 
 /**
  * The ONE render engine. Produces the lyric slide from live state + theme.
@@ -187,6 +188,10 @@ export function SlideRender({
             : t.bgColor;
 
   const showText = state.status === "live" && state.sourceLines.length > 0;
+  // VLyrics: a song slide played a few words at a time, on a screen whose
+  // theme has a VLyrics look, while the operator has it switched on.
+  const vl =
+    showText && !!t.vlyrics && state.vlPiece != null && (state.kind === undefined || state.kind === "lyric");
 
   /**
    * The output box in real pixels, so the font size below can be solved
@@ -755,7 +760,7 @@ export function SlideRender({
       {/* The theme's own pictures, videos and cameras, behind the words. */}
       {state.status !== "blank" && <ThemeLayers layers={t.layers} front={false} />}
 
-      {showText && (
+      {showText && !vl && (
         <div
           ref={textRef}
           style={{
@@ -879,6 +884,7 @@ export function SlideRender({
           )}
         </div>
       )}
+      {vl && <VLyricsStage state={state} look={t.vlyrics!} />}
       {/* ...and the ones the theme puts over the words (a logo, a frame). */}
       {state.status !== "blank" && <ThemeLayers layers={t.layers} front />}
     </div>

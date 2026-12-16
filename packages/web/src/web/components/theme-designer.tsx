@@ -16,6 +16,7 @@ import { useCaptureList } from "../lib/capture-list";
 import { parseCaptureLooks, type CaptureLooks, type PipBox } from "../lib/live-bus";
 import type { StageDisplayPayload } from "../lib/stage-display";
 import { SlideRender } from "./slide-render";
+import { DEFAULT_VLOOK, VPACKS, parseVLook, type VPack } from "../lib/vlyrics";
 import { DEFAULT_LYRIC_MOTION, LYRIC_MOTION_STYLES, parseLyricMotion, type LyricMotion, type LyricMotionStyle } from "../lib/lyric-motion";
 import { FontPicker } from "./font-picker";
 import { MediaPicker } from "./media-picker";
@@ -1546,6 +1547,30 @@ export function ThemeDesigner({
                 value={parseLyricMotion(row.lyricMotion)}
                 onChange={(m) => { change({ lyricMotion: m ? JSON.stringify(m) : null }); setReplay((n) => n + 1); }}
               />
+              <div className="mt-3 border-t border-[var(--v-border)] pt-3">
+                <p className={label}>VLyrics</p>
+                <label className="block text-[11px] text-[var(--v-text-faint)]">
+                  Songs a few words at a time
+                  <select
+                    value={parseVLook(row.vlyrics)?.pack ?? ""}
+                    onChange={(e) => {
+                      const pack = e.target.value as VPack | "";
+                      const cur = parseVLook(row.vlyrics) ?? DEFAULT_VLOOK;
+                      change({ vlyrics: pack ? JSON.stringify({ ...cur, pack }) : null });
+                    }}
+                    className="mt-1 w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs"
+                    aria-label="VLyrics look"
+                  >
+                    <option value="">Off: show the whole slide</option>
+                    {VPACKS.map((p) => (
+                      <option key={p.id} value={p.id}>{p.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
+                  Plays only while VLyrics is on in Settings › VLyrics, where its other choices are.
+                </p>
+              </div>
             </Panel>
 
             <Panel id="outline" title="Outline and shadow">

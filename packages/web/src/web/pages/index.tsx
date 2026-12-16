@@ -43,6 +43,7 @@ import { CaptureStage } from "../components/capture-stage";
 import { TimerOverlay } from "../components/timer-overlay";
 import { useLiveController } from "../hooks/use-live-controller";
 import { useStage, type StageController } from "../hooks/use-stage";
+import { piecesOf, tempoStepMs, vsettingsOf } from "../lib/vlyrics";
 import { useLiveState } from "../hooks/use-live";
 import { chipClass } from "../lib/sections";
 import { useStreamer, useStreamConfig } from "../hooks/use-streamer";
@@ -784,7 +785,14 @@ export default function OperatorPage() {
     () => (settings?.screens ?? []).filter((sc) => sc.follow),
     [settings?.screens],
   );
-  const stage = useStage({ slides: stageSlides, theme: stageTheme, followScreens });
+  // VLyrics: songs played a few words at a time on screens whose theme has a
+  // VLyrics look. On or off, and tap or tempo, are set once for the app.
+  const vls = vsettingsOf(settings?.vlyrics);
+  const stageVLyrics = useMemo(
+    () => ({ enabled: vls.enabled, tempoMs: vls.advance === "tempo" ? tempoStepMs(vls) : null }),
+    [vls.enabled, vls.advance, vls.bpm, vls.beatsPerPiece], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const stage = useStage({ slides: stageSlides, theme: stageTheme, followScreens, vlyrics: stageVLyrics });
 
   // Screens set to show the camera get the main screen's capture, lower third
   // included, now and whenever it changes; ones that stop asking lose it.
@@ -878,14 +886,23 @@ export default function OperatorPage() {
   const advanceGoesLive = settings?.advanceGoesLive ?? true;
   const advanceGoesLiveRef = useRef(advanceGoesLive);
   advanceGoesLiveRef.current = advanceGoesLive;
-  const advanceNext = () => (advanceGoesLiveRef.current ? stageRef.current.next() : stageRef.current.previewNext());
-  const advancePrev = () => (advanceGoesLiveRef.current ? stageRef.current.prev() : stageRef.current.previewPrev());
+  // With VLyrics on, Next and Prev walk the live song slide's pieces first.
+  const advanceNext = () => {
+    if (stageRef.current.stepPiece(1)) return;
+    if (advanceGoesLiveRef.current) stageRef.current.next();
+    else stageRef.current.previewNext();
+  };
+  const advancePrev = () => {
+    if (stageRef.current.stepPiece(-1)) return;
+    if (advanceGoesLiveRef.current) stageRef.current.prev();
+    else stageRef.current.previewPrev();
+  };
   useEffect(() => {
     return subscribeRemoteCommands((cmd) => {
       const s = stageRef.current;
       switch (cmd.action) {
-        case "next": if (advanceGoesLiveRef.current) s.next(); else s.previewNext(); break;
-        case "prev": if (advanceGoesLiveRef.current) s.prev(); else s.previewPrev(); break;
+        case "next": if (s.stepPiece(1)) break; if (advanceGoesLiveRef.current) s.next(); else s.previewNext(); break;
+        case "prev": if (s.stepPiece(-1)) break; if (advanceGoesLiveRef.current) s.prev(); else s.previewPrev(); break;
         case "sendLive": sendLiveRef.current(); break;
         case "goLive": if (typeof cmd.index === "number") s.goLive(cmd.index); break;
         case "blank": s.blank(); break;
@@ -2040,6 +2057,15 @@ export default function OperatorPage() {
           Next <ChevronRight className="h-4 w-4" />
         </VButton>
       </div>
+      {vls.enabled && stage.liveIndex >= 0 && stage.slides[stage.liveIndex]?.kind === "lyric" && (() => {
+        const n = piecesOf(stage.slides[stage.liveIndex]!.sourceLines).length;
+        return n > 0 ? (
+          <p className="mt-1.5 text-center text-[11px] text-[var(--v-text-faint)]" aria-live="polite">
+            VLyrics: piece {Math.min(stage.piece + 1, n)} of {n}
+            {vls.advance === "tempo" ? ` · steps every ${(tempoStepMs(vls) / 1000).toFixed(1)}s` : " · Next moves on"}
+          </p>
+        ) : null;
+      })()}
       <div className="mt-2 grid grid-cols-2 gap-2">
         <VButton size="lg" variant={liveState.status === "blank" ? "primary" : "subtle"} onClick={stage.blank}>
           <Square className="h-5 w-5" /> Blank

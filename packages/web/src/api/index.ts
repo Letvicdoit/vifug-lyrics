@@ -270,6 +270,43 @@ const BUILTIN_THEMES: Omit<typeof schema.themes.$inferInsert, "id">[] = [
     transitionMs: 300,
     purpose: "lyrics",
   },
+  {
+    /**
+     * VLyrics looks: a song a few words at a time, like a lyric video. They
+     * only play that way while VLyrics is switched on (Settings › VLyrics);
+     * otherwise they show the whole slide in big centred type.
+     */
+    name: "VLyrics Bold",
+    fontSize: null,
+    fontWeight: 900,
+    textColor: "#FFFFFF",
+    textAlign: "center",
+    textOutline: null,
+    textShadow: JSON.stringify({ color: "rgba(0,0,0,0.6)", blur: 12, x: 0, y: 3 }),
+    bgColor: "#0b0d1a",
+    overlayScrim: 0,
+    displayMode: "fullscreen",
+    transition: "fade",
+    transitionMs: 250,
+    purpose: "lyrics",
+    vlyrics: JSON.stringify({ pack: "bold", showLine: true, accent: null }),
+  },
+  {
+    name: "VLyrics Layers",
+    fontSize: null,
+    fontWeight: 800,
+    textColor: "#FFFFFF",
+    textAlign: "center",
+    textOutline: null,
+    textShadow: null,
+    bgColor: "#1a0b2e",
+    overlayScrim: 0,
+    displayMode: "fullscreen",
+    transition: "fade",
+    transitionMs: 250,
+    purpose: "lyrics",
+    vlyrics: JSON.stringify({ pack: "layers", showLine: true, accent: "#f5b8ff" }),
+  },
 ];
 
 /**

@@ -53,7 +53,7 @@ export function parseLyricMotion(raw: unknown): LyricMotion | null {
 }
 
 /** Short words that never carry a line, in the languages the app is mostly sung in. */
-const STOP = new Set(
+export const STOP = new Set(
   (
     "a an the and or but nor so yet of to in on at by for with from into onto upon over under as is am are was were be been being " +
     "i me my mine you your yours he him his she her hers it its we us our ours they them their theirs this that these those " +
@@ -63,7 +63,7 @@ const STOP = new Set(
   ).split(" "),
 );
 
-const clean = (w: string) => w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+export const clean = (w: string) => w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
 
 /**
  * Which word of a line is drawn bigger, as an index into the line's words
