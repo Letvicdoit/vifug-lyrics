@@ -72,7 +72,7 @@ function mount() {
       sourceLines: [`${book} verse ${n}`],
       translationLines: [],
       slideId: `${tag}-${book}-s${n}`,
-    }) as Slide;
+    }) as unknown as Slide;
 
   return {
     slide,

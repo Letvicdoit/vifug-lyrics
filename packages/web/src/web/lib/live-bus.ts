@@ -234,7 +234,7 @@ export function parseCaptureLooks(raw: unknown): CaptureLooks | null {
 }
 
 /** The capture as it should be drawn: the theme's look, unless the capture has its own. */
-export function withThemeLook<C extends LiveCapture>(capture: C, theme: LiveTheme | null | undefined): C {
+export function withThemeLook<C extends LiveCapture | null | undefined>(capture: C, theme: LiveTheme | null | undefined): C {
   if (!capture || capture.ownLook) return capture;
   const k = capture.layout === "overlay" ? "overlay" : capture.layout === "pip" ? "pip" : null;
   const look = k ? theme?.captureLooks?.[k] ?? capture.themeLooks?.[k] : null;

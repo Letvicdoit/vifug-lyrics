@@ -48,6 +48,14 @@ import {
   deletePresentation,
 } from "./lib/presentations";
 import { parsePptx } from "./lib/pptx";
+import { validator } from "hono/validator";
+
+/**
+ * Declares that a route takes a JSON body, so the typed client (hc) accepts
+ * `json:` on routes whose path has a :param. It checks nothing: each handler
+ * still reads the body with c.req.json() and checks it itself.
+ */
+const jsonBody = () => validator("json", (v) => v as object);
 
 
 /**
@@ -469,7 +477,7 @@ const app = new Hono()
   })
 
   // Full replace of a song's meta + sections; rebuilds default arrangement.
-  .put("/songs/:id", async (c) => {
+  .put("/songs/:id", jsonBody(), async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<{
       title?: string;
@@ -540,7 +548,7 @@ const app = new Hono()
 
   // ---------- ARRANGEMENT (default: reorder + repeats) ----------
   // Save the ordered list of sectionIds (repeats allowed) for the default arrangement.
-  .put("/songs/:id/arrangement", async (c) => {
+  .put("/songs/:id/arrangement", jsonBody(), async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<{ sectionIds: string[] }>();
     const [song] = await db.select().from(schema.songs).where(eq(schema.songs.id, id));
@@ -862,7 +870,7 @@ const app = new Hono()
     });
     return c.json({ id }, 201);
   })
-  .put("/presentations/:id", async (c) => {
+  .put("/presentations/:id", jsonBody(), async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<{
       title?: string;
@@ -1048,7 +1056,7 @@ const app = new Hono()
     await db.insert(schema.themes).values({ ...body, id, name: body.name || "Untitled Theme" });
     return c.json({ id }, 201);
   })
-  .put("/themes/:id", async (c) => {
+  .put("/themes/:id", jsonBody(), async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<Partial<typeof schema.themes.$inferInsert>>();
     await db.update(schema.themes).set(body).where(eq(schema.themes.id, id));
@@ -1446,7 +1454,7 @@ const app = new Hono()
     return c.json({ media: { ...row, url: await resolveMediaUrl(row.uri) } }, 201);
   })
   // Edit an existing item's playback (loop / fit / sound) without re-uploading.
-  .put("/media/:id", async (c) => {
+  .put("/media/:id", jsonBody(), async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<{
       loop?: boolean; fit?: "cover" | "contain" | "fill"; muted?: boolean;
@@ -1554,7 +1562,7 @@ const app = new Hono()
     return c.json({ translations: rows }, 200);
   })
   // Upsert a translation for a section+lang.
-  .put("/sections/:sectionId/translations/:lang", async (c) => {
+  .put("/sections/:sectionId/translations/:lang", jsonBody(), async (c) => {
     const sectionId = c.req.param("sectionId");
     const lang = c.req.param("lang");
     const { lyrics, source } = await c.req.json<{ lyrics: string; source?: string }>();
@@ -2007,7 +2015,7 @@ const app = new Hono()
   })
   // Replace the full ordered item list. Accepts rich items (song/scripture/
   // blank/header). Back-compat: a `songIds` array is treated as song items.
-  .put("/playlists/:id/items", async (c) => {
+  .put("/playlists/:id/items", jsonBody(), async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<{
       songIds?: string[];
@@ -2048,7 +2056,7 @@ const app = new Hono()
     return c.json({ ok: true }, 200);
   })
   // Rename / re-date a service plan.
-  .patch("/playlists/:id", async (c) => {
+  .patch("/playlists/:id", jsonBody(), async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<{ name?: string; serviceDate?: string | null }>();
     const patch: Record<string, unknown> = {};

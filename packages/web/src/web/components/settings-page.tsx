@@ -4808,8 +4808,8 @@ function NdiPanel({
         const s = await desktop.ndiStart({ sourceName: ndi.sourceName, frameRate: ndi.frameRate });
         setStatus(s);
       } else {
-        const s = await desktop.ndiStop();
-        setStatus(s);
+        const s = await desktop.ndiStop?.();
+        if (s) setStatus(s);
       }
     } catch {
       /* leave last status */

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { parseAppCommands, bestByName } from "./app-commands";
 
 const kinds = (s: string) => parseAppCommands(s).map((c) => c.command);

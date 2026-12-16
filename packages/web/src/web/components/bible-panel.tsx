@@ -97,7 +97,8 @@ export function BiblePanel({
   previewId: string | null;
   liveId: string | null;
   /** Language packs enabled in Settings → Bible. */
-  langs: BibleLangToggles;
+  /** Language packs switched on in Settings; missing means on. */
+  langs: Record<string, boolean>;
   /** External navigation request (e.g. cued from a service plan). */
   cue?: { versionId?: string; ref: string; nonce: number; live?: boolean } | null;
 }) {
@@ -106,7 +107,7 @@ export function BiblePanel({
   // English core is always on; other language packs are gated by settings.
   // Version ids yor/hau/ibo map directly to the toggle keys.
   const versions = allVersions.filter(
-    (v) => v.lang === "en" || (langs as Record<string, boolean>)[v.id] !== false,
+    (v) => v.lang === "en" || langs[v.id] !== false,
   );
   const [versionId, setVersionId] = useState<string>("");
   useEffect(() => {

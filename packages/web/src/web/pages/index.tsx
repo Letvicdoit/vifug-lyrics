@@ -5,7 +5,7 @@ import {
   Cast,
   Search, Plus, Upload, Music4, Pencil, Trash2, Monitor, MonitorX,
   ChevronLeft, ChevronRight, Square, Ban, Settings2, Repeat, X, Clapperboard,
-  Image as ImageIcon, Radio, Languages, Ear, Check, Film, Palette, Link2, Loader2, Rocket,
+  Image as ImageIcon, Radio, Languages, Ear, Check, Link2, Loader2, Rocket,
   BookOpen, SendHorizontal, Eye, Maximize, PictureInPicture2,
   ListChecks, ArrowUp, ArrowDown, CalendarDays, PlayCircle, GripVertical, History,
   Mic, MicOff, HelpCircle, Mail, Download, MonitorPlay, Volume2, VolumeX, SlidersHorizontal, Circle,
@@ -15,7 +15,6 @@ import {
 import { api } from "../lib/api";
 import { VButton, SectionChip, Spinner, VuMeter, dbLabel } from "../components/bits";
 import { PresentationsPanel } from "../components/presentation-panel";
-import { SlideRender } from "../components/slide-render";
 import { usePublishAudioOutput } from "../hooks/use-audio-output";
 import { useLayoutMode } from "../hooks/use-layout-mode";
 import { createPortal } from "react-dom";
@@ -53,7 +52,7 @@ import { useUpdateCheck, DOWNLOAD_PAGE } from "../hooks/use-update-check";
 import { UpdateDialog } from "../components/update-dialog";
 import { UpdateBanner } from "../components/update-banner";
 import { CastDialog } from "../components/cast-dialog";
-import { useMedia, useAddMediaUrl, useDeleteMedia, useUploadMedia, useUpdateMedia, type MediaItem } from "../hooks/use-media";
+import { useMedia, useUpdateMedia, type MediaItem } from "../hooks/use-media";
 import { useTranslations, useSaveTranslation, LANGS, langLabel } from "../hooks/use-translations";
 import { contextFromCaption } from "../lib/spoken-ref";
 import { findQuotedVerse, quoteToQuery, quoteConfidence } from "../lib/quoted-verse";
@@ -82,7 +81,7 @@ import {
   type ServiceTimer,
 } from "../lib/timer";
 import { clockText, nextItem, prevItem, scheduleOf, scheduleTimes, startSchedule, stopSchedule, tickSchedule, enterItem } from "../lib/timer-schedule";
-import { DEFAULT_THEME, liveBus, themeToLive, type LiveTheme, type LiveBackground, type LiveState, type LiveCapture } from "../lib/live-bus";
+import { liveBus, themeToLive, type LiveTheme, type LiveBackground, type LiveState, type LiveCapture } from "../lib/live-bus";
 import { publishCaptureTo, stageToState, type StageSlide } from "../lib/stage";
 import { MEDIA_FITS, resolveFit, type MediaFit } from "../lib/media-fit";
 import { publishStageDisplay, STAGE_IDLE, type StageDisplayPayload } from "../lib/stage-display";
@@ -873,7 +872,8 @@ export default function OperatorPage() {
         current,
         next,
         notes: stageNotes,
-        mode,
+        // The stage display only tells Scripture apart from everything else.
+        mode: mode === "bible" ? "bible" : "lyrics",
       }),
     );
   }, [stage.status, stage.liveIndex, stage.slides, stageNotes, mode]);
@@ -3153,7 +3153,6 @@ function SlideGrid({
   slides,
   rawSlides,
   stage,
-  order,
   song,
   onRepeat,
   onRemove,

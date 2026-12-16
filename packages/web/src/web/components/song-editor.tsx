@@ -5,7 +5,7 @@ import { parsePastedSong } from "../lib/paste-split";
 import { RichTextArea } from "./rich-text-area";
 import { parseFormats, serializeFormats, type TextAlign } from "../lib/rich-text";
 import { api } from "../lib/api";
-import { VButton, SectionChip } from "./bits";
+import { VButton } from "./bits";
 import { SECTION_TYPES } from "../lib/sections";
 import { useThemes, themeSuits, type FullSongResponse } from "../hooks/use-songs";
 import { MediaPicker } from "./media-picker";
