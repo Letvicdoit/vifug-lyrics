@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- CHANGED: **the home page has an Add-ons section** with VLyrics, VTheme and Vlume, each with Windows, Mac and Linux download buttons (the visitor's own system highlighted) and a link to the Add-ons page; **Add-ons** is in the top menu and next to Download at the bottom.
+
 ## [1.53.0] — 2026-12-16
 
 - NEW: **Three more VLyrics styles:** **Build** (the line builds up word by word, main words big and small words small, on bright colour; a word sung again and again scrolls across), **Headline** (the whole line in big letters, lighting up as it is sung, the next line small below) and **Minimal** (one quiet word in the middle, the line small at the top, the part of the song in the corner). Each ships as a ready look.
