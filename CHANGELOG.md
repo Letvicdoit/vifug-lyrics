@@ -7,7 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
-- NEW: **resize side by side's video and words from any side.** In the theme designer, the **Video** and **Words** boxes have handles on all four edges and corners, not only the bottom-right corner: drag the left or right edge to change the width from that side, the top or bottom for the height, a corner for both. While dragging, the boxes snap to the screen's edges and centre and to each other's edges, with a guide line where they meet. The **Corner** camera can be resized from any edge or corner too, keeping its shape, with the opposite side staying put.
+## [1.55.0] — 2026-12-17
+
+- Tablet 2.13.0: the theme designer changes below, and the preacher sample picture, in the tablet app's VTheme.
+- NEW: **every box in the theme designer resizes from any side.** The side-by-side **Video** and **Words** boxes, the **Corner** camera, the **lower third band**, the **logo** and **tag**, and the pictures, videos and cameras on a slide all have handles on their four edges and four corners, not only the bottom-right corner: drag the left or right edge to change the width from that side, the top or bottom for the height, a corner for both. While dragging, they snap to the screen's edges and centre (side by side's two boxes also to each other's edges), with a guide line. The Corner camera keeps its shape, with the opposite side staying put. This is the same in Vifug Studio, the VTheme app and the tablet app.
 - CHANGED: **the theme designer's sample camera is a photo of a preacher on stage** (with a microphone and a Bible), instead of a drawn figure at a lectern, so a side-by-side, corner or lower-third design is seen with a real person in it.
 - CHANGED: **the website's add-ons have one home, the Add-ons page.** The home page no longer repeats them in a band of its own; its menu and "Get the add-ons" button go to `/addons`. Each add-on there now has download buttons for the tablet and phone app (Android and iPad/iPhone) next to Windows, Mac and Linux, and a phone or tablet visitor's own button is highlighted.
 - CHANGED: the landing page's "Scripture beside the preacher" picture and the side-by-side guide video show the preacher photo as the camera. The video's theme part now opens **Vifug Studio** (Settings, **Design in Vifug Studio**), where the theme designer lives.

@@ -75,6 +75,27 @@ const HANDLES: { id: Exclude<Handle, "move">; style: React.CSSProperties; cursor
 const MIN_W = 10;
 const MIN_H = 8;
 
+/** Handles on a box's four edges and four corners: drag one to resize from that side. */
+function ResizeHandles({ onBegin, onMove, onEnd, className }: { onBegin: (e: React.PointerEvent, h: Exclude<BoxHandle, "move">) => void; onMove: (e: React.PointerEvent) => void; onEnd: (e: React.PointerEvent) => void; className: string }) {
+  return (
+    <>
+      {RESIZE_HANDLES.map((h) => (
+        <span
+          key={h}
+          data-handle={h}
+          onPointerDown={(e) => onBegin(e, h)}
+          onPointerMove={onMove}
+          onPointerUp={onEnd}
+          onPointerCancel={onEnd}
+          title="Drag to resize"
+          className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-sm border border-black ${className}`}
+          style={{ left: HANDLE_PLACES[h].left, top: HANDLE_PLACES[h].top, cursor: HANDLE_PLACES[h].cursor }}
+        />
+      ))}
+    </>
+  );
+}
+
 function parseShadow(raw: string | null | undefined): { color: string; blur: number; x: number; y: number } | null {
   if (!raw) return null;
   try {
@@ -392,13 +413,13 @@ export function ThemeDesigner({
   }
 
   // The logo and tag over side by side: dragged and resized like the boxes above.
-  const extraDrag = useRef<{ which: "logo" | "tag"; mode: "move" | "size"; sx: number; sy: number; start: PipBox } | null>(null);
+  const extraDrag = useRef<{ which: "logo" | "tag"; mode: BoxHandle; sx: number; sy: number; start: PipBox } | null>(null);
   const extraKey = (w: "logo" | "tag") => (w === "logo" ? "brandLogoBox" : "brandTagBox");
   // The logo and tag belong to the layout being designed: side by side or lower third.
   const extraLayout: "overlay" | "pip" = layoutTab === "overlay" ? "overlay" : "pip";
   const extraBox = (w: "logo" | "tag") =>
     liveExtra?.which === w ? liveExtra.box : w === "logo" ? logoBoxOf(looks[extraLayout] ?? {}) : tagBoxOf(looks[extraLayout] ?? {});
-  function extraBegin(e: React.PointerEvent, which: "logo" | "tag", mode: "move" | "size") {
+  function extraBegin(e: React.PointerEvent, which: "logo" | "tag", mode: BoxHandle) {
     e.preventDefault();
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -413,12 +434,9 @@ export function ThemeDesigner({
     const r = el.getBoundingClientRect();
     const dx = ((e.clientX - d.sx) / r.width) * 100;
     const dy = ((e.clientY - d.sy) / r.height) * 100;
-    const st = d.start;
-    const box =
-      d.mode === "move"
-        ? { ...st, x: round(Math.min(100 - st.w, Math.max(0, st.x + dx))), y: round(Math.min(100 - st.h, Math.max(0, st.y + dy))) }
-        : { ...st, w: round(Math.min(100 - st.x, Math.max(4, st.w + dx))), h: round(Math.min(100 - st.y, Math.max(3, st.h + dy))) };
-    setLiveExtra({ which: d.which, box });
+    const res = dragBox(d.start, d.mode, dx, dy, { minW: 4, minH: 3 });
+    setGuides({ x: res.guideX, y: res.guideY });
+    setLiveExtra({ which: d.which, box: res.box });
   }
   function extraEnd(e: React.PointerEvent) {
     if (!extraDrag.current) return;
@@ -426,6 +444,7 @@ export function ThemeDesigner({
     extraDrag.current = null;
     if (liveExtra) setCaptureLook(extraLayout, { [extraKey(liveExtra.which)]: liveExtra.box });
     setLiveExtra(null);
+    setGuides({ x: null, y: null });
   }
   function extraKeyDown(e: React.KeyboardEvent, which: "logo" | "tag") {
     if (e.key === "Delete" || e.key === "Backspace") {
@@ -458,8 +477,8 @@ export function ThemeDesigner({
     const h = Math.min(100, Math.max(10, o.overlayHeightPct ?? 32));
     return { x: o.overlayBandPos?.x ?? (100 - w) / 2, y: o.overlayBandPos?.y ?? 100 - h, w, h };
   };
-  const bandDrag = useRef<{ mode: "move" | "size"; sx: number; sy: number; start: PipBox } | null>(null);
-  function bandBegin(e: React.PointerEvent, mode: "move" | "size") {
+  const bandDrag = useRef<{ mode: BoxHandle; sx: number; sy: number; start: PipBox } | null>(null);
+  function bandBegin(e: React.PointerEvent, mode: BoxHandle) {
     e.preventDefault();
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -474,12 +493,9 @@ export function ThemeDesigner({
     const r = el.getBoundingClientRect();
     const dx = ((e.clientX - d.sx) / r.width) * 100;
     const dy = ((e.clientY - d.sy) / r.height) * 100;
-    const st = d.start;
-    setLiveBand(
-      d.mode === "move"
-        ? { ...st, x: round(Math.min(100 - st.w, Math.max(0, st.x + dx))), y: round(Math.min(100 - st.h, Math.max(0, st.y + dy))) }
-        : { ...st, w: round(Math.min(100 - st.x, Math.max(20, st.w + dx))), h: round(Math.min(100 - st.y, Math.max(10, st.h + dy))) },
-    );
+    const res = dragBox(d.start, d.mode, dx, dy, { minW: 20, minH: 10 });
+    setGuides({ x: res.guideX, y: res.guideY });
+    setLiveBand(res.box);
   }
   function bandEnd(e: React.PointerEvent) {
     if (!bandDrag.current) return;
@@ -487,6 +503,7 @@ export function ThemeDesigner({
     bandDrag.current = null;
     if (liveBand) setCaptureLook("overlay", { overlayBandPos: { x: liveBand.x, y: liveBand.y }, overlayWidthPct: liveBand.w, overlayHeightPct: liveBand.h });
     setLiveBand(null);
+    setGuides({ x: null, y: null });
   }
   function bandKey(e: React.KeyboardEvent) {
     const step = e.shiftKey ? 5 : 1;
@@ -529,7 +546,7 @@ export function ThemeDesigner({
   const [selectedLayer, setSelectedLayer] = useState<string | null>(null);
   const [cameras, setCameras] = useState<{ id: string; name: string }[] | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
-  const layerDrag = useRef<{ mode: "move" | "size"; sx: number; sy: number; start: ThemeLayer } | null>(null);
+  const layerDrag = useRef<{ mode: BoxHandle; sx: number; sy: number; start: ThemeLayer } | null>(null);
 
   const saveLayers = (next: ThemeLayer[]) => change({ layers: next.length ? JSON.stringify(next) : null });
   const patchLayer = (id: string, p: Partial<ThemeLayer>) => saveLayers(layers.map((l) => (l.id === id ? { ...l, ...p } : l)));
@@ -557,7 +574,7 @@ export function ThemeDesigner({
     }
   };
 
-  function layerBegin(e: React.PointerEvent, l: ThemeLayer, mode: "move" | "size") {
+  function layerBegin(e: React.PointerEvent, l: ThemeLayer, mode: BoxHandle) {
     e.preventDefault();
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -574,11 +591,9 @@ export function ThemeDesigner({
     const dx = ((e.clientX - d.sx) / r.width) * 100;
     const dy = ((e.clientY - d.sy) / r.height) * 100;
     const st = d.start;
-    if (d.mode === "move") {
-      setLiveLayer({ ...st, x: round(Math.min(100 - st.w, Math.max(0, st.x + dx))), y: round(Math.min(100 - st.h, Math.max(0, st.y + dy))) });
-    } else {
-      setLiveLayer({ ...st, w: round(Math.min(100 - st.x, Math.max(4, st.w + dx))), h: round(Math.min(100 - st.y, Math.max(4, st.h + dy))) });
-    }
+    const res = dragBox(st, d.mode, dx, dy, { minW: 4, minH: 4 });
+    setGuides({ x: res.guideX, y: res.guideY });
+    setLiveLayer({ ...st, ...res.box });
   }
   function layerEnd(e: React.PointerEvent) {
     if (!layerDrag.current) return;
@@ -586,6 +601,7 @@ export function ThemeDesigner({
     layerDrag.current = null;
     if (liveLayer) patchLayer(liveLayer.id, { x: liveLayer.x, y: liveLayer.y, w: liveLayer.w, h: liveLayer.h });
     setLiveLayer(null);
+    setGuides({ x: null, y: null });
   }
 
   function begin(e: React.PointerEvent, h: Handle) {
@@ -855,6 +871,8 @@ export function ThemeDesigner({
                   }}
                 />
               ) : null}
+              {!stageMode && layoutTab === "overlay" && guides.x !== null && <span className="pointer-events-none absolute inset-y-0 z-10 w-px bg-[var(--v-accent)]" style={{ left: `${guides.x}%` }} />}
+              {!stageMode && layoutTab === "overlay" && guides.y !== null && <span className="pointer-events-none absolute inset-x-0 z-10 h-px bg-[var(--v-accent)]" style={{ top: `${guides.y}%` }} />}
               {!stageMode && layoutTab === "pip" && guides.x !== null && <span className="pointer-events-none absolute inset-y-0 z-10 w-px bg-[var(--v-accent)]" style={{ left: `${guides.x}%` }} />}
               {!stageMode && layoutTab === "pip" && guides.y !== null && <span className="pointer-events-none absolute inset-x-0 z-10 h-px bg-[var(--v-accent)]" style={{ top: `${guides.y}%` }} />}
               {!stageMode && layoutTab === "pip" &&
@@ -887,19 +905,7 @@ export function ThemeDesigner({
                       style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, touchAction: "none" }}
                     >
                       <span className="pointer-events-none absolute left-0 top-0 bg-sky-400 px-1.5 text-[10px] font-semibold text-black">{label}</span>
-                      {RESIZE_HANDLES.map((h) => (
-                        <span
-                          key={h}
-                          data-handle={h}
-                          onPointerDown={(e) => pipBegin(e, which, h)}
-                          onPointerMove={pipMove}
-                          onPointerUp={pipEnd}
-                          onPointerCancel={pipEnd}
-                          title="Drag to resize"
-                          className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-black bg-sky-400"
-                          style={{ left: HANDLE_PLACES[h].left, top: HANDLE_PLACES[h].top, cursor: HANDLE_PLACES[h].cursor }}
-                        />
-                      ))}
+                      <ResizeHandles onBegin={(e, h) => pipBegin(e, which, h)} onMove={pipMove} onEnd={pipEnd} className="h-3.5 w-3.5 bg-sky-400" />
                     </div>
                   );
                 })}
@@ -919,13 +925,11 @@ export function ThemeDesigner({
                     style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, touchAction: "none" }}
                   >
                     <span className="pointer-events-none absolute left-0 top-0 bg-sky-400 px-1.5 text-[10px] font-semibold text-black">Band</span>
-                    <span
-                      onPointerDown={(e) => bandBegin(e, "size")}
-                      onPointerMove={bandMove}
-                      onPointerUp={bandEnd}
-                      onPointerCancel={bandEnd}
-                      title="Drag to resize"
-                      className="absolute bottom-0 right-0 h-3.5 w-3.5 translate-x-1/2 translate-y-1/2 cursor-nwse-resize rounded-sm border border-black bg-sky-400"
+                    <ResizeHandles
+                      onBegin={(e, h) => bandBegin(e, h)}
+                      onMove={bandMove}
+                      onEnd={bandEnd}
+                      className="h-3.5 w-3.5 bg-sky-400"
                     />
                   </div>
                 );
@@ -951,13 +955,11 @@ export function ThemeDesigner({
                         style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, touchAction: "none" }}
                       >
                         <span className="pointer-events-none absolute -top-4 left-0 bg-amber-300 px-1.5 text-[10px] font-semibold text-black">{label}</span>
-                        <span
-                          onPointerDown={(e) => extraBegin(e, which, "size")}
-                          onPointerMove={extraMove}
-                          onPointerUp={extraEnd}
-                          onPointerCancel={extraEnd}
-                          title="Drag to resize"
-                          className="absolute bottom-0 right-0 h-3 w-3 translate-x-1/2 translate-y-1/2 cursor-nwse-resize rounded-sm border border-black bg-amber-300"
+                        <ResizeHandles
+                          onBegin={(e, h) => extraBegin(e, which, h)}
+                          onMove={extraMove}
+                          onEnd={extraEnd}
+                          className="h-3 w-3 bg-amber-300"
                         />
                       </div>
                     );
@@ -1001,13 +1003,11 @@ export function ThemeDesigner({
                   <span className="pointer-events-none absolute left-0 top-0 max-w-full truncate bg-sky-400 px-1 text-[10px] font-semibold text-black">
                     {l.name}
                   </span>
-                  <span
-                    onPointerDown={(e) => layerBegin(e, l, "size")}
-                    onPointerMove={layerMove}
-                    onPointerUp={layerEnd}
-                    onPointerCancel={layerEnd}
-                    title="Drag to resize"
-                    className="absolute bottom-0 right-0 h-3.5 w-3.5 translate-x-1/2 translate-y-1/2 cursor-nwse-resize rounded-sm border border-black bg-sky-400"
+                  <ResizeHandles
+                    onBegin={(e, h) => layerBegin(e, l, h)}
+                    onMove={layerMove}
+                    onEnd={layerEnd}
+                    className="h-3.5 w-3.5 bg-sky-400"
                   />
                 </div>
               ))}
@@ -1034,7 +1034,7 @@ export function ThemeDesigner({
                 </button>
               </span>
               <span className="text-[11px] text-[var(--v-text-faint)]">
-                {stageMode ? "Saved as you go." : layoutTab === "overlay" ? "Drag the band, the logo or the tag to move them, a corner to resize. Saved as you go." : layoutTab === "pip" ? (cornerMode ? "Drag the video anywhere, any edge or corner to resize. The words move round it. Saved as you go." : "Drag the video and the words to place them, any edge or corner to resize. They snap to the screen's edges and centre, and to each other. Saved as you go.") : "Drag the box to move it, its edges to resize. Saved as you go."}
+                {stageMode ? "Saved as you go." : layoutTab === "overlay" ? "Drag the band, the logo or the tag to move them, any edge or corner to resize. Saved as you go." : layoutTab === "pip" ? (cornerMode ? "Drag the video anywhere, any edge or corner to resize. The words move round it. Saved as you go." : "Drag the video and the words to place them, any edge or corner to resize. They snap to the screen's edges and centre, and to each other. Saved as you go.") : "Drag the box to move it, its edges to resize. Saved as you go."}
               </span>
             </div>
             {!stageMode && layoutTab !== "words" && (
@@ -1361,8 +1361,8 @@ export function ThemeDesigner({
             <Panel id="layers" title="Pictures, video and camera on the slide">
               <div>
               <p className="mb-2 text-[11px] text-[var(--v-text-faint)]">
-                Add a logo, a looping video or a live camera to this theme. Drag each one on the slide to place it and
-                its corner to resize it.
+                Add a logo, a looping video or a live camera to this theme. Drag each one on the slide to place it, and
+                any of its edges or corners to resize it.
               </p>
               <div className="grid grid-cols-3 gap-1">
                 <label className="relative flex cursor-pointer items-center justify-center gap-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-1 py-1.5 text-[11px] hover:border-[var(--v-accent)]">
