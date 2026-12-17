@@ -7,6 +7,9 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- CHANGED: **the theme designer's sample camera is a photo of a preacher on stage** (with a microphone and a Bible), instead of a drawn figure at a lectern, so a side-by-side, corner or lower-third design is seen with a real person in it.
+- CHANGED: **the website's add-ons have one home, the Add-ons page.** The home page no longer repeats them in a band of its own; its menu and "Get the add-ons" button go to `/addons`. Each add-on there now has download buttons for the tablet and phone app (Android and iPad/iPhone) next to Windows, Mac and Linux, and a phone or tablet visitor's own button is highlighted.
+- CHANGED: the landing page's "Scripture beside the preacher" picture and the side-by-side guide video show the preacher photo as the camera. The video's theme part now opens **Vifug Studio** (Settings, **Design in Vifug Studio**), where the theme designer lives.
 - TV 1.2.1: the update check uses the GitHub project's real address (`Letvicdoit/vifug-lyrics`) instead of the old one, which only worked through a redirect.
 - CHANGED: **the guide shows the tablet and phone app's new parts:** the add-ons inside the tablet app, the start page with VLyrics, VTheme and Vlume, and the **Get the app** offer on a phone.
 

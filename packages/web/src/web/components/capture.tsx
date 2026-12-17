@@ -252,28 +252,16 @@ function MediaFileView({ sourceId, fit = "contain", muted = true, audioSource = 
   );
 }
 
-/** A person at a lectern against a stage wash: a camera shot, drawn. */
+/** A preacher on stage: a camera shot, so a design can be seen with a person in it. */
 function SamplePicture() {
   return (
-    <svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
-      <defs>
-        <linearGradient id="vf-sample-bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#1e3a8a" />
-          <stop offset="0.6" stopColor="#4c1d95" />
-          <stop offset="1" stopColor="#0f172a" />
-        </linearGradient>
-        <radialGradient id="vf-sample-spot" cx="0.5" cy="0.35" r="0.5">
-          <stop offset="0" stopColor="#fde68a" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#fde68a" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect width="160" height="90" fill="url(#vf-sample-bg)" />
-      <rect width="160" height="90" fill="url(#vf-sample-spot)" />
-      <circle cx="80" cy="34" r="9" fill="#e5c3a5" />
-      <path d="M58 90 C58 62 66 48 80 48 C94 48 102 62 102 90 Z" fill="#1f2937" />
-      <path d="M76 48 L80 60 L84 48 Z" fill="#f8fafc" />
-      <rect x="64" y="66" width="32" height="24" rx="2" fill="#78350f" />
-    </svg>
+    <img
+      src="/sample-preacher.jpg"
+      alt=""
+      draggable={false}
+      className="absolute inset-0 h-full w-full"
+      style={{ objectFit: "cover", objectPosition: "50% 28%" }}
+    />
   );
 }
 

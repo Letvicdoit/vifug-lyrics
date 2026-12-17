@@ -2,7 +2,8 @@
 // covers it), pictures and videos from Media as a capture, and designing side by side in a
 // theme (drag the camera to a corner; drag the video and the words anywhere; background picture).
 // Needs a video called "Pastor camera" in the media library: the recording sandbox has no
-// camera, so a drawn speaker at a lectern stands in for one. Everything else is the real app.
+// camera, so a photo of a preacher on stage, made into a short clip, stands in for one.
+// Everything else is the real app.
 const { installDesktopStub } = require("./_desktop-stub.cjs");
 const { showCard, hideCard } = require("./_cards-bullets.cjs");
 
@@ -125,12 +126,15 @@ module.exports = {
       run: async (h) => { await h.click(btn(h, /Add and cue to Preview/), { after: 1.2 }); } },
     { caption: "10. Press GO LIVE.", say: "When you are ready, press GO LIVE.",
       run: async (h) => { await h.click(btn(h, /GO LIVE/), { after: 1.2 }); await h.glide(1150, 160, 800); }, minHold: 4 },
-    { caption: "11. To make it the look for every camera, open the Theme designer.",
-      say: "To make it the look for every camera, design it in your theme. Open Settings, then Theme designer.",
+    { caption: "11. To make it the look for every camera, open Vifug Studio.",
+      say: "To make it the look for every camera, design it in your theme. Open Settings, then click Design in Vifug Studio.",
       run: async (h) => {
         await h.click(btn(h, /^Lyrics/), { after: 0.6 });
         await h.click(btn(h, /^Settings$/), { after: 1.0 });
-        await h.click(btn(h, /Theme designer/), { after: 1.0 });
+        // Studio opens in a window of its own; the recording follows it in this one.
+        h.page.context().once("page", (w) => w.close().catch(() => {}));
+        await tap(h, btn(h, /Design in Vifug Studio/), { after: 0.6 });
+        await h.goto("/#/studio", '[aria-label^="Slide canvas"]');
       } },
     { caption: "12. Under Layout, choose Side by side, and the Scripture sample.",
       say: "Under Layout, choose Side by side, and pick Scripture to see a verse.",
