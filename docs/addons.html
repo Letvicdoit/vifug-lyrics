@@ -257,6 +257,7 @@
   .ad-btn { padding: 10px 16px; font-size: 14px; }
   .ad-btn.is-yours { background: var(--c); color: var(--ink); border-color: transparent; font-weight: 700; }
   .ad-small { font-size: 13.5px; color: var(--dim); margin-top: 6px; }
+  .ad-small a { color: var(--c, var(--live)); text-decoration: underline; text-underline-offset: 2px; }
   .ad-guide { margin-top: 18px; font-weight: 600; color: var(--c); font-size: 14.5px; }
   .ad-guide:hover { text-decoration: underline; }
   .how { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 26px; }
@@ -303,7 +304,9 @@
       "downloadUrl": [
         "https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VLyrics-Windows-Setup.exe",
         "https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VLyrics-Mac-Installer.dmg",
-        "https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VLyrics-Linux.AppImage"
+        "https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VLyrics-Linux.AppImage",
+        "https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-android.apk",
+        "https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-ios-unsigned.ipa"
       ],
       "softwareVersion": "1.54.0",
       "offers": {
@@ -339,7 +342,9 @@
       "downloadUrl": [
         "https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VTheme-Windows-Setup.exe",
         "https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VTheme-Mac-Installer.dmg",
-        "https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VTheme-Linux.AppImage"
+        "https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VTheme-Linux.AppImage",
+        "https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-android.apk",
+        "https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-ios-unsigned.ipa"
       ],
       "softwareVersion": "1.54.0",
       "offers": {
@@ -375,7 +380,9 @@
       "downloadUrl": [
         "https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/Vlume-Windows-Setup.exe",
         "https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/Vlume-Mac-Installer.dmg",
-        "https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/Vlume-Linux.AppImage"
+        "https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/Vlume-Linux.AppImage",
+        "https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-android.apk",
+        "https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-ios-unsigned.ipa"
       ],
       "softwareVersion": "1.54.0",
       "offers": {
@@ -447,8 +454,12 @@
         <a class="btn ad-btn" data-os="mac" href="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VLyrics-Mac-Installer.dmg">Mac</a>
         <a class="btn ad-btn" data-os="linux" href="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VLyrics-Linux.AppImage">Linux</a>
       </div>
-      <p class="ad-label">On a phone or tablet</p>
-      <p class="ad-small">Install the Vifug app (<a href="https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-android.apk">Android</a>, <a href="/guide#tablet">iPhone and iPad</a>), choose <b>My Vifug computer</b>, type your Vifug address and pick <b>VLyrics</b>. On a tablet running Vifug by itself, VLyrics is under <b>Add-ons</b>.</p>
+      <p class="ad-label">Download for a phone or tablet</p>
+      <div class="ad-dl">
+        <a class="btn ad-btn" data-os="android" href="https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-android.apk">Android</a>
+        <a class="btn ad-btn" data-os="ios" href="https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-ios-unsigned.ipa">iPad and iPhone</a>
+      </div>
+      <p class="ad-small">This is the Vifug tablet app, with all three add-ons inside. Choose <b>My Vifug computer</b>, type your Vifug address and pick <b>VLyrics</b>; on a tablet running Vifug by itself, VLyrics is under <b>Add-ons</b>. The iPad file is installed with Sideloadly or AltStore: <a href="/download#tablets">how to install it</a>.</p>
       <a class="ad-guide" href="/guide#addon-vlyrics">How to use VLyrics →</a>
     </article>
     <article class="ad-card" id="vtheme" style="--c:#a78bfa">
@@ -464,8 +475,12 @@
         <a class="btn ad-btn" data-os="mac" href="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VTheme-Mac-Installer.dmg">Mac</a>
         <a class="btn ad-btn" data-os="linux" href="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VTheme-Linux.AppImage">Linux</a>
       </div>
-      <p class="ad-label">On a phone or tablet</p>
-      <p class="ad-small">Install the Vifug app (<a href="https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-android.apk">Android</a>, <a href="/guide#tablet">iPhone and iPad</a>), choose <b>My Vifug computer</b>, type your Vifug address and pick <b>VTheme</b>. On a tablet running Vifug by itself, VTheme is under <b>Add-ons</b>.</p>
+      <p class="ad-label">Download for a phone or tablet</p>
+      <div class="ad-dl">
+        <a class="btn ad-btn" data-os="android" href="https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-android.apk">Android</a>
+        <a class="btn ad-btn" data-os="ios" href="https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-ios-unsigned.ipa">iPad and iPhone</a>
+      </div>
+      <p class="ad-small">This is the Vifug tablet app, with all three add-ons inside. Choose <b>My Vifug computer</b>, type your Vifug address and pick <b>VTheme</b>; on a tablet running Vifug by itself, VTheme is under <b>Add-ons</b>. The iPad file is installed with Sideloadly or AltStore: <a href="/download#tablets">how to install it</a>.</p>
       <a class="ad-guide" href="/guide#addon-vtheme">How to use VTheme →</a>
     </article>
     <article class="ad-card" id="vlume" style="--c:#22d3ee">
@@ -481,8 +496,12 @@
         <a class="btn ad-btn" data-os="mac" href="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/Vlume-Mac-Installer.dmg">Mac</a>
         <a class="btn ad-btn" data-os="linux" href="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/Vlume-Linux.AppImage">Linux</a>
       </div>
-      <p class="ad-label">On a phone or tablet</p>
-      <p class="ad-small">Install the Vifug app (<a href="https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-android.apk">Android</a>, <a href="/guide#tablet">iPhone and iPad</a>), choose <b>My Vifug computer</b>, type your Vifug address and pick <b>Vlume</b>. On a tablet running Vifug by itself, Vlume is under <b>Add-ons</b>.</p>
+      <p class="ad-label">Download for a phone or tablet</p>
+      <div class="ad-dl">
+        <a class="btn ad-btn" data-os="android" href="https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-android.apk">Android</a>
+        <a class="btn ad-btn" data-os="ios" href="https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-ios-unsigned.ipa">iPad and iPhone</a>
+      </div>
+      <p class="ad-small">This is the Vifug tablet app, with all three add-ons inside. Choose <b>My Vifug computer</b>, type your Vifug address and pick <b>Vlume</b>; on a tablet running Vifug by itself, Vlume is under <b>Add-ons</b>. The iPad file is installed with Sideloadly or AltStore: <a href="/download#tablets">how to install it</a>.</p>
       <a class="ad-guide" href="/guide#addon-vlume">How to use Vlume →</a>
     </article>
   </div>
@@ -533,7 +552,8 @@
   document.getElementById("year").textContent = new Date().getFullYear();
   // Mark the visitor's own operating system on every card.
   (function () {
-    var ua = navigator.userAgent, os = /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua) ? "mac" : /Linux/i.test(ua) && !/Android/i.test(ua) ? "linux" : null;
+    var ua = navigator.userAgent, ipad = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
+    var os = /Android/i.test(ua) ? "android" : /iPhone|iPad|iPod/i.test(ua) || ipad ? "ios" : /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) ? "mac" : /Linux/i.test(ua) ? "linux" : null;
     if (!os) return;
     document.querySelectorAll('.ad-btn[data-os="' + os + '"]').forEach(function (a) { a.classList.add("is-yours"); });
   })();

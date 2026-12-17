@@ -720,23 +720,6 @@
   .tour-video-title { font-family: var(--font-display); font-weight: 600; font-size: 17px; margin-bottom: 10px; }
   .tour-video-title span { font-family: var(--font-ui, inherit); font-weight: 400; font-size: 13px; color: var(--faint); margin-left: 8px; }
   .tour-video video { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); background: #000; }
-  /* Add-ons band */
-  .lad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 40px; }
-  @media (max-width: 960px) { .lad-grid { grid-template-columns: 1fr; } }
-  .lad-card { display: flex; flex-direction: column; background: var(--sanctuary); border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 18px; padding: 24px 22px 22px; }
-  .lad-top { display: flex; gap: 14px; align-items: center; }
-  .lad-top img { border-radius: 13px; flex: none; }
-  .lad-top h3 { font-family: var(--font-display); font-size: 21px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; margin: 0; }
-  .lad-tag { color: var(--c); font-size: 14px; font-weight: 600; margin: 0; }
-  .lad-blurb { color: var(--dim); font-size: 15px; margin-top: 14px; flex: 1; }
-  .lad-label { margin-top: 18px; font-size: 11.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--faint); }
-  .lad-dl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .lad-btn { padding: 10px 16px; font-size: 14px; }
-  .lad-btn.is-yours { background: var(--c); color: var(--ink); border-color: transparent; font-weight: 700; }
-  .lad-more { margin-top: 16px; font-weight: 600; color: var(--c); font-size: 14.5px; }
-  .lad-more:hover { text-decoration: underline; }
-  .lad-foot { margin-top: 26px; text-align: center; color: var(--dim); font-size: 15px; }
-  .lad-foot a { color: var(--text, #fff); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 </style>
 </head>
 <body>
@@ -756,7 +739,7 @@
         <a href="#tablet">Tablet</a>
         <a href="#wifi">Over Wi-Fi</a>
         <a href="#streaming">Streaming</a>
-        <a href="#addons">Add-ons</a>
+        <a href="/addons">Add-ons</a>
         <a href="/guide">Guide</a>
         <a href="#faq">FAQ</a>
         <a href="/support">Support</a>
@@ -780,7 +763,7 @@
       <a href="/guide">Guide</a>
       <a href="blog/">Blog</a>
       <a href="/download">Download</a>
-      <a href="#addons">Add-ons</a>
+      <a href="/addons">Add-ons</a>
       <a href="#faq">FAQ</a>
       <a href="/support">Support</a>
       <a href="#contact">Contact</a>
@@ -993,7 +976,7 @@
     <div class="show flip">
       <div class="shot" data-aos="fade-up">
         <div class="shot-bar"><i></i><i></i><i></i><span>Live output - Clean card</span></div>
-        <img src="img/app-clean-card.png" width="2880" height="1800" alt="The Clean card layout: a Bible verse and its reference on the left, a camera picture in a rounded frame on the right" loading="lazy" />
+        <img src="img/app-clean-card.jpg" width="2880" height="1800" alt="The Clean card layout: a Bible verse and its reference on the left, the preacher on stage with a microphone and a Bible in a rounded frame on the right" loading="lazy" />
       </div>
       <div class="show-text" data-aos="fade-up" data-aos-delay="80">
         <span class="tag-new">New</span>
@@ -1254,62 +1237,6 @@
   </div>
 </section>
 
-<!-- ===================== ADD-ONS ===================== -->
-<section class="band" id="addons">
-  <div class="wrap">
-    <div class="band-head center">
-      <span class="eyebrow" data-aos="fade-up">Add-ons</span>
-      <h2 data-aos="fade-up" data-aos-delay="60">VLyrics, VTheme and Vlume, as apps of their own</h2>
-      <p data-aos="fade-up" data-aos-delay="120">Three parts of Vifug you can also install on their own. They share Vifug's songs, themes, media and screens. Open one while Vifug is running and it opens inside Vifug; on its own, it runs everything it needs itself.</p>
-    </div>
-    <div class="lad-grid">
-      <article class="lad-card" style="--c:#f59e0b" data-aos="fade-up" data-aos-delay="0">
-        <div class="lad-top">
-          <img src="img/addon-vlyrics.svg" alt="" width="52" height="52" loading="lazy" />
-          <div><h3>VLyrics</h3><p class="lad-tag">Songs a few words at a time</p></div>
-        </div>
-        <p class="lad-blurb">Play any song like a lyric video. Five ready styles, or build your own, then tap along or let the tempo move the words on.</p>
-        <p class="lad-label">Download VLyrics</p>
-        <div class="lad-dl">
-          <a class="btn lad-btn" data-os="windows" href="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VLyrics-Windows-Setup.exe">Windows</a>
-          <a class="btn lad-btn" data-os="mac" href="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VLyrics-Mac-Installer.dmg">Mac</a>
-          <a class="btn lad-btn" data-os="linux" href="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VLyrics-Linux.AppImage">Linux</a>
-        </div>
-        <a class="lad-more" href="/addons#vlyrics">More about VLyrics →</a>
-      </article>
-      <article class="lad-card" style="--c:#a78bfa" data-aos="fade-up" data-aos-delay="80">
-        <div class="lad-top">
-          <img src="img/addon-vtheme.svg" alt="" width="52" height="52" loading="lazy" />
-          <div><h3>VTheme</h3><p class="lad-tag">Design themes and looks</p></div>
-        </div>
-        <p class="lad-blurb">Vifug Studio as an app of its own: themes, VLyrics styles and songs with their own look, saved as files you can carry anywhere.</p>
-        <p class="lad-label">Download VTheme</p>
-        <div class="lad-dl">
-          <a class="btn lad-btn" data-os="windows" href="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VTheme-Windows-Setup.exe">Windows</a>
-          <a class="btn lad-btn" data-os="mac" href="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VTheme-Mac-Installer.dmg">Mac</a>
-          <a class="btn lad-btn" data-os="linux" href="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/VTheme-Linux.AppImage">Linux</a>
-        </div>
-        <a class="lad-more" href="/addons#vtheme">More about VTheme →</a>
-      </article>
-      <article class="lad-card" style="--c:#22d3ee" data-aos="fade-up" data-aos-delay="160">
-        <div class="lad-top">
-          <img src="img/addon-vlume.svg" alt="" width="52" height="52" loading="lazy" />
-          <div><h3>Vlume</h3><p class="lad-tag">Live visuals on the beat</p></div>
-        </div>
-        <p class="lad-blurb">A video mixer for your screens: clips in layers, beat-synced effects and MIDI. Shows on a projector by itself, or under Vifug's words.</p>
-        <p class="lad-label">Download Vlume</p>
-        <div class="lad-dl">
-          <a class="btn lad-btn" data-os="windows" href="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/Vlume-Windows-Setup.exe">Windows</a>
-          <a class="btn lad-btn" data-os="mac" href="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/Vlume-Mac-Installer.dmg">Mac</a>
-          <a class="btn lad-btn" data-os="linux" href="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download/Vlume-Linux.AppImage">Linux</a>
-        </div>
-        <a class="lad-more" href="/addons#vlume">More about Vlume →</a>
-      </article>
-    </div>
-    <p class="lad-foot" data-aos="fade-up">Free for Windows, macOS and Linux, and installable on phones and tablets. <a href="/addons">See all add-ons and how to install them</a></p>
-  </div>
-</section>
-
 <!-- ===================== CTA ===================== -->
 <section class="cta" id="download">
   <div class="wrap">
@@ -1319,7 +1246,7 @@
     <div class="dl-row" style="justify-content:center" data-aos="fade-up" data-aos-delay="180">
       <a class="btn btn-live btn-lg" href="/download">Download Vifug</a>
       <a class="btn btn-lg" href="/guide">Read the guide</a>
-      <a class="btn btn-lg" href="#addons">Get the add-ons</a>
+      <a class="btn btn-lg" href="/addons">Get the add-ons</a>
     </div>
     <div class="install" data-aos="fade-up" data-aos-delay="220">
       <p>Or install from the terminal. macOS and Linux:</p>
@@ -1580,14 +1507,6 @@
     });
   });
 })();
-</script>
-<script>
-  // Add-ons band: mark the visitor's own operating system.
-  (function () {
-    var ua = navigator.userAgent, os = /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua) ? "mac" : /Linux/i.test(ua) && !/Android/i.test(ua) ? "linux" : null;
-    if (!os) return;
-    document.querySelectorAll('.lad-btn[data-os="' + os + '"]').forEach(function (a) { a.classList.add("is-yours"); });
-  })();
 </script>
 </body>
 </html>
