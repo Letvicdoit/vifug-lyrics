@@ -24,6 +24,7 @@ import { useDialog } from "../hooks/use-dialog";
 import type { Theme as ThemeRow, ThemeDraft } from "../hooks/use-songs";
 import { themeToLive, parseTextFrame, parseLayers, TEXT_MOTIONS, LAYER_MOTIONS, type LiveState, type LiveTheme, type TextFrame, type ThemeLayer, type LayerMotion } from "../lib/live-bus";
 import { useMedia } from "../hooks/use-media";
+import { dragBox, round, HANDLE_PLACES, RESIZE_HANDLES, type BoxHandle } from "../lib/box-drag";
 
 /**
  * A visual theme designer: the slide, big, with the box the words sit in drawn
@@ -59,7 +60,7 @@ const sampleIndex = (label: string) => Math.max(0, SAMPLES.findIndex((x) => x.la
 const sampleFor = (purpose: string | null | undefined) =>
   sampleIndex(purpose === "scripture" ? "Scripture" : purpose === "speaker" ? "Speaker" : purpose === "presentation" ? "Slide" : "2 lines");
 
-type Handle = "move" | "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
+type Handle = BoxHandle;
 const HANDLES: { id: Exclude<Handle, "move">; style: React.CSSProperties; cursor: string }[] = [
   { id: "nw", style: { left: 0, top: 0 }, cursor: "nwse-resize" },
   { id: "n", style: { left: "50%", top: 0 }, cursor: "ns-resize" },
@@ -73,13 +74,6 @@ const HANDLES: { id: Exclude<Handle, "move">; style: React.CSSProperties; cursor
 
 const MIN_W = 10;
 const MIN_H = 8;
-const round = (n: number) => Math.round(n * 2) / 2;
-
-/** Pull a value to a guide (edge, centre) when it is within a hair of it. */
-function snap(v: number, guides: number[], reach = 1.2): { v: number; hit: number | null } {
-  for (const g of guides) if (Math.abs(v - g) <= reach) return { v: g, hit: g };
-  return { v, hit: null };
-}
 
 function parseShadow(raw: string | null | undefined): { color: string; blur: number; x: number; y: number } | null {
   if (!raw) return null;
@@ -286,7 +280,7 @@ export function ThemeDesigner({
   const [liveBand, setLiveBand] = useState<PipBox | null>(null);
   // Side by side, placed by hand: the video and the words dragged on the canvas.
   const [livePip, setLivePip] = useState<{ video: PipBox; text: PipBox } | null>(null);
-  const pipDrag = useRef<{ which: "video" | "text"; mode: "move" | "size"; sx: number; sy: number; start: { video: PipBox; text: PipBox } } | null>(null);
+  const pipDrag = useRef<{ which: "video" | "text"; mode: BoxHandle; sx: number; sy: number; start: { video: PipBox; text: PipBox } } | null>(null);
   // Corner style: the video snaps to the corner it is dragged towards, and
   // the words' box (worked out, not dragged) steps aside for it.
   const cornerMode = !!looks.pip?.pipCorner;
@@ -315,7 +309,7 @@ export function ThemeDesigner({
   const pipShown = cornerNow
     ? { video: cornerNow.video, text: cornerNow.text }
     : (livePip ?? pipBoxesOf(looks.pip ?? {}));
-  function pipBegin(e: React.PointerEvent, which: "video" | "text", mode: "move" | "size") {
+  function pipBegin(e: React.PointerEvent, which: "video" | "text", mode: BoxHandle) {
     e.preventDefault();
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -331,19 +325,39 @@ export function ThemeDesigner({
     const dx = ((e.clientX - d.sx) / r.width) * 100;
     const dy = ((e.clientY - d.sy) / r.height) * 100;
     const st = d.start[d.which];
-    const next =
-      d.mode === "move"
-        ? { ...st, x: round(Math.min(100 - st.w, Math.max(0, st.x + dx))), y: round(Math.min(100 - st.h, Math.max(0, st.y + dy))) }
-        : { ...st, w: round(Math.min(100 - st.x, Math.max(10, st.w + dx))), h: round(Math.min(100 - st.y, Math.max(10, st.h + dy))) };
-    setLivePip({ ...d.start, [d.which]: next });
     if (cornerMode) {
-      // The camera goes wherever it is dropped; the words re-flow round it as it moves.
-      setLiveCorner({
-        pipCorner: nearestCorner(next.x + next.w / 2, next.y + next.h / 2),
-        pipCornerSize: d.mode === "size" ? Math.min(0.5, Math.max(0.15, next.w / 100)) : cornerSizeOf(looks.pip ?? {}),
-        pipCornerBox: d.mode === "move" ? next : (looks.pip?.pipCornerBox ?? null),
-      });
+      // The camera keeps its shape: its size follows the edge dragged, and the
+      // corner or edge opposite stays put. Tucked into a corner, it stays there.
+      const res = dragBox(st, d.mode, dx, dy, { minW: 5, minH: 5 });
+      const next = res.box;
+      setGuides({ x: res.guideX, y: res.guideY });
+      if (d.mode === "move") {
+        setLivePip({ ...d.start, video: next });
+        setLiveCorner({ pipCorner: nearestCorner(next.x + next.w / 2, next.y + next.h / 2), pipCornerSize: cornerSizeOf(looks.pip ?? {}), pipCornerBox: next });
+        return;
+      }
+      const ratioWH = st.w / st.h;
+      const wantW = d.mode === "n" || d.mode === "s" ? next.h * ratioWH : next.w;
+      const size = Math.min(0.5, Math.max(0.15, cornerSizeOf(looks.pip ?? {}) * (wantW / st.w)));
+      const own = looks.pip?.pipCornerBox ?? null;
+      let box: PipBox | null = null;
+      if (own) {
+        const sized = cornerLayout({ ...looks.pip, pipCornerSize: size, pipCornerBox: null }, parseTextFrame(row.textFrame)).video;
+        box = {
+          x: round(d.mode.includes("w") ? st.x + st.w - sized.w : st.x),
+          y: round(d.mode.includes("n") ? st.y + st.h - sized.h : st.y),
+          w: sized.w,
+          h: sized.h,
+        };
+      }
+      setLiveCorner({ pipCorner: looks.pip?.pipCorner ?? "br", pipCornerSize: size, pipCornerBox: box });
+      return;
     }
+    // The other box's edges are guides too, so the video and the words line up.
+    const other = d.start[d.which === "video" ? "text" : "video"];
+    const res = dragBox(st, d.mode, dx, dy, { minW: 10, minH: 10, gx: [other.x, other.x + other.w], gy: [other.y, other.y + other.h] });
+    setGuides({ x: res.guideX, y: res.guideY });
+    setLivePip({ ...d.start, [d.which]: res.box });
   }
   function pipEnd(e: React.PointerEvent) {
     if (!pipDrag.current) return;
@@ -354,6 +368,7 @@ export function ThemeDesigner({
     } else if (livePip) setCaptureLook("pip", { pipVideoBox: livePip.video, pipTextBox: livePip.text });
     setLivePip(null);
     setLiveCorner(null);
+    setGuides({ x: null, y: null });
   }
   // Arrow keys nudge a box that has focus; Shift moves it further.
   function pipKey(e: React.KeyboardEvent, which: "video" | "text") {
@@ -589,62 +604,9 @@ export function ThemeDesigner({
     const r = el.getBoundingClientRect();
     const dx = ((e.clientX - d.sx) / r.width) * 100;
     const dy = ((e.clientY - d.sy) / r.height) * 100;
-    let { x, y, w, h } = d.start;
-    const hitX: (number | null)[] = [];
-    const hitY: (number | null)[] = [];
-    const gx = [0, 50, 100];
-    const gy = [0, 50, 100];
-
-    if (d.h === "move") {
-      let nx = d.start.x + dx;
-      let ny = d.start.y + dy;
-      // The box's left, centre and right edges snap to the slide's guides.
-      for (const off of [0, w / 2, w]) {
-        const s = snap(nx + off, gx);
-        if (s.hit !== null) {
-          nx = s.v - off;
-          hitX.push(s.hit);
-          break;
-        }
-      }
-      for (const off of [0, h / 2, h]) {
-        const s = snap(ny + off, gy);
-        if (s.hit !== null) {
-          ny = s.v - off;
-          hitY.push(s.hit);
-          break;
-        }
-      }
-      x = Math.min(100 - w, Math.max(0, nx));
-      y = Math.min(100 - h, Math.max(0, ny));
-    } else {
-      const right = d.start.x + d.start.w;
-      const bottom = d.start.y + d.start.h;
-      if (d.h.includes("w")) {
-        const s = snap(Math.min(right - MIN_W, Math.max(0, d.start.x + dx)), gx);
-        x = s.v;
-        w = right - x;
-        if (s.hit !== null) hitX.push(s.hit);
-      }
-      if (d.h.includes("e")) {
-        const s = snap(Math.max(x + MIN_W, Math.min(100, right + dx)), gx);
-        w = s.v - x;
-        if (s.hit !== null) hitX.push(s.hit);
-      }
-      if (d.h.includes("n")) {
-        const s = snap(Math.min(bottom - MIN_H, Math.max(0, d.start.y + dy)), gy);
-        y = s.v;
-        h = bottom - y;
-        if (s.hit !== null) hitY.push(s.hit);
-      }
-      if (d.h.includes("s")) {
-        const s = snap(Math.max(y + MIN_H, Math.min(100, bottom + dy)), gy);
-        h = s.v - y;
-        if (s.hit !== null) hitY.push(s.hit);
-      }
-    }
-    setLive({ x: round(x), y: round(y), w: round(w), h: round(h) });
-    setGuides({ x: hitX[0] ?? null, y: hitY[0] ?? null });
+    const res = dragBox(d.start, d.h, dx, dy, { minW: MIN_W, minH: MIN_H });
+    setLive(res.box);
+    setGuides({ x: res.guideX, y: res.guideY });
   }
 
   function end() {
@@ -893,6 +855,8 @@ export function ThemeDesigner({
                   }}
                 />
               ) : null}
+              {!stageMode && layoutTab === "pip" && guides.x !== null && <span className="pointer-events-none absolute inset-y-0 z-10 w-px bg-[var(--v-accent)]" style={{ left: `${guides.x}%` }} />}
+              {!stageMode && layoutTab === "pip" && guides.y !== null && <span className="pointer-events-none absolute inset-x-0 z-10 h-px bg-[var(--v-accent)]" style={{ top: `${guides.y}%` }} />}
               {!stageMode && layoutTab === "pip" &&
                 (["video", "text"] as const).map((which) => {
                   const b = pipShown[which];
@@ -913,7 +877,7 @@ export function ThemeDesigner({
                       key={which}
                       role="group"
                       tabIndex={0}
-                      aria-label={cornerMode ? "Video. Drag it anywhere, arrow keys to nudge." : `${label} box. Drag to move, arrow keys to nudge.`}
+                      aria-label={cornerMode ? "Video. Drag it anywhere, its edges or corners to resize, arrow keys to nudge." : `${label} box. Drag to move, its edges or corners to resize, arrow keys to nudge.`}
                       onPointerDown={(e) => pipBegin(e, which, "move")}
                       onPointerMove={pipMove}
                       onPointerUp={pipEnd}
@@ -923,14 +887,19 @@ export function ThemeDesigner({
                       style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, touchAction: "none" }}
                     >
                       <span className="pointer-events-none absolute left-0 top-0 bg-sky-400 px-1.5 text-[10px] font-semibold text-black">{label}</span>
-                      <span
-                        onPointerDown={(e) => pipBegin(e, which, "size")}
-                        onPointerMove={pipMove}
-                        onPointerUp={pipEnd}
-                        onPointerCancel={pipEnd}
-                        title="Drag to resize"
-                        className="absolute bottom-0 right-0 h-3.5 w-3.5 translate-x-1/2 translate-y-1/2 cursor-nwse-resize rounded-sm border border-black bg-sky-400"
-                      />
+                      {RESIZE_HANDLES.map((h) => (
+                        <span
+                          key={h}
+                          data-handle={h}
+                          onPointerDown={(e) => pipBegin(e, which, h)}
+                          onPointerMove={pipMove}
+                          onPointerUp={pipEnd}
+                          onPointerCancel={pipEnd}
+                          title="Drag to resize"
+                          className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-black bg-sky-400"
+                          style={{ left: HANDLE_PLACES[h].left, top: HANDLE_PLACES[h].top, cursor: HANDLE_PLACES[h].cursor }}
+                        />
+                      ))}
                     </div>
                   );
                 })}
@@ -1065,7 +1034,7 @@ export function ThemeDesigner({
                 </button>
               </span>
               <span className="text-[11px] text-[var(--v-text-faint)]">
-                {stageMode ? "Saved as you go." : layoutTab === "overlay" ? "Drag the band, the logo or the tag to move them, a corner to resize. Saved as you go." : layoutTab === "pip" ? (cornerMode ? "Drag the video anywhere, its handle to resize. The words move round it. Saved as you go." : "Drag the video and the words to place them, the corner to resize. Saved as you go.") : "Drag the box to move it, its edges to resize. Saved as you go."}
+                {stageMode ? "Saved as you go." : layoutTab === "overlay" ? "Drag the band, the logo or the tag to move them, a corner to resize. Saved as you go." : layoutTab === "pip" ? (cornerMode ? "Drag the video anywhere, any edge or corner to resize. The words move round it. Saved as you go." : "Drag the video and the words to place them, any edge or corner to resize. They snap to the screen's edges and centre, and to each other. Saved as you go.") : "Drag the box to move it, its edges to resize. Saved as you go."}
               </span>
             </div>
             {!stageMode && layoutTab !== "words" && (
