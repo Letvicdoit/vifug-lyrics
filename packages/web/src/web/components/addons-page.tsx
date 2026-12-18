@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Apple, Download, ExternalLink, Monitor, Smartphone, X } from "lucide-react";
-import { ADDONS, addonDownload, openAddon, type Addon } from "../lib/addons";
+import { ADDONS, addonDownload, addonOn, openAddon, type Addon } from "../lib/addons";
+import { useSettings, useUpdateSettings } from "../hooks/use-settings";
 import { useDesktop } from "../hooks/use-desktop";
 import { useNetworkOrigin } from "../hooks/use-network-origin";
 import { isTabletShell } from "../lib/tablet-shell";
@@ -69,15 +70,32 @@ function AddonCard({ addon: a, phoneUrl, inApp = false }: { addon: Addon; phoneU
       <Icon className="h-3.5 w-3.5" aria-hidden /> {label}
     </a>
   );
+  // Whether this add-on is part of this Vifug (Settings › Add-ons): one left
+  // out is hidden from the menus but can still be opened from here.
+  const { data: settings } = useSettings();
+  const update = useUpdateSettings();
+  const on = addonOn(settings, a.id);
   return (
-    <article className="flex flex-col rounded-xl border border-[var(--v-border)] bg-[var(--v-surface-2)] p-4">
+    <article className={`flex flex-col rounded-xl border border-[var(--v-border)] bg-[var(--v-surface-2)] p-4 ${on ? "" : "opacity-75"}`}>
       <div className="flex items-center gap-3">
-        <img src={a.icon} alt="" className="h-11 w-11 rounded-xl" />
-        <div>
+        <img src={a.icon} alt="" className={`h-11 w-11 rounded-xl ${on ? "" : "grayscale"}`} />
+        <div className="min-w-0 flex-1">
           <h3 className="text-base font-semibold tracking-tight">{a.name}</h3>
           <p className="text-[12px]" style={{ color: a.color }}>{a.tagline}</p>
         </div>
       </div>
+      {settings && (
+        <label className="mt-3 flex min-h-9 cursor-pointer items-center gap-2 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 text-[13px]">
+          <input
+            type="checkbox"
+            checked={on}
+            onChange={(e) => update.mutate({ ...settings, addons: { ...(settings.addons ?? {}), [a.id]: e.target.checked } })}
+            style={{ accentColor: a.color }}
+          />
+          <span className="font-medium">Include in my Vifug</span>
+          <span className="ml-auto text-[11px] text-[var(--v-text-faint)]">{on ? "In the menus" : "Hidden"}</span>
+        </label>
+      )}
       <p className="mt-3 flex-1 text-[13px] leading-relaxed text-[var(--v-text-dim)]">{a.blurb}</p>
       <button
         type="button"

@@ -175,6 +175,12 @@ export type AppSettings = {
   /** The country the app is used in ("NG"). Missing or null: worked out from the time zone. */
   country?: string | null;
   /**
+   * Which add-ons this Vifug has: VLyrics, VTheme (Vifug Studio) and Vlume.
+   * Chosen in the Windows installer or the welcome dialog, and in Settings →
+   * Add-ons. One left out is gone from the menus; a missing entry is on.
+   */
+  addons?: Partial<Record<"vlyrics" | "vtheme" | "vlume", boolean>> | null;
+  /**
    * Operator-set lyric display overrides layered over the active theme
    * (background/text color, font family/size/weight, alignment).
    * Any field left null/undefined inherits the theme.

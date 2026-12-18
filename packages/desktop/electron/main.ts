@@ -384,6 +384,69 @@ ipcMain.handle("addon:open", (_e, id: unknown) => {
 });
 
 /*
+ * Which add-ons this Vifug has. Chosen in the Windows installer (written to
+ * addons-choice.json beside Vifug.exe, see build/installer.nsh), on first run
+ * elsewhere, and in Settings → Add-ons later; kept in the app's settings, which
+ * report it here so the Window menu and the taskbar / Dock menu show only those.
+ */
+let enabledAddons: Record<AddonId, boolean> = { vlyrics: true, vtheme: true, vlume: true };
+
+ipcMain.handle("addons:install-choice", () => {
+  try {
+    const raw = JSON.parse(fsSync.readFileSync(path.join(path.dirname(process.execPath), "addons-choice.json"), "utf8")) as Record<string, unknown>;
+    const out: Partial<Record<AddonId, boolean>> = {};
+    for (const id of Object.keys(ADDONS) as AddonId[]) if (typeof raw[id] === "boolean") out[id] = raw[id] as boolean;
+    return Object.keys(out).length ? out : null;
+  } catch {
+    return null; // not chosen in an installer: a Mac, Linux, an update, or an older installer
+  }
+});
+
+ipcMain.handle("addons:set", (_e, on: unknown) => {
+  if (!on || typeof on !== "object") return;
+  const next = { ...enabledAddons };
+  for (const id of Object.keys(ADDONS) as AddonId[]) {
+    const v = (on as Record<string, unknown>)[id];
+    if (typeof v === "boolean") next[id] = v;
+  }
+  const first = !addonsReported;
+  addonsReported = true;
+  if ((Object.keys(next) as AddonId[]).every((id) => next[id] === enabledAddons[id])) return;
+  enabledAddons = next;
+  buildAppMenu();
+  addStudioShortcuts();
+  // Changed in Settings › Add-ons (not just reported at start-up): the
+  // Start-menu icons the installer made follow it.
+  if (!first) syncAddonStartIcons();
+});
+
+let addonsReported = false;
+
+/** Start-menu icons for the add-ons (Windows, Vifug's own install): see build/installer.nsh. */
+const START_ICONS: Record<AddonId, { name: string; flag: string }> = {
+  vlyrics: { name: "Vifug VLyrics", flag: "--vlyrics" },
+  vtheme: { name: "Vifug Studio", flag: "--studio" },
+  vlume: { name: "Vifug Vlume", flag: "--vlume" },
+};
+
+function syncAddonStartIcons() {
+  if (process.platform !== "win32" || !app.isPackaged || BUILT_AS || !process.env.APPDATA) return;
+  const dir = path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs");
+  for (const id of Object.keys(START_ICONS) as AddonId[]) {
+    const file = path.join(dir, `${START_ICONS[id].name}.lnk`);
+    try {
+      if (enabledAddons[id]) {
+        shell.writeShortcutLink(file, "create", { target: process.execPath, args: START_ICONS[id].flag, icon: process.execPath, iconIndex: 0 });
+      } else if (fsSync.existsSync(file)) {
+        fsSync.unlinkSync(file);
+      }
+    } catch {
+      /* best effort: the menus inside Vifug follow the choice either way */
+    }
+  }
+}
+
+/*
  * .vtheme and .vsong files opened with Vifug - double-clicked in Explorer or a
  * file manager (they arrive on the command line), or in Finder (open-file,
  * which can come before the app is ready). Each is read and handed to the
@@ -518,9 +581,12 @@ function buildAppMenu() {
         },
         { label: "Cast to a TV or Device…", click: () => sendMenuAction("cast") },
         { type: "separator" },
-        { label: "VTheme (Vifug Studio)", accelerator: `${cmdOrCtrl}+Shift+D`, click: () => openStudioWindow() },
-        { label: "VLyrics", click: () => openAddonWindow("vlyrics") },
-        { label: "Vlume Visuals", click: () => openAddonWindow("vlume") },
+        // The add-ons this Vifug has (Settings → Add-ons).
+        ...(enabledAddons.vtheme
+          ? [{ label: "VTheme (Vifug Studio)", accelerator: `${cmdOrCtrl}+Shift+D`, click: () => openStudioWindow() }]
+          : []),
+        ...(enabledAddons.vlyrics ? [{ label: "VLyrics", click: () => openAddonWindow("vlyrics") }] : []),
+        ...(enabledAddons.vlume ? [{ label: "Vlume Visuals", click: () => openAddonWindow("vlume") }] : []),
         { type: "separator" },
         { role: "minimize" },
         { role: "close" },
@@ -1480,7 +1546,7 @@ function addStudioShortcuts() {
   try {
     if (process.platform === "win32") {
       app.setUserTasks(
-        (Object.keys(ADDONS) as AddonId[]).map((id) => ({
+        (Object.keys(ADDONS) as AddonId[]).filter((id) => enabledAddons[id]).map((id) => ({
           program: process.execPath,
           arguments: `--${id}`,
           iconPath: process.execPath,
@@ -1491,7 +1557,9 @@ function addStudioShortcuts() {
       );
     } else if (process.platform === "darwin") {
       app.dock?.setMenu(
-        Menu.buildFromTemplate((Object.keys(ADDONS) as AddonId[]).map((id) => ({ label: ADDONS[id].title, click: () => openAddonWindow(id) }))),
+        Menu.buildFromTemplate(
+          (Object.keys(ADDONS) as AddonId[]).filter((id) => enabledAddons[id]).map((id) => ({ label: ADDONS[id].title, click: () => openAddonWindow(id) })),
+        ),
       );
     }
   } catch (err) {

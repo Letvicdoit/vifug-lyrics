@@ -2335,7 +2335,7 @@ export default function OperatorPage() {
       )}
       {settings?.firstRun && (
         <WelcomeDialog
-          onChoose={async (keepLibrary, linesPerSlide, chosenMode) => {
+          onChoose={async (keepLibrary, linesPerSlide, chosenMode, addons) => {
             // See welcomeShownAtRef above - reject anything faster than a
             // human could actually read and click.
             const shownAt = welcomeShownAtRef.current;
@@ -2356,7 +2356,7 @@ export default function OperatorPage() {
               await fetch("/api/songs/starter-pack", { method: "POST" }).catch(() => {});
               qc.invalidateQueries({ queryKey: ["songs"] });
             }
-            patchSettings({ firstRun: false, linesPerSlide, appMode: chosenMode });
+            patchSettings({ firstRun: false, linesPerSlide, appMode: chosenMode, addons });
           }}
         />
       )}

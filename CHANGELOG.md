@@ -7,6 +7,13 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.57.0] — 2026-12-18
+
+- Tablet 2.15.0: Settings has VTheme and Add-ons sections in the tablet app too, and the welcome questions ask which add-ons to show.
+- NEW: **choose which add-ons come with Vifug.** The Windows installer has a **Choose your add-ons** page with VLyrics, VTheme (Vifug Studio) and Vlume, all ticked: each one kept gets its place in Vifug's menus and its own Start-menu icon. On a Mac and Linux the welcome questions ask the same on first run. **Settings → Add-ons**, or the **Include in my Vifug** tick on each Add-ons card, changes it later. An add-on left out is only hidden from the menus, Settings and the taskbar or Dock menu; nothing is removed, and ticking it again brings it back.
+- FIXED: **VTheme is back in the Settings menu**, beside VLyrics: **Settings → VTheme** opens the theme designer (Vifug Studio), or opens it on Lyric looks.
+- FIXED: **the website's language menu is readable**: light text on a dark box, wider, with a dark list of languages. On a phone it sits inside the ☰ menu, and in the longer languages the top menu folds into ☰ a little sooner so nothing runs off the edge.
+
 ## [1.56.1] — 2026-12-18
 
 - Tablet 2.14.1: the same language menu in the tablet app's VLyrics, VTheme and Vlume.

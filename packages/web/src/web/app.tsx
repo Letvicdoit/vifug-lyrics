@@ -18,6 +18,7 @@ import { CustomFontFaces } from "./hooks/use-fonts";
 import { AgentFeedback } from "@runablehq/website-runtime";
 import { useTabletDisplay } from "./hooks/use-tablet-display";
 import { LanguageSync } from "./components/language-sync";
+import { AddonsSync } from "./components/addon-settings";
 
 function App() {
   useTabletDisplay();
@@ -27,6 +28,7 @@ function App() {
       <CustomFontFaces />
       <StudioSync />
       <LanguageSync />
+      <AddonsSync />
       <Switch>
         <Route path="/" component={Index} />
         <Route path="/projector" component={ProjectorPage} />
