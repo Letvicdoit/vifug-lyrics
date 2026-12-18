@@ -222,11 +222,11 @@ export type BibleRef = { versionId: string; code: string; chapter: number; verse
 export type CaptureLooks = {
   overlay?: Pick<
     NonNullable<LiveCapture>,
-    "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayTextVerticalPos" | "overlayTextAlign" | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox"
+    "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayTextVerticalPos" | "overlayTextAlign" | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
   >;
   pip?: Pick<
     NonNullable<LiveCapture>,
-    "pipVideoSide" | "pipVideoWidth" | "pipClean" | "pipBroadcast" | "pipAccent" | "pipTopText" | "pipBottomText" | "pipRefAlign" | "pipRefPos" | "pipBgColor" | "pipBgImage" | "pipVideoBox" | "pipTextBox" | "pipCorner" | "pipCornerSize" | "pipCornerShape" | "pipFrame" | "pipCornerBox" | "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox"
+    "pipVideoSide" | "pipVideoWidth" | "pipClean" | "pipBroadcast" | "pipAccent" | "pipTopText" | "pipBottomText" | "pipRefAlign" | "pipRefPos" | "pipBgColor" | "pipBgImage" | "pipVideoBox" | "pipTextBox" | "pipCorner" | "pipCornerSize" | "pipCornerShape" | "pipFrame" | "pipCornerBox" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
   >;
 };
 
@@ -327,9 +327,24 @@ export type LiveCapture = {
   pipCornerBox?: PipBox | null;
   /** Corner: a coloured ring round the video. Absent = none. */
   pipFrame?: string | null;
+  /**
+   * pip "Slide cards" style: the video beside the slide drawn as a card in the
+   * theme's own look (its background and layers), as on the main screen, over
+   * pipBgImage / pipBgColor. With pipSecondVersion a second card is stacked
+   * under it: a Bible verse in that translation, or a song's translation.
+   */
+  pipCards?: boolean;
+  /**
+   * Slide cards: the second card. A Bible version id shows the verse in that
+   * translation (a song shows its own translation lines); absent = one card.
+   */
+  pipSecondVersion?: string | null;
   /** Side by side and lower third: a logo (media library picture) shown on top, in brandLogoBox. */
   brandLogo?: string | null;
   brandLogoBox?: PipBox | null;
+  /** Side by side and lower third: a second logo, e.g. the event's beside the church's, in brandLogo2Box. */
+  brandLogo2?: string | null;
+  brandLogo2Box?: PipBox | null;
   /** Side by side and lower third: a short label on top (e.g. "LIVE", the service name), in brandTagBox. */
   brandTag?: string | null;
   /** The tag's colour. Absent = red. */

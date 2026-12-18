@@ -11,7 +11,12 @@ import { MAIN_SCREEN } from "../lib/screens";
 import { StageView } from "./stage-view";
 import { CaptureStage } from "./capture-stage";
 import { LowerThirdStyle, SAMPLE_SOURCE } from "./capture";
-import { SideBySideStyle, cornerLayout, cornerSizeOf, logoBoxOf, nearestCorner, pipBoxesOf, tagBoxOf } from "./side-by-side-style";
+import { SideBySideStyle, cornerLayout, cornerSizeOf, logo2BoxOf, logoBoxOf, nearestCorner, pipBoxesOf, tagBoxOf } from "./side-by-side-style";
+
+/** What sits on top of side by side and the lower third: two logos and a tag. */
+type Extra = "logo" | "logo2" | "tag";
+const EXTRA_BOX = { logo: "brandLogoBox", logo2: "brandLogo2Box", tag: "brandTagBox" } as const;
+const EXTRA_URL = { logo: "brandLogo", logo2: "brandLogo2", tag: "brandTag" } as const;
 import { useCaptureList } from "../lib/capture-list";
 import { parseCaptureLooks, type CaptureLooks, type PipBox } from "../lib/live-bus";
 import type { StageDisplayPayload } from "../lib/stage-display";
@@ -296,7 +301,7 @@ export function ThemeDesigner({
     delete next[k];
     change({ captureLooks: Object.keys(next).length ? JSON.stringify(next) : null });
   };
-  const [liveExtra, setLiveExtra] = useState<{ which: "logo" | "tag"; box: PipBox } | null>(null);
+  const [liveExtra, setLiveExtra] = useState<{ which: Extra; box: PipBox } | null>(null);
   // The lower third band, dragged and resized on the canvas.
   const [liveBand, setLiveBand] = useState<PipBox | null>(null);
   // Side by side, placed by hand: the video and the words dragged on the canvas.
@@ -321,7 +326,7 @@ export function ThemeDesigner({
       : looks;
   const k2: "overlay" | "pip" = layoutTab === "overlay" ? "overlay" : "pip";
   const withExtra: CaptureLooks = liveExtra
-    ? { ...baseShownLooks, [k2]: { ...baseShownLooks[k2], [liveExtra.which === "logo" ? "brandLogoBox" : "brandTagBox"]: liveExtra.box } }
+    ? { ...baseShownLooks, [k2]: { ...baseShownLooks[k2], [EXTRA_BOX[liveExtra.which]]: liveExtra.box } }
     : baseShownLooks;
   const shownLooks: CaptureLooks = liveBand
     ? { ...withExtra, overlay: { ...withExtra.overlay, overlayBandPos: { x: liveBand.x, y: liveBand.y }, overlayWidthPct: liveBand.w, overlayHeightPct: liveBand.h } }
@@ -413,13 +418,19 @@ export function ThemeDesigner({
   }
 
   // The logo and tag over side by side: dragged and resized like the boxes above.
-  const extraDrag = useRef<{ which: "logo" | "tag"; mode: BoxHandle; sx: number; sy: number; start: PipBox } | null>(null);
-  const extraKey = (w: "logo" | "tag") => (w === "logo" ? "brandLogoBox" : "brandTagBox");
+  const extraDrag = useRef<{ which: Extra; mode: BoxHandle; sx: number; sy: number; start: PipBox } | null>(null);
+  const extraKey = (w: Extra) => EXTRA_BOX[w];
   // The logo and tag belong to the layout being designed: side by side or lower third.
   const extraLayout: "overlay" | "pip" = layoutTab === "overlay" ? "overlay" : "pip";
-  const extraBox = (w: "logo" | "tag") =>
-    liveExtra?.which === w ? liveExtra.box : w === "logo" ? logoBoxOf(looks[extraLayout] ?? {}) : tagBoxOf(looks[extraLayout] ?? {});
-  function extraBegin(e: React.PointerEvent, which: "logo" | "tag", mode: BoxHandle) {
+  const extraBox = (w: Extra) =>
+    liveExtra?.which === w
+      ? liveExtra.box
+      : w === "logo"
+        ? logoBoxOf(looks[extraLayout] ?? {})
+        : w === "logo2"
+          ? logo2BoxOf(looks[extraLayout] ?? {})
+          : tagBoxOf(looks[extraLayout] ?? {});
+  function extraBegin(e: React.PointerEvent, which: Extra, mode: BoxHandle) {
     e.preventDefault();
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -446,11 +457,11 @@ export function ThemeDesigner({
     setLiveExtra(null);
     setGuides({ x: null, y: null });
   }
-  function extraKeyDown(e: React.KeyboardEvent, which: "logo" | "tag") {
+  function extraKeyDown(e: React.KeyboardEvent, which: Extra) {
     if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
       e.stopPropagation();
-      setCaptureLook(extraLayout, which === "logo" ? { brandLogo: null } : { brandTag: null });
+      setCaptureLook(extraLayout, { [EXTRA_URL[which]]: null });
       canvasRef.current?.focus({ preventScroll: true });
       return;
     }
@@ -935,11 +946,11 @@ export function ThemeDesigner({
                 );
               })()}
               {!stageMode && (layoutTab === "pip" || layoutTab === "overlay") &&
-                (["logo", "tag"] as const)
-                  .filter((w) => (w === "logo" ? looks[extraLayout]?.brandLogo : looks[extraLayout]?.brandTag))
+                (["logo", "logo2", "tag"] as const)
+                  .filter((w) => looks[extraLayout]?.[EXTRA_URL[w]])
                   .map((which) => {
                     const b = extraBox(which);
-                    const label = which === "logo" ? "Logo" : "Tag";
+                    const label = which === "logo" ? "Logo" : which === "logo2" ? "Second logo" : "Tag";
                     return (
                       <div
                         key={which}

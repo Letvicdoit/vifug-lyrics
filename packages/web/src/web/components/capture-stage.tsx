@@ -1,4 +1,4 @@
-import { cornerLayout, cornerVideoShape, isLight, logoBoxOf, pipBoxesOf, pipIsFree, tagBoxOf } from "./side-by-side-style";
+import { cardBoxes, cornerLayout, cornerVideoShape, isLight, logo2BoxOf, logoBoxOf, pipBoxesOf, pipIsFree, tagBoxOf } from "./side-by-side-style";
 import { SlideRender } from "./slide-render";
 import { CaptureView } from "./capture";
 import { withThemeLook, type LiveState, type LiveCapture } from "../lib/live-bus";
@@ -151,7 +151,7 @@ function Nameplate({ nameplate, scale }: { nameplate: NonNullable<LiveCapture>["
  */
 export function CaptureStage(props: React.ComponentProps<typeof CaptureStageBody>) {
   const capture = withThemeLook(props.state.capture, props.state.theme);
-  if ((capture?.layout !== "pip" && capture?.layout !== "overlay") || (!capture.brandLogo && !capture.brandTag)) return <CaptureStageBody {...props} />;
+  if ((capture?.layout !== "pip" && capture?.layout !== "overlay") || (!capture.brandLogo && !capture.brandLogo2 && !capture.brandTag)) return <CaptureStageBody {...props} />;
   return (
     <>
       <CaptureStageBody {...props} />
@@ -163,6 +163,7 @@ export function CaptureStage(props: React.ComponentProps<typeof CaptureStageBody
 /** A logo and a tag over a side-by-side or lower-third picture. */
 function PipExtras({ capture }: { capture: NonNullable<LiveCapture> }) {
   const logo = useMediaUrl(capture.brandLogo);
+  const logo2 = useMediaUrl(capture.brandLogo2);
   const at = (b: { x: number; y: number; w: number; h: number }): React.CSSProperties => ({
     position: "absolute",
     left: `${b.x}%`,
@@ -176,6 +177,9 @@ function PipExtras({ capture }: { capture: NonNullable<LiveCapture> }) {
     <div style={{ position: "absolute", inset: 0, containerType: "size", pointerEvents: "none" }}>
       {capture.brandLogo && logo && (
         <img src={logo} alt="" style={{ ...at(logoBoxOf(capture)), objectFit: "contain" }} />
+      )}
+      {capture.brandLogo2 && logo2 && (
+        <img src={logo2} alt="" style={{ ...at(logo2BoxOf(capture)), objectFit: "contain" }} />
       )}
       {capture.brandTag && (
         <div
@@ -316,6 +320,12 @@ function CaptureStageBody({
         {nameplate}
       </div>
     );
+  }
+
+  // Slide cards: the video beside the slide as the main screen shows it, and
+  // optionally a second card under it in another translation.
+  if (capture.pipCards) {
+    return <SlideCards capture={capture} state={state} av={av} playAudio={playAudio} nameplate={nameplate} />;
   }
 
   // Placed by hand: the video and the words wherever they were dragged,
@@ -538,6 +548,63 @@ function CaptureStageBody({
           playAudio={playAudio}
         />
       </div>
+      {nameplate}
+    </div>
+  );
+}
+
+/**
+ * Slide cards: the video in its box (the style's, or where it was dragged),
+ * and the slide drawn as a card in the theme's own look - its background,
+ * pictures and text box - in the words' box. With a second card asked for, a
+ * Bible verse is drawn again in that translation, or a song's translation
+ * lines get the second card; anything else keeps one card.
+ */
+function SlideCards({
+  capture,
+  state,
+  av,
+  playAudio,
+  nameplate,
+}: {
+  capture: NonNullable<LiveCapture>;
+  state: LiveState;
+  av: Omit<React.ComponentProps<typeof CaptureView>, "sourceId" | "fit">;
+  playAudio?: boolean;
+  nameplate: React.ReactNode;
+}) {
+  const wanted = capture.pipSecondVersion ?? null;
+  const translated = useBandTranslation(state, wanted);
+  const songTranslation = !!wanted && state.kind !== "bible" && state.translationLines.length > 0;
+  const cards: LiveState[] = songTranslation
+    ? [
+        { ...state, translationLines: [] },
+        { ...state, sourceLines: state.translationLines, sourceRuns: undefined, translationLines: [] },
+      ]
+    : translated !== state
+      ? [state, translated]
+      : [state];
+  const { video: vb, text: tb } = pipBoxesOf(capture);
+  const at = (b: { x: number; y: number; w: number; h: number }): React.CSSProperties => ({
+    position: "absolute",
+    left: `${b.x}%`,
+    top: `${b.y}%`,
+    width: `${b.w}%`,
+    height: `${b.h}%`,
+  });
+  // The camera fills its box unless the capture was given a shape of its own.
+  const filled = capture.shape ? capture : { ...capture, shape: { fit: "cover" as const } };
+  return (
+    <div style={{ position: "absolute", inset: 0, background: capture.pipBgColor || "linear-gradient(135deg, #0f3b4a, #1b1530)", containerType: "size" }}>
+      <PipBackdrop url={capture.pipBgImage} />
+      <div style={{ ...at(vb), overflow: "hidden", background: "#000", boxShadow: "0 0.6cqw 2cqw rgba(0,0,0,0.45)" }}>
+        <ShapedVideo capture={filled} av={av} />
+      </div>
+      {cardBoxes(tb, cards.length).map((b, i) => (
+        <div key={i} style={{ ...at(b), overflow: "hidden", containerType: "size", boxShadow: "0 0.6cqw 2cqw rgba(0,0,0,0.45)" }}>
+          <SlideRender state={cards[i]!} scale playAudio={playAudio && i === 0} />
+        </div>
+      ))}
       {nameplate}
     </div>
   );

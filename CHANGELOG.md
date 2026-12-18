@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **Slide cards, a side-by-side style for a broadcast in two languages.** The camera sits on one side and the slide on the other as a card in the theme's own look, as the main screen shows it. Choose a **Second card** translation and a Bible verse shows again on a second card below it in that translation, with its own reference (a song with a translation shows the translation there). A background picture fills the frame, and the style leaves a band along the top for logos. Like every side-by-side style it can be designed in Vifug Studio, where the camera and the cards can be dragged and resized.
+- NEW: **a second logo on side by side and the lower third**, for example the event's beside the church's. Pick it under **Logo and tag**; in Vifug Studio drag and resize it like the first.
 ## [1.55.0] — 2026-12-17
 
 - Tablet 2.13.0: the theme designer changes below, and the preacher sample picture, in the tablet app's VTheme.
