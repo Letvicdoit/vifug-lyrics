@@ -17,6 +17,7 @@ import { Provider } from "./components/provider";
 import { CustomFontFaces } from "./hooks/use-fonts";
 import { AgentFeedback } from "@runablehq/website-runtime";
 import { useTabletDisplay } from "./hooks/use-tablet-display";
+import { LanguageSync } from "./components/language-sync";
 
 function App() {
   useTabletDisplay();
@@ -25,6 +26,7 @@ function App() {
       {/* The operator's own fonts, registered on every surface that draws words. */}
       <CustomFontFaces />
       <StudioSync />
+      <LanguageSync />
       <Switch>
         <Route path="/" component={Index} />
         <Route path="/projector" component={ProjectorPage} />

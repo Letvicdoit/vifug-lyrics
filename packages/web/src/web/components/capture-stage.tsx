@@ -4,7 +4,7 @@ import { CaptureView } from "./capture";
 import { withThemeLook, type LiveState, type LiveCapture } from "../lib/live-bus";
 import { shapeRatio } from "../lib/capture-shape";
 import { useMediaUrl } from "../hooks/use-media-url";
-import { useBibleManifest, useChapter, versionAbbr } from "../hooks/use-bible";
+import { bookName, useBibleManifest, useChapter, versionAbbr, type BibleManifest } from "../hooks/use-bible";
 import { passageLines } from "../lib/bible-passage";
 import { useAudioOutputMuted } from "../hooks/use-audio-output";
 
@@ -667,8 +667,17 @@ function useBandTranslation(state: LiveState, versionId: string | null | undefin
     sourceRuns: undefined,
     translationLines: [],
     songTitle: versionAbbr(version),
+    // "John 3:16" becomes "Jean 3:16" when the translation has its own book names.
+    sectionLabel: localReference(state.sectionLabel, manifest.data, ref!.code, ref!.versionId, version.id),
     bibleRef: { ...ref!, versionId: version.id },
   };
+}
+
+/** A reference with its book name swapped for the name in another version's language. */
+function localReference(label: string, manifest: BibleManifest | undefined, code: string, from: string, to: string): string {
+  const was = bookName(manifest, code, from);
+  const now = bookName(manifest, code, to);
+  return was !== now && label.startsWith(was) ? now + label.slice(was.length) : label;
 }
 
 /** The words on the lower third band: the slide, with a verse's translation and reference as the band asks. */

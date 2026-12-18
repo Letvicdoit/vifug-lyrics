@@ -109,6 +109,7 @@ import { ResizeHandle } from "../components/resize-handle";
 import { usePaneSize } from "../hooks/use-pane-size";
 import { useElementWidth, useViewportSize } from "../hooks/use-element-width";
 import { clampPane, MIN_CENTER_WIDTH, PANE_LIMITS } from "../lib/pane-sizes";
+import { rankVersions, resolveCountry, useLanguage, useT } from "../lib/i18n";
 
 /** Operator top-level content mode - the tabs shown in the top bar. */
 type OperatorMode = "lyrics" | "bible" | "presentation" | "media" | "visuals" | "plans" | "history";
@@ -382,6 +383,7 @@ function useProjector(
 }
 
 export default function OperatorPage() {
+  const tr = useT();
   const qc = useQueryClient();
   const desktop = useDesktop();
   /* Which shape this machine runs the operator screen in - see lib/layout-mode. */
@@ -1010,11 +1012,12 @@ export default function OperatorPage() {
    * it, so a quoted or paraphrased verse was never recognised from any other
    * tab. A reference read out still worked, which hid the problem.
    */
+  const uiLang = useLanguage();
   const defaultBibleVersionId = useMemo(() => {
     const langs = (settings?.bibleLangs ?? {}) as Record<string, boolean>;
-    const v = (bibleManifest.data?.versions ?? []).find((x) => x.lang === "en" || langs[x.id] !== false);
-    return v?.id ?? null;
-  }, [settings?.bibleLangs, bibleManifest.data]);
+    const enabled = (bibleManifest.data?.versions ?? []).filter((x) => x.lang === "en" || langs[x.id] !== false);
+    return rankVersions(enabled, uiLang, resolveCountry(settings?.country))[0]?.id ?? null;
+  }, [settings?.bibleLangs, settings?.country, uiLang, bibleManifest.data]);
   const bibleVersionId = useMemo(
     () => bibleSlides[0]?.slideId?.split("-")[0] ?? defaultBibleVersionId,
     [bibleSlides, defaultBibleVersionId],
@@ -1467,16 +1470,16 @@ export default function OperatorPage() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search library…"
+            placeholder={tr("Search library…")}
             className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] py-2 pl-8 pr-3 text-sm outline-none focus:border-[var(--v-accent)]"
           />
         </div>
         <div className="mt-2 flex gap-2">
           <VButton variant="subtle" size="sm" className="flex-1" onClick={() => setEditorOpen("new")}>
-            <Plus className="h-4 w-4" /> New
+            <Plus className="h-4 w-4" /> {tr("New")}
           </VButton>
           <VButton variant="subtle" size="sm" className="flex-1" onClick={() => setImportOpen(true)}>
-            <Upload className="h-4 w-4" /> Import
+            <Upload className="h-4 w-4" /> {tr("Import")}
           </VButton>
         </div>
       </div>
@@ -1541,8 +1544,8 @@ export default function OperatorPage() {
       <div className="border-t border-[var(--v-border)] px-3 py-2 text-[12px] text-[var(--v-text-faint)]">
         {(() => {
           const n = songs.data?.length ?? 0;
-          const word = n === 1 ? "song" : "songs";
-          return search.trim() ? `${n} ${word} found` : `${n} ${word} in library`;
+          if (search.trim()) return n === 1 ? tr("1 song found") : tr("{n} songs found", { n });
+          return n === 1 ? tr("1 song in library") : tr("{n} songs in library", { n });
         })()}
       </div>
     </aside>
@@ -1657,10 +1660,10 @@ export default function OperatorPage() {
       <div className="flex flex-col">
         <div className="flex h-7 items-center justify-between rounded-t-lg border-2 border-b-0 border-[var(--v-accent)]/50 bg-[var(--v-accent-soft)] px-2">
           <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--v-accent)]">
-            <Eye className="h-3.5 w-3.5" /> Preview
+            <Eye className="h-3.5 w-3.5" /> {tr("Preview")}
           </span>
           <span className="flex items-center gap-2 text-[11px] text-[var(--v-text-faint)]">
-            {mode === "bible" ? "Scripture" : mode === "presentation" ? "Slides" : mode === "media" ? "Media" : "Lyrics"}
+            {tr(mode === "bible" ? "Scripture" : mode === "presentation" ? "Slides" : mode === "media" ? "Media" : "Lyrics")}
             <SendToMultiview
               compact
               disabled={!pendingCapture && !stage.previewSlide}
@@ -1723,7 +1726,7 @@ export default function OperatorPage() {
                   : "bg-[var(--v-border)]"
               }`}
             />
-            Live
+            {tr("Live")}
           </span>
           {/* Only when it is NOT live.
               The label to the left of this already goes red with a lit
@@ -1886,7 +1889,7 @@ export default function OperatorPage() {
       // screen", exactly.
       disabled={!stage.previewSlide && !pendingCapture}
     >
-      <SendHorizontal className="h-5 w-5" /> GO LIVE <kbd className="ml-1 rounded-md bg-black/20 px-1.5 text-[12px] font-medium">↵</kbd>
+      <SendHorizontal className="h-5 w-5" /> {tr("GO LIVE")} <kbd className="ml-1 rounded-md bg-black/20 px-1.5 text-[12px] font-medium">↵</kbd>
     </VButton>
     <p className="mt-1.5 text-center text-[12px] text-[var(--v-text-faint)]">
       {liveState.status === "live"
@@ -1899,7 +1902,7 @@ export default function OperatorPage() {
               // live" to an operator whose congregation is watching a
               // video feed is the one thing this line must never do.
               `Live: ${liveState.capture.name}`
-            : "Nothing live yet"}
+            : tr("Nothing live yet")}
     </p>
 
     {/* Stream the live output to YouTube, Facebook, Twitch or any RTMP
@@ -1922,7 +1925,7 @@ export default function OperatorPage() {
       >
         {streamer.status === "live" ? (
           <>
-            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-white" /> End stream
+            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-white" /> {tr("End stream")}
             <span className="tabular-nums">
               {String(Math.floor(streamer.seconds / 60)).padStart(2, "0")}:
               {String(streamer.seconds % 60).padStart(2, "0")}
@@ -1930,11 +1933,11 @@ export default function OperatorPage() {
           </>
         ) : streamer.status === "starting" ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" /> Connecting…
+            <Loader2 className="h-4 w-4 animate-spin" /> {tr("Connecting…")}
           </>
         ) : (
           <>
-            <Radio className="h-4 w-4" /> {streamTargets > 0 ? "Go live to " + (streamTargets === 1 ? "1 platform" : `${streamTargets} platforms`) : "Stream to YouTube, Facebook…"}
+            <Radio className="h-4 w-4" /> {streamTargets > 0 ? (streamTargets === 1 ? tr("Go live to 1 platform") : tr("Go live to {n} platforms", { n: streamTargets })) : tr("Stream to YouTube, Facebook…")}
           </>
         )}
       </VButton>
@@ -1953,7 +1956,7 @@ export default function OperatorPage() {
       >
         {recorder.status === "recording" ? (
           <>
-            <Square className="h-4 w-4" /> Stop recording
+            <Square className="h-4 w-4" /> {tr("Stop recording")}
             <span className="ml-1 tabular-nums">
               {String(Math.floor(recorder.seconds / 60)).padStart(2, "0")}:
               {String(recorder.seconds % 60).padStart(2, "0")}
@@ -1965,7 +1968,7 @@ export default function OperatorPage() {
           </>
         ) : (
           <>
-            <Circle className="h-4 w-4 fill-current" /> Record
+            <Circle className="h-4 w-4 fill-current" /> {tr("Record")}
             {shortcutMap.record?.[0] && (
               <kbd className="ml-1 rounded-md bg-black/20 px-1.5 text-[12px] font-medium">
                 {formatCombo(shortcutMap.record[0])}
@@ -1994,10 +1997,10 @@ export default function OperatorPage() {
     <div className="border-b border-[var(--v-border)] p-3">
       <div className="grid grid-cols-2 gap-2">
         <VButton variant="subtle" onClick={advancePrev} disabled={!stage.slides.length}>
-          <ChevronLeft className="h-4 w-4" /> Prev
+          <ChevronLeft className="h-4 w-4" /> {tr("Prev")}
         </VButton>
         <VButton variant="subtle" onClick={advanceNext} disabled={!stage.slides.length}>
-          Next <ChevronRight className="h-4 w-4" />
+          {tr("Next")} <ChevronRight className="h-4 w-4" />
         </VButton>
       </div>
       {vls.enabled && stage.liveIndex >= 0 && stage.slides[stage.liveIndex]?.kind === "lyric" && (() => {
@@ -2011,16 +2014,16 @@ export default function OperatorPage() {
       })()}
       <div className="mt-2 grid grid-cols-2 gap-2">
         <VButton size="lg" variant={liveState.status === "blank" ? "primary" : "subtle"} onClick={stage.blank}>
-          <Square className="h-5 w-5" /> Blank
+          <Square className="h-5 w-5" /> {tr("Blank")}
         </VButton>
         <VButton size="lg" variant="danger" onClick={stage.clear}>
-          <Ban className="h-5 w-5" /> Clear
+          <Ban className="h-5 w-5" /> {tr("Clear")}
         </VButton>
       </div>
       <p className="mt-2 text-center text-[12px] text-[var(--v-text-faint)]">
         {advanceGoesLive
-          ? "← → go live · Space blank · Esc clear"
-          : "← → cue · Enter send live · Space blank · Esc clear"}
+          ? tr("← → go live · Space blank · Esc clear")
+          : tr("← → cue · Enter send live · Space blank · Esc clear")}
       </p>
     </div>
 
@@ -2433,6 +2436,7 @@ function StatusBar({
   autoFollow: boolean;
   themeName: string | null;
 }) {
+  const tr = useT();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -2461,20 +2465,20 @@ function StatusBar({
       </span>
       <span className={cell}>
         <span className={`h-2 w-2 rounded-full ${outputOpen ? "bg-[var(--v-ok)]" : "bg-[var(--v-text-faint)]/50"}`} />
-        {outputOpen ? `Output: ${outputLabel ?? "open"}` : "Output: off"}
+        {outputOpen ? tr("Output: {name}", { name: outputLabel ?? tr("open") }) : tr("Output: off")}
       </span>
       <span className={`${cell} ${recording ? "text-[var(--v-live)]" : ""}`}>
         <span className={`h-2 w-2 rounded-full ${recording ? "bg-[var(--v-live)]" : "bg-[var(--v-text-faint)]/50"}`} />
-        <span className="tabular-nums">REC {recording ? mmss(recordSeconds) : "off"}</span>
+        <span className="tabular-nums">REC {recording ? mmss(recordSeconds) : tr("off")}</span>
       </span>
       <span className={`${cell} ${streaming ? "text-[var(--v-live)]" : ""}`}>
         <span className={`h-2 w-2 rounded-full ${streaming ? "animate-pulse bg-[var(--v-live)]" : "bg-[var(--v-text-faint)]/50"}`} />
         <span className="tabular-nums">
-          STREAM {streaming ? `${mmss(streamSeconds)} · ${streamCount} ${streamCount === 1 ? "platform" : "platforms"}` : "off"}
+          STREAM {streaming ? `${mmss(streamSeconds)} · ${streamCount === 1 ? tr("1 platform") : tr("{n} platforms", { n: streamCount })}` : tr("off")}
         </span>
       </span>
-      <span className={`${cell} hidden lg:flex`}>Auto-follow: {autoFollow ? "on" : "off"}</span>
-      {themeName && <span className={`${cell} hidden max-w-[220px] xl:flex`}><span className="truncate">Theme: {themeName}</span></span>}
+      <span className={`${cell} hidden lg:flex`}>{autoFollow ? tr("Auto-follow: on") : tr("Auto-follow: off")}</span>
+      {themeName && <span className={`${cell} hidden max-w-[220px] xl:flex`}><span className="truncate">{tr("Theme: {name}", { name: themeName })}</span></span>}
       <span className={`${cell} tabular-nums text-[var(--v-text-dim)]`}>
         {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
       </span>
@@ -2509,6 +2513,7 @@ function ModeTabButton({
   onClick: () => void;
 }) {
   const Icon = tab.icon;
+  const tr = useT();
   return (
     <button
       onClick={onClick}
@@ -2518,7 +2523,7 @@ function ModeTabButton({
           : "text-[var(--v-text-dim)] hover:bg-[var(--v-surface-3)]"
       }`}
     >
-      <Icon className="h-4 w-4" /> {label}
+      <Icon className="h-4 w-4" /> {tr(label)}
     </button>
   );
 }
@@ -2591,6 +2596,7 @@ function TopBar({
   /** What the run-of-service tab is called here. */
   plansLabel: string;
 }) {
+  const tr = useT();
   const [addonsOpen, setAddonsOpen] = useState(false);
   // z-40: v-glass's backdrop-filter makes the header a stacking context, so
   // the Menu dropdown's own z-index can't escape it - the header itself must
@@ -2653,11 +2659,11 @@ function TopBar({
           aria-label="Add-ons"
           title="Add-ons: VLyrics, VTheme (Studio) and Vlume, each in a window of its own"
         >
-          <Blocks className="h-4 w-4" /> <span className="hidden lg:inline">Add-ons</span>
+          <Blocks className="h-4 w-4" /> <span className="hidden lg:inline">{tr("Add-ons")}</span>
         </VButton>
         {addonsOpen && <AddonsDialog onClose={() => setAddonsOpen(false)} />}
-        <VButton variant="ghost" size="sm" onClick={onSettings} aria-label="Settings" title="Settings">
-          <Settings2 className="h-4 w-4" /> <span className="hidden lg:inline">Settings</span>
+        <VButton variant="ghost" size="sm" onClick={onSettings} aria-label={tr("Settings")} title={tr("Settings")}>
+          <Settings2 className="h-4 w-4" /> <span className="hidden lg:inline">{tr("Settings")}</span>
         </VButton>
       </div>
     </header>
@@ -2712,6 +2718,7 @@ function AppMenu({
   onCast: () => void;
   onMedia: () => void;
 }) {
+  const tr = useT();
   const [open, setOpen] = useState(false);
   const [mvOpen, setMvOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -2750,7 +2757,7 @@ function AppMenu({
         aria-expanded={open}
         title="Multiview, Cast, the media library, help and updates"
       >
-        <MenuIcon className="h-4 w-4" /> <span className="hidden lg:inline">Menu</span>
+        <MenuIcon className="h-4 w-4" /> <span className="hidden lg:inline">{tr("Menu")}</span>
       </VButton>
       {open && (
         <div
@@ -3106,14 +3113,15 @@ function SongRow({
 }
 
 function EmptyState() {
+  const tr = useT();
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
       <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--v-surface-2)]">
         <Music4 className="h-8 w-8 text-[var(--v-text-faint)]" />
       </div>
       <div>
-        <p className="font-display text-lg font-semibold">Select a song</p>
-        <p className="text-sm text-[var(--v-text-faint)]">Pick from the library, or create / import a new one.</p>
+        <p className="font-display text-lg font-semibold">{tr("Select a song")}</p>
+        <p className="text-sm text-[var(--v-text-faint)]">{tr("Pick from the library, or create / import a new one.")}</p>
       </div>
     </div>
   );
@@ -3305,6 +3313,7 @@ function ProjectorStatusLine({
   desktop: ReturnType<typeof useDesktop>;
   projector: ReturnType<typeof useProjector>;
 }) {
+  const tr = useT();
   const { open, justDetected, targetDisplay, openProjector, closeProjector, displays } = projector;
   const { multiScreenCapable, extendedDesktop, screensAllowed, browserPlaced, findScreens } = projector;
   /*
@@ -3339,7 +3348,7 @@ function ProjectorStatusLine({
           // which a bare "Output closed" left the operator guessing at.
           ? `Output closed - ready on ${targetDisplay.label}`
           : !desktop && multiScreenCapable && !extendedDesktop
-            ? "Output closed - no second screen detected"
+            ? tr("Output closed - no second screen detected")
             : "Output closed";
 
   return (
@@ -3368,7 +3377,7 @@ function ProjectorStatusLine({
           title="Lets this browser tell the app which monitors are attached, so the output can open on the projector instead of over your controls"
           className="ml-auto inline-flex h-6 shrink-0 items-center rounded px-1 font-medium text-[var(--v-accent)] hover:underline focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] focus-visible:outline-none"
         >
-          {extendedDesktop ? "Allow screen access" : "Find my screens"}
+          {extendedDesktop ? tr("Allow screen access") : tr("Find my screens")}
         </button>
       ) : (
         (!desktop || targetDisplay) && (
@@ -3437,7 +3446,8 @@ function AutoFollowPanel({
   /** Put a detection on the live screen now (it was waiting in Preview). */
   onPresent: (e: FollowEvent) => void;
 }) {
-  const label =
+  const tr = useT();
+  const label = tr(
     status === "listening"
       ? "Listening…"
       : status === "connecting"
@@ -3452,12 +3462,13 @@ function AutoFollowPanel({
               ? live
                 ? "Ready"
                 : "Waiting for live slide"
-              : "Off";
+              : "Off",
+  );
   return (
     <div className="border-b border-[var(--v-border)] p-3">
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-[var(--v-text-faint)]">
-          <Ear className="h-3.5 w-3.5" /> AI Auto-Follow
+          <Ear className="h-3.5 w-3.5" /> {tr("AI auto-follow")}
         </span>
         <button
           onClick={() => onToggle(!enabled)}
@@ -3578,7 +3589,7 @@ function AutoFollowPanel({
         </ul>
       )}
 
-      <p className="mt-1.5 text-[11px] text-[var(--v-text-faint)]">Manual next/prev always overrides.</p>
+      <p className="mt-1.5 text-[11px] text-[var(--v-text-faint)]">{tr("Manual next/prev always overrides.")}</p>
     </div>
   );
 }
@@ -3602,6 +3613,7 @@ function TimerPanel({
   patchSettings: (p: Partial<AppSettings>) => void;
   onOpenSettings: () => void;
 }) {
+  const tr = useT();
   const t: ServiceTimer = { ...DEFAULT_TIMER, ...(settings?.timer ?? {}) };
   const set = (patch: Partial<ServiceTimer>) => patchSettings({ timer: { ...t, ...patch } });
 
@@ -3627,7 +3639,7 @@ function TimerPanel({
     <div className="border-b border-[var(--v-border)] p-3">
       <div className="mb-2 flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-[var(--v-text-faint)]">
-          <TimerIcon className="h-3.5 w-3.5" /> Timer
+          <TimerIcon className="h-3.5 w-3.5" /> {tr("Timer")}
         </span>
         <button
           onClick={() => set({ enabled: !t.enabled })}
@@ -3639,7 +3651,7 @@ function TimerPanel({
               : "bg-[var(--v-surface-3)] text-[var(--v-text-faint)]"
           }`}
         >
-          {t.enabled ? "On" : "Off"}
+          {t.enabled ? tr("On") : tr("Off")}
         </button>
       </div>
 
@@ -3791,8 +3803,7 @@ function TimerPanel({
         </>
       ) : (
         <p className="text-[12px] text-[var(--v-text-faint)]">
-          A countdown or count-up. Turn it on, set how long, and choose whether the main screen, the
-          stage display, the stream, or any combination of them shows it.
+          {tr("A countdown or count-up. Turn it on, set how long, and choose whether the main screen, the stage display, the stream, or any combination of them shows it.")}
         </p>
       )}
     </div>
@@ -3808,6 +3819,7 @@ function StreamPanel({
   settings: AppSettings | undefined;
   patchSettings: (patch: Partial<AppSettings>) => void;
 }) {
+  const tr = useT();
   const mediaVolume = settings?.stream?.mediaVolume ?? 100;
 
   const setStream = (patch: Partial<NonNullable<AppSettings["stream"]>>) =>
@@ -3857,7 +3869,7 @@ function StreamPanel({
           unmuting restores exactly where it was. */}
       <div>
         <span className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-[var(--v-text-faint)]">
-          <SlidersHorizontal className="h-3.5 w-3.5" /> Audio Mixer
+          <SlidersHorizontal className="h-3.5 w-3.5" /> {tr("Audio mixer")}
         </span>
         <div className="grid grid-cols-2 gap-3">
           <MicChannel
@@ -3908,6 +3920,7 @@ function MicChannel({
   onToggleMute: () => void;
   onToggleNoiseSuppression: (v: boolean) => void;
 }) {
+  const tr = useT();
   const { level, active } = useMicLevel();
   /*
    * The mic is only opened while this strip is actually on screen.
@@ -3952,9 +3965,9 @@ function MicChannel({
             knowing at a glance. */}
         <span
           className="min-w-0 truncate text-[12px] font-medium text-[var(--v-text-dim)]"
-          title={deviceLabel ?? "System default microphone"}
+          title={deviceLabel ?? tr("System default microphone")}
         >
-          {deviceLabel || "Microphone"}
+          {deviceLabel || tr("Microphone")}
         </span>
         <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--v-text-faint)]">
           {dbLabel(muted ? 0 : level)}
@@ -3962,8 +3975,8 @@ function MicChannel({
         <span className="flex-1" />
         <button
           onClick={onToggleMute}
-          title={muted ? "Unmute - resumes Auto-Follow" : "Mute - pauses Auto-Follow listening"}
-          aria-label={muted ? "Unmute the microphone" : "Mute the microphone"}
+          title={muted ? tr("Unmute - resumes Auto-Follow") : tr("Mute - pauses Auto-Follow listening")}
+          aria-label={muted ? tr("Unmute the microphone") : tr("Mute the microphone")}
           aria-pressed={muted}
           className={`grid h-7 w-7 place-items-center rounded-md focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] focus-visible:outline-none ${muted ? "text-[var(--v-live)]" : "text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-text)]"}`}
         >
@@ -3996,11 +4009,12 @@ function MediaChannel({
   onChangeVolume: (v: number) => void;
   onToggleMute: () => void;
 }) {
+  const tr = useT();
   const { level, active } = useMediaLevel();
   return (
     <div className="rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-2.5">
       <div className="mb-1.5 flex items-center gap-2">
-        <span className="min-w-0 truncate text-[12px] font-medium text-[var(--v-text-dim)]">Media</span>
+        <span className="min-w-0 truncate text-[12px] font-medium text-[var(--v-text-dim)]">{tr("Media")}</span>
         {/* The reading, where a desk puts it: beside the name, above the
             meter it belongs to. */}
         <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--v-text-faint)]">
@@ -4009,8 +4023,8 @@ function MediaChannel({
         <span className="flex-1" />
         <button
           onClick={onToggleMute}
-          title={muted ? "Unmute" : "Mute"}
-          aria-label={muted ? "Unmute video sound" : "Mute video sound"}
+          title={muted ? tr("Unmute") : tr("Mute")}
+          aria-label={muted ? tr("Unmute video sound") : tr("Mute video sound")}
           aria-pressed={muted}
           className={`grid h-7 w-7 place-items-center rounded-md focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] focus-visible:outline-none ${muted ? "text-[var(--v-live)]" : "text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-text)]"}`}
         >
@@ -4028,7 +4042,7 @@ function MediaChannel({
         className="mt-2 w-full accent-[var(--v-accent)] disabled:opacity-40"
       />
       <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
-        {active ? `${volume}% - a video is playing` : "No unmuted video is on air right now."}
+        {active ? tr("{volume}% - a video is playing", { volume }) : tr("No unmuted video is on air right now.")}
       </p>
     </div>
   );
@@ -4048,6 +4062,7 @@ function OutputChannel({
   deviceLabel: string | null;
   onToggleMute: () => void;
 }) {
+  const tr = useT();
   return (
     <div
       className={`mt-3 flex items-center gap-2.5 rounded-lg border p-2.5 ${
@@ -4056,7 +4071,7 @@ function OutputChannel({
     >
       <button
         onClick={onToggleMute}
-        title={muted ? "Unmute the app's sound output" : "Mute everything the app plays"}
+        title={muted ? tr("Unmute the app's sound output") : tr("Mute everything the app plays")}
         aria-pressed={muted}
         className={`flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-[12px] focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] focus-visible:outline-none ${
           muted
@@ -4065,14 +4080,14 @@ function OutputChannel({
         }`}
       >
         {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-        {muted ? "Muted" : "Mute"}
+        {muted ? tr("Muted") : tr("Mute")}
       </button>
       <div className="min-w-0">
         <span className="block text-[12px] font-medium text-[var(--v-text-dim)]">Sound output</span>
         <span className="block truncate text-[11px] text-[var(--v-text-faint)]">
           {muted
             ? "Nothing the app plays is being heard."
-            : (deviceLabel ?? "System default device") + " - change it in Settings → General."}
+            : tr("{device} - change it in Settings → General.", { device: deviceLabel ?? tr("System default device") })}
         </span>
       </div>
     </div>
