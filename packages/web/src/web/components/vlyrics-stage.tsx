@@ -47,7 +47,7 @@ export function VLyricsStage({ state, look }: { state: LiveState; look: VLook })
   const ghost = look.ghost ?? look.pack === "layers";
 
   return (
-    <div className={cls} style={{ position: "absolute", inset: 0, containerType: "size", overflow: "hidden", fontFamily: font, color, pointerEvents: "none", ...vars }}>
+    <div translate="no" className={cls} style={{ position: "absolute", inset: 0, containerType: "size", overflow: "hidden", fontFamily: font, color, pointerEvents: "none", ...vars }}>
       <style>{VL_CSS}</style>
       {ownBackground && <div className={`vl-bg vl-bg-${look.pack}`} />}
       {ghost && (

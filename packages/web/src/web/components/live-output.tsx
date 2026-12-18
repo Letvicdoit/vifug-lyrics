@@ -175,7 +175,7 @@ export function LiveOutput({
   );
 
   return (
-    <div
+    <div translate="no"
       ref={frameRef}
       style={{
         position: "fixed",

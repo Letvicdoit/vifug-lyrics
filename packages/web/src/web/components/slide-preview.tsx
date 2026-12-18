@@ -45,7 +45,7 @@ export function SlidePreview({
   const empty = !heading.trim() && !body.trim();
 
   return (
-    <div
+    <div translate="no"
       className={`relative aspect-video w-full overflow-hidden rounded-md border border-[var(--v-border)] bg-black ${className}`}
       style={bgColor ? { background: bgColor } : undefined}
     >

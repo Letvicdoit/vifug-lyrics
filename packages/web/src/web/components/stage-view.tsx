@@ -84,7 +84,7 @@ export function StageView({
   const align = theme?.textAlign ?? "center";
 
   return (
-    <div
+    <div translate="no"
       className={`flex flex-col bg-black text-white ${scale ? "absolute inset-0" : "fixed inset-0"}`}
       style={root}
     >
