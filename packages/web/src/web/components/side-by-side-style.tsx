@@ -35,17 +35,28 @@ export type PipLook = Pick<
   | "pipCornerShape"
   | "pipFrame"
   | "pipCornerBox"
+  | "pipCards"
+  | "pipSecondVersion"
   | "brandLogo"
   | "brandLogoBox"
+  | "brandLogo2"
+  | "brandLogo2Box"
   | "brandTag"
   | "brandTagColor"
   | "brandTagBox"
 >;
 
-export type PipStyle = "split" | "clean" | "broadcast" | "corner";
+export type PipStyle = "split" | "clean" | "broadcast" | "corner" | "cards";
 
 export const pipStyleOf = (l: PipLook): PipStyle =>
-  l.pipCorner ? "corner" : l.pipBroadcast ? "broadcast" : l.pipClean ? "clean" : "split";
+  l.pipCorner ? "corner" : l.pipCards ? "cards" : l.pipBroadcast ? "broadcast" : l.pipClean ? "clean" : "split";
+/** What a style button sets: that style on, every other off. */
+export const pipStylePatch = (id: PipStyle, l: PipLook): Partial<PipLook> => ({
+  pipBroadcast: id === "broadcast",
+  pipClean: id === "clean",
+  pipCards: id === "cards",
+  pipCorner: id === "corner" ? (l.pipCorner ?? "br") : null,
+});
 /** The defaults capture-stage.tsx uses, so the controls show what is on screen. */
 export const pipSideOf = (l: PipLook) => l.pipVideoSide ?? (pipStyleOf(l) === "clean" ? "right" : "left");
 export const pipWidthOf = (l: PipLook) => Math.min(0.8, Math.max(0.2, l.pipVideoWidth ?? (pipStyleOf(l) === "clean" ? 0.4 : 0.5)));
@@ -61,12 +72,13 @@ const LOGO_H = 14;
 const TAG_W = 20;
 const TAG_H = 7;
 /** A box in a corner, a small margin in from the edges. */
-export function extraBoxAt(which: "logo" | "tag", c: ExtraCorner): PipBox {
-  const w = which === "logo" ? LOGO_W : TAG_W;
-  const h = which === "logo" ? LOGO_H : TAG_H;
+export function extraBoxAt(which: "logo" | "logo2" | "tag", c: ExtraCorner): PipBox {
+  const w = which === "tag" ? TAG_W : LOGO_W;
+  const h = which === "tag" ? TAG_H : LOGO_H;
   return { x: c.endsWith("r") ? 97 - w : 3, y: c.startsWith("b") ? 96 - h : 4, w, h };
 }
 export const logoBoxOf = (l: BrandLook): PipBox => l.brandLogoBox ?? extraBoxAt("logo", "tr");
+export const logo2BoxOf = (l: BrandLook): PipBox => l.brandLogo2Box ?? extraBoxAt("logo2", "tl");
 export const tagBoxOf = (l: BrandLook): PipBox => l.brandTagBox ?? extraBoxAt("tag", "tl");
 /** The corner a box sits nearest, to light up the matching button. */
 const cornerOfBox = (b: PipBox): ExtraCorner => `${b.y + b.h / 2 < 50 ? "t" : "b"}${b.x + b.w / 2 < 50 ? "l" : "r"}` as ExtraCorner;
@@ -146,9 +158,26 @@ export function cornerLayout(l: PipLook, frame?: TextFrame | null): { video: Pip
 export function pipBoxesOf(l: PipLook): { video: PipBox; text: PipBox } {
   const w = pipWidthOf(l) * 100;
   const left = pipSideOf(l) === "left";
-  const video = l.pipVideoBox ?? { x: left ? 3 : 97 - w, y: 12, w: w - 3, h: 76 };
-  const text = l.pipTextBox ?? { x: left ? w + 3 : 3, y: 12, w: 94 - w, h: 76 };
+  // Slide cards leave a band along the top for the logos, as a broadcast frame does.
+  const top = pipStyleOf(l) === "cards" ? 20 : 12;
+  const tall = pipStyleOf(l) === "cards" ? 72 : 76;
+  const video = l.pipVideoBox ?? { x: left ? 3 : 97 - w, y: top, w: w - 3, h: tall };
+  const text = l.pipTextBox ?? { x: left ? w + 3 : 3, y: top, w: 94 - w, h: tall };
   return { video, text };
+}
+
+/**
+ * Slide cards: where each card goes in the words' box. A card is a 16:9 slide,
+ * so in a 16:9 frame its height in percent equals its width; the cards stack
+ * with a small gap, as large as the box allows, centred in it.
+ */
+export function cardBoxes(box: PipBox, count: number, gap = 2): PipBox[] {
+  const n = Math.max(1, count);
+  const size = Math.max(0, Math.min(box.w, (box.h - gap * (n - 1)) / n));
+  const total = size * n + gap * (n - 1);
+  const top = box.y + (box.h - total) / 2;
+  const left = box.x + (box.w - size) / 2;
+  return Array.from({ length: n }, (_, i) => ({ x: left, y: top + i * (size + gap), w: size, h: size }));
 }
 
 const STYLES: { id: PipStyle; label: string; hint: string }[] = [
@@ -156,6 +185,7 @@ const STYLES: { id: PipStyle; label: string; hint: string }[] = [
   { id: "split", label: "Split", hint: "Video and words share the screen, edge to edge" },
   { id: "clean", label: "Clean card", hint: "Words on a card, video inset beside them, Bible reference under the verse" },
   { id: "broadcast", label: "Broadcast", hint: "Framed video with coloured bars and your text at top and bottom" },
+  { id: "cards", label: "Slide cards", hint: "The video beside the slide as the main screen shows it, or two slides stacked: the verse in two translations" },
 ];
 
 const ACCENTS = ["#1d4ed8", "#b91c1c", "#047857", "#7c3aed", "#c2410c", "#0f172a"];
@@ -185,14 +215,14 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
     <div className="space-y-3">
       <fieldset>
         <legend className={`${heading} mb-1.5`}>Style</legend>
-        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
           {STYLES.map((s) => (
             <button
               key={s.id}
               type="button"
               aria-pressed={style === s.id}
               title={s.hint}
-              onClick={() => onChange({ pipBroadcast: s.id === "broadcast", pipClean: s.id === "clean", pipCorner: s.id === "corner" ? (look.pipCorner ?? "br") : null })}
+              onClick={() => onChange(pipStylePatch(s.id, look))}
               className={`rounded-md border p-1.5 text-left text-[12px] transition-colors ${
                 style === s.id
                   ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
@@ -200,7 +230,7 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
               }`}
             >
               <span className="relative block aspect-video overflow-hidden rounded-sm border border-white/10" aria-hidden="true">
-                <PipMock look={{ ...look, pipBroadcast: s.id === "broadcast", pipClean: s.id === "clean", pipCorner: s.id === "corner" ? (look.pipCorner ?? "br") : null }} tiny />
+                <PipMock look={{ ...look, ...pipStylePatch(s.id, look) }} tiny />
               </span>
               <span className="mt-1 block font-medium">{s.label}</span>
             </button>
@@ -232,7 +262,7 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
       <Rule title="Background" />
       {style !== "corner" && style !== "broadcast" && (
         <Swatches
-          label={style === "split" ? "Behind the words" : "Card colour"}
+          label={style === "split" ? "Behind the words" : style === "cards" ? "Background colour" : "Card colour"}
           value={look.pipBgColor ?? null}
           colours={BACKGROUNDS}
           fallback={style === "split" ? "Theme" : "#0b0b0d"}
@@ -307,7 +337,41 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
           <Swatches label="Bar and frame colour" value={look.pipAccent ?? "#1d4ed8"} colours={ACCENTS} onChange={(c) => onChange({ pipAccent: c ?? "#1d4ed8" })} />
         </>
       )}
+
+      {style === "cards" && <SecondCard look={look} onChange={onChange} />}
     </div>
+  );
+}
+
+/** Slide cards: whether a second card is stacked under the first, and in which translation. */
+function SecondCard({ look, onChange }: { look: PipLook; onChange: (patch: Partial<PipLook>) => void }) {
+  const versions = useBibleManifest().data?.versions ?? [];
+  const byLanguage = new Map<string, typeof versions>();
+  for (const v of versions) byLanguage.set(v.language, [...(byLanguage.get(v.language) ?? []), v]);
+  return (
+    <label className="block">
+      <span className={heading}>Second card</span>
+      <select
+        aria-label="Second card"
+        value={look.pipSecondVersion ?? ""}
+        onChange={(e) => onChange({ pipSecondVersion: e.target.value || null })}
+        className={`${input} mt-1`}
+      >
+        <option value="">None: one card</option>
+        {[...byLanguage].map(([language, list]) => (
+          <optgroup key={language} label={language}>
+            {list.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.label === versionAbbr(v) ? v.label : `${v.label} (${versionAbbr(v)})`}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+      <span className="mt-1 block text-[11px] text-[var(--v-text-faint)]">
+        A Bible verse shows on the second card in this translation, under the one on screen. A song with a translation shows the translation there. Each card wears the theme&rsquo;s own background and pictures.
+      </span>
+    </label>
   );
 }
 
@@ -360,7 +424,7 @@ function CornerControls({ look, onChange }: { look: PipLook; onChange: (patch: P
 }
 
 /** A logo and a short tag on top of the picture, each put in a corner (or dragged in the designer). */
-export type BrandLook = Pick<NonNullable<LiveCapture>, "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox">;
+export type BrandLook = Pick<NonNullable<LiveCapture>, "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox">;
 
 /** The lower third's say over a Bible verse: which translation it shows, and where the reference goes. */
 export type BandBibleLook = Pick<NonNullable<LiveCapture>, "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign">;
@@ -427,8 +491,8 @@ export function BandBible({ look, onChange, bare }: { look: BandBibleLook; onCha
 export function LogoAndTag({ look, onChange }: { look: BrandLook; onChange: (patch: Partial<BrandLook>) => void }) {
   const images = (useMedia().data ?? []).filter((m) => m.type === "image").slice(0, 24);
   const ring = (on: boolean) => (on ? "ring-2 ring-[var(--v-accent)] ring-offset-2 ring-offset-[var(--v-surface-2)]" : "");
-  const place = (which: "logo" | "tag", box: PipBox) => (
-    <div className="mt-1.5 grid grid-cols-4 gap-1" role="group" aria-label={which === "logo" ? "Where the logo sits" : "Where the tag sits"}>
+  const place = (which: "logo" | "logo2" | "tag", box: PipBox) => (
+    <div className="mt-1.5 grid grid-cols-4 gap-1" role="group" aria-label={which === "logo" ? "Where the logo sits" : which === "logo2" ? "Where the second logo sits" : "Where the tag sits"}>
       {CORNERS.map((c) => {
         const on = cornerOfBox(box) === c.id;
         return (
@@ -436,7 +500,7 @@ export function LogoAndTag({ look, onChange }: { look: BrandLook; onChange: (pat
             key={c.id}
             type="button"
             aria-pressed={on}
-            onClick={() => onChange(which === "logo" ? { brandLogoBox: extraBoxAt("logo", c.id) } : { brandTagBox: extraBoxAt("tag", c.id) })}
+            onClick={() => onChange(which === "logo" ? { brandLogoBox: extraBoxAt("logo", c.id) } : which === "logo2" ? { brandLogo2Box: extraBoxAt("logo2", c.id) } : { brandTagBox: extraBoxAt("tag", c.id) })}
             className={`${pill(on)} min-h-7 px-1 text-[11px]`}
           >
             {c.label}
@@ -470,6 +534,31 @@ export function LogoAndTag({ look, onChange }: { look: BrandLook; onChange: (pat
         {!images.length && <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">Upload your logo from this device. A PNG with a clear background looks best.</p>}
         {look.brandLogo && place("logo", logoBoxOf(look))}
       </fieldset>
+      {look.brandLogo && (
+        <fieldset>
+          <legend className={`${heading} mb-1.5`}>Second logo</legend>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" aria-pressed={!look.brandLogo2} onClick={() => onChange({ brandLogo2: null })} className={`h-10 rounded-md border border-[var(--v-border)] px-2.5 text-[11px] ${ring(!look.brandLogo2)}`}>
+              None
+            </button>
+            {images.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                aria-pressed={look.brandLogo2 === m.url}
+                aria-label={`Second logo ${m.name ?? ""}`.trim()}
+                onClick={() => onChange({ brandLogo2: m.url })}
+                className={`h-10 w-10 overflow-hidden rounded-md border border-white/20 bg-black ${ring(look.brandLogo2 === m.url)}`}
+              >
+                <img src={m.url} alt="" className="h-full w-full object-contain" loading="lazy" />
+              </button>
+            ))}
+            <UploadPicture label="Upload a second logo" onUploaded={(url) => onChange({ brandLogo2: url })} />
+          </div>
+          <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">For example the event&rsquo;s logo beside the church&rsquo;s.</p>
+          {look.brandLogo2 && place("logo2", logo2BoxOf(look))}
+        </fieldset>
+      )}
       <label className="block">
         <span className={heading}>Tag</span>
         <input
@@ -488,7 +577,7 @@ export function LogoAndTag({ look, onChange }: { look: BrandLook; onChange: (pat
           <Swatches label="Tag colour" value={look.brandTagColor ?? "#d92d20"} colours={["#d92d20", ...ACCENTS.slice(0, 4), "#ffffff"]} onChange={(c) => onChange({ brandTagColor: c ?? "#d92d20" })} />
         </>
       )}
-      <p className="text-[11px] text-[var(--v-text-faint)]">In Vifug Studio, drag the logo or the tag anywhere, and pull a corner to resize.</p>
+      <p className="text-[11px] text-[var(--v-text-faint)]">In Vifug Studio, drag the logos or the tag anywhere, and pull an edge or corner to resize.</p>
     </div>
   );
 }
@@ -646,7 +735,8 @@ const SAMPLE_REF = "John 3:16";
 export function PipMock(props: { look: PipLook; video?: ReactNode; tiny?: boolean }) {
   const { look, tiny } = props;
   const logo = useMediaUrl(look.brandLogo);
-  if (tiny || (!look.brandLogo && !look.brandTag)) return <PipMockBody {...props} />;
+  const logo2 = useMediaUrl(look.brandLogo2);
+  if (tiny || (!look.brandLogo && !look.brandLogo2 && !look.brandTag)) return <PipMockBody {...props} />;
   const at = (b: PipBox) => ({ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` });
   const tagBg = look.brandTagColor || "#d92d20";
   const tb = tagBoxOf(look);
@@ -655,6 +745,7 @@ export function PipMock(props: { look: PipLook; video?: ReactNode; tiny?: boolea
       <PipMockBody {...props} />
       <div className="pointer-events-none absolute inset-0" style={{ containerType: "size" }}>
         {look.brandLogo && logo && <img src={logo} alt="" className="absolute object-contain" style={at(logoBoxOf(look))} />}
+        {look.brandLogo2 && logo2 && <img src={logo2} alt="" className="absolute object-contain" style={at(logo2BoxOf(look))} />}
         {look.brandTag && (
           <span
             className="absolute flex items-center justify-center overflow-hidden whitespace-nowrap rounded font-extrabold uppercase"
@@ -723,6 +814,27 @@ function PipMockBody({ look, video, tiny }: { look: PipLook; video?: ReactNode; 
         )}
         <div className="absolute overflow-hidden rounded bg-black" style={{ ...at(vb), ...(style === "broadcast" ? { border: `${tiny ? 1 : 3}px solid ${accent}` } : {}) }}>{pic}</div>
         <div className="absolute" style={at(tb)}>{words(3, bgUrl ? "#fff" : textOn(bg))}</div>
+      </div>
+    );
+  }
+
+  if (style === "cards") {
+    const { video: vb, text: tb } = pipBoxesOf(look);
+    const at = (b: PipBox) => ({ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` });
+    const two = !!look.pipSecondVersion;
+    return (
+      <div className="absolute inset-0" style={{ background: look.pipBgColor || "linear-gradient(135deg,#0f3b4a,#1b1530)", containerType: "size" }}>
+        {backdrop}
+        <div className="absolute overflow-hidden bg-black" style={at(vb)}>{pic}</div>
+        {cardBoxes(tb, two ? 2 : 1).map((b, i) => (
+          <div key={i} className="absolute overflow-hidden border border-white/10 bg-gradient-to-br from-[#123047] to-[#0b1220]" style={{ ...at(b), boxShadow: tiny ? undefined : "0 4px 14px rgba(0,0,0,0.45)" }}>
+            {tiny ? words(2, "#fff") : (
+              <span className="grid h-full w-full place-items-center px-[8%] text-center text-white" style={{ fontSize: "1.7cqw", lineHeight: 1.3 }}>
+                {i === 0 ? SAMPLE : "Car Dieu a tant aimé le monde qu'il a donné son Fils unique…"}
+              </span>
+            )}
+          </div>
+        ))}
       </div>
     );
   }

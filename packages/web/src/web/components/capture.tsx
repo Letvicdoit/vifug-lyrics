@@ -391,7 +391,7 @@ function StreamView({
 export type LowerThirdLook = Pick<
   NonNullable<LiveCapture>,
   | "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayTextVerticalPos" | "overlayTextAlign"
-  | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandTag" | "brandTagColor" | "brandTagBox"
+  | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
 >;
 const DEFAULT_LOOK: LowerThirdLook = {
   overlayMode: "lower_third",
