@@ -497,7 +497,7 @@
 
   function addPicker() {
     var end = document.querySelector(".nav-end");
-    var nav = document.querySelector("nav.nav");
+    var nav = document.querySelector("nav.nav") || document.querySelector("header .nav");
     if ((!end && !nav) || document.getElementById("lang-pick")) return;
     var sel = document.createElement("select");
     sel.id = "lang-pick";
@@ -514,10 +514,38 @@
       try { localStorage.setItem(KEY, sel.value); } catch (e) {}
       apply(sel.value);
     });
-    if (end) end.insertBefore(sel, end.firstChild);
-    else { sel.style.marginLeft = "12px"; nav.appendChild(sel); }
+    var mobile = document.querySelector(".mobile-menu");
+    if (end) {
+      // On a phone the top bar has no room: the menu goes into the ☰ menu instead.
+      var narrow = window.matchMedia("(max-width: 600px)");
+      var place = function () {
+        if (mobile && narrow.matches) { sel.classList.add("in-menu"); mobile.insertBefore(sel, mobile.firstChild); }
+        else { sel.classList.remove("in-menu"); end.insertBefore(sel, end.firstChild); }
+      };
+      place();
+      if (narrow.addEventListener) narrow.addEventListener("change", place);
+    } else {
+      // The guide's and help pages' bar: beside "Back to home".
+      var back = nav.querySelector(".back");
+      if (back) { sel.style.marginLeft = "auto"; nav.insertBefore(sel, back); }
+      else { sel.style.marginLeft = "12px"; nav.appendChild(sel); }
+    }
     var css = document.createElement("style");
-    css.textContent = ".lang-pick{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;cursor:pointer;margin-right:8px}.lang-pick option{color:#111}";
+    // Its own colours, light words on dark, so the closed menu and its open list both read on the dark pages.
+    css.textContent = ".lang-pick{color-scheme:dark;-webkit-appearance:none;appearance:none;min-width:140px;height:40px;" +
+      "background:#161a22 url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23f2f4f7' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\") no-repeat right 12px center;" +
+      "color:#f2f4f7;border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:0 36px 0 14px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;margin-right:10px;flex-shrink:0}" +
+      "@media (max-width:1340px){.lang-pick{min-width:0;font-size:13px;padding:0 28px 0 10px;background-position:right 9px center;margin-right:6px}}" +
+      ".lang-pick.in-menu{display:block;width:100%;height:44px;margin:0 0 6px;font-size:15px;padding:0 36px 0 14px;background-position:right 14px center}" +
+      "@media (max-width:430px){.lang-pick{height:36px;font-size:13px;padding:0 26px 0 9px;background-position:right 8px center;margin-right:4px}}" +
+      ".lang-pick:hover{border-color:rgba(255,255,255,.5)}.lang-pick:focus-visible{outline:2px solid #a3e635;outline-offset:2px}" +
+      ".lang-pick option{background-color:#161a22;color:#f2f4f7}" +
+      // Translated words run longer than the English: let the footer links wrap.
+      ".foot-links{flex-wrap:wrap;row-gap:8px}" +
+      // Translated menu words are longer: fold the menu into ☰ a little sooner.
+      "@media (min-width:1021px) and (max-width:1240px){html:not([lang=en]) .nav-links{display:none}html:not([lang=en]) .menu-btn{display:grid}html:not([lang=en]) .mobile-menu{display:grid}}" +
+      "@media (max-width:1440px){html:not([lang=en]) .nav-links{gap:clamp(12px,1.2vw,22px);margin:0 12px}}" +
+      "@media (max-width:640px){html:not([lang=en]) .btn{white-space:normal;text-align:center;height:auto;min-height:44px;padding-top:10px;padding-bottom:10px;line-height:1.3}}";
     document.head.appendChild(css);
   }
 

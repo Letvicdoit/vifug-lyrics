@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Music4, Library, FilePlus2, BookOpen, Loader2, Church, Clapperboard, MonitorPlay, ChevronLeft, ChevronRight } from "lucide-react";
 import { useDialog } from "../hooks/use-dialog";
 import { APP_MODES, type AppMode } from "../lib/app-mode";
+import type { AddonId } from "../lib/addons";
+import { getDesktopAPI } from "../lib/desktop";
+import { AddonChecklist } from "./addon-settings";
 
 const MODE_ICON: Record<AppMode, typeof Church> = {
   church: Church,
@@ -62,9 +65,10 @@ export function WelcomeDialog({
 }: {
   /**
    * keepLibrary=false clears the bundled songs before the dialog closes.
-   * linesPerSlide is whatever was picked above, saved with the same click.
+   * linesPerSlide is whatever was picked above, saved with the same click,
+   * and so is the choice of add-ons.
    */
-  onChoose: (keepLibrary: boolean, linesPerSlide: number, mode: AppMode) => Promise<void> | void;
+  onChoose: (keepLibrary: boolean, linesPerSlide: number, mode: AppMode, addons: Partial<Record<AddonId, boolean>>) => Promise<void> | void;
 }) {
   const [busy, setBusy] = useState<"keep" | "empty" | null>(null);
   // Church is what Vifug has always been, so it is the answer for anyone who
@@ -74,9 +78,18 @@ export function WelcomeDialog({
   // Two is what the app has always defaulted to, so leaving it alone changes
   // nothing for anyone who does not care.
   const [lines, setLines] = useState(2);
-  // One question per page: what it is for, how big the words are, then (church only) the song library.
+  // Which add-ons come with it: all three unless the Windows installer was
+  // told otherwise, in which case that choice is shown here to confirm.
+  const [addons, setAddons] = useState<Partial<Record<AddonId, boolean>>>({});
+  useEffect(() => {
+    void getDesktopAPI()?.addonsInstallChoice?.().then((c) => {
+      if (c) setAddons(c);
+    });
+  }, []);
+  // One question per page: what it is for, how big the words are, which
+  // add-ons, then (church only) the song library.
   const [step, setStep] = useState(0);
-  const steps = church ? 3 : 2;
+  const steps = church ? 4 : 3;
   const last = step === steps - 1;
 
   const choose = async (keep: boolean) => {
@@ -84,7 +97,7 @@ export function WelcomeDialog({
     try {
       // Outside church the bundled hymns are only hidden, never removed, so the
       // library is always kept: "start empty" is a church-only, permanent choice.
-      await onChoose(church ? keep : true, lines, mode);
+      await onChoose(church ? keep : true, lines, mode, addons);
     } finally {
       setBusy(null);
     }
@@ -182,7 +195,19 @@ export function WelcomeDialog({
           </div>
         )}
 
-        {step === 2 && church && (
+        {step === 2 && (
+          <div className="mt-5 text-left">
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
+              Which add-ons should come with it?
+            </p>
+            <p className="mb-2.5 text-[12px] text-[var(--v-text-dim)]">
+              Each one ticked gets its place in the menus and its own window. Change this any time in Settings › Add-ons.
+            </p>
+            <AddonChecklist value={addons} onChange={setAddons} compact />
+          </div>
+        )}
+
+        {step === 3 && church && (
           <div className="mt-5 text-left">
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
               And your song library

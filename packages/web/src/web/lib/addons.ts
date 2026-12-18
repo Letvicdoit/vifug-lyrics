@@ -62,6 +62,11 @@ export const ADDONS: Addon[] = [
 
 export const addonById = (id: AddonId): Addon => ADDONS.find((a) => a.id === id)!;
 
+/** Whether this Vifug has an add-on (Settings → Add-ons). Missing means yes. */
+export function addonOn(settings: { addons?: Partial<Record<AddonId, boolean>> | null } | undefined | null, id: AddonId): boolean {
+  return settings?.addons?.[id] !== false;
+}
+
 /** Where the desktop installers are published (the latest GitHub Release). */
 const RELEASES = "https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download";
 

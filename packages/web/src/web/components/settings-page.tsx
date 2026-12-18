@@ -49,10 +49,13 @@ import {
   Volume2,
   Columns3,
   Sparkles,
+  Blocks,
   Clapperboard,
 } from "lucide-react";
 import { COUNTRIES, UI_LANGUAGES, detectCountry, detectLanguage, rankVersions, resolveCountry, resolveLanguage, useT } from "../lib/i18n";
 import { VLyricsSettings } from "./vlyrics-settings";
+import { AddonsSettings, VThemeSettings } from "./addon-settings";
+import { addonOn } from "../lib/addons";
 import { VisualsSettings } from "./visuals-settings";
 import { openStudio } from "../lib/studio";
 import { pickDesignFiles, useDesignOpener } from "./design-import";
@@ -135,7 +138,7 @@ export type ProjectorApi = {
 };
 
 export type SectionId =
-  | "lyrics" | "vlyrics" | "visuals" | "bible" | "presentations" | "streaming" | "timer" | "ai" | "shortcuts" | "layout" | "general" | "about";
+  | "lyrics" | "vlyrics" | "vtheme" | "addons" | "visuals" | "bible" | "presentations" | "streaming" | "timer" | "ai" | "shortcuts" | "layout" | "general" | "about";
 
 /**
  * Streaming, AI and Shortcuts used to live inside General, which had grown
@@ -145,6 +148,7 @@ export type SectionId =
 const SECTIONS: { id: SectionId; label: string; icon: typeof Music4; hint: string }[] = [
   { id: "lyrics", label: "Lyrics", icon: Music4, hint: "Theme, background & fonts" },
   { id: "vlyrics", label: "VLyrics", icon: Sparkles, hint: "Songs a few words at a time" },
+  { id: "vtheme", label: "VTheme", icon: Palette, hint: "Themes & lyric looks" },
   { id: "visuals", label: "Visuals", icon: Clapperboard, hint: "Clips, effects and mapping per screen" },
   { id: "bible", label: "Bible", icon: BookOpen, hint: "Versions & scripture look" },
   { id: "presentations", label: "Presentations", icon: MonitorPlay, hint: "Slide look & media defaults" },
@@ -153,6 +157,7 @@ const SECTIONS: { id: SectionId; label: string; icon: typeof Music4; hint: strin
   { id: "ai", label: "AI auto-follow", icon: Ear, hint: "Mic & speech engine" },
   { id: "shortcuts", label: "Shortcuts", icon: Keyboard, hint: "Keys for the live controls" },
   { id: "layout", label: "Layout", icon: Columns3, hint: "How the operator screen is arranged" },
+  { id: "addons", label: "Add-ons", icon: Blocks, hint: "VLyrics, VTheme & Vlume" },
   { id: "general", label: "General", icon: Settings2, hint: "Projector & live behavior" },
   { id: "about", label: "About", icon: Info, hint: "What Vifug is & who made it" },
 ];
@@ -161,6 +166,8 @@ const SECTIONS: { id: SectionId; label: string; icon: typeof Music4; hint: strin
 const SECTION_TITLES: Record<SectionId, string> = {
   lyrics: "Lyrics",
   vlyrics: "VLyrics",
+  vtheme: "VTheme",
+  addons: "Add-ons",
   visuals: "Visuals",
   bible: "Bible",
   presentations: "Presentations",
@@ -302,7 +309,7 @@ export function SettingsPage({
               sections simply could not be reached. Sideways on a phone, for
               the same reason. */}
           <div className="v-scroll flex min-h-0 min-w-0 flex-1 flex-row gap-0.5 overflow-x-auto p-2 sm:flex-col sm:overflow-x-visible sm:overflow-y-auto sm:px-2 sm:py-0">
-            {SECTIONS.filter((s) => s.id !== "bible" || appModeOf(settings).bible).map((s) => {
+            {SECTIONS.filter((s) => (s.id !== "bible" || appModeOf(settings).bible) && (s.id !== "vlyrics" || addonOn(settings, "vlyrics")) && (s.id !== "vtheme" || addonOn(settings, "vtheme"))).map((s) => {
               const Icon = s.icon;
               const active = section === s.id;
               return (
@@ -367,6 +374,8 @@ export function SettingsPage({
               />
             )}
             {section === "vlyrics" && <VLyricsSettings settings={settings} patchSettings={patchSettings} />}
+            {section === "vtheme" && <VThemeSettings />}
+            {section === "addons" && <AddonsSettings settings={settings} patchSettings={patchSettings} />}
             {section === "visuals" && <VisualsSettings settings={settings} />}
             {section === "timer" && <TimerSettings settings={settings} patchSettings={patchSettings} />}
             {section === "ai" && (

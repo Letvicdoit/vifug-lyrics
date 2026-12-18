@@ -125,6 +125,10 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // Vifug Studio, in a window of its own.
   openStudio: () => ipcRenderer.invoke("studio:open"),
   openAddon: (id: "vlyrics" | "vtheme" | "vlume") => ipcRenderer.invoke("addon:open", id),
+  // Which add-ons this Vifug has: as chosen in the Windows installer, and the
+  // choice in force (for the Window menu and the taskbar / Dock menu).
+  addonsInstallChoice: () => ipcRenderer.invoke("addons:install-choice"),
+  setAddons: (on: Partial<Record<"vlyrics" | "vtheme" | "vlume", boolean>>) => ipcRenderer.invoke("addons:set", on),
   // .vtheme / .vsong files opened with Vifug from the system.
   onOpenDesignFile: (cb: (file: { name: string; text: string }) => void) => {
     const listener = (_: unknown, file: { name: string; text: string }) => cb(file);

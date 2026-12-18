@@ -72,6 +72,10 @@ export interface ElectronAPI {
   openStudio?: () => Promise<void>;
   /** Open VLyrics, VTheme or Vlume in a window of its own. */
   openAddon?: (id: "vlyrics" | "vtheme" | "vlume") => Promise<void>;
+  /** The add-ons chosen in the Windows installer; null when none was chosen there. */
+  addonsInstallChoice?: () => Promise<Partial<Record<"vlyrics" | "vtheme" | "vlume", boolean>> | null>;
+  /** Tell the app which add-ons this Vifug has, for its Window menu and taskbar / Dock menu. */
+  setAddons?: (on: Partial<Record<"vlyrics" | "vtheme" | "vlume", boolean>>) => Promise<void>;
   /** Design files (.vtheme/.vsong) opened with Vifug from the system: their text, once each. */
   onOpenDesignFile?: (cb: (file: { name: string; text: string }) => void) => () => void;
 
