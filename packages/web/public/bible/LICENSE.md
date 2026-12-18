@@ -20,3 +20,13 @@ Made available under the Creative Commons Attribution-ShareAlike 4.0 license
 
 “Biblica”, “International Bible Society” and the Biblica logo are trademarks
 registered by Biblica, Inc. Used with permission under the applicable open license.
+
+## From the Beblia Holy Bible XML collection
+
+Converted with `bun tools/import-beblia.ts` from
+https://github.com/Beblia/Holy-Bible-XML-Format. All public domain.
+
+- **LSG** — La Sainte Bible, Louis Segond 1910 (French)
+- **RV1909** — Reina-Valera 1909 (Spanish)
+- **ALM** — João Ferreira de Almeida, 1753 edition (Portuguese)
+- **LUTH1912** — Lutherbibel 1912 (German)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
-import { parseReference, type BibleManifest } from "../hooks/use-bible";
+import { bookName, parseReference, type BibleManifest } from "../hooks/use-bible";
 import { bookNameForAlias, normaliseBookText } from "./book-names";
 
 const manifest = JSON.parse(readFileSync(new URL("../../../public/bible/manifest.json", import.meta.url), "utf8")) as BibleManifest;
@@ -86,5 +86,31 @@ describe("standard abbreviations", () => {
     for (const q of ["1kgs", "2kgs", "jn", "sos", "rv", "1pt", "3jn", "phlm", "zp", "apocalypse"]) {
       expect(names.has(bookNameForAlias(q)!), q).toBe(true);
     }
+  });
+});
+
+describe("book names in other languages", () => {
+  it("finds a book typed in French, Spanish, Portuguese or German", () => {
+    expect(ref("Jean 3:16")).toBe("JHN 3:16");
+    expect(ref("Genese 1:1")).toBe("GEN 1:1");
+    expect(ref("Apocalypse 21:4")).toBe("REV 21:4");
+    expect(ref("Juan 3:16")).toBe("JHN 3:16");
+    expect(ref("Hechos 2:38")).toBe("ACT 2:38");
+    expect(ref("João 3:16")).toBe("JHN 3:16");
+    expect(ref("Jó 1:1")).toBe("JOB 1:1");
+    expect(ref("Johannes 3:16")).toBe("JHN 3:16");
+    expect(ref("1. Mose 1:1")).toBe("GEN 1:1");
+    expect(ref("Offenbarung 1:1")).toBe("REV 1:1");
+  });
+  it("still reads English first", () => {
+    expect(ref("John 3:16")).toBe("JHN 3:16");
+    expect(ref("Job 1:1")).toBe("JOB 1:1");
+    expect(ref("Mark 1:1")).toBe("MRK 1:1");
+  });
+  it("captions a verse with the version's own book names", () => {
+    expect(bookName(manifest, "JHN", "lsg")).toBe("Jean");
+    expect(bookName(manifest, "JHN", "rv1909")).toBe("Juan");
+    expect(bookName(manifest, "GEN", "luth1912")).toBe("1. Mose");
+    expect(bookName(manifest, "JHN", "kjv")).toBe("John");
   });
 });

@@ -25,6 +25,12 @@ export type BibleVersion = {
   lang: string;
   books: string[];
   chapterCounts: Record<string, number>;
+  /**
+   * The books' names in this version's own language, by code ("JHN" ->
+   * "Jean"), so a French verse is captioned "Jean 3:16". Missing means the
+   * English canon names.
+   */
+  bookNames?: Record<string, string>;
 };
 export type BibleManifest = { canon: CanonBook[]; versions: BibleVersion[] };
 
@@ -107,10 +113,20 @@ export function useChapter(versionId: string | null, code: string | null, chapte
   });
 }
 
-/** Canonical name lookup by code, from a manifest. */
-export function bookName(manifest: BibleManifest | undefined, code: string): string {
+/**
+ * A book's name by code: in the given version's language when it has its own
+ * book names, otherwise the English canon name.
+ */
+export function bookName(manifest: BibleManifest | undefined, code: string, versionId?: string | null): string {
+  if (versionId) {
+    const local = manifest?.versions.find((v) => v.id === versionId)?.bookNames?.[code];
+    if (local) return local;
+  }
   return manifest?.canon.find((b) => b.code === code)?.name ?? code;
 }
+
+/** Strip accents and case, so "genese" finds "Genèse" and "1. mose" finds "1. Mose". */
+const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
 
 /* ---------------- Reference parsing ---------------- */
 
@@ -124,7 +140,7 @@ export type ParsedRef = { code: string; chapter: number; verse: number; endVerse
  */
 export function parseReference(input: string, manifest: BibleManifest): ParsedRef | null {
   const q = input.trim();
-  const m = q.match(/^(\d?\s*[A-Za-z. ]+?)\s*(\d+)(?:\s*(?:[:.]|vs?\.?|\s)\s*(\d+)(?:\s*[-–]\s*(\d+))?)?\s*$/i);
+  const m = q.match(/^(\d?\.?\s*[\p{L}. ]+?)\s*(\d+)(?:\s*(?:[:.]|vs?\.?|\s)\s*(\d+)(?:\s*[-–]\s*(\d+))?)?\s*$/iu);
   if (!m) return null;
   // "II Kings" and "first john" become "2 kings" and "1 john" before matching.
   const rawBook = normaliseBookText(m[1].replace(/\.$/, ""));
@@ -142,9 +158,27 @@ export function parseReference(input: string, manifest: BibleManifest): ParsedRe
     manifest.canon.find((b) => norm(b.name).startsWith(rawBook)) ||
     manifest.canon.find((b) => norm(b.name).replace(/\s+/g, "").startsWith(rawBook.replace(/\s+/g, ""))) ||
     (rawBook.length >= 3 ? manifest.canon.find((b) => norm(b.name).includes(rawBook)) : undefined) ||
-    manifest.canon.find((b) => b.code.toLowerCase() === rawBook.replace(/\s+/g, ""));
+    manifest.canon.find((b) => b.code.toLowerCase() === rawBook.replace(/\s+/g, "")) ||
+    localBook(manifest, rawBook);
   if (!hit) return null;
   return { code: hit.code, chapter, verse, endVerse };
+}
+
+/**
+ * A book typed in another language ("Jean", "Juan 3:16", "1. Mose 1"), from
+ * the book names of the versions that have their own: whole name first, then
+ * the start of a name (3 letters at least, so "jea" is enough).
+ */
+function localBook(manifest: BibleManifest, rawBook: string): CanonBook | undefined {
+  const typed = fold(rawBook).replace(/\.$/, "");
+  const squash = (s: string) => s.replace(/[\s.]+/g, "");
+  const all: [string, string][] = [];
+  for (const v of manifest.versions) for (const [code, name] of Object.entries(v.bookNames ?? {})) all.push([code, fold(name)]);
+  const pick = (code?: string) => (code ? manifest.canon.find((b) => b.code === code) : undefined);
+  return (
+    pick(all.find(([, n]) => n === typed || squash(n) === squash(typed))?.[0]) ||
+    (squash(typed).length >= 3 ? pick(all.find(([, n]) => squash(n).startsWith(squash(typed)))?.[0]) : undefined)
+  );
 }
 
 export type SearchHit = {
@@ -168,7 +202,7 @@ function corpusFor(version: BibleVersion, manifest: BibleManifest): Promise<Vers
       const rows: { code: string; name: string; chapter: number; verse: number; text: string }[] = [];
       const books = await Promise.all(version.books.map((code) => loadBook(version.id, code).then((d) => ({ code, d }))));
       for (const { code, d } of books) {
-        const name = bookName(manifest, code);
+        const name = bookName(manifest, code, version.id);
         for (const [ch, verses] of Object.entries(d.c)) {
           for (let i = 0; i < verses.length; i++) {
             const text = verses[i];

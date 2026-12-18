@@ -51,6 +51,7 @@ import {
   Sparkles,
   Clapperboard,
 } from "lucide-react";
+import { COUNTRIES, UI_LANGUAGES, detectCountry, detectLanguage, rankVersions, resolveCountry, resolveLanguage, useT } from "../lib/i18n";
 import { VLyricsSettings } from "./vlyrics-settings";
 import { VisualsSettings } from "./visuals-settings";
 import { openStudio } from "../lib/studio";
@@ -283,17 +284,18 @@ export function SettingsPage({
   }, [onClose]);
 
   const dialog = useDialog();
+  const tr = useT();
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 sm:p-8">
-      <div ref={dialog.ref} {...dialog.dialogProps} aria-label={`Settings - ${SECTION_TITLES[section]}`} className={`focus:outline-none flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[var(--v-border)] bg-[var(--v-surface)] shadow-2xl sm:flex-row`}>
+      <div ref={dialog.ref} {...dialog.dialogProps} aria-label={`${tr("Settings")} - ${tr(SECTION_TITLES[section])}`} className={`focus:outline-none flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[var(--v-border)] bg-[var(--v-surface)] shadow-2xl sm:flex-row`}>
         {/* Section nav: a column beside the panel on a desktop, a scrolling
             strip above it on a phone, where 13rem of fixed side nav left the
             settings themselves about a thumb wide. */}
         <nav className="flex min-h-0 w-full shrink-0 flex-row border-b border-[var(--v-border)] bg-[var(--v-surface-2)] sm:w-52 sm:flex-col sm:border-b-0 sm:border-r">
           <div className="hidden shrink-0 items-center gap-2 px-4 py-4 sm:flex">
             <Settings2 className="h-4 w-4 text-[var(--v-accent)]" />
-            <span className="font-display text-sm font-bold tracking-tight">Settings</span>
+            <span className="font-display text-sm font-bold tracking-tight">{tr("Settings")}</span>
           </div>
           {/* Scrolls on its own: on a laptop in a landscape window the section
               list is taller than the dialog, and without this the last few
@@ -315,10 +317,10 @@ export function SettingsPage({
                 >
                   <Icon className="h-4 w-4 shrink-0 sm:mt-0.5" />
                   <span className="min-w-0">
-                    <span className="block whitespace-nowrap text-sm font-medium sm:whitespace-normal">{s.label}</span>
+                    <span className="block whitespace-nowrap text-sm font-medium sm:whitespace-normal">{tr(s.label)}</span>
                     {/* The one-line hint is a luxury the strip has no room for. */}
                     <span className={`hidden truncate text-[11px] sm:block ${active ? "text-[var(--v-accent)]/70" : "text-[var(--v-text-faint)]"}`}>
-                      {s.hint}
+                      {tr(s.hint)}
                     </span>
                   </span>
                 </button>
@@ -326,15 +328,15 @@ export function SettingsPage({
             })}
           </div>
           <div className="hidden shrink-0 border-t border-[var(--v-border)] px-4 py-3 text-[11px] text-[var(--v-text-faint)] sm:block">
-            Changes apply instantly.
+            {tr("Changes apply instantly.")}
           </div>
         </nav>
 
         {/* Content */}
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center justify-between border-b border-[var(--v-border)] px-6 py-3.5">
-            <h2 className="font-display text-lg font-semibold">{SECTION_TITLES[section]}</h2>
-            <button onClick={onClose} aria-label="Close settings" className="rounded-md p-1 text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-text)]">
+            <h2 className="font-display text-lg font-semibold">{tr(SECTION_TITLES[section])}</h2>
+            <button onClick={onClose} aria-label={tr("Close settings")} className="rounded-md p-1 text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-text)]">
               <X className="h-5 w-5" />
             </button>
           </div>
@@ -395,7 +397,7 @@ export function SettingsPage({
           </div>
 
           <div className="flex justify-end border-t border-[var(--v-border)] px-6 py-3">
-            <VButton variant="primary" onClick={onClose}>Done</VButton>
+            <VButton variant="primary" onClick={onClose}>{tr("Done")}</VButton>
           </div>
         </div>
       </div>
@@ -2465,6 +2467,76 @@ function AllVideoSoundButtons() {
 
 /* ---------------- General ---------------- */
 
+const SELECT_CLASS =
+  "w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm outline-none focus:border-[var(--v-accent)]";
+
+/**
+ * The app's language and the country it is used in. Both start on Automatic:
+ * the language from this computer's own languages, the country from its time
+ * zone. The language also chooses the Bible the Bible tab opens on; the
+ * country puts its own Bibles near the top of the version list.
+ */
+function LanguageGroup({
+  settings,
+  patchSettings,
+}: {
+  settings: AppSettings | undefined;
+  patchSettings: (p: Partial<AppSettings>) => void;
+}) {
+  const t = useT();
+  const manifest = useBibleManifest();
+  const autoLang = detectLanguage();
+  const autoCountry = detectCountry();
+  const lang = resolveLanguage(settings?.uiLanguage);
+  const country = resolveCountry(settings?.country);
+  const langName = (code: string) => UI_LANGUAGES.find((l) => l.code === code)?.name ?? code;
+  const countryName = (code: string | null) => (code ? COUNTRIES[code]?.name ?? code : t("Unknown"));
+  const first = rankVersions(manifest.data?.versions ?? [], lang, country)[0];
+  const local = (country && COUNTRIES[country]?.bibles) || [];
+  const localNames = [...new Set((manifest.data?.versions ?? []).filter((v) => local.includes(v.lang)).map((v) => v.language))];
+  return (
+    <Group title={t("Language and region")} icon={Languages}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1 block text-sm">{t("Language")}</span>
+          <select
+            aria-label={t("Language")}
+            value={settings?.uiLanguage ?? ""}
+            onChange={(e) => patchSettings({ uiLanguage: e.target.value || null })}
+            className={SELECT_CLASS}
+          >
+            <option value="">{t("Automatic ({name})", { name: langName(autoLang) })}</option>
+            {UI_LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code}>{l.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-sm">{t("Country")}</span>
+          <select
+            aria-label={t("Country")}
+            value={settings?.country ?? ""}
+            onChange={(e) => patchSettings({ country: e.target.value || null })}
+            className={SELECT_CLASS}
+          >
+            <option value="">{t("Automatic ({name})", { name: countryName(autoCountry) })}</option>
+            {Object.entries(COUNTRIES)
+              .sort((a, b) => a[1].name.localeCompare(b[1].name))
+              .map(([code, c]) => (
+                <option key={code} value={code}>{c.name}</option>
+              ))}
+          </select>
+        </label>
+      </div>
+      <p className="mt-3 text-[12px] text-[var(--v-text-faint)]">
+        {t("Automatic follows this computer's language and location.")}{" "}
+        {first && t("The Bible tab opens on {version}.", { version: first.label })}{" "}
+        {localNames.length > 0 && t("Bibles for {country} come next: {names}.", { country: countryName(country), names: localNames.join(", ") })}
+      </p>
+    </Group>
+  );
+}
+
 function GeneralSection({
   settings,
   patchSettings,
@@ -2488,6 +2560,7 @@ function GeneralSection({
 
   return (
     <div>
+      <LanguageGroup settings={settings} patchSettings={patchSettings} />
       <AppModeGroup settings={settings} patchSettings={patchSettings} />
 
       <Group title="Projector output" icon={Monitor}>

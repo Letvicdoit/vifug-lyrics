@@ -168,6 +168,13 @@ export type AppSettings = {
    */
   bibleLangs?: Record<string, boolean>;
   /**
+   * The app's language ("fr", "es"...). Missing or null: worked out from this
+   * device's languages and location. See lib/i18n.ts.
+   */
+  uiLanguage?: string | null;
+  /** The country the app is used in ("NG"). Missing or null: worked out from the time zone. */
+  country?: string | null;
+  /**
    * Operator-set lyric display overrides layered over the active theme
    * (background/text color, font family/size/weight, alignment).
    * Any field left null/undefined inherits the theme.
