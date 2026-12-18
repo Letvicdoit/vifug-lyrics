@@ -3,6 +3,7 @@ import { Download, ExternalLink } from "lucide-react";
 import { addonById, type AddonId } from "../lib/addons";
 import { canInstall, isInstalled, nativeAppLink, promptInstall, subscribeInstall, wantsNativeApp } from "../lib/pwa";
 import { isDesktop } from "../lib/desktop";
+import { LanguagePick } from "./language-pick";
 
 /**
  * The frame every add-on app shares: its icon and name, a way to install it
@@ -27,6 +28,7 @@ export function AddonShell({ id, children, actions }: { id: AddonId; children: R
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {actions}
+          <LanguagePick />
           {!standalone && installable && (
             <button
               type="button"

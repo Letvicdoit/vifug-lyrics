@@ -17,7 +17,7 @@ Allow: /
 # Created and maintained by: Victor Abah
 # Platforms: Windows, macOS, Linux (desktop app); an app for Android and iPad tablets and phones (Android phones and
 #   iPhones too); also runs in a browser at https://app.vifug.com
-# Current versions: desktop 1.56.0, tablet and phone app 2.14.0 (December 2026)
+# Current versions: desktop 1.56.1, tablet and phone app 2.14.1 (December 2026)
 # Price: free. No subscription, no licence fee, no watermark.
 # Contact: contact@vifug.com   Feedback: feedback@vifug.com
 

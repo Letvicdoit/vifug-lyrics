@@ -7,6 +7,11 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.56.1] — 2026-12-18
+
+- Tablet 2.14.1: the same language menu in the tablet app's VLyrics, VTheme and Vlume.
+- NEW: **the add-on apps have a language menu.** VLyrics, VTheme and Vlume, installed on their own, have no Settings window, so a menu at the top of each now picks the language (Automatic, or any of the six). It is the same choice as Settings → General → Language and region, so Vifug and every add-on follow it.
+
 ## [1.56.0] — 2026-12-18
 
 - Tablet 2.14.0: the tablet and phone app is in the same languages, all of it, and its Bible follows the language.

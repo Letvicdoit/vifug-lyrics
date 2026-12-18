@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { LanguagePick } from "../components/language-pick";
 import { FileDown, FileUp, Music4, Palette, Plus, Search, Sparkles, Send, X } from "lucide-react";
 import { useSettings, useUpdateSettings, type AppSettings } from "../hooks/use-settings";
 import { useFullSong, useSongList, useThemes, type Theme as ThemeRow } from "../hooks/use-songs";
@@ -195,6 +196,7 @@ export default function StudioPage() {
           <StudioButton onClick={() => fileRef.current?.click()} disabled={busy} title="Open .vtheme or .vsong files into the library">
             <FileUp className="h-4 w-4" /> Open file
           </StudioButton>
+          <LanguagePick />
           {isTabletShell() && (
             <a
               href="#/"
