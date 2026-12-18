@@ -25,7 +25,7 @@
     },
     "packages/desktop": {
       "name": "vifug-lyrics-desktop",
-      "version": "1.47.0",
+      "version": "1.55.0",
       "dependencies": {
         "@libsql/win32-x64-msvc": "0.5.29",
         "@neon-rs/load": "^0.0.4",
@@ -75,7 +75,7 @@
     },
     "packages/tablet": {
       "name": "@vifug/tablet",
-      "version": "2.5.0",
+      "version": "2.13.0",
       "dependencies": {
         "@capacitor/android": "^9.0.0",
         "@capacitor/browser": "^9.0.0",
@@ -105,6 +105,7 @@
         "drizzle-orm": "^0.45.2",
         "hls.js": "^1.7.4",
         "hono": "^4.12.10",
+        "i18next": "^27.2.15",
         "jszip": "^3.10.1",
         "lucide-react": "^0.577.0",
         "mammoth": "^1.12.0",
@@ -1714,6 +1715,8 @@
     "human-signals": ["human-signals@8.0.1", "", {}, "sha512-eKCa6bwnJhvxj14kZk5NCPc6Hb6BdsU9DZcOnmQKSnO1VKrfV0zCvtttPZUsBvjmNDn8rpcJfpwSYnHBjc95MQ=="],
 
     "humanize-ms": ["humanize-ms@1.2.1", "", { "dependencies": { "ms": "^2.0.0" } }, "sha512-Fl70vYtsAFb/C06PTS9dZBo7ihau+Tu/DNCk/OyHhea07S+aeMWpFFkUaXRa8fI+ScZbEI8dfSxwY7gxZ9SAVQ=="],
+
+    "i18next": ["i18next@27.2.15", "", { "peerDependencies": { "typescript": "^5 || ^6 || ^7" }, "optionalPeers": ["typescript"] }, "sha512-DugSlmNSb3gaEa7Hm+DZgAJGx8D6U35fadkAbVHTwxL6JGOPX3yS7QfkAFwxzThl2xOoVk1CSRdaLazQ7wm+Ww=="],
 
     "iconv-corefoundation": ["iconv-corefoundation@1.1.7", "", { "dependencies": { "cli-truncate": "^2.1.0", "node-addon-api": "^1.6.3" }, "os": "darwin" }, "sha512-T10qvkw0zz4wnm560lOEg0PovVqUXuOFhhHAkixw8/sycy7TJt7v/RrkEKEQnAw2viPSJu6iAkErxnzR0g8PpQ=="],
 

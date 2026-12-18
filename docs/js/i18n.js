@@ -6,7 +6,12 @@
  * country its time zone is in. Nothing is looked up on the internet.
  *
  * Text is matched by its English wording, so the pages stay plain English HTML
- * for search engines and for anything not translated yet.
+ * for search engines and for anything not translated yet. Every page is
+ * translated whole: the words come from /i18n/<lang>.json, made by machine
+ * translation (OPUS-MT, see tools/i18n-translate.py) from the keys
+ * tools/site-i18n-extract.cjs reads off the pages, and the hand-written table
+ * below wins over them. A sentence that runs through inline elements is one
+ * key, its elements numbered: "Click <0>Save</0> to keep it."
  */
 (function () {
   var LANGS = [
@@ -283,10 +288,201 @@
     "Support the project": ["Soutenir le projet", "Apoyar el proyecto", "Apoiar o projeto", "Das Projekt unterstützen", "Saidia mradi"],
   };
 
-  var SEL = "nav.nav a, .mobile-menu a, .btn, .eyebrow, h1, h2, h3, .band-head p, .lede, .foot span, .foot-links a, .hero p, .cta p, .dl-meta";
   var KEY = "vifug-lang";
+  var INLINE = { B: 1, STRONG: 1, EM: 1, I: 1, U: 1, KBD: 1, CODE: 1, A: 1, SPAN: 1, SMALL: 1, MARK: 1, ABBR: 1, BR: 1, SUP: 1, SUB: 1, Q: 1, CITE: 1, TIME: 1 };
+  var ATOMIC = { BR: 1, KBD: 1, CODE: 1 };
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, SVG: 1, svg: 1, CANVAS: 1, VIDEO: 1, AUDIO: 1, IFRAME: 1, NOSCRIPT: 1, TEMPLATE: 1, PRE: 1, SELECT: 1 };
+  var ATTRS = ["alt", "title", "aria-label", "placeholder"];
   var norm = function (s) { return s.replace(/\s+/g, " ").trim(); };
-  var originals = []; // [node, "html" | "text", englishKey]
+  var dict = {};     // English -> translation, for the language in force
+  var pats = [];     // [regex, key] for keys with {0} places
+  var lang = "en";
+  var texts = new WeakMap(); // Text -> {orig, shown}
+  var attrs = new WeakMap(); // Element -> {attr: {orig, shown}}
+
+  function english(n) { var s = texts.get(n); return s && n.data === s.shown ? s.orig : n.data; }
+  function show(n, v, orig) { if (n.data !== v) n.data = v; texts.set(n, { orig: orig, shown: v }); }
+  function skipEl(e) {
+    return SKIP[e.tagName] || SKIP[e.tagName.toUpperCase()] || e.getAttribute("translate") === "no" || e.hasAttribute("data-no-i18n") || e.id === "lang-pick" || (e.classList && e.classList.contains("brand"));
+  }
+
+  // An element whose children are text and simple inline elements, as one sentence.
+  function phrase(el) {
+    var key = "", slots = [[]], inner = [];
+    for (var c = el.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 3) { key += english(c); slots[slots.length - 1].push(c); }
+      else if (c.nodeType === 1) {
+        var tag = c.tagName.toUpperCase();
+        if (!INLINE[tag] || c.getAttribute("translate") === "no" || c.hasAttribute("id")) return null;
+        var n = inner.length;
+        if (ATOMIC[tag]) key += "<" + n + "/>";
+        else {
+          var t = "";
+          for (var g = c.firstChild; g; g = g.nextSibling) { if (g.nodeType !== 3) return null; t += english(g); }
+          key += "<" + n + ">" + t + "</" + n + ">";
+        }
+        inner.push(c); slots.push([]);
+      } else if (c.nodeType !== 8) return null;
+    }
+    return { key: norm(key), slots: slots, inner: inner };
+  }
+
+  function lookup(text) {
+    if (Object.prototype.hasOwnProperty.call(dict, text)) return dict[text];
+    for (var i = 0; i < pats.length; i++) {
+      var m = pats[i][0].exec(text);
+      if (m) return dict[pats[i][1]].replace(/\{(\d+)\}/g, function (x, k) { return m[+k + 1] != null ? m[+k + 1] : x; });
+    }
+    return null;
+  }
+
+  function writePhrase(p, out) {
+    var parts = out.split(/(<\d+\/>|<\d+>[\s\S]*?<\/\d+>)/), gaps = [""], insides = [], next = 0;
+    for (var i = 0; i < parts.length; i++) {
+      var m = /^<(\d+)(?:\/>|>([\s\S]*?)<\/\d+>)$/.exec(parts[i]);
+      if (m) { if (+m[1] !== next) return false; insides.push(m[2] || ""); gaps.push(""); next++; }
+      else gaps[gaps.length - 1] += parts[i];
+    }
+    if (next !== p.inner.length) return false;
+    for (i = 0; i < gaps.length; i++) {
+      if (!p.slots[i].length && gaps[i].trim()) {
+        var to = p.slots[i - 1] && p.slots[i - 1].length ? i - 1 : p.slots[i + 1] && p.slots[i + 1].length ? i + 1 : -1;
+        if (to < 0) return false;
+        gaps[to] = to < i ? gaps[to] + " " + gaps[i] : gaps[i] + " " + gaps[to];
+        gaps[i] = "";
+      }
+    }
+    p.slots.forEach(function (nodes, i) {
+      nodes.forEach(function (n, j) {
+        var orig = english(n), g = gaps[i].trim();
+        var lead = j === 0 ? /^\s*/.exec(orig)[0] : "", trail = j === nodes.length - 1 ? /\s*$/.exec(orig)[0] : "";
+        show(n, j === 0 ? (g ? lead + g + trail : orig.trim() ? trail : orig) : "", orig);
+      });
+    });
+    p.inner.forEach(function (e, i) {
+      if (ATOMIC[e.tagName.toUpperCase()]) return;
+      var t = e.firstChild;
+      if (!t || t.nodeType !== 3) return;
+      show(t, insides[i], english(t));
+    });
+    return true;
+  }
+
+  function textNode(n) {
+    var orig = english(n), key = norm(orig);
+    var out = key && /[A-Za-z]/.test(key) && lang !== "en" ? lookup(key) : null;
+    if (out == null) { if (texts.has(n)) show(n, orig, orig); return; }
+    show(n, /^\s*/.exec(orig)[0] + out + /\s*$/.exec(orig)[0], orig);
+  }
+
+  function attrsOf(e) {
+    for (var i = 0; i < ATTRS.length; i++) {
+      var a = ATTRS[i], cur = e.getAttribute(a);
+      if (cur == null) continue;
+      var m = attrs.get(e) || {}, s = m[a];
+      var orig = s && cur === s.shown ? s.orig : cur;
+      var out = lang !== "en" && /[A-Za-z]/.test(orig) ? lookup(norm(orig)) : null;
+      var v = out == null ? orig : out;
+      if (cur !== v) e.setAttribute(a, v);
+      m[a] = { orig: orig, shown: v }; attrs.set(e, m);
+    }
+  }
+
+  // collect: gather keys instead of translating (tools/site-i18n-extract.cjs).
+  function unit(el, collect, fromParent) {
+    if (skipEl(el)) {
+      if (/^(INPUT|TEXTAREA)$/.test(el.tagName) && el.getAttribute("translate") !== "no") {
+        if (collect) { var ph = el.getAttribute("placeholder"); if (ph) collect[norm(ph)] = 1; } else attrsOf(el);
+      }
+      return;
+    }
+    if (collect) ATTRS.forEach(function (a) { var v = el.getAttribute(a); if (v && /[A-Za-z]{2}/.test(v)) collect[norm(v)] = 1; });
+    else attrsOf(el);
+    var up = el.parentElement;
+    if (!fromParent && !collect && INLINE[el.tagName.toUpperCase()] && up && !skipEl(up)) {
+      var pp = phrase(up);
+      if (pp && pp.inner.length) return unit(up, collect);
+    }
+    var p = phrase(el);
+    if (p && (p.inner.length || p.slots[0].length > 1) && p.slots.some(function (ns) { return ns.some(function (n) { return /[A-Za-z]/.test(english(n)); }); })) {
+      if (collect) { collect[p.key] = 1; return; }
+      var out = lang !== "en" ? lookup(p.key) : null;
+      if (out != null && writePhrase(p, out)) return;
+    }
+    for (var c = el.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 3) {
+        if (collect) { var k = norm(c.data); if (/[A-Za-z]{2}/.test(k)) collect[k] = 1; }
+        else textNode(c);
+      } else if (c.nodeType === 1) unit(c, collect, true);
+    }
+  }
+
+  function restore() {
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (var n = w.currentNode; n; n = w.nextNode()) {
+      if (n.nodeType === 3) { var s = texts.get(n); if (s && n.data === s.shown) n.data = s.orig; texts.delete(n); }
+      else {
+        var m = attrs.get(n);
+        if (!m) continue;
+        for (var a in m) if (n.getAttribute(a) === m[a].shown) n.setAttribute(a, m[a].orig);
+        attrs.delete(n);
+      }
+    }
+  }
+
+  // The hand-written table above is in HTML; turn its keys and values into sentence form.
+  function curated(at) {
+    var out = {}, box = document.createElement("div");
+    for (var k in T) {
+      var v = T[k][at];
+      if (!v) continue;
+      box.innerHTML = k; var pk = phrase(box);
+      box.innerHTML = v; var pv = phrase(box);
+      if (pk && pv) out[pk.key] = pv.key;
+    }
+    return out;
+  }
+
+  var observer = null, loading = {};
+  function load(l) {
+    if (l === "en") return Promise.resolve({});
+    if (!loading[l]) loading[l] = fetch("/i18n/" + l + ".json").then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
+    return loading[l];
+  }
+
+  function apply(l) {
+    var gen = (apply.gen = (apply.gen || 0) + 1);
+    return load(l).then(function (mt) {
+      if (gen !== apply.gen) return;
+      if (observer) observer.disconnect();
+      restore();
+      lang = l;
+      document.documentElement.lang = l;
+      var pick = document.getElementById("lang-pick");
+      if (pick) pick.value = l;
+      dict = {}; pats = [];
+      if (l !== "en") {
+        var at = CODES.indexOf(l) - 1, cur = curated(at), k;
+        for (k in mt) dict[k] = mt[k];
+        for (k in cur) dict[k] = cur[k];
+        for (k in dict) if (/\{\d+\}/.test(k)) {
+          pats.push([new RegExp("^" + k.split(/(\{\d+\})/).map(function (p) { return /^\{\d+\}$/.test(p) ? "(.+?)" : p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("") + "$"), k]);
+        }
+        unit(document.body);
+        var title = dict[norm(document.title)];
+        if (title) { apply.title = apply.title || document.title; document.title = title; }
+        observer = new MutationObserver(function (recs) {
+          recs.forEach(function (r) {
+            var t = r.type === "characterData" ? r.target.parentElement : r.target;
+            if (t && t.nodeType === 1 && !t.closest("[translate=no],[data-no-i18n]")) unit(t);
+          });
+          observer.takeRecords();
+        });
+        observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+      } else if (apply.title) document.title = apply.title;
+      document.documentElement.style.visibility = "";
+    });
+  }
 
   function detect() {
     try { var saved = localStorage.getItem(KEY); if (saved && CODES.indexOf(saved) >= 0) return saved; } catch (e) {}
@@ -299,40 +495,6 @@
     return "en";
   }
 
-  function collect() {
-    var els = document.querySelectorAll(SEL);
-    for (var i = 0; i < els.length; i++) {
-      var e = els[i];
-      if (e.closest(".brand") || e.closest("[data-no-i18n]")) continue;
-      if (e.querySelector("svg, [id]")) {
-        var w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
-        var n;
-        while ((n = w.nextNode())) {
-          var idEl = n.parentElement.closest("[id]");
-          if (idEl && idEl !== e && e.contains(idEl) && !/^dl-(android|ipad|tv)-label$/.test(idEl.id)) continue;
-          var k = norm(n.textContent);
-          if (T[k]) originals.push([n, "text", k, n.textContent]);
-        }
-      } else {
-        var key = norm(e.innerHTML);
-        if (T[key]) originals.push([e, "html", key, e.innerHTML]);
-      }
-    }
-  }
-
-  function apply(lang) {
-    var at = CODES.indexOf(lang) - 1; // -1 = English
-    document.documentElement.lang = lang;
-    for (var i = 0; i < originals.length; i++) {
-      var o = originals[i];
-      var text = at < 0 ? null : T[o[2]][at];
-      if (o[1] === "html") o[0].innerHTML = text || o[3];
-      else o[0].textContent = text ? o[3].replace(/\S[\s\S]*\S|\S/, text) : o[3];
-    }
-    var pick = document.getElementById("lang-pick");
-    if (pick) pick.value = lang;
-  }
-
   function addPicker() {
     var end = document.querySelector(".nav-end");
     var nav = document.querySelector("nav.nav");
@@ -340,6 +502,7 @@
     var sel = document.createElement("select");
     sel.id = "lang-pick";
     sel.setAttribute("aria-label", "Language");
+    sel.setAttribute("translate", "no");
     sel.className = "lang-pick";
     for (var i = 0; i < LANGS.length; i++) {
       var o = document.createElement("option");
@@ -358,10 +521,21 @@
     document.head.appendChild(css);
   }
 
+  window.VifugI18n = {
+    apply: apply,
+    keys: function () { var c = {}; unit(document.body, c); var t = norm(document.title); if (t) c[t] = 1; return Object.keys(c); },
+  };
+
   function start() {
-    collect();
     addPicker();
-    apply(detect());
+    if (/[?&]i18n=collect\b/.test(location.search)) return;
+    var l = detect();
+    if (l !== "en") {
+      // Keep the English out of sight for the moment the words take to arrive.
+      document.documentElement.style.visibility = "hidden";
+      setTimeout(function () { document.documentElement.style.visibility = ""; }, 1500);
+    }
+    apply(l);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
