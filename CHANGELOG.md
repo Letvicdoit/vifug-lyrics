@@ -7,6 +7,11 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.58.1] — 2026-12-19
+
+- Tablet 2.16.1: the same fix for phones and computers that open the tablet's Vifug in a browser.
+- FIXED: **songs stayed on "Loading song…" once a second screen was plugged in.** Every Vifug window held its own live connections to Vifug's server: three in the operator window and three more in the projector window, which opens by itself when an HDMI or VGA screen is connected. A browser allows only six connections to one address across all its windows, so from then on nothing else could load: songs, the Bible, media. Each window now has one live connection for everything it follows, and in the desktop app all of Vifug's windows share that one, so the projector, the stage display, extra screens and the add-on windows can all be open and songs still load at once.
+
 ## [1.58.0] — 2026-12-19
 
 - Tablet 2.16.0: the same eight new backgrounds and themes in the tablet and phone app.
