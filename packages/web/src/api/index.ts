@@ -1806,6 +1806,52 @@ const app = new Hono()
   })
 
   /**
+   * Every live channel a page wants, on ONE connection.
+   *
+   * A browser keeps at most six connections open to one address, and every
+   * window of the desktop app shares them. The operator window held three
+   * feeds (its screen, the visuals mix, the remote) and the projector three
+   * more, so plugging in a second screen - which opens the projector - used
+   * all six, and every request after that waited forever: a song clicked in
+   * the library stayed on "Loading song...". Here a page asks for all of its
+   * channels at once (?ch=live&ch=live:vfx-mix&ch=remote&ch=stage), and the
+   * desktop app shares even that one between its windows (web/lib/realtime-hub.ts).
+   *
+   * Each message is event "m" with {ch, d}: the channel and its state (or, for
+   * "remote", the command). State channels start with their current state.
+   */
+  .get("/events", (c) => {
+    const wanted = [...new Set(c.req.queries("ch") ?? [])].slice(0, 32);
+    return streamSSE(c, async (stream) => {
+      const send = (ch: string, d: unknown) => stream.writeSSE({ event: "m", data: JSON.stringify({ ch, d }) }).catch(() => {});
+      const unsubs: (() => void)[] = [];
+      for (const ch of wanted) {
+        if (ch === "remote") {
+          unsubs.push(subscribeRemote((cmd) => void send(ch, cmd)));
+        } else if (ch === "stage") {
+          await send(ch, getStage());
+          unsubs.push(subscribeStage((st) => void send(ch, st)));
+        } else if (ch === "live" || ch.startsWith("live:")) {
+          const screen = ch === "live" ? "main" : screenParam(ch.slice("live:".length));
+          if (liveChannel(screen) !== ch) continue; // not a channel name this server makes
+          await send(ch, getLiveState(screen));
+          unsubs.push(subscribeLive((st) => void send(ch, st), screen));
+        }
+      }
+      let alive = true;
+      stream.onAbort(() => {
+        alive = false;
+        for (const u of unsubs) u();
+      });
+      while (alive) {
+        await stream.sleep(15000);
+        if (!alive) break;
+        await stream.writeSSE({ event: "ping", data: String(Date.now()) });
+      }
+    });
+  })
+
+  /**
    * Whether uploads can work here, without having to attempt one to find out.
    * Reports only which variable names are absent - never a value, an endpoint
    * or a bucket - so it is safe on a public deployment.
