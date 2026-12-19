@@ -7,6 +7,11 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.58.0] — 2026-12-19
+
+- Tablet 2.16.0: the same eight new backgrounds and themes in the tablet and phone app.
+- NEW: **eight more backgrounds**, each also a ready-made theme: Emerald Room, Wine Glow, Deep Indigo, Magenta Glow, Teal Concrete, Midnight Navy, Ink Teal and Deep Sea. They ship inside Vifug (no download, no internet needed), show in every background list (Settings, Bible, Presentations, Vifug Studio) and in the theme list. Picking one of the themes puts its picture behind the words. An existing install picks them up the next time it opens.
+
 ## [1.57.0] — 2026-12-18
 
 - Tablet 2.15.0: Settings has VTheme and Add-ons sections in the tablet app too, and the welcome questions ask which add-ons to show.

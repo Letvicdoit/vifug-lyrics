@@ -381,6 +381,14 @@ const BUILTIN_IMAGE_THEMES: { name: string; file: string; bgColor: string; scrim
   { name: "Plum Studio", file: "plum-studio.jpg", bgColor: "#380222", scrim: 0 },
   { name: "Rose Nebula", file: "rose-nebula.jpg", bgColor: "#240d39", scrim: 15 },
   { name: "Blue Halftone", file: "blue-halftone.jpg", bgColor: "#011886", scrim: 15 },
+  { name: "Emerald Room", file: "emerald-room.jpg", bgColor: "#043437", scrim: 0 },
+  { name: "Wine Glow", file: "wine-glow.jpg", bgColor: "#76373d", scrim: 10 },
+  { name: "Deep Indigo", file: "deep-indigo.jpg", bgColor: "#340468", scrim: 0 },
+  { name: "Magenta Glow", file: "magenta-glow.jpg", bgColor: "#ba1285", scrim: 20 },
+  { name: "Teal Concrete", file: "teal-concrete.jpg", bgColor: "#023c4c", scrim: 0 },
+  { name: "Midnight Navy", file: "midnight-navy.jpg", bgColor: "#032035", scrim: 0 },
+  { name: "Ink Teal", file: "ink-teal.jpg", bgColor: "#0e2831", scrim: 0 },
+  { name: "Deep Sea", file: "deep-sea.jpg", bgColor: "#163743", scrim: 0 },
 ];
 
 /** The media-library row for a bundled picture, created the first time it is needed. */
