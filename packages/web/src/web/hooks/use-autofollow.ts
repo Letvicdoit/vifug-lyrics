@@ -5,7 +5,7 @@ import { SwitchGuard, type SwitchCare } from "../lib/switch-guard";
 import { parseAppCommands, type AppCommand } from "../lib/app-commands";
 import { commandTarget, findSpokenSlide, parseSlideCommands, tokens as slideTokensOf } from "../lib/slide-follow";
 import { PHONE_MIC_WAITING, liveAudioTrack } from "../lib/phone-mic";
-import { LocalRecogniser, effectiveModel, pcmFromStream } from "../lib/local-stt";
+import { LocalRecogniser, effectiveModel, pcmFromStream, DEFAULT_WHISPER_MODEL } from "../lib/local-stt";
 import { parseSpokenVersion } from "../lib/spoken-version";
 import { ParaphraseTracker } from "../lib/follow-detect";
 import type { VerseCandidate } from "../lib/verse-rank";
@@ -766,7 +766,7 @@ export function useAutoFollow(opts: {
         // Not necessarily the model in the dropdown: a non-English language,
         // or accented English, needs the all-languages build of it.
         effectiveModel(
-          localModelRef.current || "Xenova/whisper-base.en",
+          localModelRef.current || DEFAULT_WHISPER_MODEL,
           languageRef.current,
           accentedRef.current,
         ),
