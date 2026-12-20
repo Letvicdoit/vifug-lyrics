@@ -3,7 +3,8 @@ import { isTabletShell } from "../lib/tablet-shell";
 import { MediaImg, MediaVideo } from "./media-el";
 import { SendToScreen } from "./send-to-screen";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Upload, Loader2, Trash2, Image as ImageIcon, Film, Frame, Repeat, Volume2, VolumeX } from "lucide-react";
+import { Upload, Loader2, Trash2, Image as ImageIcon, Film, Frame, Repeat, Volume2, VolumeX, Pin, PinOff } from "lucide-react";
+import { mediaPins, pinnedFirst, useMediaPins } from "../lib/media-pins";
 import { useSessionMedia, useMedia, useUploadMedia, useDeleteMedia, useUpdateMedia, type MediaItem, type MediaKind } from "../hooks/use-media";
 import { UploadError } from "./upload-error";
 import { CapturePicker, snapshotSource } from "./capture";
@@ -136,16 +137,20 @@ export function MediaPanel({
     }, 400);
   };
 
+  const pins = useMediaPins();
   const items = useMemo<MediaItem[]>(
     () =>
       tab === "capture"
         ? []
-        : (media.data ?? []).filter((m) =>
-            // Audio has no picture to put on a screen, so it never belongs in
-            // this grid whichever filter is on.
-            tab === "all" ? m.type === "image" || m.type === "video" : m.type === tab,
+        : pinnedFirst(
+            (media.data ?? []).filter((m) =>
+              // Audio has no picture to put on a screen, so it never belongs in
+              // this grid whichever filter is on.
+              tab === "all" ? m.type === "image" || m.type === "video" : m.type === tab,
+            ),
+            pins,
           ),
-    [media.data, tab],
+    [media.data, tab, pins],
   );
 
   useEffect(() => {
@@ -832,6 +837,7 @@ export function MediaPanel({
                   const isLive = liveId === slide.slideId;
                   const isPreview = previewId === slide.slideId && !isLive;
                   const isSelected = selectedId === m.id;
+                  const isPinned = pins.includes(m.id);
                   return (
                     <button
                       key={m.id}
@@ -868,6 +874,25 @@ export function MediaPanel({
                           Preview
                         </span>
                       )}
+                      {/* Pin: keeps this item at the top of the grid. A span,
+                          not a button, because the tile itself is a button. */}
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        title={isPinned ? "Unpin" : "Pin to the top"}
+                        aria-label={isPinned ? `Unpin ${m.name ?? "this item"}` : `Pin ${m.name ?? "this item"} to the top`}
+                        aria-pressed={isPinned}
+                        onClick={(e) => { e.stopPropagation(); mediaPins.toggle(m.id); }}
+                        onDoubleClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); mediaPins.toggle(m.id); } }}
+                        className={`absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-md transition-opacity focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] ${
+                          isPinned
+                            ? "bg-[var(--v-accent)] text-black opacity-100"
+                            : "bg-black/60 text-white opacity-0 hover:bg-black/80 group-hover:opacity-100"
+                        }`}
+                      >
+                        <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
                       {m.sessionOnly && !isLive && !isPreview && (
                         <span
                           title="Kept in this browser only - never uploaded, and not visible to an OBS source or another device."
@@ -905,6 +930,8 @@ export function MediaPanel({
               onSendToScreen={(screenId) => { const i = items.findIndex((m) => m.id === selected.id); if (i >= 0) onSendToScreen?.(i, screenId); }}
               onClearScreen={onClearScreen}
               onDelete={() => { del.mutate(selected.id); setSelectedId(null); }}
+              pinned={pins.includes(selected.id)}
+              onTogglePin={() => mediaPins.toggle(selected.id)}
             />
           ) : (
             items.length > 0 && (
@@ -950,8 +977,12 @@ function MediaInspector({
   screens,
   onSendToScreen,
   onClearScreen,
+  pinned,
+  onTogglePin,
 }: {
   item: MediaItem;
+  pinned: boolean;
+  onTogglePin: () => void;
   onPreview: () => void;
   onSendLive: () => void;
   isLive: boolean;
@@ -1004,6 +1035,11 @@ function MediaInspector({
           Go live
         </VButton>
       </div>
+
+      <VButton variant="subtle" size="sm" onClick={onTogglePin} aria-pressed={pinned}>
+        {pinned ? <PinOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Pin className="h-3.5 w-3.5" aria-hidden="true" />}
+        {pinned ? "Unpin" : "Pin to the top"}
+      </VButton>
 
       {/* Straight to one screen. Go live above is the main screen; each row
           here is another output, sent to on its own so the congregation's

@@ -7,6 +7,11 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **Facebook videos and live streams as a capture.** Paste a Facebook video, live video, reel or fb.watch link under Add capture › "YouTube, Facebook or web page from a link" and it fills the screen like a YouTube link. The video must be public.
+- NEW: **pin pictures and videos in Media.** The pin on a tile (or "Pin to the top" beside it) keeps that item at the top of the grid, in the order you pinned them.
+- CHANGED: **sending something live replaces a full-screen capture.** While a camera, screen or link filled the screen, songs, scripture and pictures sent after it stayed hidden behind it. Now going live with them takes the capture down. A lower third or side by side stays up, and Auto-Follow and next/previous leave the capture alone.
+- FIXED: **no title or controls over a YouTube video on the live screen.** Moving the mouse over a YouTube, Facebook or Vimeo capture no longer brings up its title, progress bar or buttons.
+
 ## [1.58.4] — 2026-12-20
 
 - FIXED: **phone as microphone works in the Windows and macOS app.** The phone found Vifug but the connection never came up, because the app offered the phone a hidden ".local" network name that phones cannot look up. It worked only on app.vifug.com.

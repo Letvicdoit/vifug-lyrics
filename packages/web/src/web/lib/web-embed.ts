@@ -2,7 +2,8 @@
  * A web page or a live video service shown full screen from a link.
  *
  * YouTube (a watch, live, short or share link, or a channel's /live page),
- * and Vimeo links are turned into their embeddable player; any other
+ * Facebook (a video, a live video, a reel or a fb.watch link) and Vimeo
+ * links are turned into their embeddable player; any other
  * address is shown as a page. A page can refuse to be shown inside another
  * (many do) - that cannot be detected from here, so the card says so.
  */
@@ -19,7 +20,7 @@ export function parseWebSource(id: string): { url: string; muted: boolean } {
   return { muted: rest.startsWith("m:"), url: decodeURIComponent(rest.slice(2)) };
 }
 
-export type EmbedKind = "youtube" | "vimeo" | "page";
+export type EmbedKind = "youtube" | "facebook" | "vimeo" | "page";
 export type Embed = { kind: EmbedKind; src: string };
 
 const YT_ID = /^[\w-]{11}$/;
@@ -47,7 +48,10 @@ export function embedFor(raw: string, muted: boolean): Embed | { error: string }
     if (host === "youtu.be") id = parts[0] ?? "";
     else if (u.pathname === "/watch") id = u.searchParams.get("v") ?? "";
     else if (["live", "embed", "shorts", "v"].includes(parts[0] ?? "")) id = parts[1] ?? "";
-    const common = `autoplay=1&mute=${mute}&playsinline=1&rel=0&modestbranding=1&controls=1`;
+    // No controls, no keyboard, no annotations: this is a picture on the
+    // church's screen, and a mouse passing over it must not bring up the
+    // title, the progress bar or the "watch on YouTube" strip.
+    const common = `autoplay=1&mute=${mute}&playsinline=1&rel=0&modestbranding=1&controls=0&disablekb=1&fs=0&iv_load_policy=3`;
     if (YT_ID.test(id)) {
       // A shared link can say where to start ("&t=90", "?t=1m30s"): keep it.
       const start = youtubeStart(u.searchParams.get("t") ?? u.searchParams.get("start"));
@@ -65,9 +69,33 @@ export function embedFor(raw: string, muted: boolean): Embed | { error: string }
     return { error: "Could not find a YouTube video in that link. Copy the address of the video's own page." };
   }
 
+  if (host === "facebook.com" || host === "web.facebook.com" || host === "fb.watch" || host === "fb.com") {
+    // The player wants the post's own address. A link that is already the
+    // player (plugins/video.php?href=...) is unwrapped first.
+    const inner = u.pathname.startsWith("/plugins/video.php") ? u.searchParams.get("href") : null;
+    const href = inner ?? u.toString();
+    const path = u.pathname;
+    const isVideo =
+      !!inner ||
+      host === "fb.watch" ||
+      /\/videos?\//.test(path) ||
+      path.startsWith("/watch") ||
+      path.startsWith("/reel/") ||
+      path.startsWith("/share/v/") ||
+      path.startsWith("/share/r/") ||
+      /\/live(\/|$)/.test(path);
+    if (!isVideo) {
+      return { error: "That is a Facebook page, not a video. Open the live video on Facebook, click Share › Copy link (or copy the address from the browser while the video is open), and paste that." };
+    }
+    return {
+      kind: "facebook",
+      src: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(href)}&show_text=false&autoplay=true&mute=${muted ? "true" : "false"}&allowfullscreen=false`,
+    };
+  }
+
   if (host === "vimeo.com" || host === "player.vimeo.com") {
     const id = u.pathname.split("/").filter(Boolean).find((p) => /^\d+$/.test(p));
-    if (id) return { kind: "vimeo", src: `https://player.vimeo.com/video/${id}?autoplay=1&muted=${mute}` };
+    if (id) return { kind: "vimeo", src: `https://player.vimeo.com/video/${id}?autoplay=1&muted=${mute}&title=0&byline=0&portrait=0&controls=0` };
   }
 
   return { kind: "page", src: u.toString() };

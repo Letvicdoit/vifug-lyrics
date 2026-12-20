@@ -265,7 +265,7 @@ function SamplePicture() {
   );
 }
 
-/** A web page or YouTube/Vimeo service, filling its box. */
+/** A web page or YouTube/Facebook/Vimeo player, filling its box. */
 function WebView({ sourceId }: { sourceId: string }) {
   const { url, muted } = parseWebSource(sourceId);
   const e = embedFor(url, muted);
@@ -278,6 +278,11 @@ function WebView({ sourceId }: { sourceId: string }) {
       src={e.src}
       title="Web page"
       className="h-full w-full border-0 bg-black"
+      // A video player is a picture on the screen, not something to point at:
+      // a mouse over it (the operator's live monitor, or the projector on an
+      // extended desktop) would otherwise bring up its title and controls.
+      // An ordinary web page stays usable.
+      style={e.kind === "page" ? undefined : { pointerEvents: "none" }}
       allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
       allowFullScreen
       referrerPolicy="strict-origin-when-cross-origin"
@@ -1193,7 +1198,7 @@ const loadWebLinks = (): WebLink[] => {
 };
 
 /**
- * A web page or video from a link - any YouTube video or live stream, a Vimeo video, a
+ * A web page or video from a link - any YouTube or Facebook video or live stream, a Vimeo video, a
  * web page - shown full screen like any other capture, on any screen.
  */
 function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose: (s: CaptureSource) => void }) {
@@ -1215,7 +1220,7 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
     const e = embedFor(trimmed, muted);
     if ("error" in e) return setProblem(e.error);
     setProblem(null);
-    const link: WebLink = { url: trimmed, muted, name: name.trim() || (e.kind === "youtube" ? "YouTube" : e.kind === "vimeo" ? "Vimeo" : (() => { try { return new URL(trimmed).host; } catch { return trimmed; } })()) };
+    const link: WebLink = { url: trimmed, muted, name: name.trim() || (e.kind === "youtube" ? "YouTube" : e.kind === "facebook" ? "Facebook" : e.kind === "vimeo" ? "Vimeo" : (() => { try { return new URL(trimmed).host; } catch { return trimmed; } })()) };
     keep([link, ...links.filter((l) => l.url !== link.url)]);
     setUrl("");
     setName("");
@@ -1226,7 +1231,7 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
     <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
       <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left" aria-expanded={open}>
         <span className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
-          <Monitor className="h-3 w-3" /> YouTube video or web page from a link
+          <Monitor className="h-3 w-3" /> YouTube, Facebook or web page from a link
           {links.length > 0 && <span className="font-normal normal-case">({links.length} saved)</span>}
         </span>
         <span className="text-[12px] text-[var(--v-accent)]">{open ? "Hide" : "Add a link"}</span>
@@ -1234,7 +1239,7 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
       {open && (
         <div className="mt-3 text-[12px] text-[var(--v-text-faint)]">
           <p>
-            Copy the link of any YouTube video or live stream (from the browser bar, or YouTube&rsquo;s Share button), a Vimeo video, or any web page,
+            Copy the link of any YouTube or Facebook video or live stream (from the browser bar, or the Share button), a Vimeo video, or any web page,
             paste it here, and it fills the screen. It starts by itself, from the start time in the link if it has one.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -1283,8 +1288,9 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
             </ul>
           )}
           <p className="mt-3 text-[11px]">
-            Needs an internet connection. Some web pages refuse to be shown inside another program and will stay blank; YouTube, Vimeo and most
-            live-stream pages are fine. A video that the owner has switched embedding off for will not play (YouTube says so on the screen).
+            Needs an internet connection. Some web pages refuse to be shown inside another program and will stay blank; YouTube, Facebook, Vimeo and most
+            live-stream pages are fine. A video that the owner has switched embedding off for will not play (YouTube says so on the screen). A Facebook
+            video must be public to play here.
             The picture and sound come from the page itself, so layouts that put words over it work, but colour looks and chroma key do not.
           </p>
         </div>
