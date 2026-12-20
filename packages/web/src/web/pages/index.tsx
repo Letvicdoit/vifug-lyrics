@@ -2044,6 +2044,36 @@ export default function OperatorPage() {
         wanted: a status line under the live preview, the right-click
         menu on either preview, the View menu, and the shortcut. */}
 
+    {/* A verse the preacher quoted without saying where it is: ask, never assume. */}
+    {autoFollow.suggestion && (
+      <div
+        role="alertdialog"
+        aria-label="Put this verse on screen?"
+        className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 shadow-xl"
+      >
+        <div className="text-sm">
+          <div className="text-xs text-muted-foreground">
+            {autoFollow.suggestion.why === "quoted" ? "The preacher quoted a verse" : "That sounded like a verse"}
+          </div>
+          <div className="font-medium">Put {autoFollow.suggestion.query.replace(/\b\w/g, (c) => c.toUpperCase())} on screen?</div>
+        </div>
+        <button
+          type="button"
+          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
+          onClick={() => autoFollow.acceptSuggestion()}
+        >
+          Yes
+        </button>
+        <button
+          type="button"
+          className="rounded-md border border-border px-3 py-1.5 text-sm"
+          onClick={() => autoFollow.dismissSuggestion()}
+        >
+          No
+        </button>
+      </div>
+    )}
+
     {/* AI auto-follow */}
     <AutoFollowPanel
       enabled={autoFollowOn}
