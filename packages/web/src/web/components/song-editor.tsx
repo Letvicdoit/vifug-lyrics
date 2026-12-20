@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { X, Plus, Trash2, GripVertical, ChevronUp, ChevronDown, Palette, Sparkles } from "lucide-react";
+import { X, Plus, Trash2, GripVertical, ChevronUp, ChevronDown, ChevronRight, EyeOff, Palette, Sparkles } from "lucide-react";
 import { fitToSlides, parsePastedSong } from "../lib/paste-split";
 import { useSettings } from "../hooks/use-settings";
 import { RichTextArea } from "./rich-text-area";
@@ -37,6 +37,15 @@ const blankSection = (label: string, number: number | null): EditSection => ({
   textAlign: null,
 });
 
+const LOOK_OPEN_KEY = "vifug:song-look-open";
+const LOOK_HIDDEN_KEY = "vifug:song-look-hidden";
+function readFlag(key: string): boolean {
+  try { return localStorage.getItem(key) === "1"; } catch { return false; }
+}
+function writeFlag(key: string, on: boolean) {
+  try { localStorage.setItem(key, on ? "1" : "0"); } catch { /* not kept */ }
+}
+
 export function SongEditor({
   song,
   onClose,
@@ -56,6 +65,25 @@ export function SongEditor({
   const [textColor, setTextColor] = useState<string | null>(null);
   /** Transient confirmation that a paste was broken into sections. */
   const [splitNote, setSplitNote] = useState<string | null>(null);
+  /**
+   * The song's own look (theme, text colour, background) is folded away by
+   * default, since most songs keep the app's look, and can be hidden
+   * altogether. Both choices are remembered on this computer.
+   */
+  const [lookOpenPref, setLookOpenPref] = useState(() => readFlag(LOOK_OPEN_KEY));
+  const [lookHidden, setLookHiddenState] = useState(() => readFlag(LOOK_HIDDEN_KEY));
+  const hasOwnLook = !!(themeId || backgroundId || textColor);
+  const [openedForSong, setOpenedForSong] = useState(false);
+  const lookOpen = lookOpenPref || openedForSong;
+  const setLookOpen = (v: boolean) => {
+    setOpenedForSong(false);
+    setLookOpenPref(v);
+    writeFlag(LOOK_OPEN_KEY, v);
+  };
+  const setLookHidden = (v: boolean) => {
+    setLookHiddenState(v);
+    writeFlag(LOOK_HIDDEN_KEY, v);
+  };
   /** Pasted lyrics are cut to this many lines a box: one box, one slide. */
   const linesPerSlide = useSettings().data?.linesPerSlide ?? 2;
 
@@ -76,6 +104,7 @@ export function SongEditor({
       setThemeId(song.song.themeId ?? null);
       setBackgroundId(song.song.backgroundId ?? null);
       setTextColor(song.song.textColor ?? null);
+      if (song.song.themeId || song.song.backgroundId || song.song.textColor) setOpenedForSong(true);
       setSections(
         song.sections.map((s) => ({
           key: nk(),
@@ -249,10 +278,45 @@ export function SongEditor({
             </div>
           </div>
 
-          <div className="mt-5 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-3.5">
-            <p className="mb-3 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-[var(--v-text-faint)]">
-              <Palette className="h-3.5 w-3.5 text-[var(--v-accent)]" /> This song's own look
-            </p>
+          {lookHidden ? (
+            <button
+              type="button"
+              onClick={() => setLookHidden(false)}
+              className="mt-5 inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-[12px] text-[var(--v-text-faint)] hover:text-[var(--v-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)]"
+            >
+              <Palette className="h-3.5 w-3.5" aria-hidden="true" />
+              Show this song's own look{hasOwnLook ? " (this song has one)" : ""}
+            </button>
+          ) : (
+          <div className="mt-5 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)]">
+            <div className="flex items-center gap-2 p-3.5">
+              <button
+                type="button"
+                onClick={() => setLookOpen(!lookOpen)}
+                aria-expanded={lookOpen}
+                aria-controls="song-own-look"
+                className="flex min-w-0 flex-1 items-center gap-1.5 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)]"
+              >
+                <ChevronRight className={`h-4 w-4 shrink-0 text-[var(--v-text-faint)] transition-transform ${lookOpen ? "rotate-90" : ""}`} aria-hidden="true" />
+                <Palette className="h-3.5 w-3.5 shrink-0 text-[var(--v-accent)]" aria-hidden="true" />
+                <span className="text-xs font-medium uppercase tracking-wide text-[var(--v-text-faint)]">This song's own look</span>
+                <span className="ml-1 truncate text-[12px] text-[var(--v-text-faint)]">
+                  {hasOwnLook
+                    ? [themeId && "own theme", textColor && "own text colour", backgroundId && "own background"].filter(Boolean).join(" · ")
+                    : "App default"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLookHidden(true)}
+                title="Hide this section. Bring it back with the link left in its place."
+                className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[12px] text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)]"
+              >
+                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> Hide
+              </button>
+            </div>
+            {lookOpen && (
+            <div id="song-own-look" className="border-t border-[var(--v-border)] p-3.5">
             <p className="mb-3 text-[12px] text-[var(--v-text-faint)]">
               Optional - leave on "App default" for anything you don't want to override. Handy for a
               song that should always look different from the rest (e.g. a special anthem).
@@ -281,7 +345,10 @@ export function SongEditor({
                 own until you pick one.
               </span>
             </label>
+            </div>
+            )}
           </div>
+          )}
 
           <div className="mt-5 mb-2 flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wide text-[var(--v-text-faint)]">Sections</span>

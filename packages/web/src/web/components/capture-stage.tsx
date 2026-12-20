@@ -318,7 +318,7 @@ function CaptureStageBody({
       <div style={{ position: "absolute", inset: 0 }}>
         <ShapedVideo capture={capture} av={av} />
         {overlayMode === "lower_third" ? (
-          <LowerThirdBand capture={capture} empty={state.status !== "live" || !state.sourceLines.some((l) => l.trim())}>
+          <LowerThirdBand capture={capture} fitHeight={fittedBandHeight(state)} empty={state.status !== "live" || !state.sourceLines.some((l) => l.trim())}>
             {/*
              * The band is its own sized box, not the viewport - so the slide
              * inside it always renders in container-relative (cqw/cqh) mode,
@@ -810,13 +810,32 @@ function BandWords({ capture, state: given, playAudio }: { capture: NonNullable<
 export { BAND_REF_COLOR, BAND_DEFAULT_IMAGE, BAND_DEFAULT_COLOR };
 
 /** The rows a lower third shows for a slide, before they are sized to fit. */
+/** Rows a verse or passage takes on the band: three for a verse, up to six for a long passage. */
+export function bibleRowCount(text: string): number {
+  return rowsFor(text, BAND_MAX_ROWS);
+}
+const BAND_MAX_ROWS = 6;
+
+/**
+ * The band's height when none has been set: 30% of the screen for up to
+ * three rows, and taller by a row's worth for each row a long passage adds.
+ */
+export function fittedBandHeight(state: Pick<LiveState, "kind" | "sourceLines">): number {
+  if (state.kind !== "bible") return 30;
+  const text = state.sourceLines.join(" ").replace(/\s+/g, " ").trim();
+  const extra = Math.max(0, bibleRowCount(text) - 3);
+  return Math.min(50, 30 + extra * 6);
+}
+
 export function bandRows(state: Pick<LiveState, "kind" | "sourceLines" | "translationLines" | "sectionLabel" | "songTitle">, refPos: "top" | "bottom" | "hide" | null | undefined): FitRow[] {
   const text = state.sourceLines.join(" ").replace(/\s+/g, " ").trim();
   if (!text) return [];
   if (state.kind === "bible") {
     // A verse: up to three even rows in white, its reference in yellow.
     // Heavy and as large as the band allows: the rows run the band's width.
-    const verse = balanceLines(text, rowsFor(text, 3)).map<FitRow>((t) => ({ text: t, weight: 800 }));
+    // A long passage gets more rows (each about as long as a verse's), not
+    // longer ones, so its words stay large; the band grows to hold them.
+    const verse = balanceLines(text, bibleRowCount(text)).map<FitRow>((t) => ({ text: t, weight: 800 }));
     const ref = state.sectionLabel.trim();
     if (!ref || refPos === "hide") return verse;
     const refRow: FitRow = { text: ref, scale: 0.56, color: BAND_REF_COLOR, weight: 800 };
@@ -851,15 +870,18 @@ function LowerThirdBand({
   capture,
   children,
   empty = false,
+  fitHeight = 30,
 }: {
   capture: NonNullable<LiveCapture>;
   children: React.ReactNode;
   /** Nothing to show: a fitted band is not drawn as an empty bar. */
   empty?: boolean;
+  /** Height for fitted text when none is set: taller for a long passage. */
+  fitHeight?: number;
 }) {
   const fit = capture.overlayFit !== false;
   // Fitted text needs less room: a slimmer band by default.
-  const heightPct = Math.min(100, Math.max(10, capture.overlayHeightPct ?? (fit ? 30 : 32)));
+  const heightPct = Math.min(100, Math.max(10, capture.overlayHeightPct ?? (fit ? fitHeight : 32)));
   const widthPct = Math.min(100, Math.max(20, capture.overlayWidthPct ?? 100));
   // May be a browser-held file rather than a URL; resolve it like any other.
   // Nothing chosen at all: the app's blue, when the text is fitted.
