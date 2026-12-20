@@ -7,6 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.58.5] — 2026-12-20
+
+- NEW: **Bible history.** Every verse or passage you preview or send live from the Bible page is listed under the new **History** button on that page, newest first, with its version and time. Ones that went on the screen are marked "Shown". Click one to go straight back to it in Preview. You can search the list, remove one, or clear it.
+- FASTER: **phone microphone for AI auto-follow.** Vifug now keeps as little of the phone's sound waiting as it can (the buffer used to grow every time the Wi-Fi stuttered and stay large), and the phone no longer runs an echo canceller it does not need, which held the sound back.
 - NEW: **Facebook videos and live streams as a capture.** Paste a Facebook video, live video, reel or fb.watch link under Add capture › "YouTube, Facebook or web page from a link" and it fills the screen like a YouTube link. The video must be public.
 - NEW: **pin pictures and videos in Media.** The pin on a tile (or "Pin to the top" beside it) keeps that item at the top of the grid, in the order you pinned them.
 - CHANGED: **sending something live replaces a full-screen capture.** While a camera, screen or link filled the screen, songs, scripture and pictures sent after it stayed hidden behind it. Now going live with them takes the capture down. A lower third or side by side stays up, and Auto-Follow and next/previous leave the capture alone.

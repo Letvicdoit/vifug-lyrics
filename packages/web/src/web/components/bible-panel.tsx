@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, BookOpen, Play, Eye, Columns2, X } from "lucide-react";
+import { Search, BookOpen, Play, Eye, Columns2, X, History, Trash2 } from "lucide-react";
+import { bibleHistory, useBibleHistory, whenLabel, type BibleHistoryEntry } from "../lib/bible-history";
 import {
   useBibleManifest, useChapter, bookName, parseReference, searchVersion, versionAbbr,
   type BibleVersion, type SearchHit,
@@ -92,8 +93,8 @@ export type BibleLangToggles = { yor: boolean; hau: boolean; ibo: boolean };
 
 export function BiblePanel({
   onSlidesChange,
-  onPreview,
-  onSendLive,
+  onPreview: previewSlide,
+  onSendLive: sendSlide,
   previewId,
   liveId,
   langs,
@@ -313,6 +314,60 @@ export function BiblePanel({
   }, [version, hits, verses, code, name, chapter, formatsFor, compareVersion, compareVerses, pickedState, chapterKey]);
   const passageIndex = !hits && picked.length > 0 && verses.length > 0 ? verses.length : -1;
 
+  /*
+   * Every verse or passage used here goes into the Bible history: what is
+   * previewed, and what is sent to the screen. Recorded from the slide
+   * itself, so search results and ticked ranges are written down as exactly
+   * what was shown.
+   */
+  const remember = (i: number, live: boolean) => {
+    const sl = activeSlides[i];
+    const br = sl?.bibleRef;
+    if (!sl || !br) return;
+    const v = versions.find((x) => x.id === br.versionId);
+    bibleHistory.record({
+      versionId: br.versionId,
+      version: v ? versionAbbr(v) : br.versionId.toUpperCase(),
+      code: br.code,
+      chapter: br.chapter,
+      verses: br.verses,
+      caption: sl.caption,
+      snippet: (sl.sourceLines.join(" ").replace(/^\s*\d+\s*/, "").slice(0, 90)),
+      live,
+    });
+  };
+  const onPreview = (i: number, slideId?: string | null) => {
+    remember(i, false);
+    previewSlide(i, slideId);
+  };
+  const onSendLive = (i: number, slideId?: string | null) => {
+    remember(i, true);
+    sendSlide(i, slideId);
+  };
+
+  /* ---- history ---- */
+  const history = useBibleHistory();
+  const [historyOpen, setHistoryOpen] = useState(false);
+  /** Go back to a passage from the history and cue it in Preview. */
+  const openFromHistory = (e: BibleHistoryEntry) => {
+    if (versions.some((v) => v.id === e.versionId)) setVersionId(e.versionId);
+    setQuery("");
+    setHits(null);
+    setCode(e.code);
+    setChapter(e.chapter);
+    const first = e.verses[0] ?? 1;
+    setTargetVerse(first);
+    if (e.verses.length > 1) {
+      anchor.current = first;
+      setPickedState({ key: `${e.code}-${e.chapter}`, nums: e.verses });
+    } else {
+      setPickedState({ key: "", nums: [] });
+    }
+    cuedLive.current = false;
+    setCuedVerse(first);
+    setHistoryOpen(false);
+  };
+
   // Lift the visible slide list so the shared stage previews/sends the same set.
   useEffect(() => {
     onSlidesChange(activeSlides);
@@ -452,6 +507,21 @@ export function BiblePanel({
           <span className="ml-auto text-[12px] text-[var(--v-text-faint)]">
             {t("More versions in Settings → Bible")}
           </span>
+          <button
+            type="button"
+            onClick={() => setHistoryOpen((o) => !o)}
+            aria-expanded={historyOpen}
+            title={t("Every passage previewed or shown on this page")}
+            className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[12px] transition-colors ${
+              historyOpen
+                ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+                : "border-[var(--v-border)] text-[var(--v-text-dim)] hover:bg-[var(--v-surface-3)]"
+            }`}
+          >
+            <History className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("History")}
+            {history.length > 0 && <span className="text-[var(--v-text-faint)]">({history.length})</span>}
+          </button>
         </div>
 
         <div className="relative">
@@ -467,8 +537,17 @@ export function BiblePanel({
         </div>
       </div>
 
+      {historyOpen && (
+        <BibleHistoryList
+          entries={history}
+          currentVersion={versionId}
+          onOpen={openFromHistory}
+          onClose={() => setHistoryOpen(false)}
+        />
+      )}
+
       {/* Verse / result list */}
-      <div ref={listRef} className="v-scroll min-h-0 flex-1 overflow-y-auto p-4">
+      <div ref={listRef} className={`v-scroll min-h-0 flex-1 overflow-y-auto p-4 ${historyOpen ? "hidden" : ""}`}>
         {passageIndex >= 0 && (
           <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-[var(--v-accent)]/50 bg-[var(--v-accent-soft)]/50 px-3 py-2 text-sm">
             <span className="font-medium">
@@ -603,6 +682,95 @@ export function BiblePanel({
           </ul>
         )}
       </div>
+    </div>
+  );
+}
+
+/** The Bible history, newest first: click one to go back to it. */
+function BibleHistoryList({
+  entries,
+  currentVersion,
+  onOpen,
+  onClose,
+}: {
+  entries: BibleHistoryEntry[];
+  currentVersion: string;
+  onOpen: (e: BibleHistoryEntry) => void;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const [filter, setFilter] = useState("");
+  const [confirmClear, setConfirmClear] = useState(false);
+  const f = filter.trim().toLowerCase();
+  const shown = f ? entries.filter((e) => `${e.caption} ${e.version} ${e.snippet}`.toLowerCase().includes(f)) : entries;
+  return (
+    <div className="v-scroll min-h-0 flex-1 overflow-y-auto p-4">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <History className="h-4 w-4 text-[var(--v-text-dim)]" aria-hidden="true" />
+        <span className="text-sm font-medium text-[var(--v-text-dim)]">
+          {entries.length ? t("{n} passages used", { n: entries.length }) : t("Bible history")}
+        </span>
+        <input
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          placeholder={t("Find in history")}
+          aria-label={t("Find in history")}
+          className="ml-auto w-44 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] px-2.5 py-1 text-[12px] outline-none focus:border-[var(--v-accent)]"
+        />
+        {entries.length > 0 &&
+          (confirmClear ? (
+            <span className="flex items-center gap-1 text-[12px]">
+              {t("Clear all?")}
+              <button onClick={() => { bibleHistory.clear(); setConfirmClear(false); }} className="rounded px-2 py-1 text-red-400 hover:bg-[var(--v-surface-3)]">{t("Clear")}</button>
+              <button onClick={() => setConfirmClear(false)} className="rounded px-2 py-1 hover:bg-[var(--v-surface-3)]">{t("Keep")}</button>
+            </span>
+          ) : (
+            <button onClick={() => setConfirmClear(true)} className="flex items-center gap-1 rounded px-2 py-1 text-[12px] text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)]">
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> {t("Clear")}
+            </button>
+          ))}
+        <button onClick={onClose} className="rounded px-2 py-1 text-[12px] text-[var(--v-accent)] hover:bg-[var(--v-surface-3)]">{t("Back to the Bible")}</button>
+      </div>
+      {!entries.length ? (
+        <p className="px-1 py-8 text-center text-sm text-[var(--v-text-faint)]">
+          {t("Nothing yet. Every verse or passage you preview or send live from this page is listed here.")}
+        </p>
+      ) : !shown.length ? (
+        <p className="px-1 py-8 text-center text-sm text-[var(--v-text-faint)]">{t("No passages match.")}</p>
+      ) : (
+        <ul className="space-y-1">
+          {shown.map((e) => (
+            <li key={`${e.versionId}:${e.key}`} className="group flex items-center gap-2 rounded-md border border-transparent hover:bg-[var(--v-surface-3)]">
+              <button
+                type="button"
+                onClick={() => onOpen(e)}
+                title={t("Go back to this passage and preview it")}
+                className="flex min-w-0 flex-1 items-start gap-3 px-3 py-2 text-left"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-[var(--v-text)]">
+                    {e.caption}
+                    <span className={`text-[11px] font-normal ${e.versionId === currentVersion ? "text-[var(--v-text-faint)]" : "text-[var(--v-accent)]"}`}>{e.version}</span>
+                    {e.live && (
+                      <span className="rounded bg-[var(--v-live)] px-1.5 py-px text-[10px] font-bold uppercase text-white">{t("Shown")}</span>
+                    )}
+                  </span>
+                  <span className="block truncate text-[12px] text-[var(--v-text-faint)]">{e.snippet}</span>
+                </span>
+                <span className="shrink-0 pt-0.5 text-[11px] text-[var(--v-text-faint)]">{whenLabel(e.at)}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => bibleHistory.remove(e)}
+                aria-label={t("Remove {ref} from history", { ref: e.caption })}
+                className="mr-1 grid h-7 w-7 shrink-0 place-items-center rounded text-[var(--v-text-faint)] opacity-0 hover:text-white focus-visible:opacity-100 group-hover:opacity-100"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
