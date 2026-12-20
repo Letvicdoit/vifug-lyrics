@@ -378,7 +378,7 @@ export function MediaPanel({
                         label="Band height"
                         min={10}
                         max={80}
-                        value={currentCapture.overlayHeightPct ?? (currentCapture.overlayFit !== false ? 24 : 32)}
+                        value={currentCapture.overlayHeightPct ?? (currentCapture.overlayFit !== false ? 30 : 32)}
                         onChange={(v) => updateCapture({ overlayHeightPct: v })}
                       />
                       <OverlaySlider

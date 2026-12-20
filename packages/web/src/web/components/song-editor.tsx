@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X, Plus, Trash2, GripVertical, ChevronUp, ChevronDown, Palette, Sparkles } from "lucide-react";
-import { parsePastedSong } from "../lib/paste-split";
+import { fitToSlides, parsePastedSong } from "../lib/paste-split";
+import { useSettings } from "../hooks/use-settings";
 import { RichTextArea } from "./rich-text-area";
 import { parseFormats, serializeFormats, type TextAlign } from "../lib/rich-text";
 import { api } from "../lib/api";
@@ -55,6 +56,8 @@ export function SongEditor({
   const [textColor, setTextColor] = useState<string | null>(null);
   /** Transient confirmation that a paste was broken into sections. */
   const [splitNote, setSplitNote] = useState<string | null>(null);
+  /** Pasted lyrics are cut to this many lines a box: one box, one slide. */
+  const linesPerSlide = useSettings().data?.linesPerSlide ?? 2;
 
   useEffect(() => {
     if (!splitNote) return;
@@ -161,8 +164,10 @@ export function SongEditor({
    */
   const pasteAsSections = (key: string, e: React.ClipboardEvent<HTMLTextAreaElement>) => {
     const text = e.clipboardData.getData("text/plain");
-    const parsed = parsePastedSong(text);
-    if (parsed.length < 2) return; // one section - paste it normally
+    const sections = parsePastedSong(text);
+    const parsed = fitToSlides(sections, linesPerSlide);
+    // One section that already fits a slide: paste it normally.
+    if (parsed.length < 2 && (parsed[0]?.lyrics ?? "") === (sections[0]?.lyrics ?? "").trim()) return;
 
     e.preventDefault();
     setSections((prev) => {
@@ -185,7 +190,11 @@ export function SongEditor({
         ? [...prev.slice(0, idx), ...made, ...prev.slice(idx + 1)]
         : [...prev.slice(0, idx + 1), ...made, ...prev.slice(idx + 1)];
     });
-    setSplitNote(`Pasted lyrics split into ${parsed.length} sections.`);
+    setSplitNote(
+      parsed.length === 1
+        ? `Long lines split to fit ${linesPerSlide} ${linesPerSlide === 1 ? "line" : "lines"} a slide.`
+        : `Pasted lyrics split into ${parsed.length} slides of ${linesPerSlide} ${linesPerSlide === 1 ? "line" : "lines"}.`,
+    );
   };
 
   const dialog = useDialog();
@@ -282,7 +291,7 @@ export function SongEditor({
               </span>
             ) : (
               <span className="text-[12px] text-[var(--v-text-faint)]">
-                Paste a whole song to split it into sections.
+                Paste a whole song: it is split into boxes of {linesPerSlide} {linesPerSlide === 1 ? "line" : "lines"}, one per slide.
               </span>
             )}
           </div>

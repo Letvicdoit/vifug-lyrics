@@ -3,6 +3,7 @@ import { cardBoxes, cornerLayout, cornerVideoShape, isLight, logo2BoxOf, logoBox
 import { SlideRender } from "./slide-render";
 import { FitLines, type FitRow } from "./fit-lines";
 import { balanceLines, rowsFor } from "../lib/balance-lines";
+import { BAND_REF_COLOR, BAND_DEFAULT_IMAGE, BAND_DEFAULT_COLOR } from "../lib/band-style";
 import { CaptureView } from "./capture";
 import { withThemeLook, type LiveState, type LiveCapture } from "../lib/live-bus";
 import { shapeRatio } from "../lib/capture-shape";
@@ -806,11 +807,7 @@ function BandWords({ capture, state: given, playAudio }: { capture: NonNullable<
   );
 }
 
-/** The yellow a verse's reference is drawn in on the band. */
-export const BAND_REF_COLOR = "#f4c025";
-/** The band's own background when none has been chosen: the app's blue. */
-export const BAND_DEFAULT_IMAGE = "/backgrounds/blue-halftone.jpg";
-export const BAND_DEFAULT_COLOR = "#0b2a9c";
+export { BAND_REF_COLOR, BAND_DEFAULT_IMAGE, BAND_DEFAULT_COLOR };
 
 /** The rows a lower third shows for a slide, before they are sized to fit. */
 export function bandRows(state: Pick<LiveState, "kind" | "sourceLines" | "translationLines" | "sectionLabel" | "songTitle">, refPos: "top" | "bottom" | "hide" | null | undefined): FitRow[] {
@@ -818,11 +815,12 @@ export function bandRows(state: Pick<LiveState, "kind" | "sourceLines" | "transl
   if (!text) return [];
   if (state.kind === "bible") {
     // A verse: up to three even rows in white, its reference in yellow.
-    const verse = balanceLines(text, rowsFor(text, 3)).map<FitRow>((t) => ({ text: t }));
+    // Heavy and as large as the band allows: the rows run the band's width.
+    const verse = balanceLines(text, rowsFor(text, 3)).map<FitRow>((t) => ({ text: t, weight: 800 }));
     const ref = state.sectionLabel.trim();
     if (!ref || refPos === "hide") return verse;
-    const refRow: FitRow = { text: ref, scale: 0.62, color: BAND_REF_COLOR, weight: 800 };
-    return refPos === "bottom" ? [...verse.map((v, i) => (i === verse.length - 1 ? { ...v, gapAfter: 0.12 } : v)), refRow] : [{ ...refRow, gapAfter: 0.12 }, ...verse];
+    const refRow: FitRow = { text: ref, scale: 0.56, color: BAND_REF_COLOR, weight: 800 };
+    return refPos === "bottom" ? [...verse.map((v, i) => (i === verse.length - 1 ? { ...v, gapAfter: 0.06 } : v)), refRow] : [{ ...refRow, gapAfter: 0.06 }, ...verse];
   }
   // Lyrics: two lines and nothing above them. Two short lines stay as
   // written; anything else is evened out into two.
@@ -843,8 +841,8 @@ function FittedBandWords({ capture, state, noBar }: { capture: NonNullable<LiveC
   const rows = bandRows(state, capture.overlayRefPos ?? "top");
   if (!rows.length) return null;
   return (
-    <div style={{ position: "absolute", inset: "6% 2%" }}>
-      <FitLines rows={rows} align={capture.overlayTextAlign ?? "center"} fontFamily={state.theme.fontFamily || undefined} shadow={noBar} />
+    <div style={{ position: "absolute", inset: "4% 1%" }}>
+      <FitLines rows={rows} align={capture.overlayTextAlign ?? "center"} fontFamily={state.theme.fontFamily || undefined} shadow={noBar} fill={0.97} lineHeight={1.06} padX={1.5} />
     </div>
   );
 }
@@ -861,7 +859,7 @@ function LowerThirdBand({
 }) {
   const fit = capture.overlayFit !== false;
   // Fitted text needs less room: a slimmer band by default.
-  const heightPct = Math.min(100, Math.max(10, capture.overlayHeightPct ?? (fit ? 24 : 32)));
+  const heightPct = Math.min(100, Math.max(10, capture.overlayHeightPct ?? (fit ? 30 : 32)));
   const widthPct = Math.min(100, Math.max(20, capture.overlayWidthPct ?? 100));
   // May be a browser-held file rather than a URL; resolve it like any other.
   // Nothing chosen at all: the app's blue, when the text is fitted.

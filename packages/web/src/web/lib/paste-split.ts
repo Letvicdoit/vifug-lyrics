@@ -13,6 +13,8 @@
  * slide would be worse than doing nothing.
  */
 
+import { splitLongLines } from "./balance-lines";
+
 /**
  * Split on blank lines. Trailing whitespace is stripped per line so a paste
  * carrying "\n   \n" (very common out of Word) still reads as a paragraph
@@ -109,5 +111,26 @@ export function parsePastedSong(text: string): ParsedSongSection[] {
     push("verse", "verse", null, para);
   }
 
+  return out;
+}
+
+/**
+ * Pasted sections cut to the operator's lines per slide, so each box in the
+ * editor holds exactly what one slide shows. A line too long for one row is
+ * split at a natural point first (as the slides themselves split it); then
+ * every run of `perSlide` lines becomes its own section, keeping the label of
+ * the section it came from. A section that already fits is left as it is.
+ */
+export function fitToSlides(sections: ParsedSongSection[], perSlide: number): ParsedSongSection[] {
+  const n = Math.max(1, Math.floor(perSlide));
+  const out: ParsedSongSection[] = [];
+  for (const s of sections) {
+    const lines = splitLongLines(s.lyrics.split("\n").map((l) => l.trim()).filter(Boolean)).map((p) => p.text.trim());
+    if (lines.length <= n) {
+      out.push({ ...s, lyrics: lines.join("\n") });
+      continue;
+    }
+    for (let i = 0; i < lines.length; i += n) out.push({ ...s, lyrics: lines.slice(i, i + n).join("\n") });
+  }
   return out;
 }
