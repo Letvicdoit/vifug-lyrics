@@ -141,7 +141,8 @@ export function closeCastStream(stream: MediaStream | null | undefined) {
  * `playoutDelayHint` (seconds) is the older Chromium one.
  */
 export function lowLatency(receiver: RTCRtpReceiver) {
-  const r = receiver as RTCRtpReceiver & { jitterBufferTarget?: number | null; playoutDelayHint?: number | null };
+  // Typed loosely: older type definitions know neither name.
+  const r = receiver as unknown as Record<string, unknown>;
   try {
     if ("jitterBufferTarget" in r) r.jitterBufferTarget = 0;
     else if ("playoutDelayHint" in r) r.playoutDelayHint = 0;
