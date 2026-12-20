@@ -23,7 +23,7 @@ import { Multiview } from "../components/multiview";
 import { MultiviewMenuItems } from "../components/multiview-menu";
 import { SendToMultiview } from "../components/send-to-multiview";
 import { previewLabel } from "../lib/multiview-send";
-import { publishPreview, subscribeTake } from "../lib/preview-bus";
+import { publishPreview, subscribeTake, subscribeSide } from "../lib/preview-bus";
 import { usePictureInPicture } from "../hooks/use-pip";
 import { SongEditor } from "../components/song-editor";
 import { ImportModal } from "../components/import-modal";
@@ -1290,6 +1290,10 @@ export default function OperatorPage() {
     if (!settings) return;
     updateSettings.mutate({ ...settings, ...patch });
   };
+  // Preview / Program chosen in a multiview: the same side becomes the active one here.
+  const patchSettingsRef = useRef(patchSettings);
+  patchSettingsRef.current = patchSettings;
+  useEffect(() => subscribeSide((side) => patchSettingsRef.current({ advanceGoesLive: side === "live" })), []);
 
   // --- Service plan cueing: load an item into the correct tab, ready to send ---
   const cueSong = useCallback((songId: string) => {

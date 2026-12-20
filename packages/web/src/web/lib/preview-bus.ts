@@ -99,3 +99,23 @@ export function subscribeTake(cb: () => void): () => void {
   };
   return () => ch.close();
 }
+
+/**
+ * Which side the keyboard drives. Choosing Preview or Program in a multiview
+ * makes the same choice in the operator window: arrow keys then move that
+ * side ("Next slide goes live" in Settings is the saved form of it).
+ */
+export function requestSide(side: "preview" | "live") {
+  if (typeof BroadcastChannel === "undefined") return;
+  cmdChannel ??= new BroadcastChannel(CMD_CHANNEL);
+  cmdChannel.postMessage({ type: "side", side, at: Date.now() });
+}
+
+export function subscribeSide(cb: (side: "preview" | "live") => void): () => void {
+  if (typeof BroadcastChannel === "undefined") return () => {};
+  const ch = new BroadcastChannel(CMD_CHANNEL);
+  ch.onmessage = (e: MessageEvent<{ type?: string; side?: string }>) => {
+    if (e.data?.type === "side" && (e.data.side === "preview" || e.data.side === "live")) cb(e.data.side);
+  };
+  return () => ch.close();
+}

@@ -8,7 +8,7 @@ import { useSettings, type AppSettings } from "../hooks/use-settings";
 import { useScreenTheme } from "../hooks/use-screen-theme";
 import { useOnlineLook } from "../hooks/use-online-look";
 import { useFullscreen } from "../hooks/use-fullscreen";
-import { usePreviewState, requestTake } from "../lib/preview-bus";
+import { usePreviewState, requestTake, requestSide } from "../lib/preview-bus";
 import { subscribeSnapshot } from "../lib/realtime";
 import { resolveShortcuts, comboFromEvent, formatCombo } from "../lib/shortcuts";
 import { MAIN_SCREEN, screenThemeFor, type Screen } from "../lib/screens";
@@ -631,13 +631,13 @@ export function Multiview({ onExit, exitLabel = "Close", onTake }: { onExit?: ()
     const sel = () => setSolo((cur) => (cur === i ? null : i));
     if (key === "preview")
       return (
-        <Tile label="Preview" tone="preview" solo={isSolo} onSelect={sel} badge={preview.available ? undefined : "this computer only"}>
+        <Tile label="Preview" tone="preview" solo={isSolo} onSelect={() => { sel(); requestSide("preview"); }} badge={preview.available ? undefined : "this computer only"}>
           <Picture state={preview.state} />
         </Tile>
       );
     if (key === "program")
       return (
-        <Tile label="Program" tone="program" lit={live.status === "live"} badge={STATUS_BADGE[live.status]} solo={isSolo} onSelect={sel}>
+        <Tile label="Program" tone="program" lit={live.status === "live"} badge={STATUS_BADGE[live.status]} solo={isSolo} onSelect={() => { sel(); requestSide("live"); }}>
           <Picture state={live} timer={settings?.timer} timerScreen="live" />
         </Tile>
       );

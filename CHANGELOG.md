@@ -7,6 +7,11 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.58.3] — 2026-12-20
+
+- NEW: **Multiview keyboard shortcuts**, all rebindable in Settings → Shortcuts: **next view** (`]`) and **previous view** (`[`) show each view on its own in turn, and **switch layout** (`L`) steps through the 4, 8 and 16 view layouts.
+- NEW: **choosing Preview or Program in a Multiview does the same in the main window**: Program makes the live screen the side the arrow keys move; Preview makes Preview the side.
+
 ## [1.58.2] — 2026-12-20
 
 - CHANGED: **AI auto-follow no longer puts up a verse the preacher only quoted.** A reference said out loud ("John 3:16") still cues the passage as before. When the preacher quotes or paraphrases a verse without naming it, Vifug now asks **"Put John 3:16 on screen? Yes / No"**, and only Yes cues it (into Preview). Nothing but a spoken reference is acted on mid-sentence.
