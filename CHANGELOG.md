@@ -7,6 +7,12 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.58.4] — 2026-12-20
+
+- FIXED: **phone as microphone works in the Windows and macOS app.** The phone found Vifug but the connection never came up, because the app offered the phone a hidden ".local" network name that phones cannot look up. It worked only on app.vifug.com.
+- NEW: **your phone is in the microphone list.** Choose **My phone (Vifug phone microphone)** in Settings → AI → Microphone or in the Audio Mixer; picking any other microphone switches the phone off.
+- CHANGED: **new Vifug icon**: a presentation screen instead of a music note, because Vifug does far more than lyrics.
+
 ## [1.58.3] — 2026-12-20
 
 - NEW: **Multiview keyboard shortcuts**, all rebindable in Settings → Shortcuts: **next view** (`]`) and **previous view** (`[`) show each view on its own in turn, and **switch layout** (`L`) steps through the 4, 8 and 16 view layouts.

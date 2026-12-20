@@ -35,7 +35,8 @@ import { MediaLibrary } from "../components/media-library";
 import { WelcomeDialog } from "../components/welcome-dialog";
 import { appModeOf } from "../lib/app-mode";
 import { MediaPanel } from "../components/media-panel";
-import { MicPicker } from "../components/mic-picker";
+import { MicPicker, type PhoneMicChoice } from "../components/mic-picker";
+import { newPhoneMicRoom } from "../lib/phone-mic";
 import { matchAction, resolveShortcuts, formatCombo } from "../lib/shortcuts";
 import { CapturePicker } from "../components/capture";
 import { CaptureStage } from "../components/capture-stage";
@@ -2108,7 +2109,7 @@ export default function OperatorPage() {
 
     {/* Stream / OBS browser source */}
     <TimerPanel settings={settings} patchSettings={patchSettings} onOpenSettings={() => { setSettingsSection("timer"); setSettingsOpen(true); }} />
-    <StreamPanel settings={settings} patchSettings={patchSettings} />
+    <StreamPanel settings={settings} patchSettings={patchSettings} phoneConnected={phoneMic.connected} />
     </>
   );
 
@@ -3856,7 +3857,9 @@ function TimerPanel({
 function StreamPanel({
   settings,
   patchSettings,
+  phoneConnected = false,
 }: {
+  phoneConnected?: boolean;
   settings: AppSettings | undefined;
   patchSettings: (patch: Partial<AppSettings>) => void;
 }) {
@@ -3918,7 +3921,21 @@ function StreamPanel({
             deviceLabel={settings?.audio?.inputLabel ?? null}
             muted={settings?.audio?.muted ?? false}
             noiseSuppression={settings?.audio?.noiseSuppression ?? true}
-            onChangeDevice={(dev) => setAudio({ inputDeviceId: dev?.deviceId ?? null, inputLabel: dev?.label ?? null })}
+            onChangeDevice={(dev) =>
+              patchSettings({
+                autoFollowPhoneMic: false,
+                audio: { ...settings?.audio, inputDeviceId: dev?.deviceId ?? null, inputLabel: dev?.label ?? null },
+              })
+            }
+            phone={{
+              selected: settings?.autoFollowPhoneMic ?? false,
+              connected: phoneConnected,
+              onSelect: () =>
+                patchSettings({
+                  autoFollowPhoneMic: true,
+                  autoFollowPhoneMicRoom: settings?.autoFollowPhoneMicRoom ?? newPhoneMicRoom(),
+                }),
+            }}
             onToggleMute={() => setAudio({ muted: !(settings?.audio?.muted ?? false) })}
             onToggleNoiseSuppression={(v) => setAudio({ noiseSuppression: v })}
           />
@@ -3952,7 +3969,9 @@ function MicChannel({
   onChangeDevice,
   onToggleMute,
   onToggleNoiseSuppression,
+  phone,
 }: {
+  phone?: PhoneMicChoice;
   deviceId: string | null;
   deviceLabel: string | null;
   muted: boolean;
@@ -4031,6 +4050,7 @@ function MicChannel({
           onChange={onChangeDevice}
           noiseSuppression={noiseSuppression}
           onNoiseSuppressionChange={onToggleNoiseSuppression}
+          phone={phone}
         />
       </div>
       {muted && <p className="mt-1.5 text-[11px] text-[var(--v-live)]">Muted - Auto-Follow is not listening.</p>}
