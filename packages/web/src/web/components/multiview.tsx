@@ -568,6 +568,27 @@ export function Multiview({ onExit, exitLabel = "Close", onTake }: { onExit?: ()
     return () => window.removeEventListener("keydown", onKey);
   }, [onTake, canTake, take, shortcuts]);
 
+  // The layout key (L unless rebound): 4 -> 8 -> 16 -> 4. Works in the overlay
+  // and in a window of its own.
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+  const layoutKey = shortcuts.mviewLayout[0];
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "SELECT" || t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      const combo = comboFromEvent(e);
+      if (!combo || !shortcuts.mviewLayout.includes(combo)) return;
+      e.preventDefault();
+      const order: MultiviewLayout[] = ["4", "8", "16"];
+      setLayout(order[(order.indexOf(layoutRef.current) + 1) % order.length]!);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shortcuts]);
+
   // Everything a slot can show, for its menu.
   const options: { key: SourceKey; label: string; group: string }[] = [
     // The 8 layout already shows both, fixed, above its views.
@@ -820,7 +841,7 @@ export function Multiview({ onExit, exitLabel = "Close", onTake }: { onExit?: ()
               onClick={() => setLayout(l.id)}
               aria-pressed={layout === l.id}
               aria-label={`${l.id} views: ${l.title}`}
-              title={l.title}
+              title={`${l.title}${layoutKey ? ` (${formatCombo(layoutKey)} switches layout)` : ""}`}
               style={{ ...BTN, border: "none", borderRadius: 0, minWidth: 44, background: layout === l.id ? "rgba(255,255,255,0.22)" : BTN.background }}
             >
               {l.id}

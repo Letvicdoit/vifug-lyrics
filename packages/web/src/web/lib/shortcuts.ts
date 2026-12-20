@@ -8,7 +8,7 @@
  * keypress is a set lookup rather than per-modifier comparison.
  */
 
-export type ShortcutAction = "next" | "prev" | "goLive" | "blank" | "clear" | "projector" | "record" | "take";
+export type ShortcutAction = "next" | "prev" | "goLive" | "blank" | "clear" | "projector" | "record" | "take" | "mviewLayout";
 
 export const SHORTCUT_ACTIONS: { id: ShortcutAction; label: string; hint: string }[] = [
   { id: "next", label: "Next slide", hint: "Advance the service" },
@@ -19,6 +19,7 @@ export const SHORTCUT_ACTIONS: { id: ShortcutAction; label: string; hint: string
   { id: "projector", label: "Toggle projector", hint: "Open or close the output window" },
   { id: "record", label: "Start / stop recording", hint: "Record the live output to a video file" },
   { id: "take", label: "Multiview: take Preview to Program", hint: "In the multiview, send what is cued to the screen" },
+  { id: "mviewLayout", label: "Multiview: switch layout", hint: "In the multiview, step through the 4, 8 and 16 view layouts" },
 ];
 
 /**
@@ -41,6 +42,8 @@ export const DEFAULT_SHORTCUTS: Record<ShortcutAction, string[]> = {
   // Only does anything while a multiview is up (the multiview window also
   // answers the Go live key, since it has nothing else to use it for).
   take: ["T"],
+  // Also only in a multiview.
+  mviewLayout: ["L"],
 };
 
 /** Space arrives as " " - give it a name so it survives storage and display. */
