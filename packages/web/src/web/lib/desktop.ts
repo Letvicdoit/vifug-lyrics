@@ -3,6 +3,11 @@ export interface ElectronAPI {
   platform: string;
   /** Installed app version, e.g. "1.3.1". Optional: older installs lack it. */
   getAppVersion?: () => Promise<string>;
+  /** Updating from inside the app (newer desktop builds only). */
+  updateSupport?: () => Promise<{ ok: true } | { ok: false; reason: string }>;
+  downloadUpdate?: (tag: string) => Promise<void>;
+  installUpdate?: () => Promise<void>;
+  onUpdateProgress?: (cb: (p: UpdateProgress) => void) => () => void;
 
   // Dialog
   showOpenDialog: (opts: {
@@ -63,6 +68,17 @@ export interface ElectronAPI {
     }) => void,
   ) => () => void;
 
+  /** Open (or bring forward) the Vifug Studio window. */
+  openStudio?: () => Promise<void>;
+  /** Open VLyrics, VTheme or Vlume in a window of its own. */
+  openAddon?: (id: "vlyrics" | "vtheme" | "vlume") => Promise<void>;
+  /** The add-ons chosen in the Windows installer; null when none was chosen there. */
+  addonsInstallChoice?: () => Promise<Partial<Record<"vlyrics" | "vtheme" | "vlume", boolean>> | null>;
+  /** Tell the app which add-ons this Vifug has, for its Window menu and taskbar / Dock menu. */
+  setAddons?: (on: Partial<Record<"vlyrics" | "vtheme" | "vlume", boolean>>) => Promise<void>;
+  /** Design files (.vtheme/.vsong) opened with Vifug from the system: their text, once each. */
+  onOpenDesignFile?: (cb: (file: { name: string; text: string }) => void) => () => void;
+
   // NDI output (native, optional - resolves gracefully if unavailable)
   ndiStatus?: () => Promise<NdiStatus>;
   ndiStart?: (opts: { sourceName: string; frameRate: number }) => Promise<NdiStatus>;
@@ -79,6 +95,13 @@ export interface ElectronAPI {
 
   /** Pickable screens and windows for live capture (desktop only). */
   listCaptureSources?: () => Promise<CaptureSource[]>;
+  /** EasyWorship libraries (6/7, or 2007/2009 as "2009") found on this computer, newest first. */
+  findEasyWorship?: () => Promise<{ dir: string; kind?: "6/7" | "2009"; profile: string; modified: number; size: number }[]>;
+  /** The two files of a library findEasyWorship returned: SQLite for 6/7, Paradox table + memo for 2009. */
+  readEasyWorship?: (dir: string) => Promise<
+    | { kind?: "6/7"; songs: Uint8Array; words: Uint8Array }
+    | { kind: "2009"; songs: Uint8Array; memo: Uint8Array }
+  >;
 
   /**
    * Window title to record, standing up an offscreen 1080p surface first if
@@ -136,9 +159,6 @@ export interface ElectronAPI {
   onDeepLink: (cb: (url: string) => void) => () => void;
   /** Menu actions ("new-song", "import", "settings", "about", "media", "media-add", "capture"). */
   onMenuAction?: (cb: (action: string) => void) => () => void;
-  /** Download the newest installer, close Vifug, install, and reopen (Windows). */
-  installUpdate?: () => Promise<{ ok: boolean; reason?: string }>;
-  onUpdateProgress?: (cb: (pct: number) => void) => () => void;
 }
 
 export interface TvDevice {
@@ -213,3 +233,9 @@ export function getDesktopAPI(): ElectronAPI | null {
 export function isDesktop(): boolean {
   return getDesktopAPI() !== null;
 }
+
+export type UpdateProgress =
+  | { phase: "downloading"; received: number; total: number | null }
+  | { phase: "ready"; tag: string }
+  | { phase: "installing" }
+  | { phase: "error"; message: string };

@@ -60,6 +60,10 @@ export type AppSettings = {
    * that must be heard before it jumps. Lower = more eager. Default 0.34.
    */
   autoFollowThreshold?: number;
+  /** VLyrics: on/off and how its pieces move on. See lib/vlyrics.ts. */
+  vlyrics?: Partial<import("../lib/vlyrics").VSettings> | null;
+  /** Visuals: the clip grid, layers, effects, tempo and what each screen shows. See lib/visuals.ts. */
+  visuals?: import("../lib/visuals").VisualDeck | null;
   /**
    * How readily Auto-Follow leaves the chapter on screen for another passage.
    * "careful" (default) waits for real evidence; "quick" jumps on the first sign.
@@ -164,6 +168,19 @@ export type AppSettings = {
    */
   bibleLangs?: Record<string, boolean>;
   /**
+   * The app's language ("fr", "es"...). Missing or null: worked out from this
+   * device's languages and location. See lib/i18n.ts.
+   */
+  uiLanguage?: string | null;
+  /** The country the app is used in ("NG"). Missing or null: worked out from the time zone. */
+  country?: string | null;
+  /**
+   * Which add-ons this Vifug has: VLyrics, VTheme (Vifug Studio) and Vlume.
+   * Chosen in the Windows installer or the welcome dialog, and in Settings →
+   * Add-ons. One left out is gone from the menus; a missing entry is on.
+   */
+  addons?: Partial<Record<"vlyrics" | "vtheme" | "vlume", boolean>> | null;
+  /**
    * Operator-set lyric display overrides layered over the active theme
    * (background/text color, font family/size/weight, alignment).
    * Any field left null/undefined inherits the theme.
@@ -262,6 +279,8 @@ export type AppSettings = {
    * that never touches this keeps the display it always had.
    */
   stageParts?: Partial<Record<StagePart, boolean>> | null;
+  /** A theme designed for the stage display: its font and colours dress the words there. null = the standard look. */
+  stageThemeId?: string | null;
   /**
    * Presentation display overrides (theme look) - same shape as lyricTheme/
    * bibleTheme, layered over the active theme when a presentation is live.

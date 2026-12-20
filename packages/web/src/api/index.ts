@@ -1,5 +1,5 @@
 /**
- * Vifug - free, offline-first worship presentation software.
+ * Vifug - free, offline-first live presentation software.
  * Created by Victor Abah.
  */
 import { Hono } from "hono";
@@ -48,6 +48,14 @@ import {
   deletePresentation,
 } from "./lib/presentations";
 import { parsePptx } from "./lib/pptx";
+import { validator } from "hono/validator";
+
+/**
+ * Declares that a route takes a JSON body, so the typed client (hc) accepts
+ * `json:` on routes whose path has a :param. It checks nothing: each handler
+ * still reads the body with c.req.json() and checks it itself.
+ */
+const jsonBody = () => validator("json", (v) => v as object);
 
 
 /**
@@ -55,6 +63,9 @@ import { parsePptx } from "./lib/pptx";
  * a serverless invocation's ceiling, and long enough that an idle surface
  * makes a handful of requests a minute rather than one a second.
  */
+/** The languages Settings offers for Deepgram (AUTOFOLLOW_LANGS in settings-page.tsx). */
+const DEEPGRAM_LANGS = new Set(["multi", "en", "es", "fr", "pt", "de", "it", "nl", "sw", "hi", "id", "ru", "uk", "zh", "ja", "ko"]);
+
 const HOLD_MS = 20_000;
 /** How often a held request re-checks the database. */
 const POLL_INTERVAL_MS = 400;
@@ -241,6 +252,116 @@ const BUILTIN_THEMES: Omit<typeof schema.themes.$inferInsert, "id">[] = [
     transition: "fade",
     transitionMs: 300,
   },
+  {
+    /*
+     * Two short lines of small capitals at the top centre, leaving the
+     * picture or video behind them clear: for an LED wall whose lower half is
+     * hidden by the band, or a screen where the motion background is the show.
+     * Pick it for just that screen under Streaming & output.
+     */
+    name: "Top Line",
+    fontSize: null,
+    fontWeight: 800,
+    textColor: "#FFFFFF",
+    textAlign: "center",
+    textOutline: null,
+    textShadow: JSON.stringify({ color: "rgba(0,0,0,0.7)", blur: 8, x: 0, y: 2 }),
+    textFrame: JSON.stringify({ x: 25, y: 3, w: 50, h: 11 }),
+    textCase: "upper",
+    bgColor: "#05060a",
+    overlayScrim: 0,
+    displayMode: "fullscreen",
+    maxLines: 2,
+    verticalPos: "top",
+    safeMargin: 3,
+    transition: "fade",
+    transitionMs: 300,
+    purpose: "lyrics",
+  },
+  {
+    /**
+     * VLyrics looks: a song a few words at a time, like a lyric video. They
+     * only play that way while VLyrics is switched on (Settings › VLyrics);
+     * otherwise they show the whole slide in big centred type.
+     */
+    name: "VLyrics Bold",
+    fontSize: null,
+    fontWeight: 900,
+    textColor: "#FFFFFF",
+    textAlign: "center",
+    textOutline: null,
+    textShadow: JSON.stringify({ color: "rgba(0,0,0,0.6)", blur: 12, x: 0, y: 3 }),
+    bgColor: "#0b0d1a",
+    overlayScrim: 0,
+    displayMode: "fullscreen",
+    transition: "fade",
+    transitionMs: 250,
+    purpose: "lyrics",
+    vlyrics: JSON.stringify({ pack: "bold", showLine: true, accent: null }),
+  },
+  {
+    name: "VLyrics Layers",
+    fontSize: null,
+    fontWeight: 800,
+    textColor: "#FFFFFF",
+    textAlign: "center",
+    textOutline: null,
+    textShadow: null,
+    bgColor: "#1a0b2e",
+    overlayScrim: 0,
+    displayMode: "fullscreen",
+    transition: "fade",
+    transitionMs: 250,
+    purpose: "lyrics",
+    vlyrics: JSON.stringify({ pack: "layers", showLine: true, accent: "#f5b8ff" }),
+  },  {
+    name: "VLyrics Build",
+    fontSize: null,
+    fontWeight: 900,
+    textColor: "#FFFFFF",
+    textAlign: "center",
+    textOutline: null,
+    textShadow: JSON.stringify({ color: "rgba(0,0,0,0.45)", blur: 10, x: 0, y: 2 }),
+    bgColor: "#1d0f6e",
+    overlayScrim: 0,
+    displayMode: "fullscreen",
+    transition: "fade",
+    transitionMs: 250,
+    purpose: "lyrics",
+    vlyrics: JSON.stringify({ pack: "build", showLine: true, accent: null }),
+  },
+  {
+    name: "VLyrics Headline",
+    fontSize: null,
+    fontWeight: 900,
+    textColor: "#FFFFFF",
+    textAlign: "center",
+    textOutline: null,
+    textShadow: JSON.stringify({ color: "rgba(0,0,0,0.45)", blur: 10, x: 0, y: 2 }),
+    bgColor: "#5a1420",
+    overlayScrim: 0,
+    displayMode: "fullscreen",
+    transition: "fade",
+    transitionMs: 250,
+    purpose: "lyrics",
+    vlyrics: JSON.stringify({ pack: "headline", showLine: false, accent: "#ffd166" }),
+  },
+  {
+    name: "VLyrics Minimal",
+    fontSize: null,
+    fontWeight: 400,
+    textColor: "#FFFFFF",
+    textAlign: "center",
+    textOutline: null,
+    textShadow: JSON.stringify({ color: "rgba(0,0,0,0.45)", blur: 10, x: 0, y: 2 }),
+    bgColor: "#07071f",
+    overlayScrim: 0,
+    displayMode: "fullscreen",
+    transition: "fade",
+    transitionMs: 250,
+    purpose: "lyrics",
+    vlyrics: JSON.stringify({ pack: "minimal", showLine: true, accent: "#f3efc4" }),
+  },
 ];
 
 /**
@@ -260,6 +381,14 @@ const BUILTIN_IMAGE_THEMES: { name: string; file: string; bgColor: string; scrim
   { name: "Plum Studio", file: "plum-studio.jpg", bgColor: "#380222", scrim: 0 },
   { name: "Rose Nebula", file: "rose-nebula.jpg", bgColor: "#240d39", scrim: 15 },
   { name: "Blue Halftone", file: "blue-halftone.jpg", bgColor: "#011886", scrim: 15 },
+  { name: "Emerald Room", file: "emerald-room.jpg", bgColor: "#043437", scrim: 0 },
+  { name: "Wine Glow", file: "wine-glow.jpg", bgColor: "#76373d", scrim: 10 },
+  { name: "Deep Indigo", file: "deep-indigo.jpg", bgColor: "#340468", scrim: 0 },
+  { name: "Magenta Glow", file: "magenta-glow.jpg", bgColor: "#ba1285", scrim: 20 },
+  { name: "Teal Concrete", file: "teal-concrete.jpg", bgColor: "#023c4c", scrim: 0 },
+  { name: "Midnight Navy", file: "midnight-navy.jpg", bgColor: "#032035", scrim: 0 },
+  { name: "Ink Teal", file: "ink-teal.jpg", bgColor: "#0e2831", scrim: 0 },
+  { name: "Deep Sea", file: "deep-sea.jpg", bgColor: "#163743", scrim: 0 },
 ];
 
 /** The media-library row for a bundled picture, created the first time it is needed. */
@@ -403,7 +532,7 @@ const app = new Hono()
   })
 
   // Full replace of a song's meta + sections; rebuilds default arrangement.
-  .put("/songs/:id", async (c) => {
+  .put("/songs/:id", jsonBody(), async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<{
       title?: string;
@@ -474,7 +603,14 @@ const app = new Hono()
 
   // ---------- ARRANGEMENT (default: reorder + repeats) ----------
   // Save the ordered list of sectionIds (repeats allowed) for the default arrangement.
-  .put("/songs/:id/arrangement", async (c) => {
+  // A song's own look (a theme), or null to follow the lyric theme in use.
+  .patch("/songs/:id/look", jsonBody(), async (c) => {
+    const id = c.req.param("id");
+    const body = await c.req.json<{ themeId?: string | null }>();
+    await db.update(schema.songs).set({ themeId: body.themeId ?? null, updatedAt: nowIso() }).where(eq(schema.songs.id, id));
+    return c.json({ ok: true }, 200);
+  })
+  .put("/songs/:id/arrangement", jsonBody(), async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<{ sectionIds: string[] }>();
     const [song] = await db.select().from(schema.songs).where(eq(schema.songs.id, id));
@@ -796,7 +932,7 @@ const app = new Hono()
     });
     return c.json({ id }, 201);
   })
-  .put("/presentations/:id", async (c) => {
+  .put("/presentations/:id", jsonBody(), async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<{
       title?: string;
@@ -836,7 +972,7 @@ const app = new Hono()
     await fsp.mkdir(mediaDir(), { recursive: true });
     const slideInputs: {
       heading: string; body: string; backgroundId: string | null;
-      bgColor: string | null; textColor: string | null;
+      bgColor: string | null; textColor: string | null; notes: string | null;
     }[] = [];
     for (const s of parsed.slides) {
       let backgroundId: string | null = null;
@@ -856,6 +992,7 @@ const app = new Hono()
         backgroundId,
         bgColor: s.bgColor,
         textColor: s.textColor,
+        notes: s.notes || null,
       });
     }
 
@@ -981,7 +1118,7 @@ const app = new Hono()
     await db.insert(schema.themes).values({ ...body, id, name: body.name || "Untitled Theme" });
     return c.json({ id }, 201);
   })
-  .put("/themes/:id", async (c) => {
+  .put("/themes/:id", jsonBody(), async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<Partial<typeof schema.themes.$inferInsert>>();
     await db.update(schema.themes).set(body).where(eq(schema.themes.id, id));
@@ -1379,7 +1516,7 @@ const app = new Hono()
     return c.json({ media: { ...row, url: await resolveMediaUrl(row.uri) } }, 201);
   })
   // Edit an existing item's playback (loop / fit / sound) without re-uploading.
-  .put("/media/:id", async (c) => {
+  .put("/media/:id", jsonBody(), async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<{
       loop?: boolean; fit?: "cover" | "contain" | "fill"; muted?: boolean;
@@ -1487,7 +1624,7 @@ const app = new Hono()
     return c.json({ translations: rows }, 200);
   })
   // Upsert a translation for a section+lang.
-  .put("/sections/:sectionId/translations/:lang", async (c) => {
+  .put("/sections/:sectionId/translations/:lang", jsonBody(), async (c) => {
     const sectionId = c.req.param("sectionId");
     const lang = c.req.param("lang");
     const { lyrics, source } = await c.req.json<{ lyrics: string; source?: string }>();
@@ -1669,6 +1806,52 @@ const app = new Hono()
   })
 
   /**
+   * Every live channel a page wants, on ONE connection.
+   *
+   * A browser keeps at most six connections open to one address, and every
+   * window of the desktop app shares them. The operator window held three
+   * feeds (its screen, the visuals mix, the remote) and the projector three
+   * more, so plugging in a second screen - which opens the projector - used
+   * all six, and every request after that waited forever: a song clicked in
+   * the library stayed on "Loading song...". Here a page asks for all of its
+   * channels at once (?ch=live&ch=live:vfx-mix&ch=remote&ch=stage), and the
+   * desktop app shares even that one between its windows (web/lib/realtime-hub.ts).
+   *
+   * Each message is event "m" with {ch, d}: the channel and its state (or, for
+   * "remote", the command). State channels start with their current state.
+   */
+  .get("/events", (c) => {
+    const wanted = [...new Set(c.req.queries("ch") ?? [])].slice(0, 32);
+    return streamSSE(c, async (stream) => {
+      const send = (ch: string, d: unknown) => stream.writeSSE({ event: "m", data: JSON.stringify({ ch, d }) }).catch(() => {});
+      const unsubs: (() => void)[] = [];
+      for (const ch of wanted) {
+        if (ch === "remote") {
+          unsubs.push(subscribeRemote((cmd) => void send(ch, cmd)));
+        } else if (ch === "stage") {
+          await send(ch, getStage());
+          unsubs.push(subscribeStage((st) => void send(ch, st)));
+        } else if (ch === "live" || ch.startsWith("live:")) {
+          const screen = ch === "live" ? "main" : screenParam(ch.slice("live:".length));
+          if (liveChannel(screen) !== ch) continue; // not a channel name this server makes
+          await send(ch, getLiveState(screen));
+          unsubs.push(subscribeLive((st) => void send(ch, st), screen));
+        }
+      }
+      let alive = true;
+      stream.onAbort(() => {
+        alive = false;
+        for (const u of unsubs) u();
+      });
+      while (alive) {
+        await stream.sleep(15000);
+        if (!alive) break;
+        await stream.writeSSE({ event: "ping", data: String(Date.now()) });
+      }
+    });
+  })
+
+  /**
    * Whether uploads can work here, without having to attempt one to find out.
    * Reports only which variable names are absent - never a value, an endpoint
    * or a bucket - so it is safe on a public deployment.
@@ -1799,6 +1982,9 @@ const app = new Hono()
       } catch { /* ignore malformed config */ }
     }
     if (!key) return c.json({ enabled: false, reason: "no_key" }, 200);
+    // A language picked for the on-device engine that Deepgram's list does not
+    // offer (Yoruba, Hausa...): auto-detect rather than ask for one it lacks.
+    if (!DEEPGRAM_LANGS.has(language)) language = "multi";
     // Deepgram's auto language detection ("multi") requires nova-3; single
     // languages run on nova-2 (broadest per-language coverage).
     const model = language === "multi" ? "nova-3" : "nova-2";
@@ -1937,7 +2123,7 @@ const app = new Hono()
   })
   // Replace the full ordered item list. Accepts rich items (song/scripture/
   // blank/header). Back-compat: a `songIds` array is treated as song items.
-  .put("/playlists/:id/items", async (c) => {
+  .put("/playlists/:id/items", jsonBody(), async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<{
       songIds?: string[];
@@ -1978,7 +2164,7 @@ const app = new Hono()
     return c.json({ ok: true }, 200);
   })
   // Rename / re-date a service plan.
-  .patch("/playlists/:id", async (c) => {
+  .patch("/playlists/:id", jsonBody(), async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<{ name?: string; serviceDate?: string | null }>();
     const patch: Record<string, unknown> = {};

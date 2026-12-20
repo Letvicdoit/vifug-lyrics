@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { parseAppCommands, bestByName } from "./app-commands";
 
 const kinds = (s: string) => parseAppCommands(s).map((c) => c.command);
@@ -27,6 +27,14 @@ describe("parseAppCommands", () => {
   });
   it("open the bible tab is not a search", () => {
     expect(kinds("open the bible tab").length).toBe(1);
+  });
+});
+
+describe("visuals tab", () => {
+  it("goes to Visuals", () => {
+    expect(parseAppCommands("go to the visuals tab").map((x) => x.command)).toEqual([{ kind: "tab", tab: "visuals" }]);
+    expect(parseAppCommands("switch to the video mixer page").map((x) => x.command)).toEqual([{ kind: "tab", tab: "visuals" }]);
+    expect(parseAppCommands("show the videos tab").map((x) => x.command)).toEqual([{ kind: "tab", tab: "media" }]);
   });
 });
 

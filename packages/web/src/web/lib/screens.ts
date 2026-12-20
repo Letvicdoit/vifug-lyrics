@@ -96,8 +96,9 @@ export function isValidScreenId(id: string): boolean {
 
 /** A readable, unique, URL-safe id derived from the name the operator typed. */
 export function screenIdFrom(name: string, taken: readonly string[]): string {
+  // "vfx-mix" carries the Visuals deck through the server (lib/visuals-bus.ts).
   const base =
-    name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "screen";
+    (name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "screen").replace(/^vfx-mix$/, "vfx-mix-screen");
   if (!taken.includes(base) && isValidScreenId(base)) return base;
   for (let n = 2; n < 100; n++) {
     const candidate = `${base}-${n}`.slice(0, 32);

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Install Vifug from the terminal (macOS and Linux).
 #
-#   curl -fsSL https://raw.githubusercontent.com/abahvictor360-sketch/vifug-lyrics/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Letvicdoit/vifug-lyrics/main/install.sh | bash
 #
 # Downloads the newest release from GitHub. Run it again to update.
 # Windows uses install.ps1 instead.
 set -euo pipefail
 
-BASE="https://github.com/abahvictor360-sketch/vifug-lyrics/releases/latest/download"
+BASE="https://github.com/Letvicdoit/vifug-lyrics/releases/latest/download"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 

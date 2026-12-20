@@ -123,7 +123,7 @@ export function useDeckImport() {
           setState((s) => ({ ...s, step: "Rendering slides…" }));
           await renderPdfToPages(
             pdf,
-            (done, total) =>
+            (_done, total) =>
               setState((s) => ({ ...s, step: "Rendering slides…", done: s.done, total })),
             quality,
             (page) =>

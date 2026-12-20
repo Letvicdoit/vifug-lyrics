@@ -5,23 +5,24 @@ import {
   Cast,
   Search, Plus, Upload, Music4, Pencil, Trash2, Monitor, MonitorX,
   ChevronLeft, ChevronRight, Square, Ban, Settings2, Repeat, X, Clapperboard,
-  Image as ImageIcon, Radio, Languages, Ear, Check, Film, Palette, Link2, Loader2, Rocket,
+  Image as ImageIcon, Radio, Languages, Ear, Check, Link2, Loader2, Rocket,
   BookOpen, SendHorizontal, Eye, Maximize, PictureInPicture2,
   ListChecks, ArrowUp, ArrowDown, CalendarDays, PlayCircle, GripVertical, History,
   Mic, MicOff, HelpCircle, Mail, Download, MonitorPlay, Volume2, VolumeX, SlidersHorizontal, Circle,
   Timer as TimerIcon,
-  Frame, MonitorDown,
+  Frame, MonitorDown, Menu as MenuIcon, LayoutGrid, ChevronDown, Blocks,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { VButton, SectionChip, Spinner, VuMeter, dbLabel } from "../components/bits";
 import { PresentationsPanel } from "../components/presentation-panel";
-import { SlideRender } from "../components/slide-render";
 import { usePublishAudioOutput } from "../hooks/use-audio-output";
 import { useLayoutMode } from "../hooks/use-layout-mode";
 import { createPortal } from "react-dom";
 import { LiveOutput } from "../components/live-output";
 import { Multiview } from "../components/multiview";
-import { MultiviewMenu } from "../components/multiview-menu";
+import { MultiviewMenuItems } from "../components/multiview-menu";
+import { SendToMultiview } from "../components/send-to-multiview";
+import { previewLabel } from "../lib/multiview-send";
 import { publishPreview, subscribeTake } from "../lib/preview-bus";
 import { usePictureInPicture } from "../hooks/use-pip";
 import { SongEditor } from "../components/song-editor";
@@ -41,6 +42,7 @@ import { CaptureStage } from "../components/capture-stage";
 import { TimerOverlay } from "../components/timer-overlay";
 import { useLiveController } from "../hooks/use-live-controller";
 import { useStage, type StageController } from "../hooks/use-stage";
+import { piecesOf, tempoStepMs, vsettingsOf } from "../lib/vlyrics";
 import { useLiveState } from "../hooks/use-live";
 import { chipClass } from "../lib/sections";
 import { useStreamer, useStreamConfig } from "../hooks/use-streamer";
@@ -48,8 +50,14 @@ import { readyDestinations } from "../lib/stream-destinations";
 import { useDesktop } from "../hooks/use-desktop";
 import { useUpdateCheck, DOWNLOAD_PAGE } from "../hooks/use-update-check";
 import { UpdateDialog } from "../components/update-dialog";
+import { UpdateBanner } from "../components/update-banner";
+import { VisualsPanel } from "../components/visuals-panel";
+import { ScreenPicture } from "../components/screen-picture";
+import { VisualsEngine } from "../components/visuals-engine";
+import { DesignImport } from "../components/design-import";
+import { AddonsDialog } from "../components/addons-page";
 import { CastDialog } from "../components/cast-dialog";
-import { useMedia, useAddMediaUrl, useDeleteMedia, useUploadMedia, useUpdateMedia, type MediaItem } from "../hooks/use-media";
+import { useMedia, useUpdateMedia } from "../hooks/use-media";
 import { useTranslations, useSaveTranslation, LANGS, langLabel } from "../hooks/use-translations";
 import { contextFromCaption } from "../lib/spoken-ref";
 import { findQuotedVerse, quoteToQuery, quoteConfidence } from "../lib/quoted-verse";
@@ -78,9 +86,10 @@ import {
   type ServiceTimer,
 } from "../lib/timer";
 import { clockText, nextItem, prevItem, scheduleOf, scheduleTimes, startSchedule, stopSchedule, tickSchedule, enterItem } from "../lib/timer-schedule";
-import { DEFAULT_THEME, liveBus, themeToLive, type LiveTheme, type LiveBackground, type LiveState, type LiveCapture } from "../lib/live-bus";
+import { liveBus, themeToLive, type LiveTheme, type LiveBackground, type LiveState, type LiveCapture } from "../lib/live-bus";
 import { publishCaptureTo, stageToState, type StageSlide } from "../lib/stage";
-import { MEDIA_FITS, resolveFit, type MediaFit } from "../lib/media-fit";
+import { MEDIA_FITS, type MediaFit } from "../lib/media-fit";
+import { mediaToBackground, mergeOverride, trimLyricFont } from "../lib/theme-resolve";
 import { publishStageDisplay, STAGE_IDLE, type StageDisplayPayload } from "../lib/stage-display";
 import { StagePeek } from "../components/stage-peek";
 import { loadHistory, recordHistory, clearHistory, type LiveHistoryEntry } from "../lib/history";
@@ -88,7 +97,7 @@ import type { Slide } from "../lib/paginator";
 import type { DisplayInfo } from "../lib/desktop";
 import { subscribeRemoteCommands } from "../lib/realtime";
 import { MAIN_SCREEN } from "../lib/screens";
-import { canInstall, isInstalled, promptInstall, subscribeInstall } from "../lib/pwa";
+import { canInstall, isInstalled, nativeAppLink, promptInstall, subscribeInstall, wantsNativeApp } from "../lib/pwa";
 import {
   browserProjectorOpen, browserScreens, closeBrowserProjector, loadBrowserScreens,
   looksMultiScreen, openBrowserProjector, restoreBrowserScreens, screensGranted,
@@ -100,9 +109,10 @@ import { ResizeHandle } from "../components/resize-handle";
 import { usePaneSize } from "../hooks/use-pane-size";
 import { useElementWidth, useViewportSize } from "../hooks/use-element-width";
 import { clampPane, MIN_CENTER_WIDTH, PANE_LIMITS } from "../lib/pane-sizes";
+import { rankVersions, resolveCountry, useLanguage, useT } from "../lib/i18n";
 
 /** Operator top-level content mode - the tabs shown in the top bar. */
-type OperatorMode = "lyrics" | "bible" | "presentation" | "media" | "plans" | "history";
+type OperatorMode = "lyrics" | "bible" | "presentation" | "media" | "visuals" | "plans" | "history";
 
 
 /**
@@ -127,73 +137,6 @@ function tightenMargin(theme: LiveTheme, override?: ThemeOverride | null): LiveT
   // half as far and leave them dragging a slider that lies.
   if (override?.safeMargin != null || override?.safeMarginEdges) return theme;
   return { ...theme, safeMargin: Number((theme.safeMargin * TIGHT_MARGIN_SCALE).toFixed(2)) };
-}
-
-/**
- * Lyrics are drawn a little under the size that would fill the screen.
- *
- * Auto-fit finds the largest type that fits, which for two short lines of a
- * chorus is enormous - it fills the screen because there is nothing else to
- * fill it with, not because the words want to be that big. Backing off leaves
- * the line breathing room and stops the size lurching between a short line and
- * a long one. Only lyrics: scripture and slides are already fighting for room.
- */
-const LYRIC_FONT_SCALE = 0.9;
-
-function scaleFont(theme: LiveTheme, factor: number): LiveTheme {
-  return { ...theme, fontScale: (theme.fontScale ?? 1) * factor };
-}
-
-function trimLyricFont(theme: LiveTheme): LiveTheme {
-  return scaleFont(theme, LYRIC_FONT_SCALE);
-}
-
-/**
- * Layer operator overrides (from Settings) over a base theme.
- * undefined = inherit; fontSize null = explicit auto-fit.
- */
-/**
- * A library row as a live background.
- *
- * One function because four places needed the same six fields and the same
- * narrowing: MediaItem can be audio, which has no picture and cannot be a
- * backdrop, so it resolves to "no background" rather than being forced into a
- * shape it does not fit.
- */
-function mediaToBackground(
-  m: MediaItem | undefined,
-  role: "background" | "slide" = "background",
-): LiveBackground {
-  if (!m) return null;
-  if (m.type !== "image" && m.type !== "video" && m.type !== "color") return null;
-  return {
-    type: m.type,
-    url: m.url,
-    fit: resolveFit(m.fit, role),
-    loop: !!m.loop,
-    muted: m.muted !== 0,
-    colorFilter: m.colorFilter,
-  };
-}
-
-function mergeOverride(base: LiveTheme, o: ThemeOverride | null | undefined): LiveTheme {
-  if (!o) return base;
-  return {
-    ...base,
-    bgColor: o.bgColor ?? base.bgColor,
-    textColor: o.textColor ?? base.textColor,
-    textAlign: o.textAlign ?? base.textAlign,
-    fontWeight: o.fontWeight ?? base.fontWeight,
-    fontSize: o.fontSize === undefined ? base.fontSize : o.fontSize,
-    fontFamily: o.fontFamily ?? base.fontFamily,
-    displayMode: o.displayMode ?? base.displayMode,
-    verticalPos: o.verticalPos ?? base.verticalPos,
-    captionColor: o.referenceColor ?? base.captionColor ?? null,
-    translationColor: o.translationColor ?? base.translationColor ?? null,
-    textShadow: o.textShadow === undefined ? base.textShadow : o.textShadow,
-    safeMargin: o.safeMargin ?? base.safeMargin,
-    safeMarginEdges: o.safeMarginEdges === undefined ? base.safeMarginEdges : o.safeMarginEdges,
-  };
 }
 
 /**
@@ -440,6 +383,7 @@ function useProjector(
 }
 
 export default function OperatorPage() {
+  const tr = useT();
   const qc = useQueryClient();
   const desktop = useDesktop();
   /* Which shape this machine runs the operator screen in - see lib/layout-mode. */
@@ -781,7 +725,14 @@ export default function OperatorPage() {
     () => (settings?.screens ?? []).filter((sc) => sc.follow),
     [settings?.screens],
   );
-  const stage = useStage({ slides: stageSlides, theme: stageTheme, followScreens });
+  // VLyrics: songs played a few words at a time on screens whose theme has a
+  // VLyrics look. On or off, and tap or tempo, are set once for the app.
+  const vls = vsettingsOf(settings?.vlyrics);
+  const stageVLyrics = useMemo(
+    () => ({ enabled: vls.enabled, tempoMs: vls.advance === "tempo" ? tempoStepMs(vls) : null }),
+    [vls.enabled, vls.advance, vls.bpm, vls.beatsPerPiece], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const stage = useStage({ slides: stageSlides, theme: stageTheme, followScreens, vlyrics: stageVLyrics });
 
   // Screens set to show the camera get the main screen's capture, lower third
   // included, now and whenever it changes; ones that stop asking lose it.
@@ -812,6 +763,15 @@ export default function OperatorPage() {
   }, [captureKey]);
 
   const liveState = useLiveState();
+
+  // A capture carries the main theme's lower-third and side-by-side design,
+  // so it wears it even when no song or verse is on screen to bring a theme.
+  const mainLooks = activeTheme.captureLooks ?? null;
+  useEffect(() => {
+    const same = (c: NonNullable<LiveCapture>) => JSON.stringify(c.themeLooks ?? null) === JSON.stringify(mainLooks);
+    if (liveState.capture && !same(liveState.capture)) liveBus().setCapture({ ...liveState.capture, themeLooks: mainLooks });
+    if (pendingCapture && !same(pendingCapture)) setPendingCapture({ ...pendingCapture, themeLooks: mainLooks });
+  }, [mainLooks, liveState.capture, pendingCapture]);
 
   /**
    * The library row behind the picture currently on the live screen.
@@ -853,7 +813,8 @@ export default function OperatorPage() {
         current,
         next,
         notes: stageNotes,
-        mode,
+        // The stage display only tells Scripture apart from everything else.
+        mode: mode === "bible" ? "bible" : "lyrics",
       }),
     );
   }, [stage.status, stage.liveIndex, stage.slides, stageNotes, mode]);
@@ -866,14 +827,23 @@ export default function OperatorPage() {
   const advanceGoesLive = settings?.advanceGoesLive ?? true;
   const advanceGoesLiveRef = useRef(advanceGoesLive);
   advanceGoesLiveRef.current = advanceGoesLive;
-  const advanceNext = () => (advanceGoesLiveRef.current ? stageRef.current.next() : stageRef.current.previewNext());
-  const advancePrev = () => (advanceGoesLiveRef.current ? stageRef.current.prev() : stageRef.current.previewPrev());
+  // With VLyrics on, Next and Prev walk the live song slide's pieces first.
+  const advanceNext = () => {
+    if (stageRef.current.stepPiece(1)) return;
+    if (advanceGoesLiveRef.current) stageRef.current.next();
+    else stageRef.current.previewNext();
+  };
+  const advancePrev = () => {
+    if (stageRef.current.stepPiece(-1)) return;
+    if (advanceGoesLiveRef.current) stageRef.current.prev();
+    else stageRef.current.previewPrev();
+  };
   useEffect(() => {
     return subscribeRemoteCommands((cmd) => {
       const s = stageRef.current;
       switch (cmd.action) {
-        case "next": if (advanceGoesLiveRef.current) s.next(); else s.previewNext(); break;
-        case "prev": if (advanceGoesLiveRef.current) s.prev(); else s.previewPrev(); break;
+        case "next": if (s.stepPiece(1)) break; if (advanceGoesLiveRef.current) s.next(); else s.previewNext(); break;
+        case "prev": if (s.stepPiece(-1)) break; if (advanceGoesLiveRef.current) s.prev(); else s.previewPrev(); break;
         case "sendLive": sendLiveRef.current(); break;
         case "goLive": if (typeof cmd.index === "number") s.goLive(cmd.index); break;
         case "blank": s.blank(); break;
@@ -1045,11 +1015,12 @@ export default function OperatorPage() {
    * it, so a quoted or paraphrased verse was never recognised from any other
    * tab. A reference read out still worked, which hid the problem.
    */
+  const uiLang = useLanguage();
   const defaultBibleVersionId = useMemo(() => {
     const langs = (settings?.bibleLangs ?? {}) as Record<string, boolean>;
-    const v = (bibleManifest.data?.versions ?? []).find((x) => x.lang === "en" || langs[x.id] !== false);
-    return v?.id ?? null;
-  }, [settings?.bibleLangs, bibleManifest.data]);
+    const enabled = (bibleManifest.data?.versions ?? []).filter((x) => x.lang === "en" || langs[x.id] !== false);
+    return rankVersions(enabled, uiLang, resolveCountry(settings?.country))[0]?.id ?? null;
+  }, [settings?.bibleLangs, settings?.country, uiLang, bibleManifest.data]);
   const bibleVersionId = useMemo(
     () => bibleSlides[0]?.slideId?.split("-")[0] ?? defaultBibleVersionId,
     [bibleSlides, defaultBibleVersionId],
@@ -1333,7 +1304,7 @@ export default function OperatorPage() {
   const allSongsForVoice = useSongList("");
   const presentationsForVoice = usePresentationList();
   const tabLabel: Record<OperatorMode, string> = {
-    lyrics: "Lyrics", bible: "Bible", presentation: "Presentations", media: "Media", plans: "Service plan", history: "History",
+    lyrics: "Lyrics", bible: "Bible", presentation: "Presentations", media: "Media", visuals: "Visuals", plans: "Service plan", history: "History",
   };
   // Read the words off pictures in the background so "look for the welcome flyer" can find one by what it says.
   const voiceOn = settings?.autoFollowAppCommands ?? true;
@@ -1504,16 +1475,16 @@ export default function OperatorPage() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search library…"
+            placeholder={tr("Search library…")}
             className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] py-2 pl-8 pr-3 text-sm outline-none focus:border-[var(--v-accent)]"
           />
         </div>
         <div className="mt-2 flex gap-2">
           <VButton variant="subtle" size="sm" className="flex-1" onClick={() => setEditorOpen("new")}>
-            <Plus className="h-4 w-4" /> New
+            <Plus className="h-4 w-4" /> {tr("New")}
           </VButton>
           <VButton variant="subtle" size="sm" className="flex-1" onClick={() => setImportOpen(true)}>
-            <Upload className="h-4 w-4" /> Import
+            <Upload className="h-4 w-4" /> {tr("Import")}
           </VButton>
         </div>
       </div>
@@ -1578,8 +1549,8 @@ export default function OperatorPage() {
       <div className="border-t border-[var(--v-border)] px-3 py-2 text-[12px] text-[var(--v-text-faint)]">
         {(() => {
           const n = songs.data?.length ?? 0;
-          const word = n === 1 ? "song" : "songs";
-          return search.trim() ? `${n} ${word} found` : `${n} ${word} in library`;
+          if (search.trim()) return n === 1 ? tr("1 song found") : tr("{n} songs found", { n });
+          return n === 1 ? tr("1 song in library") : tr("{n} songs in library", { n });
         })()}
       </div>
     </aside>
@@ -1593,7 +1564,9 @@ export default function OperatorPage() {
         layout === "broadcast" ? "min-h-0" : "min-h-[60vh] lg:min-h-0"
       }`}
     >
-      {mode === "history" ? (
+      {mode === "visuals" ? (
+        <VisualsPanel onOpenSettings={() => { setSettingsSection("visuals"); setSettingsOpen(true); }} />
+      ) : mode === "history" ? (
         <HistoryPanel entries={history} onRecall={recallHistory} onClear={() => setHistory(clearHistory())} />
       ) : mode === "plans" ? (
         <PlansPanel onCueSong={cueSong} onCueScripture={cueScripture} />
@@ -1692,10 +1665,21 @@ export default function OperatorPage() {
       <div className="flex flex-col">
         <div className="flex h-7 items-center justify-between rounded-t-lg border-2 border-b-0 border-[var(--v-accent)]/50 bg-[var(--v-accent-soft)] px-2">
           <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--v-accent)]">
-            <Eye className="h-3.5 w-3.5" /> Preview
+            <Eye className="h-3.5 w-3.5" /> {tr("Preview")}
           </span>
-          <span className="text-[11px] text-[var(--v-text-faint)]">
-            {mode === "bible" ? "Scripture" : mode === "presentation" ? "Slides" : mode === "media" ? "Media" : "Lyrics"}
+          <span className="flex items-center gap-2 text-[11px] text-[var(--v-text-faint)]">
+            {tr(mode === "bible" ? "Scripture" : mode === "presentation" ? "Slides" : mode === "media" ? "Media" : "Lyrics")}
+            <SendToMultiview
+              compact
+              disabled={!pendingCapture && !stage.previewSlide}
+              item={() =>
+                pendingCapture
+                  ? { kind: "capture", label: pendingCapture.name, sourceId: pendingCapture.sourceId }
+                  : stage.previewSlide
+                    ? { kind: "pin", label: previewLabel(previewState), state: { ...previewState, capture: null } }
+                    : null
+              }
+            />
           </span>
         </div>
         <div
@@ -1747,7 +1731,7 @@ export default function OperatorPage() {
                   : "bg-[var(--v-border)]"
               }`}
             />
-            Live
+            {tr("Live")}
           </span>
           {/* Only when it is NOT live.
               The label to the left of this already goes red with a lit
@@ -1777,8 +1761,10 @@ export default function OperatorPage() {
             * surface has the sound and this one stays quiet - the same
             * clip out of two windows a few frames apart is an echo.
             */}
-          <CaptureStage
+          {/* With the main screen's visuals, as the projector draws them. */}
+          <ScreenPicture
             state={liveState}
+            screenId={MAIN_SCREEN}
             scale
             playAudio={!projector.open && !fullScreenOutput}
           />
@@ -1908,7 +1894,7 @@ export default function OperatorPage() {
       // screen", exactly.
       disabled={!stage.previewSlide && !pendingCapture}
     >
-      <SendHorizontal className="h-5 w-5" /> GO LIVE <kbd className="ml-1 rounded-md bg-black/20 px-1.5 text-[12px] font-medium">↵</kbd>
+      <SendHorizontal className="h-5 w-5" /> {tr("GO LIVE")} <kbd className="ml-1 rounded-md bg-black/20 px-1.5 text-[12px] font-medium">↵</kbd>
     </VButton>
     <p className="mt-1.5 text-center text-[12px] text-[var(--v-text-faint)]">
       {liveState.status === "live"
@@ -1921,7 +1907,7 @@ export default function OperatorPage() {
               // live" to an operator whose congregation is watching a
               // video feed is the one thing this line must never do.
               `Live: ${liveState.capture.name}`
-            : "Nothing live yet"}
+            : tr("Nothing live yet")}
     </p>
 
     {/* Stream the live output to YouTube, Facebook, Twitch or any RTMP
@@ -1944,7 +1930,7 @@ export default function OperatorPage() {
       >
         {streamer.status === "live" ? (
           <>
-            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-white" /> End stream
+            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-white" /> {tr("End stream")}
             <span className="tabular-nums">
               {String(Math.floor(streamer.seconds / 60)).padStart(2, "0")}:
               {String(streamer.seconds % 60).padStart(2, "0")}
@@ -1952,11 +1938,11 @@ export default function OperatorPage() {
           </>
         ) : streamer.status === "starting" ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" /> Connecting…
+            <Loader2 className="h-4 w-4 animate-spin" /> {tr("Connecting…")}
           </>
         ) : (
           <>
-            <Radio className="h-4 w-4" /> {streamTargets > 0 ? "Go live to " + (streamTargets === 1 ? "1 platform" : `${streamTargets} platforms`) : "Stream to YouTube, Facebook…"}
+            <Radio className="h-4 w-4" /> {streamTargets > 0 ? (streamTargets === 1 ? tr("Go live to 1 platform") : tr("Go live to {n} platforms", { n: streamTargets })) : tr("Stream to YouTube, Facebook…")}
           </>
         )}
       </VButton>
@@ -1975,7 +1961,7 @@ export default function OperatorPage() {
       >
         {recorder.status === "recording" ? (
           <>
-            <Square className="h-4 w-4" /> Stop recording
+            <Square className="h-4 w-4" /> {tr("Stop recording")}
             <span className="ml-1 tabular-nums">
               {String(Math.floor(recorder.seconds / 60)).padStart(2, "0")}:
               {String(recorder.seconds % 60).padStart(2, "0")}
@@ -1987,7 +1973,7 @@ export default function OperatorPage() {
           </>
         ) : (
           <>
-            <Circle className="h-4 w-4 fill-current" /> Record
+            <Circle className="h-4 w-4 fill-current" /> {tr("Record")}
             {shortcutMap.record?.[0] && (
               <kbd className="ml-1 rounded-md bg-black/20 px-1.5 text-[12px] font-medium">
                 {formatCombo(shortcutMap.record[0])}
@@ -2016,24 +2002,33 @@ export default function OperatorPage() {
     <div className="border-b border-[var(--v-border)] p-3">
       <div className="grid grid-cols-2 gap-2">
         <VButton variant="subtle" onClick={advancePrev} disabled={!stage.slides.length}>
-          <ChevronLeft className="h-4 w-4" /> Prev
+          <ChevronLeft className="h-4 w-4" /> {tr("Prev")}
         </VButton>
         <VButton variant="subtle" onClick={advanceNext} disabled={!stage.slides.length}>
-          Next <ChevronRight className="h-4 w-4" />
+          {tr("Next")} <ChevronRight className="h-4 w-4" />
         </VButton>
       </div>
+      {vls.enabled && stage.liveIndex >= 0 && stage.slides[stage.liveIndex]?.kind === "lyric" && (() => {
+        const n = piecesOf(stage.slides[stage.liveIndex]!.sourceLines).length;
+        return n > 0 ? (
+          <p className="mt-1.5 text-center text-[11px] text-[var(--v-text-faint)]" aria-live="polite">
+            VLyrics: piece {Math.min(stage.piece + 1, n)} of {n}
+            {vls.advance === "tempo" ? ` · steps every ${(tempoStepMs(vls) / 1000).toFixed(1)}s` : " · Next moves on"}
+          </p>
+        ) : null;
+      })()}
       <div className="mt-2 grid grid-cols-2 gap-2">
         <VButton size="lg" variant={liveState.status === "blank" ? "primary" : "subtle"} onClick={stage.blank}>
-          <Square className="h-5 w-5" /> Blank
+          <Square className="h-5 w-5" /> {tr("Blank")}
         </VButton>
         <VButton size="lg" variant="danger" onClick={stage.clear}>
-          <Ban className="h-5 w-5" /> Clear
+          <Ban className="h-5 w-5" /> {tr("Clear")}
         </VButton>
       </div>
       <p className="mt-2 text-center text-[12px] text-[var(--v-text-faint)]">
         {advanceGoesLive
-          ? "← → go live · Space blank · Esc clear"
-          : "← → cue · Enter send live · Space blank · Esc clear"}
+          ? tr("← → go live · Space blank · Esc clear")
+          : tr("← → cue · Enter send live · Space blank · Esc clear")}
       </p>
     </div>
 
@@ -2140,6 +2135,14 @@ export default function OperatorPage() {
   return (
     <div className="flex h-screen flex-col overflow-x-hidden bg-[var(--v-bg)] text-[var(--v-text)]">
       {topBar}
+      <UpdateBanner update={update} />
+      <VisualsEngine micDeviceId={settings?.audio?.inputDeviceId} />
+      <DesignImport
+        currentSongId={selectedId}
+        currentSongTitle={full.data?.song.title ?? null}
+        patchSettings={patchSettings}
+        onOpenSong={(id) => cueSong(id)}
+      />
 
       {layout === "broadcast" ? (
         /*
@@ -2220,6 +2223,8 @@ export default function OperatorPage() {
                     ? "Presentations"
                     : mode === "media"
                       ? "Media"
+                      : mode === "visuals"
+                      ? "Visuals"
                       : mode === "plans"
                         ? "Plans"
                         : mode === "history"
@@ -2365,7 +2370,7 @@ export default function OperatorPage() {
       )}
       {settings?.firstRun && (
         <WelcomeDialog
-          onChoose={async (keepLibrary, linesPerSlide, chosenMode) => {
+          onChoose={async (keepLibrary, linesPerSlide, chosenMode, addons) => {
             // See welcomeShownAtRef above - reject anything faster than a
             // human could actually read and click.
             const shownAt = welcomeShownAtRef.current;
@@ -2386,12 +2391,12 @@ export default function OperatorPage() {
               await fetch("/api/songs/starter-pack", { method: "POST" }).catch(() => {});
               qc.invalidateQueries({ queryKey: ["songs"] });
             }
-            patchSettings({ firstRun: false, linesPerSlide, appMode: chosenMode });
+            patchSettings({ firstRun: false, linesPerSlide, appMode: chosenMode, addons });
           }}
         />
       )}
       {update.dialogOpen && (
-        <UpdateDialog status={update.status} onDismiss={update.dismiss} onSkip={update.skip} onClose={update.close} desktop={desktop} />
+        <UpdateDialog status={update.status} onDismiss={update.dismiss} onSkip={update.skip} onClose={update.close} update={update} />
       )}
       {castOpen && <CastDialog desktop={desktop} onClose={() => setCastOpen(false)} />}
       {mediaOpen && <MediaLibrary onClose={() => setMediaOpen(false)} onCueCapture={setPendingCapture} />}
@@ -2466,6 +2471,7 @@ function StatusBar({
   autoFollow: boolean;
   themeName: string | null;
 }) {
+  const tr = useT();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -2494,20 +2500,20 @@ function StatusBar({
       </span>
       <span className={cell}>
         <span className={`h-2 w-2 rounded-full ${outputOpen ? "bg-[var(--v-ok)]" : "bg-[var(--v-text-faint)]/50"}`} />
-        {outputOpen ? `Output: ${outputLabel ?? "open"}` : "Output: off"}
+        {outputOpen ? tr("Output: {name}", { name: outputLabel ?? tr("open") }) : tr("Output: off")}
       </span>
       <span className={`${cell} ${recording ? "text-[var(--v-live)]" : ""}`}>
         <span className={`h-2 w-2 rounded-full ${recording ? "bg-[var(--v-live)]" : "bg-[var(--v-text-faint)]/50"}`} />
-        <span className="tabular-nums">REC {recording ? mmss(recordSeconds) : "off"}</span>
+        <span className="tabular-nums">REC {recording ? mmss(recordSeconds) : tr("off")}</span>
       </span>
       <span className={`${cell} ${streaming ? "text-[var(--v-live)]" : ""}`}>
         <span className={`h-2 w-2 rounded-full ${streaming ? "animate-pulse bg-[var(--v-live)]" : "bg-[var(--v-text-faint)]/50"}`} />
         <span className="tabular-nums">
-          STREAM {streaming ? `${mmss(streamSeconds)} · ${streamCount} ${streamCount === 1 ? "platform" : "platforms"}` : "off"}
+          STREAM {streaming ? `${mmss(streamSeconds)} · ${streamCount === 1 ? tr("1 platform") : tr("{n} platforms", { n: streamCount })}` : tr("off")}
         </span>
       </span>
-      <span className={`${cell} hidden lg:flex`}>Auto-follow: {autoFollow ? "on" : "off"}</span>
-      {themeName && <span className={`${cell} hidden max-w-[220px] xl:flex`}><span className="truncate">Theme: {themeName}</span></span>}
+      <span className={`${cell} hidden lg:flex`}>{autoFollow ? tr("Auto-follow: on") : tr("Auto-follow: off")}</span>
+      {themeName && <span className={`${cell} hidden max-w-[220px] xl:flex`}><span className="truncate">{tr("Theme: {name}", { name: themeName })}</span></span>}
       <span className={`${cell} tabular-nums text-[var(--v-text-dim)]`}>
         {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
       </span>
@@ -2522,6 +2528,7 @@ const MODE_TABS: { id: OperatorMode; label: string; icon: typeof Music4 }[] = [
   { id: "bible", label: "Bible", icon: BookOpen },
   { id: "presentation", label: "Presentations", icon: MonitorPlay },
   { id: "media", label: "Media", icon: ImageIcon },
+  { id: "visuals", label: "Visuals", icon: Clapperboard },
   { id: "plans", label: "Plans", icon: ListChecks },
   { id: "history", label: "History", icon: History },
 ];
@@ -2541,6 +2548,7 @@ function ModeTabButton({
   onClick: () => void;
 }) {
   const Icon = tab.icon;
+  const tr = useT();
   return (
     <button
       onClick={onClick}
@@ -2550,7 +2558,7 @@ function ModeTabButton({
           : "text-[var(--v-text-dim)] hover:bg-[var(--v-surface-3)]"
       }`}
     >
-      <Icon className="h-4 w-4" /> {label}
+      <Icon className="h-4 w-4" /> {tr(label)}
     </button>
   );
 }
@@ -2623,8 +2631,10 @@ function TopBar({
   /** What the run-of-service tab is called here. */
   plansLabel: string;
 }) {
+  const tr = useT();
+  const [addonsOpen, setAddonsOpen] = useState(false);
   // z-40: v-glass's backdrop-filter makes the header a stacking context, so
-  // the Help dropdown's own z-index can't escape it - the header itself must
+  // the Menu dropdown's own z-index can't escape it - the header itself must
   // outrank the preview/live panels below.
   return (
     <header className="v-glass relative z-40 flex h-12 shrink-0 items-center gap-3 border-b px-4">
@@ -2658,27 +2668,10 @@ function TopBar({
        * icons that still do the same thing.
        */}
       <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-3">
-        {!desktop && (
-          <span className="hidden rounded bg-[var(--v-surface-3)] px-1.5 py-0.5 text-[11px] text-[var(--v-text-faint)] xl:inline-block">
-            {isTabletShell() ? "Tablet" : "Browser"}
-          </span>
-        )}
         <UpdateNotice update={update} />
-        {/* Browser only. The update pill takes this slot in the desktop app,
-            and offering someone a download of what they are already running
-            is just noise. */}
-        {!desktop && !isTabletShell() && (
-          <span className="hidden md:contents">
-            <InstallAppButton />
-            <GetTheAppButton />
-          </span>
-        )}
         <span className="hidden sm:contents">
           <StatusPill status={liveStatus} />
         </span>
-        {/* The installed app has a menu bar (Help, Media > Cast, Media Library),
-            so those stay out of its header. A browser has no menu bar. */}
-        {!desktop && <HelpMenu onCheckUpdates={update.checkNow} desktop={desktop} />}
         {/* The one screen the operator cannot see, because it faces the other
             way. Here rather than in the rail: at the width the rail can spare
             the clock would be a few pixels tall. */}
@@ -2688,19 +2681,24 @@ function TopBar({
           onOpenOnMonitor={onOpenStageMonitor}
           parts={stageParts}
         />
-        <MultiviewMenu desktop={desktop} onOpenHere={onOpenMultiview} />
-        {!desktop && (
-          <>
-        <VButton variant="ghost" size="sm" onClick={onCast} aria-label="Cast" title="Cast the live screen to a TV, tablet or phone">
-          <Cast className="h-4 w-4" /> <span className="hidden lg:inline">Cast</span>
-        </VButton>
-        <VButton variant="ghost" size="sm" onClick={onMedia} aria-label="Media library" title="Media library - backgrounds, pictures and videos">
-          <Clapperboard className="h-4 w-4" /> <span className="hidden lg:inline">Library</span>
-        </VButton>
-          </>
+        {/* The desktop app has Multiview, Cast, the media library and Help in
+            its menu bar (Window, Media, Help), so they are not repeated here.
+            Without a menu bar - a browser, the tablet - they are in Menu. */}
+        {!desktop?.onMenuAction && (
+          <AppMenu onCheckUpdates={update.checkNow} onOpenMultiview={onOpenMultiview} onCast={onCast} onMedia={onMedia} />
         )}
-        <VButton variant="ghost" size="sm" onClick={onSettings} aria-label="Settings">
-          <Settings2 className="h-4 w-4" /> {!desktop && <span className="hidden lg:inline">Settings</span>}
+        <VButton
+          variant="ghost"
+          size="sm"
+          onClick={() => setAddonsOpen(true)}
+          aria-label="Add-ons"
+          title="Add-ons: VLyrics, VTheme (Studio) and Vlume, each in a window of its own"
+        >
+          <Blocks className="h-4 w-4" /> <span className="hidden lg:inline">{tr("Add-ons")}</span>
+        </VButton>
+        {addonsOpen && <AddonsDialog onClose={() => setAddonsOpen(false)} />}
+        <VButton variant="ghost" size="sm" onClick={onSettings} aria-label={tr("Settings")} title={tr("Settings")}>
+          <Settings2 className="h-4 w-4" /> <span className="hidden lg:inline">{tr("Settings")}</span>
         </VButton>
       </div>
     </header>
@@ -2725,134 +2723,138 @@ function UpdateNotice({ update }: { update: ReturnType<typeof useUpdateCheck> })
   );
 }
 
-/**
- * "Get the app" - shown only in a browser.
- *
- * The hosted app is the whole product bar two things: it needs a connection,
- * and it cannot emit NDI itself. Someone running a service off it should know
- * an installed build exists, so this sits where the desktop app puts its
- * update pill.
- */
-function GetTheAppButton() {
-  return (
-    <a
-      href={DOWNLOAD_PAGE}
-      target="_blank"
-      rel="noreferrer"
-      title="Install Vifug on this computer - works with no internet, and sends NDI"
-      className="flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--v-accent)]/40 bg-[var(--v-accent-soft)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--v-accent)] hover:bg-[var(--v-accent)]/20"
-    >
-      <Download className="h-3 w-3" />
-      <span className="hidden sm:inline">Get the app</span>
-    </a>
-  );
-}
-
-/**
- * Install this browser app to the machine it is open on.
- *
- * Different from "Get the app" beside it, and worth both existing: that one
- * downloads the desktop build, which works with no internet at all and can
- * emit NDI. This one keeps the hosted app but takes it out of a browser tab -
- * its own window, its own icon, no address bar to nudge mid-service, and it
- * still opens when the hall's wifi drops.
- *
- * Absent once installed, and absent in a browser that never offers the prompt
- * (Safari, where the route is Share -> Add to Home Screen) rather than showing
- * a button that could not do anything.
- */
-function InstallAppButton() {
-  const available = useSyncExternalStore(subscribeInstall, canInstall, () => false);
-  if (!available || isInstalled()) return null;
-  return (
-    <button
-      type="button"
-      onClick={() => void promptInstall()}
-      title="Install Vifug as an app on this device - its own window, and it opens without a connection"
-      className="flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2.5 py-0.5 text-[12px] font-semibold hover:bg-[var(--v-surface)]"
-    >
-      <MonitorDown className="h-3 w-3" />
-      <span className="hidden sm:inline">Install</span>
-    </button>
-  );
-}
 
 /** Help menu - everything routes to the guides hosted on the landing page. */
-const HELP_BASE = "https://vifug.com";
+const HELP_BASE = "https://www.vifug.com";
 const HELP_LINKS = [
-  { icon: BookOpen, label: "How to use Vifug", href: `${HELP_BASE}/guide.html` },
-  { icon: Mic, label: "Set up AI auto-follow (Deepgram)", href: `${HELP_BASE}/deepgram-api-key.html` },
-  { icon: Radio, label: "Streaming & NDI setup", href: `${HELP_BASE}/guide.html#streaming` },
-  { icon: HelpCircle, label: "FAQ", href: `${HELP_BASE}/index.html#faq` },
-  { icon: Mail, label: "Contact us", href: `${HELP_BASE}/contact.html` },
+  { icon: BookOpen, label: "How to use Vifug", href: `${HELP_BASE}/guide` },
+  { icon: Mic, label: "Set up AI auto-follow (Deepgram)", href: `${HELP_BASE}/deepgram-api-key` },
+  { icon: Radio, label: "Streaming & NDI setup", href: `${HELP_BASE}/guide#streaming` },
+  { icon: HelpCircle, label: "FAQ", href: `${HELP_BASE}/#faq` },
+  { icon: Mail, label: "Contact us", href: `${HELP_BASE}/contact` },
 ];
 
-function HelpMenu({
+/**
+ * "Menu" - in a browser or on the tablet, where there is no menu bar.
+ *
+ * The desktop app keeps Multiview, Cast, the media library and Help in its
+ * own menu bar (Window, Media, Help), so its top bar shows none of them. A
+ * browser has no such bar, so the same things sit here, grouped the same
+ * way, instead of as a row of buttons fighting the tabs for room.
+ */
+function AppMenu({
   onCheckUpdates,
-  desktop,
+  onOpenMultiview,
+  onCast,
+  onMedia,
 }: {
   onCheckUpdates: () => void;
-  desktop: ReturnType<typeof useDesktop>;
+  onOpenMultiview: () => void;
+  onCast: () => void;
+  onMedia: () => void;
 }) {
+  const tr = useT();
   const [open, setOpen] = useState(false);
+  const [mvOpen, setMvOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const installable = useSyncExternalStore(subscribeInstall, canInstall, () => false) && !isInstalled();
+  const tablet = isTabletShell();
 
   useEffect(() => {
-    if (!open) return;
-    const onClick = (e: MouseEvent) => {
+    if (!open) {
+      setMvOpen(false);
+      return;
+    }
+    const onDown = (e: PointerEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
     const onEsc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("click", onClick);
+    window.addEventListener("pointerdown", onDown);
     window.addEventListener("keydown", onEsc);
     return () => {
-      window.removeEventListener("click", onClick);
+      window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("keydown", onEsc);
     };
   }, [open]);
 
+  const done = () => setOpen(false);
+  const item =
+    "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] text-[var(--v-text)] transition-colors hover:bg-[var(--v-surface-3)]";
+  const head = "px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]";
+
   return (
     <div className="relative" ref={ref}>
-      <VButton variant="ghost" size="sm" onClick={() => setOpen((v) => !v)}>
-        <HelpCircle className="h-4 w-4" /> Help
+      <VButton
+        variant="ghost"
+        size="sm"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title="Multiview, Cast, the media library, help and updates"
+      >
+        <MenuIcon className="h-4 w-4" /> <span className="hidden lg:inline">{tr("Menu")}</span>
       </VButton>
       {open && (
-        <div className="absolute right-0 top-[calc(100%+6px)] z-50 w-64 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-1.5 shadow-2xl">
+        <div
+          role="menu"
+          aria-label="Menu"
+          className="v-scroll absolute right-0 top-[calc(100%+6px)] z-50 max-h-[80vh] w-72 overflow-y-auto rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-1.5 shadow-2xl"
+        >
+          <div className={head}>Window</div>
+          {/* Multiview's own choices fold away under one row, so Window stays short. */}
+          <button
+            role="menuitem"
+            aria-expanded={mvOpen}
+            className={item}
+            onClick={() => setMvOpen((v) => !v)}
+          >
+            <LayoutGrid className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Multiview
+            <ChevronDown className={`ml-auto h-4 w-4 text-[var(--v-text-faint)] transition-transform ${mvOpen ? "rotate-180" : ""}`} />
+          </button>
+          {mvOpen && (
+            <div className="mb-1 ml-4 border-l border-[var(--v-border)] pl-1.5">
+              <MultiviewMenuItems desktop={null} onOpenHere={onOpenMultiview} onDone={done} />
+            </div>
+          )}
+          <button role="menuitem" className={item} onClick={() => { done(); onCast(); }}>
+            <Cast className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Cast to a TV or device
+          </button>
+
+          <div className={`${head} mt-1 border-t border-[var(--v-border)]`}>Media</div>
+          <button role="menuitem" className={item} onClick={() => { done(); onMedia(); }}>
+            <Clapperboard className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Media library
+          </button>
+
+          <div className={`${head} mt-1 border-t border-[var(--v-border)]`}>Help</div>
           {HELP_LINKS.map((l) => (
-            <a
-              key={l.href}
-              href={l.href}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-[var(--v-text)] transition-colors hover:bg-[var(--v-surface-3)]"
-            >
+            <a key={l.href} role="menuitem" href={l.href} target="_blank" rel="noreferrer" onClick={done} className={item}>
               <l.icon className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> {l.label}
             </a>
           ))}
-          <div className="my-1 h-px bg-[var(--v-border)]" />
-          {/* In a browser "Check for updates" can only ever answer "not here",
-              so the useful thing to offer instead is the install itself. */}
-          {!desktop && !isTabletShell() ? (
-            <a
-              href={DOWNLOAD_PAGE}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-[var(--v-text)] transition-colors hover:bg-[var(--v-surface-3)]"
-            >
-              <Download className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Download the desktop app
-            </a>
-          ) : null}
-          <button
-            onClick={() => {
-              setOpen(false);
-              onCheckUpdates();
-            }}
-            className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-[var(--v-text)] transition-colors hover:bg-[var(--v-surface-3)]"
-          >
-            <Download className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Check for updates
-          </button>
+          {tablet ? (
+            <button role="menuitem" className={item} onClick={() => { done(); onCheckUpdates(); }}>
+              <Download className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Check for updates
+            </button>
+          ) : (
+            <>
+              {/* In a browser "Check for updates" can only ever answer "not
+                  here", so the useful thing to offer is the install itself. */}
+              {installable && (
+                <button role="menuitem" className={item} onClick={() => { done(); void promptInstall(); }}>
+                  <MonitorDown className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Install Vifug on this device
+                </button>
+              )}
+              {/* A phone on the Wi-Fi address can only add a shortcut; the app opens this computer full screen. */}
+              {wantsNativeApp() && (
+                <a role="menuitem" href={nativeAppLink().href} target="_blank" rel="noreferrer" onClick={done} className={item}>
+                  <MonitorDown className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> {nativeAppLink().label}
+                </a>
+              )}
+              <a role="menuitem" href={DOWNLOAD_PAGE} target="_blank" rel="noreferrer" onClick={done} className={item}>
+                <Download className="h-4 w-4 shrink-0 text-[var(--v-accent)]" /> Download the desktop app
+              </a>
+            </>
+          )}
         </div>
       )}
     </div>
@@ -3146,14 +3148,15 @@ function SongRow({
 }
 
 function EmptyState() {
+  const tr = useT();
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
       <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--v-surface-2)]">
         <Music4 className="h-8 w-8 text-[var(--v-text-faint)]" />
       </div>
       <div>
-        <p className="font-display text-lg font-semibold">Select a song</p>
-        <p className="text-sm text-[var(--v-text-faint)]">Pick from the library, or create / import a new one.</p>
+        <p className="font-display text-lg font-semibold">{tr("Select a song")}</p>
+        <p className="text-sm text-[var(--v-text-faint)]">{tr("Pick from the library, or create / import a new one.")}</p>
       </div>
     </div>
   );
@@ -3163,7 +3166,6 @@ function SlideGrid({
   slides,
   rawSlides,
   stage,
-  order,
   song,
   onRepeat,
   onRemove,
@@ -3346,6 +3348,7 @@ function ProjectorStatusLine({
   desktop: ReturnType<typeof useDesktop>;
   projector: ReturnType<typeof useProjector>;
 }) {
+  const tr = useT();
   const { open, justDetected, targetDisplay, openProjector, closeProjector, displays } = projector;
   const { multiScreenCapable, extendedDesktop, screensAllowed, browserPlaced, findScreens } = projector;
   /*
@@ -3380,7 +3383,7 @@ function ProjectorStatusLine({
           // which a bare "Output closed" left the operator guessing at.
           ? `Output closed - ready on ${targetDisplay.label}`
           : !desktop && multiScreenCapable && !extendedDesktop
-            ? "Output closed - no second screen detected"
+            ? tr("Output closed - no second screen detected")
             : "Output closed";
 
   return (
@@ -3409,7 +3412,7 @@ function ProjectorStatusLine({
           title="Lets this browser tell the app which monitors are attached, so the output can open on the projector instead of over your controls"
           className="ml-auto inline-flex h-6 shrink-0 items-center rounded px-1 font-medium text-[var(--v-accent)] hover:underline focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] focus-visible:outline-none"
         >
-          {extendedDesktop ? "Allow screen access" : "Find my screens"}
+          {extendedDesktop ? tr("Allow screen access") : tr("Find my screens")}
         </button>
       ) : (
         (!desktop || targetDisplay) && (
@@ -3478,7 +3481,8 @@ function AutoFollowPanel({
   /** Put a detection on the live screen now (it was waiting in Preview). */
   onPresent: (e: FollowEvent) => void;
 }) {
-  const label =
+  const tr = useT();
+  const label = tr(
     status === "listening"
       ? "Listening…"
       : status === "connecting"
@@ -3493,12 +3497,13 @@ function AutoFollowPanel({
               ? live
                 ? "Ready"
                 : "Waiting for live slide"
-              : "Off";
+              : "Off",
+  );
   return (
     <div className="border-b border-[var(--v-border)] p-3">
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-[var(--v-text-faint)]">
-          <Ear className="h-3.5 w-3.5" /> AI Auto-Follow
+          <Ear className="h-3.5 w-3.5" /> {tr("AI auto-follow")}
         </span>
         <button
           onClick={() => onToggle(!enabled)}
@@ -3619,7 +3624,7 @@ function AutoFollowPanel({
         </ul>
       )}
 
-      <p className="mt-1.5 text-[11px] text-[var(--v-text-faint)]">Manual next/prev always overrides.</p>
+      <p className="mt-1.5 text-[11px] text-[var(--v-text-faint)]">{tr("Manual next/prev always overrides.")}</p>
     </div>
   );
 }
@@ -3643,6 +3648,7 @@ function TimerPanel({
   patchSettings: (p: Partial<AppSettings>) => void;
   onOpenSettings: () => void;
 }) {
+  const tr = useT();
   const t: ServiceTimer = { ...DEFAULT_TIMER, ...(settings?.timer ?? {}) };
   const set = (patch: Partial<ServiceTimer>) => patchSettings({ timer: { ...t, ...patch } });
 
@@ -3668,7 +3674,7 @@ function TimerPanel({
     <div className="border-b border-[var(--v-border)] p-3">
       <div className="mb-2 flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-[var(--v-text-faint)]">
-          <TimerIcon className="h-3.5 w-3.5" /> Timer
+          <TimerIcon className="h-3.5 w-3.5" /> {tr("Timer")}
         </span>
         <button
           onClick={() => set({ enabled: !t.enabled })}
@@ -3680,7 +3686,7 @@ function TimerPanel({
               : "bg-[var(--v-surface-3)] text-[var(--v-text-faint)]"
           }`}
         >
-          {t.enabled ? "On" : "Off"}
+          {t.enabled ? tr("On") : tr("Off")}
         </button>
       </div>
 
@@ -3832,8 +3838,7 @@ function TimerPanel({
         </>
       ) : (
         <p className="text-[12px] text-[var(--v-text-faint)]">
-          A countdown or count-up. Turn it on, set how long, and choose whether the main screen, the
-          stage display, the stream, or any combination of them shows it.
+          {tr("A countdown or count-up. Turn it on, set how long, and choose whether the main screen, the stage display, the stream, or any combination of them shows it.")}
         </p>
       )}
     </div>
@@ -3849,6 +3854,7 @@ function StreamPanel({
   settings: AppSettings | undefined;
   patchSettings: (patch: Partial<AppSettings>) => void;
 }) {
+  const tr = useT();
   const mediaVolume = settings?.stream?.mediaVolume ?? 100;
 
   const setStream = (patch: Partial<NonNullable<AppSettings["stream"]>>) =>
@@ -3898,7 +3904,7 @@ function StreamPanel({
           unmuting restores exactly where it was. */}
       <div>
         <span className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-[var(--v-text-faint)]">
-          <SlidersHorizontal className="h-3.5 w-3.5" /> Audio Mixer
+          <SlidersHorizontal className="h-3.5 w-3.5" /> {tr("Audio mixer")}
         </span>
         <div className="grid grid-cols-2 gap-3">
           <MicChannel
@@ -3949,6 +3955,7 @@ function MicChannel({
   onToggleMute: () => void;
   onToggleNoiseSuppression: (v: boolean) => void;
 }) {
+  const tr = useT();
   const { level, active } = useMicLevel();
   /*
    * The mic is only opened while this strip is actually on screen.
@@ -3993,9 +4000,9 @@ function MicChannel({
             knowing at a glance. */}
         <span
           className="min-w-0 truncate text-[12px] font-medium text-[var(--v-text-dim)]"
-          title={deviceLabel ?? "System default microphone"}
+          title={deviceLabel ?? tr("System default microphone")}
         >
-          {deviceLabel || "Microphone"}
+          {deviceLabel || tr("Microphone")}
         </span>
         <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--v-text-faint)]">
           {dbLabel(muted ? 0 : level)}
@@ -4003,8 +4010,8 @@ function MicChannel({
         <span className="flex-1" />
         <button
           onClick={onToggleMute}
-          title={muted ? "Unmute - resumes Auto-Follow" : "Mute - pauses Auto-Follow listening"}
-          aria-label={muted ? "Unmute the microphone" : "Mute the microphone"}
+          title={muted ? tr("Unmute - resumes Auto-Follow") : tr("Mute - pauses Auto-Follow listening")}
+          aria-label={muted ? tr("Unmute the microphone") : tr("Mute the microphone")}
           aria-pressed={muted}
           className={`grid h-7 w-7 place-items-center rounded-md focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] focus-visible:outline-none ${muted ? "text-[var(--v-live)]" : "text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-text)]"}`}
         >
@@ -4037,11 +4044,12 @@ function MediaChannel({
   onChangeVolume: (v: number) => void;
   onToggleMute: () => void;
 }) {
+  const tr = useT();
   const { level, active } = useMediaLevel();
   return (
     <div className="rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-2.5">
       <div className="mb-1.5 flex items-center gap-2">
-        <span className="min-w-0 truncate text-[12px] font-medium text-[var(--v-text-dim)]">Media</span>
+        <span className="min-w-0 truncate text-[12px] font-medium text-[var(--v-text-dim)]">{tr("Media")}</span>
         {/* The reading, where a desk puts it: beside the name, above the
             meter it belongs to. */}
         <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--v-text-faint)]">
@@ -4050,8 +4058,8 @@ function MediaChannel({
         <span className="flex-1" />
         <button
           onClick={onToggleMute}
-          title={muted ? "Unmute" : "Mute"}
-          aria-label={muted ? "Unmute video sound" : "Mute video sound"}
+          title={muted ? tr("Unmute") : tr("Mute")}
+          aria-label={muted ? tr("Unmute video sound") : tr("Mute video sound")}
           aria-pressed={muted}
           className={`grid h-7 w-7 place-items-center rounded-md focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] focus-visible:outline-none ${muted ? "text-[var(--v-live)]" : "text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-text)]"}`}
         >
@@ -4069,7 +4077,7 @@ function MediaChannel({
         className="mt-2 w-full accent-[var(--v-accent)] disabled:opacity-40"
       />
       <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">
-        {active ? `${volume}% - a video is playing` : "No unmuted video is on air right now."}
+        {active ? tr("{volume}% - a video is playing", { volume }) : tr("No unmuted video is on air right now.")}
       </p>
     </div>
   );
@@ -4089,6 +4097,7 @@ function OutputChannel({
   deviceLabel: string | null;
   onToggleMute: () => void;
 }) {
+  const tr = useT();
   return (
     <div
       className={`mt-3 flex items-center gap-2.5 rounded-lg border p-2.5 ${
@@ -4097,7 +4106,7 @@ function OutputChannel({
     >
       <button
         onClick={onToggleMute}
-        title={muted ? "Unmute the app's sound output" : "Mute everything the app plays"}
+        title={muted ? tr("Unmute the app's sound output") : tr("Mute everything the app plays")}
         aria-pressed={muted}
         className={`flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-[12px] focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] focus-visible:outline-none ${
           muted
@@ -4106,14 +4115,14 @@ function OutputChannel({
         }`}
       >
         {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-        {muted ? "Muted" : "Mute"}
+        {muted ? tr("Muted") : tr("Mute")}
       </button>
       <div className="min-w-0">
         <span className="block text-[12px] font-medium text-[var(--v-text-dim)]">Sound output</span>
         <span className="block truncate text-[11px] text-[var(--v-text-faint)]">
           {muted
             ? "Nothing the app plays is being heard."
-            : (deviceLabel ?? "System default device") + " - change it in Settings → General."}
+            : tr("{device} - change it in Settings → General.", { device: deviceLabel ?? tr("System default device") })}
         </span>
       </div>
     </div>

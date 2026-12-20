@@ -58,7 +58,8 @@ const TABLE_MIGRATIONS: { table: string; ddl: string }[] = [
       bg_color TEXT,
       text_color TEXT,
       format TEXT,
-      text_align TEXT
+      text_align TEXT,
+      notes TEXT
     )`,
   },
   {
@@ -107,7 +108,13 @@ const COLUMN_MIGRATIONS: { table: string; column: string; ddl: string }[] = [
   { table: "fonts", column: "mime", ddl: "ALTER TABLE fonts ADD COLUMN mime TEXT" },
   { table: "themes", column: "font_family", ddl: "ALTER TABLE themes ADD COLUMN font_family TEXT" },
   { table: "themes", column: "text_shadow", ddl: "ALTER TABLE themes ADD COLUMN text_shadow TEXT" },
+  { table: "themes", column: "screen", ddl: "ALTER TABLE themes ADD COLUMN screen TEXT" },
+  { table: "themes", column: "capture_looks", ddl: "ALTER TABLE themes ADD COLUMN capture_looks TEXT" },
   { table: "media", column: "color_filter", ddl: "ALTER TABLE media ADD COLUMN color_filter TEXT" },
+  { table: "themes", column: "vlyrics", ddl: "ALTER TABLE themes ADD COLUMN vlyrics TEXT" },
+  { table: "themes", column: "text_case", ddl: "ALTER TABLE themes ADD COLUMN text_case TEXT" },
+  { table: "themes", column: "lyric_motion", ddl: "ALTER TABLE themes ADD COLUMN lyric_motion TEXT" },
+  { table: "presentation_slides", column: "notes", ddl: "ALTER TABLE presentation_slides ADD COLUMN notes TEXT" },
   { table: "presentations", column: "background_id", ddl: "ALTER TABLE presentations ADD COLUMN background_id TEXT" },
 ];
 

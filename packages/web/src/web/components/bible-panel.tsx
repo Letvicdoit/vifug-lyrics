@@ -10,6 +10,8 @@ import { FormattableText } from "./formattable-text";
 import { useVerseFormats } from "../hooks/use-verse-formats";
 import { toRunLines, type TextFormat } from "../lib/rich-text";
 import { passageLines, verseRange, verseSpan } from "../lib/bible-passage";
+import { rankVersions, resolveCountry, useLanguage, useT } from "../lib/i18n";
+import { useSettings } from "../hooks/use-settings";
 
 /** Build a bible StageSlide for a single verse. */
 export function verseSlide(
@@ -37,6 +39,7 @@ export function verseSlide(
     slideId: `${version.id}-${code}-${chapter}-${verse}${second ? `+${second.version.id}` : ""}`,
     slideIndex,
     slideCount,
+    bibleRef: { versionId: version.id, code, chapter, verses: [verse] },
     // A verse is one line, so its runs are a single-entry list. Omitted
     // entirely when unformatted so the output keeps rendering plain strings.
     ...(formats.length ? { sourceRuns: toRunLines(text, formats) } : {}),
@@ -68,7 +71,15 @@ export function passageSlide(
     slideId: `${version.id}-${code}-${chapter}-${span.replace(/,/g, "_")}${second.length && compare ? `+${compare.version.id}` : ""}`,
     slideIndex,
     slideCount,
+    bibleRef: { versionId: version.id, code, chapter, verses: [...new Set(nums)].sort((a, b) => a - b) },
   };
+}
+
+/** Versions grouped by language, the groups in the order the versions come (the app language's first). */
+function versionGroups(versions: BibleVersion[]): [string, BibleVersion[]][] {
+  const groups = new Map<string, BibleVersion[]>();
+  for (const v of versions) groups.set(v.language, [...(groups.get(v.language) ?? []), v]);
+  return [...groups];
 }
 
 /**
@@ -95,7 +106,8 @@ export function BiblePanel({
   previewId: string | null;
   liveId: string | null;
   /** Language packs enabled in Settings → Bible. */
-  langs: BibleLangToggles;
+  /** Language packs switched on in Settings; missing means on. */
+  langs: Record<string, boolean>;
   /** External navigation request (e.g. cued from a service plan). */
   cue?: { versionId?: string; ref: string; nonce: number; live?: boolean } | null;
 }) {
@@ -103,8 +115,13 @@ export function BiblePanel({
   const allVersions = manifest.data?.versions ?? [];
   // English core is always on; other language packs are gated by settings.
   // Version ids yor/hau/ibo map directly to the toggle keys.
-  const versions = allVersions.filter(
-    (v) => v.lang === "en" || (langs as Record<string, boolean>)[v.id] !== false,
+  // The app language's Bibles first, then the country's own, then English.
+  const lang = useLanguage();
+  const t = useT();
+  const country = resolveCountry(useSettings().data?.country);
+  const versions = useMemo(
+    () => rankVersions(allVersions.filter((v) => v.lang === "en" || langs[v.id] !== false), lang, country),
+    [allVersions, langs, lang, country],
   );
   const [versionId, setVersionId] = useState<string>("");
   useEffect(() => {
@@ -115,6 +132,13 @@ export function BiblePanel({
       setVersionId(versions[0].id);
     }
   }, [versions, versionId]);
+  // Changing the app's language changes the Bible to one in that language.
+  const shownLang = useRef(lang);
+  useEffect(() => {
+    if (shownLang.current === lang || !versions.length) return;
+    shownLang.current = lang;
+    setVersionId(versions[0].id);
+  }, [lang, versions]);
   const version = versions.find((v) => v.id === versionId);
 
   const [code, setCode] = useState("JHN");
@@ -146,7 +170,7 @@ export function BiblePanel({
     const from = anchor.current ?? n;
     setPicked(verseRange(from, n, verses.length));
   };
-  const name = bookName(manifest.data, code);
+  const name = bookName(manifest.data, code, versionId);
 
   /* ---- search ---- */
   const [query, setQuery] = useState("");
@@ -359,7 +383,7 @@ export function BiblePanel({
     );
   }
   if (manifest.isError || !version) {
-    return <div className="p-6 text-sm text-[var(--v-text-faint)]">Bible data unavailable.</div>;
+    return <div className="p-6 text-sm text-[var(--v-text-faint)]">{t("Bible data unavailable.")}</div>;
   }
 
   const books = manifest.data!.canon.filter((b) => version.books.includes(b.code));
@@ -381,18 +405,13 @@ export function BiblePanel({
               faster than a mixed list of full names. The full label rides
               along as a tooltip for anyone who does not recognise one.
             */}
-            <optgroup label="English">
-              {versions.filter((v) => v.lang === "en").map((v) => (
-                <option key={v.id} value={v.id} title={v.label}>{versionAbbr(v)}</option>
-              ))}
-            </optgroup>
-            {versions.some((v) => v.lang !== "en") && (
-              <optgroup label="Other languages">
-                {versions.filter((v) => v.lang !== "en").map((v) => (
+            {versionGroups(versions).map(([language, list]) => (
+              <optgroup key={language} label={language}>
+                {list.map((v) => (
                   <option key={v.id} value={v.id} title={v.label}>{versionAbbr(v)}</option>
                 ))}
               </optgroup>
-            )}
+            ))}
           </select>
 
           <select
@@ -401,7 +420,7 @@ export function BiblePanel({
             className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] px-2.5 py-1.5 text-sm outline-none focus:border-[var(--v-accent)]"
           >
             {books.map((b) => (
-              <option key={b.code} value={b.code}>{b.name}</option>
+              <option key={b.code} value={b.code}>{version.bookNames?.[b.code] ?? b.name}</option>
             ))}
           </select>
 
@@ -411,19 +430,19 @@ export function BiblePanel({
             className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] px-2.5 py-1.5 text-sm outline-none focus:border-[var(--v-accent)]"
           >
             {Array.from({ length: chapterCount }, (_, i) => i + 1).map((c) => (
-              <option key={c} value={c}>Ch {c}</option>
+              <option key={c} value={c}>{t("Ch {c}", { c })}</option>
             ))}
           </select>
 
-          <label className="flex items-center gap-1.5 text-[12px] text-[var(--v-text-faint)]" title="Show a second version under the first">
+          <label className="flex items-center gap-1.5 text-[12px] text-[var(--v-text-faint)]" title={t("Show a second version under the first")}>
             <Columns2 className="h-3.5 w-3.5" />
-            Compare
+            {t("Compare")}
             <select
               value={compareVersion?.id ?? ""}
               onChange={(e) => setCompareId(e.target.value)}
               className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] px-2 py-1.5 text-sm text-[var(--v-text)] outline-none focus:border-[var(--v-accent)]"
             >
-              <option value="">Off</option>
+              <option value="">{t("Off")}</option>
               {versions.filter((v) => v.id !== versionId).map((v) => (
                 <option key={v.id} value={v.id} title={v.label}>{versionAbbr(v)}</option>
               ))}
@@ -431,7 +450,7 @@ export function BiblePanel({
           </label>
 
           <span className="ml-auto text-[12px] text-[var(--v-text-faint)]">
-            More versions in Settings → Bible
+            {t("More versions in Settings → Bible")}
           </span>
         </div>
 
@@ -442,7 +461,7 @@ export function BiblePanel({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onSearchKeyDown}
-            placeholder="Reference (john 3 16) or any sentence from the Bible - Enter to preview, Enter again to go live"
+            placeholder={t("Reference (john 3 16) or any sentence from the Bible - Enter to preview, Enter again to go live")}
             className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] py-2 pl-8 pr-8 text-sm outline-none focus:border-[var(--v-accent)]"
           />
         </div>
@@ -459,26 +478,26 @@ export function BiblePanel({
               </span>
             </span>
             <span className="ml-auto flex items-center gap-1">
-              <button onClick={() => onPreview(passageIndex)} className="rounded px-2 py-1 text-[12px] hover:bg-[var(--v-surface-3)]">Preview</button>
-              <button onClick={() => onSendLive(passageIndex)} className="rounded px-2 py-1 text-[12px] text-[var(--v-live)] hover:bg-[var(--v-surface-3)]">Send live</button>
-              <button title="Clear selection" onClick={() => setPicked([])} className="grid h-6 w-6 place-items-center rounded hover:bg-[var(--v-surface-3)]"><X className="h-3.5 w-3.5" /></button>
+              <button onClick={() => onPreview(passageIndex)} className="rounded px-2 py-1 text-[12px] hover:bg-[var(--v-surface-3)]">{t("Preview")}</button>
+              <button onClick={() => onSendLive(passageIndex)} className="rounded px-2 py-1 text-[12px] text-[var(--v-live)] hover:bg-[var(--v-surface-3)]">{t("Send live")}</button>
+              <button title={t("Clear selection")} onClick={() => setPicked([])} className="grid h-6 w-6 place-items-center rounded hover:bg-[var(--v-surface-3)]"><X className="h-3.5 w-3.5" /></button>
             </span>
           </div>
         )}
         {!hits && picked.length === 0 && verses.length > 1 && (
           <p className="mb-2 text-[11px] text-[var(--v-text-faint)]">
-            Tick verses (or Shift-click a range, or type &ldquo;1 kings 1:1-3&rdquo;) to show them together on one slide.
+            {t("Tick verses (or Shift-click a range, or type “1 kings 1:1-3”) to show them together on one slide.")}
           </p>
         )}
         <div className="mb-2 flex items-center gap-2 text-sm font-medium text-[var(--v-text-dim)]">
           <BookOpen className="h-4 w-4" />
           {hits
-            ? `${hits.length} result${hits.length === 1 ? "" : "s"} for \u201c${query.trim()}\u201d`
+            ? hits.length === 1 ? t("1 result for “{q}”", { q: query.trim() }) : t("{n} results for “{q}”", { n: hits.length, q: query.trim() })
             : `${name} ${chapter}`}
           {chapterQ.isFetching && !hits && <Spinner />}
         </div>
         {hits && !hits.length ? (
-          <p className="px-1 py-8 text-center text-sm text-[var(--v-text-faint)]">No verses found.</p>
+          <p className="px-1 py-8 text-center text-sm text-[var(--v-text-faint)]">{t("No verses found.")}</p>
         ) : (
           <ul className="space-y-1">
             {activeSlides.map((s, i) => {
@@ -553,7 +572,7 @@ export function BiblePanel({
                           </span>
                         )}
                         {hits?.[i]?.continues && (
-                          <span className="text-[11px] text-[var(--v-text-faint)]">Carries on into the next verse</span>
+                          <span className="text-[11px] text-[var(--v-text-faint)]">{t("Carries on into the next verse")}</span>
                         )}
                       </span>
                     </div>
@@ -563,14 +582,14 @@ export function BiblePanel({
                         same size; the hit area around it grows. */}
                     <div className="v-row-action flex shrink-0 items-center gap-1">
                       <button
-                        title="Preview"
+                        title={t("Preview")}
                         onClick={() => onPreview(i)}
                         className="grid h-7 w-7 place-items-center rounded text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-accent)]"
                       >
                         <Eye className="h-3.5 w-3.5" />
                       </button>
                       <button
-                        title="Send live"
+                        title={t("Send live")}
                         onClick={() => onSendLive(i)}
                         className="grid h-7 w-7 place-items-center rounded text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-live)]"
                       >

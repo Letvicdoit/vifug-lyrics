@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { checkUrl, classifyUrl, isUrlSource, urlOfSource, urlSourceId } from "./url-stream";
 
 describe("url stream", () => {

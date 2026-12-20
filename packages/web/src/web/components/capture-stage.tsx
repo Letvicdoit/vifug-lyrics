@@ -1,9 +1,12 @@
 import { useId } from "react";
+import { cardBoxes, cornerLayout, cornerVideoShape, isLight, logo2BoxOf, logoBoxOf, pipBoxesOf, pipIsFree, tagBoxOf } from "./side-by-side-style";
 import { SlideRender } from "./slide-render";
 import { CaptureView } from "./capture";
-import type { LiveState, LiveCapture } from "../lib/live-bus";
+import { withThemeLook, type LiveState, type LiveCapture } from "../lib/live-bus";
 import { shapeRatio } from "../lib/capture-shape";
 import { useMediaUrl } from "../hooks/use-media-url";
+import { bookName, useBibleManifest, useChapter, versionAbbr, type BibleManifest } from "../hooks/use-bible";
+import { passageLines } from "../lib/bible-passage";
 import { useAudioOutputMuted } from "../hooks/use-audio-output";
 
 /** Preacher/speaker nameplate (lower third), composited over any capture layout. */
@@ -194,7 +197,69 @@ function Nameplate({ nameplate, scale }: { nameplate: NonNullable<LiveCapture>["
  *
  * A preacher/speaker nameplate can be composited on top regardless of layout.
  */
-export function CaptureStage({
+/**
+ * The output for a capture. Side by side adds the theme's (or the capture's)
+ * logo and tag on top of whichever style draws the rest.
+ */
+export function CaptureStage(props: React.ComponentProps<typeof CaptureStageBody>) {
+  const capture = withThemeLook(props.state.capture, props.state.theme);
+  if ((capture?.layout !== "pip" && capture?.layout !== "overlay") || (!capture.brandLogo && !capture.brandLogo2 && !capture.brandTag)) return <CaptureStageBody {...props} />;
+  return (
+    <>
+      <CaptureStageBody {...props} />
+      <PipExtras capture={capture} />
+    </>
+  );
+}
+
+/** A logo and a tag over a side-by-side or lower-third picture. */
+function PipExtras({ capture }: { capture: NonNullable<LiveCapture> }) {
+  const logo = useMediaUrl(capture.brandLogo);
+  const logo2 = useMediaUrl(capture.brandLogo2);
+  const at = (b: { x: number; y: number; w: number; h: number }): React.CSSProperties => ({
+    position: "absolute",
+    left: `${b.x}%`,
+    top: `${b.y}%`,
+    width: `${b.w}%`,
+    height: `${b.h}%`,
+  });
+  const tagBg = capture.brandTagColor || "#d92d20";
+  const tb = tagBoxOf(capture);
+  return (
+    <div style={{ position: "absolute", inset: 0, containerType: "size", pointerEvents: "none" }}>
+      {capture.brandLogo && logo && (
+        <img src={logo} alt="" style={{ ...at(logoBoxOf(capture)), objectFit: "contain" }} />
+      )}
+      {capture.brandLogo2 && logo2 && (
+        <img src={logo2} alt="" style={{ ...at(logo2BoxOf(capture)), objectFit: "contain" }} />
+      )}
+      {capture.brandTag && (
+        <div
+          style={{
+            ...at(tb),
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: tagBg,
+            color: isLight(tagBg) ? "#111" : "#fff",
+            borderRadius: "0.35em",
+            fontWeight: 800,
+            letterSpacing: "0.04em",
+            textTransform: "uppercase",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            fontSize: `${tb.h * 0.5}cqh`,
+            padding: "0 0.6em",
+          }}
+        >
+          {capture.brandTag}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CaptureStageBody({
   state,
   scale,
   playAudio = false,
@@ -219,7 +284,8 @@ export function CaptureStage({
   // Hooks before the early return: a slide with no capture is the common
   // case and still needs the same mute state.
   const outputMuted = useAudioOutputMuted();
-  const capture = state.capture;
+  // The theme on screen designs the lower third and side by side, unless this capture has its own look.
+  const capture = withThemeLook(state.capture, state.theme);
   if (!capture) return <SlideRender state={state} scale={scale} playAudio={playAudio} />;
 
   const layout = capture.layout ?? "full";
@@ -256,33 +322,7 @@ export function CaptureStage({
              * regardless of whether the OUTER stage itself is scaled (a
              * shrunk operator preview) or full-size (the real projector).
              */}
-            <SlideRender
-              state={{
-                ...state,
-                theme: {
-                  ...state.theme,
-                  displayMode: "fullscreen",
-                  // No backdrop bar behind the words - so they need a heavy
-                  // black shadow/outline of their own to read over live video,
-                  // regardless of whatever outline the operator has set for
-                  // ordinary slides.
-                  ...(capture.overlayBgEnabled === false
-                    ? {
-                        textShadow: { color: "rgba(0,0,0,0.85)", blur: 14, x: 0, y: 3 },
-                        textOutline: { color: "rgba(0,0,0,0.8)", width: 3 },
-                      }
-                    : {}),
-                },
-              }}
-              transparent
-              scale
-             
-              playAudio={playAudio}
-              textPosition={{
-                vertical: capture.overlayTextVerticalPos ?? "bottom",
-                horizontal: capture.overlayTextAlign ?? "center",
-              }}
-            />
+            <BandWords capture={capture} state={state} playAudio={playAudio} />
           </LowerThirdBand>
         ) : (
           // transparent: the video is the backdrop, so the slide must not paint
@@ -303,6 +343,101 @@ export function CaptureStage({
   const videoFirst = (capture.pipVideoSide ?? (capture.pipClean && !capture.pipBroadcast ? "right" : "left")) === "left";
   const videoPct = `${videoWidth * 100}%`;
   const textPct = `${(1 - videoWidth) * 100}%`;
+
+  // Corner: the words keep the full screen and the theme's look; their box
+  // steps aside so the video in the corner never covers them.
+  if (capture.pipCorner) {
+    const { video: vb, text } = cornerLayout(capture, state.theme.textFrame);
+    const shaped = { ...capture, shape: cornerVideoShape(capture, capture.shape) };
+    const radius = `${shaped.shape!.radius}%`;
+    return (
+      <div style={{ position: "absolute", inset: 0, containerType: "size" }}>
+        {capture.pipBgImage ? (
+          <PipBackdrop url={capture.pipBgImage} />
+        ) : (
+          // The theme's own full-screen background (and logo), without the words.
+          <SlideRender state={{ ...state, sourceLines: [], sourceRuns: undefined, translationLines: [], sectionLabel: "" }} scale />
+        )}
+        {/* The words in their own box: a box of its own, not a text frame,
+            so a crowded verse cannot borrow margin back from under the video. */}
+        <div style={{ position: "absolute", left: `${text.x}%`, top: `${text.y}%`, width: `${text.w}%`, height: `${text.h}%`, containerType: "size" }}>
+          <SlideRender state={{ ...state, theme: cornerWordsTheme(state.theme, text.w) }} transparent scale playAudio={playAudio} />
+        </div>
+        <div style={{ position: "absolute", left: `${vb.x}%`, top: `${vb.y}%`, width: `${vb.w}%`, height: `${vb.h}%`, containerType: "size" }}>
+          <ShapedVideo capture={shaped} av={av} clear />
+          {capture.pipFrame && (
+            <div style={{ position: "absolute", inset: 0, borderRadius: radius, boxShadow: `inset 0 0 0 0.5cqmin ${capture.pipFrame}, 0 0 0 0.5cqmin ${capture.pipFrame}`, pointerEvents: "none" }} />
+          )}
+        </div>
+        {nameplate}
+      </div>
+    );
+  }
+
+  // Slide cards: the video beside the slide as the main screen shows it, and
+  // optionally a second card under it in another translation.
+  if (capture.pipCards) {
+    return <SlideCards capture={capture} state={state} av={av} playAudio={playAudio} nameplate={nameplate} />;
+  }
+
+  // Placed by hand: the video and the words wherever they were dragged,
+  // over the background colour or picture.
+  if (pipIsFree(capture)) {
+    const { video: vb, text: tb } = pipBoxesOf(capture);
+    const broadcast = !!capture.pipBroadcast;
+    const accent = capture.pipAccent || "#1d4ed8";
+    const bg = capture.pipBgColor || (broadcast ? "#06080f" : "#0b0b0d");
+    const at = (b: { x: number; y: number; w: number; h: number }): React.CSSProperties => ({
+      position: "absolute",
+      left: `${b.x}%`,
+      top: `${b.y}%`,
+      width: `${b.w}%`,
+      height: `${b.h}%`,
+    });
+    const darkWords = !capture.pipBgImage && isLight(bg);
+    const unit = scale ? "cqw" : "vw";
+    const bar = (text: string | undefined, top: boolean) => (
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          [top ? "top" : "bottom"]: 0,
+          height: text ? "9%" : "3%",
+          background: accent,
+          color: "#fff",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontWeight: 800,
+          letterSpacing: "0.04em",
+          textTransform: "uppercase",
+          fontSize: `clamp(0.7rem, 2${unit}, 2.4rem)`,
+        }}
+      >
+        {text}
+      </div>
+    );
+    return (
+      <div style={{ position: "absolute", inset: 0, background: bg, containerType: "size" }}>
+        <PipBackdrop url={capture.pipBgImage} />
+        {broadcast && bar(capture.pipTopText, true)}
+        {broadcast && bar(capture.pipBottomText, false)}
+        <div style={{ ...at(vb), background: "#000", borderRadius: "0.5em", overflow: "hidden", ...(broadcast ? { border: `0.35em solid ${accent}` } : {}) }}>
+          <ShapedVideo capture={capture} av={av} />
+        </div>
+        <div style={{ ...at(tb), containerType: "size" }}>
+          <SlideRender
+            state={darkWords ? { ...state, theme: { ...state.theme, textColor: "#111111" } } : state}
+            transparent
+            scale
+            playAudio={playAudio}
+          />
+        </div>
+        {nameplate}
+      </div>
+    );
+  }
 
   if (capture.pipBroadcast) {
     const accent = capture.pipAccent || "#1d4ed8";
@@ -330,8 +465,9 @@ export function CaptureStage({
     );
     return (
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", background: "#06080f" }}>
+        <PipBackdrop url={capture.pipBgImage} />
         {capture.pipTopText ? bar(capture.pipTopText, true) : <div style={{ height: "3%", background: accent, flex: "none" }} />}
-        <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: videoFirst ? "row" : "row-reverse", gap: "2%", padding: "2%" }}>
+        <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: videoFirst ? "row" : "row-reverse", gap: "2%", padding: "2%" }}>
           <div
             style={{
               width: videoPct,
@@ -361,10 +497,15 @@ export function CaptureStage({
         ? `${state.sectionLabel} (${state.songTitle})`
         : state.sectionLabel;
     const refTop = capture.pipRefPos === "top";
+    const cleanBg = capture.pipBgColor || "#0b0b0d";
+    // Dark words on a light card, so a white card stays readable.
+    const cleanFg = isLight(cleanBg) ? "#111111" : "#ffffff";
     return (
-      <div style={{ position: "absolute", inset: 0, containerType: "size", display: "flex", flexDirection: "column", background: "#0b0b0d" }}>
+      <div style={{ position: "absolute", inset: 0, containerType: "size", display: "flex", flexDirection: "column", background: cleanBg }}>
+        <PipBackdrop url={capture.pipBgImage} />
         <div
           style={{
+            position: "relative",
             flex: 1,
             minHeight: 0,
             display: "flex",
@@ -378,7 +519,7 @@ export function CaptureStage({
                 passage shrinks to fit rather than running into it. */}
             <div style={{ position: "absolute", inset: !reference ? 0 : refTop ? "16% 0 0 0" : "0 0 16% 0", containerType: "size" }}>
               <SlideRender
-                state={{ ...state, theme: { ...state.theme, textAlign: "left", textFrame: null, displayMode: "fullscreen", verticalPos: "center", showCaption: false, safeMargin: 2 } }}
+                state={{ ...state, theme: { ...state.theme, textAlign: "left", textFrame: null, displayMode: "fullscreen", verticalPos: "center", showCaption: false, safeMargin: 2, ...(capture.pipBgColor ? { textColor: cleanFg } : {}) } }}
                 transparent
                 scale
                 playAudio={playAudio}
@@ -392,7 +533,7 @@ export function CaptureStage({
                   right: "2%",
                   textAlign: capture.pipRefAlign ?? "left",
                   ...(refTop ? { top: "3%" } : { bottom: "3%" }),
-                  color: "#fff",
+                  color: cleanFg,
                   fontWeight: 700,
                   fontSize: "4.4cqw",
                   fontFamily: 'var(--font-lyric), system-ui, sans-serif',
@@ -423,7 +564,8 @@ export function CaptureStage({
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            color: "rgba(255,255,255,0.85)",
+            color: cleanFg,
+            opacity: 0.85,
             fontStyle: "italic",
             fontSize: "1.5cqw",
             letterSpacing: "0.03em",
@@ -448,12 +590,105 @@ export function CaptureStage({
       <div style={{ width: videoPct, height: "100%", position: "relative", background: "#000" }}>
         <ShapedVideo capture={capture} av={av} />
       </div>
-      <div style={{ width: textPct, height: "100%", position: "relative" }}>
-        <SlideRender state={state} scale={scale} playAudio={playAudio} />
+      <div style={{ width: textPct, height: "100%", position: "relative", background: capture.pipBgColor }}>
+        <PipBackdrop url={capture.pipBgImage} />
+        {/* A colour or picture of its own replaces the theme's background behind the words. */}
+        <SlideRender
+          state={capture.pipBgColor && !capture.pipBgImage ? { ...state, theme: { ...state.theme, ...(isLight(capture.pipBgColor) ? { textColor: "#111111" } : {}) } } : state}
+          transparent={!!capture.pipBgColor || !!capture.pipBgImage}
+          scale={scale}
+          playAudio={playAudio}
+        />
       </div>
       {nameplate}
     </div>
   );
+}
+
+/**
+ * Slide cards: the video in its box (the style's, or where it was dragged),
+ * and the slide drawn as a card in the theme's own look - its background,
+ * pictures and text box - in the words' box. With a second card asked for, a
+ * Bible verse is drawn again in that translation, or a song's translation
+ * lines get the second card; anything else keeps one card.
+ */
+function SlideCards({
+  capture,
+  state,
+  av,
+  playAudio,
+  nameplate,
+}: {
+  capture: NonNullable<LiveCapture>;
+  state: LiveState;
+  av: Omit<React.ComponentProps<typeof CaptureView>, "sourceId" | "fit">;
+  playAudio?: boolean;
+  nameplate: React.ReactNode;
+}) {
+  const wanted = capture.pipSecondVersion ?? null;
+  const translated = useBandTranslation(state, wanted);
+  const songTranslation = !!wanted && state.kind !== "bible" && state.translationLines.length > 0;
+  const cards: LiveState[] = songTranslation
+    ? [
+        { ...state, translationLines: [] },
+        { ...state, sourceLines: state.translationLines, sourceRuns: undefined, translationLines: [] },
+      ]
+    : translated !== state
+      ? [state, translated]
+      : [state];
+  const { video: vb, text: tb } = pipBoxesOf(capture);
+  const at = (b: { x: number; y: number; w: number; h: number }): React.CSSProperties => ({
+    position: "absolute",
+    left: `${b.x}%`,
+    top: `${b.y}%`,
+    width: `${b.w}%`,
+    height: `${b.h}%`,
+  });
+  // The camera fills its box unless the capture was given a shape of its own.
+  const filled = capture.shape ? capture : { ...capture, shape: { fit: "cover" as const } };
+  return (
+    <div style={{ position: "absolute", inset: 0, background: capture.pipBgColor || "linear-gradient(135deg, #0f3b4a, #1b1530)", containerType: "size" }}>
+      <PipBackdrop url={capture.pipBgImage} />
+      <div style={{ ...at(vb), overflow: "hidden", background: "#000", boxShadow: "0 0.6cqw 2cqw rgba(0,0,0,0.45)" }}>
+        <ShapedVideo capture={filled} av={av} />
+      </div>
+      {cardBoxes(tb, cards.length).map((b, i) => (
+        <div key={i} style={{ ...at(b), overflow: "hidden", containerType: "size", boxShadow: "0 0.6cqw 2cqw rgba(0,0,0,0.45)" }}>
+          <SlideRender state={cards[i]!} scale playAudio={playAudio && i === 0} />
+        </div>
+      ))}
+      {nameplate}
+    </div>
+  );
+}
+
+/**
+ * The theme for words drawn in a box narrower than the screen: no margins or
+ * text frame of its own (the box is already the room they have), no layers
+ * (the full-screen layer behind draws those), and typed sizes scaled up so
+ * they match the full screen, since a box sizes pixels by its own width.
+ */
+function cornerWordsTheme(t: LiveState["theme"], boxW: number): LiveState["theme"] {
+  const k = 100 / Math.max(10, boxW);
+  return {
+    ...t,
+    textFrame: null,
+    safeMargin: 0,
+    safeMarginEdges: null,
+    layers: [],
+    fontSize: t.fontSize ? t.fontSize * k : t.fontSize,
+    textOutline: t.textOutline ? { ...t.textOutline, width: t.textOutline.width * k } : t.textOutline,
+    textShadow: t.textShadow
+      ? { ...t.textShadow, x: t.textShadow.x * k, y: t.textShadow.y * k, blur: t.textShadow.blur * k }
+      : t.textShadow,
+  };
+}
+
+/** A picture behind a side-by-side layout, filling whatever box it is in. */
+function PipBackdrop({ url }: { url: string | null | undefined }) {
+  const src = useMediaUrl(url);
+  if (!url || !src) return null;
+  return <div style={{ position: "absolute", inset: 0, background: `center / cover no-repeat url(${src})` }} />;
 }
 
 /**
@@ -462,6 +697,112 @@ export function CaptureStage({
  * the slide's auto-fit font math measure against THIS box rather than the
  * viewport, so text fills a short band the same way it fills a tall one.
  */
+/**
+ * A verse in the translation the lower third asks for. The verse that went out
+ * says where it is in the Bible, so its words are looked up in that
+ * translation; until they load, or if that translation lacks the book, the
+ * verse stays as it went out.
+ */
+function useBandTranslation(state: LiveState, versionId: string | null | undefined): LiveState {
+  const ref = state.kind === "bible" ? state.bibleRef ?? null : null;
+  const want = ref && versionId && versionId !== ref.versionId ? versionId : null;
+  const manifest = useBibleManifest();
+  const version = want ? manifest.data?.versions.find((v) => v.id === want) ?? null : null;
+  const has = !!version && version.books.includes(ref!.code);
+  const chapter = useChapter(has ? want : null, has ? ref!.code : null, has ? ref!.chapter : null);
+  if (!version || !has || !chapter.data?.length) return state;
+  const lines = passageLines(ref!.verses, chapter.data);
+  if (!lines.length) return state;
+  return {
+    ...state,
+    sourceLines: lines,
+    sourceRuns: undefined,
+    translationLines: [],
+    songTitle: versionAbbr(version),
+    // "John 3:16" becomes "Jean 3:16" when the translation has its own book names.
+    sectionLabel: localReference(state.sectionLabel, manifest.data, ref!.code, ref!.versionId, version.id),
+    bibleRef: { ...ref!, versionId: version.id },
+  };
+}
+
+/** A reference with its book name swapped for the name in another version's language. */
+function localReference(label: string, manifest: BibleManifest | undefined, code: string, from: string, to: string): string {
+  const was = bookName(manifest, code, from);
+  const now = bookName(manifest, code, to);
+  return was !== now && label.startsWith(was) ? now + label.slice(was.length) : label;
+}
+
+/** The words on the lower third band: the slide, with a verse's translation and reference as the band asks. */
+function BandWords({ capture, state: given, playAudio }: { capture: NonNullable<LiveCapture>; state: LiveState; playAudio?: boolean }) {
+  const state = useBandTranslation(given, capture.overlayBibleVersion);
+  const noBar = capture.overlayBgEnabled === false;
+  // No backdrop bar behind the words - so they need a heavy black shadow/
+  // outline of their own to read over live video, regardless of whatever
+  // outline the operator has set for ordinary slides.
+  const shadow = noBar
+    ? {
+        textShadow: { color: "rgba(0,0,0,0.85)", blur: 14, x: 0, y: 3 },
+        textOutline: { color: "rgba(0,0,0,0.8)", width: 3 },
+      }
+    : {};
+  const refPos = state.kind === "bible" && state.sectionLabel ? capture.overlayRefPos ?? null : null;
+  const reference =
+    state.songTitle && !state.sectionLabel.includes(state.songTitle) ? `${state.sectionLabel} (${state.songTitle})` : state.sectionLabel;
+  const words = (
+    <SlideRender
+      state={{
+        ...state,
+        theme: {
+          ...state.theme,
+          displayMode: "fullscreen",
+          ...shadow,
+          // The band places the reference itself, or leaves it off.
+          ...(refPos ? { showCaption: false } : {}),
+        },
+      }}
+      transparent
+      scale
+      playAudio={playAudio}
+      textPosition={{
+        vertical: capture.overlayTextVerticalPos ?? "bottom",
+        horizontal: capture.overlayTextAlign ?? "center",
+      }}
+    />
+  );
+  if (!refPos || refPos === "hide") return words;
+  const top = refPos === "top";
+  return (
+    <>
+      {/* The verse gets the band below (or above) the reference line, so a
+          long passage shrinks to fit rather than running into it. */}
+      <div style={{ position: "absolute", inset: top ? "22% 0 0 0" : "0 0 22% 0", containerType: "size" }}>{words}</div>
+      <div
+        style={{
+          position: "absolute",
+          left: "3%",
+          right: "3%",
+          ...(top ? { top: "4%" } : { bottom: "4%" }),
+          height: "16%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: { left: "flex-start", center: "center", right: "flex-end" }[capture.overlayRefAlign ?? "center"],
+          color: state.theme.captionColor || "#f4c025",
+          fontWeight: 700,
+          fontSize: "min(12cqh, 3.2cqw)",
+          letterSpacing: "0.02em",
+          fontFamily: "var(--font-lyric), system-ui, sans-serif",
+          textShadow: noBar ? "0 2px 10px rgba(0,0,0,0.9)" : undefined,
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+        }}
+      >
+        {reference}
+      </div>
+    </>
+  );
+}
+
 function LowerThirdBand({
   capture,
   children,
@@ -475,13 +816,16 @@ function LowerThirdBand({
   const bgImage = useMediaUrl(capture.overlayBgImage);
   const bgEnabled = capture.overlayBgEnabled ?? true;
 
+  // Dragged somewhere in the theme designer, or centred along the bottom.
+  const pos = capture.overlayBandPos;
+  const place: React.CSSProperties = pos
+    ? { left: `${Math.min(100 - widthPct, Math.max(0, pos.x))}%`, top: `${Math.min(100 - heightPct, Math.max(0, pos.y))}%` }
+    : { left: "50%", bottom: 0, transform: "translateX(-50%)" };
   return (
     <div
       style={{
         position: "absolute",
-        left: "50%",
-        bottom: 0,
-        transform: "translateX(-50%)",
+        ...place,
         width: `${widthPct}%`,
         height: `${heightPct}%`,
         overflow: "hidden",
@@ -507,9 +851,12 @@ function LowerThirdBand({
 function ShapedVideo({
   capture,
   av,
+  clear,
 }: {
   capture: NonNullable<LiveCapture>;
   av: Omit<React.ComponentProps<typeof CaptureView>, "sourceId" | "fit">;
+  /** No black behind the shape, so the words' background shows round a circle. */
+  clear?: boolean;
 }) {
   const shape = capture.shape;
   const ratio = shapeRatio(shape);
@@ -523,11 +870,12 @@ function ShapedVideo({
     ? { width: `min(100cqw, calc(100cqh * ${ratio}))`, aspectRatio: String(ratio), margin: "auto", position: "absolute", inset: 0 }
     : { position: "absolute", inset: 0 };
   return (
-    <div style={{ position: "absolute", inset: 0, containerType: "size", background: "#000" }}>
+    <div style={{ position: "absolute", inset: 0, containerType: "size", background: clear ? undefined : "#000" }}>
       <div
         style={{
           ...frame,
           overflow: "hidden",
+          background: "#000",
           borderRadius: `${Math.min(50, Math.max(0, shape.radius ?? 0))}%`,
         }}
       >

@@ -80,7 +80,7 @@ async function assemble(
     if (cancelled()) return null;
     const code = version.books[i]!;
     const data = await loadBook(versionId, code);
-    const name = bookName(manifest, code);
+    const name = bookName(manifest, code, versionId);
     for (const [ch, verses] of Object.entries(data.c)) {
       const chapter = Number(ch);
       for (let v = 0; v < verses.length; v++) {

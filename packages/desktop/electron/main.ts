@@ -1,13 +1,11 @@
 /**
- * Vifug - free, offline-first worship presentation software.
+ * Vifug - free, offline-first live presentation software.
  * Created by Victor Abah.
  */
 import {
-  app, BrowserWindow, ipcMain, dialog, Notification, screen, shell, Menu, desktopCapturer, session, net,
+  app, BrowserWindow, ipcMain, dialog, Notification, screen, shell, Menu, desktopCapturer, session,
 } from "electron";
 import { fileURLToPath } from "node:url";
-import os from "node:os";
-import { spawn } from "node:child_process";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
@@ -18,6 +16,8 @@ import { startBeacon, stopBeacon } from "./beacon";
 import { ndiStatus, ndiStart, ndiStop, ndiRebind } from "./ndi";
 import { streamStart, streamChunk, streamStop, streamStatus, onStreamState, type StreamStartOptions } from "./stream";
 import { tvDiscover, tvCastStart, tvCastChunk, tvCastStop, tvCastStatus, onTvCastState, type TvCastOptions } from "./tvcast";
+import { findEasyWorshipLibraries, readEasyWorshipLibrary } from "./easyworship";
+import { selfUpdateSupport, downloadUpdate, installUpdateAndRestart } from "./updater";
 import { beginStartupLog, logStartup, logStartupError, startupLogPath } from "./startup-log";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -280,6 +280,214 @@ function sendMenuAction(action: string) {
   win?.webContents.send("menu:action", action);
 }
 
+/*
+ * The add-on apps: VLyrics (songs a few words at a time), VTheme (Vifug Studio:
+ * themes, lyric looks and styled songs) and Vlume (live visuals). Each is the
+ * same app on the same local server - so the same library and the same screens
+ * - opened at its own page in a window of its own.
+ *
+ * They reach here three ways: from inside Vifug (the top bar, the Window
+ * menu), from a launch flag (`Vifug --vlyrics`, `--vtheme`, `--vlume`, or the
+ * older `--studio`; the taskbar and Dock menus use these), or as an installed
+ * add-on. An add-on installer is this same app built with its own name and
+ * icon and `vifugAddon` in its package.json. It still calls itself "Vifug"
+ * (setName above), so it shares Vifug's library folder and its single-instance
+ * lock: with Vifug running, launching the add-on just opens that window in
+ * Vifug; without it, the add-on runs Vifug's server itself and shows only its
+ * own window.
+ */
+type AddonId = "vlyrics" | "vtheme" | "vlume";
+const ADDONS: Record<AddonId, { title: string; route: string; width: number; height: number }> = {
+  vlyrics: { title: "VLyrics", route: "/vlyrics", width: 1280, height: 820 },
+  vtheme: { title: "VTheme - Vifug Studio", route: "/vtheme", width: 1440, height: 920 },
+  vlume: { title: "Vlume", route: "/vlume", width: 1440, height: 920 },
+};
+const isAddonId = (v: unknown): v is AddonId => typeof v === "string" && v in ADDONS;
+
+/** The add-on this build is, when it was built as one (see electron-builder). */
+const BUILT_AS: AddonId | null = (() => {
+  try {
+    const pkg = JSON.parse(fsSync.readFileSync(path.join(app.getAppPath(), "package.json"), "utf8")) as { vifugAddon?: unknown };
+    return isAddonId(pkg.vifugAddon) ? pkg.vifugAddon : null;
+  } catch {
+    return null;
+  }
+})();
+
+/** Which add-on a launch asks for: a flag on the command line, else what this build is. */
+function addonWanted(argv: readonly string[], data?: unknown): AddonId | null {
+  const fromData = (data as { addon?: unknown } | null | undefined)?.addon;
+  if (isAddonId(fromData)) return fromData;
+  if (argv.includes("--studio")) return "vtheme";
+  for (const a of argv) {
+    const m = /^--(?:app=)?(vlyrics|vtheme|vlume)$/.exec(a);
+    if (m) return m[1] as AddonId;
+  }
+  return null;
+}
+
+const addonWins = new Map<AddonId, BrowserWindow>();
+
+/** Projector open/closed news, for the operator window and any add-on window (Vlume opens outputs too). */
+function sendProjectorState(state: Record<string, unknown>) {
+  for (const w of [win, ...addonWins.values()]) {
+    if (w && !w.isDestroyed()) w.webContents.send("projector:state", state);
+  }
+}
+
+function openAddonWindow(id: AddonId) {
+  const open = addonWins.get(id);
+  if (open && !open.isDestroyed()) {
+    if (open.isMinimized()) open.restore();
+    open.show();
+    open.focus();
+    return;
+  }
+  const a = ADDONS[id];
+  const w = new BrowserWindow({
+    width: a.width,
+    height: a.height,
+    minWidth: 960,
+    minHeight: 640,
+    backgroundColor: "#0a0a0c",
+    title: a.title,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.mjs"),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  w.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith("http://") || url.startsWith("https://")) shell.openExternal(url);
+    return { action: "deny" };
+  });
+  loadRoute(w, a.route);
+  addonWins.set(id, w);
+  w.on("closed", () => {
+    addonWins.delete(id);
+    // Opened on its own (an add-on, or its shortcut) and nothing else is open:
+    // closing it is closing Vifug.
+    if (!win && !addonWins.size) app.quit();
+  });
+}
+
+function openStudioWindow() {
+  openAddonWindow("vtheme");
+}
+
+ipcMain.handle("studio:open", () => {
+  openStudioWindow();
+});
+
+ipcMain.handle("addon:open", (_e, id: unknown) => {
+  if (isAddonId(id)) openAddonWindow(id);
+});
+
+/*
+ * Which add-ons this Vifug has. Chosen in the Windows installer (written to
+ * addons-choice.json beside Vifug.exe, see build/installer.nsh), on first run
+ * elsewhere, and in Settings → Add-ons later; kept in the app's settings, which
+ * report it here so the Window menu and the taskbar / Dock menu show only those.
+ */
+let enabledAddons: Record<AddonId, boolean> = { vlyrics: true, vtheme: true, vlume: true };
+
+ipcMain.handle("addons:install-choice", () => {
+  try {
+    const raw = JSON.parse(fsSync.readFileSync(path.join(path.dirname(process.execPath), "addons-choice.json"), "utf8")) as Record<string, unknown>;
+    const out: Partial<Record<AddonId, boolean>> = {};
+    for (const id of Object.keys(ADDONS) as AddonId[]) if (typeof raw[id] === "boolean") out[id] = raw[id] as boolean;
+    return Object.keys(out).length ? out : null;
+  } catch {
+    return null; // not chosen in an installer: a Mac, Linux, an update, or an older installer
+  }
+});
+
+ipcMain.handle("addons:set", (_e, on: unknown) => {
+  if (!on || typeof on !== "object") return;
+  const next = { ...enabledAddons };
+  for (const id of Object.keys(ADDONS) as AddonId[]) {
+    const v = (on as Record<string, unknown>)[id];
+    if (typeof v === "boolean") next[id] = v;
+  }
+  const first = !addonsReported;
+  addonsReported = true;
+  if ((Object.keys(next) as AddonId[]).every((id) => next[id] === enabledAddons[id])) return;
+  enabledAddons = next;
+  buildAppMenu();
+  addStudioShortcuts();
+  // Changed in Settings › Add-ons (not just reported at start-up): the
+  // Start-menu icons the installer made follow it.
+  if (!first) syncAddonStartIcons();
+});
+
+let addonsReported = false;
+
+/** Start-menu icons for the add-ons (Windows, Vifug's own install): see build/installer.nsh. */
+const START_ICONS: Record<AddonId, { name: string; flag: string }> = {
+  vlyrics: { name: "Vifug VLyrics", flag: "--vlyrics" },
+  vtheme: { name: "Vifug Studio", flag: "--studio" },
+  vlume: { name: "Vifug Vlume", flag: "--vlume" },
+};
+
+function syncAddonStartIcons() {
+  if (process.platform !== "win32" || !app.isPackaged || BUILT_AS || !process.env.APPDATA) return;
+  const dir = path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs");
+  for (const id of Object.keys(START_ICONS) as AddonId[]) {
+    const file = path.join(dir, `${START_ICONS[id].name}.lnk`);
+    try {
+      if (enabledAddons[id]) {
+        shell.writeShortcutLink(file, "create", { target: process.execPath, args: START_ICONS[id].flag, icon: process.execPath, iconIndex: 0 });
+      } else if (fsSync.existsSync(file)) {
+        fsSync.unlinkSync(file);
+      }
+    } catch {
+      /* best effort: the menus inside Vifug follow the choice either way */
+    }
+  }
+}
+
+/*
+ * .vtheme and .vsong files opened with Vifug - double-clicked in Explorer or a
+ * file manager (they arrive on the command line), or in Finder (open-file,
+ * which can come before the app is ready). Each is read and handed to the
+ * operator window, which adds it to the library and offers what to do with it.
+ */
+const pendingDesignFiles: string[] = [];
+
+function designFilesIn(argv: readonly string[]): string[] {
+  return argv.filter((a) => /\.(vtheme|vsong)$/i.test(a) && fsSync.existsSync(a));
+}
+
+async function deliverDesignFiles() {
+  if (!pendingDesignFiles.length || !baseUrl) return;
+  if (!win || win.isDestroyed()) {
+    createWindow();
+  }
+  const target = win!;
+  const send = async () => {
+    while (pendingDesignFiles.length) {
+      const file = pendingDesignFiles.shift()!;
+      try {
+        const text = await fs.readFile(file, "utf8");
+        target.webContents.send("design:open", { name: path.basename(file), text });
+      } catch (err) {
+        logStartupError(`could not read ${file}`, err);
+      }
+    }
+    if (target.isMinimized()) target.restore();
+    target.focus();
+  };
+  if (target.webContents.isLoading()) target.webContents.once("did-finish-load", () => setTimeout(() => void send(), 800));
+  else await send();
+}
+
+app.on("open-file", (e, file) => {
+  e.preventDefault();
+  if (!/\.(vtheme|vsong)$/i.test(file)) return;
+  pendingDesignFiles.push(file);
+  if (app.isReady()) void deliverDesignFiles();
+});
+
 function buildAppMenu() {
   const isMac = process.platform === "darwin";
   const cmdOrCtrl = "CmdOrCtrl";
@@ -373,6 +581,13 @@ function buildAppMenu() {
         },
         { label: "Cast to a TV or Device…", click: () => sendMenuAction("cast") },
         { type: "separator" },
+        // The add-ons this Vifug has (Settings → Add-ons).
+        ...(enabledAddons.vtheme
+          ? [{ label: "VTheme (Vifug Studio)", accelerator: `${cmdOrCtrl}+Shift+D`, click: () => openStudioWindow() }]
+          : []),
+        ...(enabledAddons.vlyrics ? [{ label: "VLyrics", click: () => openAddonWindow("vlyrics") }] : []),
+        ...(enabledAddons.vlume ? [{ label: "Vlume Visuals", click: () => openAddonWindow("vlume") }] : []),
+        { type: "separator" },
         { role: "minimize" },
         { role: "close" },
       ],
@@ -382,11 +597,24 @@ function buildAppMenu() {
       submenu: [
         {
           label: "Guide",
-          click: () => shell.openExternal("https://vifug.com/guide.html"),
+          click: () => shell.openExternal("https://www.vifug.com/guide"),
         },
         {
-          label: "Report a bug",
-          click: () => shell.openExternal("https://vifug.com/contact.html"),
+          label: "Set Up AI Auto-Follow (Deepgram)",
+          click: () => shell.openExternal("https://www.vifug.com/deepgram-api-key"),
+        },
+        {
+          label: "Streaming and NDI Setup",
+          click: () => shell.openExternal("https://www.vifug.com/guide#streaming"),
+        },
+        {
+          label: "FAQ",
+          click: () => shell.openExternal("https://www.vifug.com/#faq"),
+        },
+        { type: "separator" },
+        {
+          label: "Report a Bug or Contact Us",
+          click: () => shell.openExternal("https://www.vifug.com/contact"),
         },
         { type: "separator" },
         { label: "Check for Updates…", click: () => sendMenuAction("check-updates") },
@@ -500,7 +728,7 @@ function openOutputWindow(opts: OpenOutputOpts) {
       if (wantFullscreen) existing.setFullScreen(true);
       existing.focus();
       if (screenId === MAIN_SCREEN) ndiRebind(existing);
-      win?.webContents.send("projector:state", { open: true, displayId: target.id, screenId });
+      sendProjectorState({ open: true, displayId: target.id, screenId });
       return { ok: true, displayId: target.id, screenId };
     }
 
@@ -570,7 +798,7 @@ function openOutputWindow(opts: OpenOutputOpts) {
     projectorWin.on("closed", () => {
       if (projectors.get(screenId) === projectorWin) projectors.delete(screenId);
       if (screenId === MAIN_SCREEN) ndiRebind(null);
-      win?.webContents.send("projector:state", {
+      sendProjectorState({
         open: false,
         screenId,
         dismissed: closedByUser.get(screenId) ?? true,
@@ -580,7 +808,7 @@ function openOutputWindow(opts: OpenOutputOpts) {
     if (screenId === MAIN_SCREEN) {
       projectorWin.webContents.on("did-finish-load", () => ndiRebind(mainProjector()));
     }
-    win?.webContents.send("projector:state", { open: true, displayId: target.id, screenId });
+    sendProjectorState({ open: true, displayId: target.id, screenId });
     return { ok: true, displayId: target.id, screenId };
   }
 }
@@ -649,6 +877,9 @@ ipcMain.handle("ndi:stop", () => ndiStop());
 // Only enumerates sources and hands back their ids; the actual stream is
 // acquired in the renderer that will display it (a MediaStream can't be passed
 // across windows), so the projector grabs its own feed from the same id.
+// EasyWorship library: found on this computer and read here, so the import is one click.
+ipcMain.handle("easyworship:find", () => findEasyWorshipLibraries());
+ipcMain.handle("easyworship:read", (_e, dir: string) => readEasyWorshipLibrary(dir));
 ipcMain.handle("capture:sources", async () => {
   const sources = await desktopCapturer.getSources({
     types: ["screen", "window"],
@@ -1097,69 +1328,11 @@ ipcMain.handle("notification:show", (_, title: string, body: string) => {
 // GitHub release tag.
 ipcMain.handle("app:version", () => app.getVersion());
 
-/**
- * One-click update (Windows).
- *
- * Downloads the installer, then closes Vifug and hands over to it. Closing
- * first matters: an installer run over a live Vifug hits locked files, which
- * is the "I can't update while it's open" problem. The installer relaunches
- * Vifug when it finishes (see build/installer.nsh), so the operator clicks
- * once and ends up in the new version.
- *
- * Other platforms return { ok: false } and the renderer falls back to the
- * download page.
- */
-const UPDATE_INSTALLER_URL =
-  "https://github.com/abahvictor360-sketch/vifug-lyrics/releases/latest/download/VifugLyrics-Windows-Setup.exe";
-let updating = false;
-
-ipcMain.handle("update:install", async () => {
-  if (process.platform !== "win32" || isDev) return { ok: false, reason: "unsupported" };
-  if (updating) return { ok: false, reason: "busy" };
-  updating = true;
-  const dest = path.join(os.tmpdir(), `VifugUpdate-${Date.now()}.exe`);
-  try {
-    const res = await net.fetch(UPDATE_INSTALLER_URL, { redirect: "follow" });
-    if (!res.ok || !res.body) throw new Error(`download failed (${res.status})`);
-    const total = Number(res.headers.get("content-length") ?? 0);
-    const out = fsSync.createWriteStream(dest);
-    let got = 0;
-    let lastPct = -1;
-    const reader = res.body.getReader();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      got += value.byteLength;
-      if (!out.write(value)) await new Promise<void>((r) => out.once("drain", () => r()));
-      if (total) {
-        const pct = Math.floor((got / total) * 100);
-        if (pct !== lastPct) {
-          lastPct = pct;
-          win?.webContents.send("update:progress", pct);
-        }
-      }
-    }
-    await new Promise<void>((r, j) => out.end((e: Error | null | undefined) => (e ? j(e) : r())));
-
-    // A saved error page or a cut-off download must never be run as a program.
-    const head = Buffer.alloc(2);
-    const fd = fsSync.openSync(dest, "r");
-    fsSync.readSync(fd, head, 0, 2, 0);
-    fsSync.closeSync(fd);
-    if (got < 1_000_000 || head.toString("latin1") !== "MZ") throw new Error("the downloaded file is not a valid installer");
-    if (total && got !== total) throw new Error("the download was cut short");
-
-    spawn(dest, [], { detached: true, stdio: "ignore" }).unref();
-    // Give the installer a moment to start, then get out of its way.
-    setTimeout(() => app.quit(), 600);
-    return { ok: true };
-  } catch (err) {
-    updating = false;
-    logStartupError("update download", err);
-    fs.rm(dest, { force: true }).catch(() => {});
-    return { ok: false, reason: (err as Error).message };
-  }
-});
+// Updating from inside the app: download the new installer, then close,
+// install and reopen. See updater.ts.
+ipcMain.handle("update:support", () => selfUpdateSupport());
+ipcMain.handle("update:download", (_e, tag: string) => downloadUpdate(String(tag)));
+ipcMain.handle("update:install", () => installUpdateAndRestart());
 
 // Window controls
 ipcMain.handle("window:minimize", () => win?.minimize());
@@ -1314,7 +1487,9 @@ process.on("unhandledRejection", (err) => {
 // with sound, without anyone clicking inside that window.
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 
-const gotTheLock = app.requestSingleInstanceLock();
+// What this launch is for travels with the lock, so a running Vifug knows to
+// open VLyrics, VTheme or Vlume when one of those add-ons is started.
+const gotTheLock = app.requestSingleInstanceLock({ addon: addonWanted(process.argv) ?? BUILT_AS });
 
 if (!gotTheLock) {
   /*
@@ -1330,8 +1505,19 @@ if (!gotTheLock) {
    */
   app.exit(0);
 } else {
-  app.on("second-instance", () => {
+  app.on("second-instance", (_e, argv, _cwd, data) => {
     logStartup("a second launch was folded into this one");
+    const files = designFilesIn(argv);
+    if (files.length && baseUrl) {
+      pendingDesignFiles.push(...files);
+      void deliverDesignFiles();
+      return;
+    }
+    const addon = addonWanted(argv, data);
+    if (addon && baseUrl) {
+      openAddonWindow(addon);
+      return;
+    }
     if (win && !win.isDestroyed()) {
       // What the operator actually wanted: the window they already have.
       if (win.isMinimized()) win.restore();
@@ -1350,6 +1536,37 @@ if (!gotTheLock) {
   });
 }
 
+/** VLyrics, VTheme and Vlume in the taskbar's right-click menu (Windows) and the Dock menu (Mac). */
+function addStudioShortcuts() {
+  const hints: Record<AddonId, string> = {
+    vlyrics: "Play songs a few words at a time",
+    vtheme: "Design themes, lyric looks and styled songs",
+    vlume: "Live visuals on the beat",
+  };
+  try {
+    if (process.platform === "win32") {
+      app.setUserTasks(
+        (Object.keys(ADDONS) as AddonId[]).filter((id) => enabledAddons[id]).map((id) => ({
+          program: process.execPath,
+          arguments: `--${id}`,
+          iconPath: process.execPath,
+          iconIndex: 0,
+          title: ADDONS[id].title,
+          description: hints[id],
+        })),
+      );
+    } else if (process.platform === "darwin") {
+      app.dock?.setMenu(
+        Menu.buildFromTemplate(
+          (Object.keys(ADDONS) as AddonId[]).filter((id) => enabledAddons[id]).map((id) => ({ label: ADDONS[id].title, click: () => openAddonWindow(id) })),
+        ),
+      );
+    }
+  } catch (err) {
+    logStartupError("could not add the add-on shortcuts", err);
+  }
+}
+
 app.whenReady().then(async () => {
   if (!gotTheLock) return;
   beginStartupLog();
@@ -1359,9 +1576,18 @@ app.whenReady().then(async () => {
     watchDisplays();
     buildAppMenu();
     await ensureProductionServer();
-    logStartup("opening the main window");
-    createWindow();
-    logStartup("main window created");
+    pendingDesignFiles.push(...designFilesIn(process.argv));
+    const addon = addonWanted(process.argv) ?? BUILT_AS;
+    if (addon && !pendingDesignFiles.length) {
+      logStartup(`opening ${ADDONS[addon].title} on its own`);
+      openAddonWindow(addon);
+    } else {
+      logStartup("opening the main window");
+      createWindow();
+      logStartup("main window created");
+      void deliverDesignFiles();
+    }
+    addStudioShortcuts();
   } catch (err) {
     reportFatalStartup("starting Vifug's own server", err);
   }

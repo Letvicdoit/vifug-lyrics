@@ -12,6 +12,8 @@
  * to long-polling when told to. Callers do not care which they got.
  */
 
+import { hubSubscribe } from "./realtime-hub";
+
 type Transport = "sse" | "poll";
 
 let probe: Promise<Transport> | null = null;
@@ -56,26 +58,17 @@ export function subscribeSnapshot(
   channel: string,
   onState: (state: Record<string, unknown>) => void,
 ): () => void {
-  const { path, event, query } = route(channel);
+  const { path, query } = route(channel);
   let stopped = false;
-  let es: EventSource | null = null;
-  let timer: ReturnType<typeof setTimeout> | null = null;
   let controller: AbortController | null = null;
 
+  // Over SSE every channel shares one connection (see realtime-hub.ts).
+  let unhub: (() => void) | null = null;
   const sse = () => {
     if (stopped) return;
-    es = new EventSource(`/api/${path}/stream?${query.slice(1)}`);
-    es.addEventListener(event, (e) => {
-      try {
-        onState(JSON.parse((e as MessageEvent).data) as Record<string, unknown>);
-      } catch {
-        /* ignore malformed frame */
-      }
+    unhub = hubSubscribe(channel.startsWith("live:") ? channel : path, (d) => {
+      if (d && typeof d === "object") onState(d as Record<string, unknown>);
     });
-    es.onerror = () => {
-      es?.close();
-      if (!stopped) timer = setTimeout(sse, 1500);
-    };
   };
 
   const poll = async () => {
@@ -115,9 +108,8 @@ export function subscribeSnapshot(
 
   return () => {
     stopped = true;
-    es?.close();
+    unhub?.();
     controller?.abort();
-    if (timer) clearTimeout(timer);
   };
 }
 
@@ -143,24 +135,15 @@ export function subscribeRemoteCommands(
   onCommand: (cmd: RemoteCommandMessage) => void,
 ): () => void {
   let stopped = false;
-  let es: EventSource | null = null;
-  let timer: ReturnType<typeof setTimeout> | null = null;
   let controller: AbortController | null = null;
 
+  // Over SSE this shares the page's one connection (see realtime-hub.ts).
+  let unhub: (() => void) | null = null;
   const sse = () => {
     if (stopped) return;
-    es = new EventSource("/api/remote/stream");
-    es.addEventListener("command", (e) => {
-      try {
-        onCommand(JSON.parse((e as MessageEvent).data) as RemoteCommandMessage);
-      } catch {
-        /* ignore malformed frame */
-      }
+    unhub = hubSubscribe("remote", (d) => {
+      if (d && typeof d === "object") onCommand(d as RemoteCommandMessage);
     });
-    es.onerror = () => {
-      es?.close();
-      if (!stopped) timer = setTimeout(sse, 1500);
-    };
   };
 
   const poll = async () => {
@@ -191,8 +174,7 @@ export function subscribeRemoteCommands(
 
   return () => {
     stopped = true;
-    es?.close();
+    unhub?.();
     controller?.abort();
-    if (timer) clearTimeout(timer);
   };
 }

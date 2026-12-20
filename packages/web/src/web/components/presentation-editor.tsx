@@ -78,6 +78,7 @@ export function PresentationEditor({
           textColor: s.textColor,
           format: s.format,
           textAlign: s.textAlign,
+          notes: s.notes ?? null,
         })),
       );
     } else {
@@ -102,8 +103,8 @@ export function PresentationEditor({
     const payload = {
       title: title.trim() || "Untitled Presentation",
       backgroundId: deckBackgroundId,
-      slides: slides.map(({ heading, body, backgroundId, bgColor, textColor, format, textAlign }) => ({
-        heading, body, backgroundId, bgColor, textColor, format, textAlign,
+      slides: slides.map(({ heading, body, backgroundId, bgColor, textColor, format, textAlign, notes }) => ({
+        heading, body, backgroundId, bgColor, textColor, format, textAlign, notes,
       })),
     };
     if (presentation) {

@@ -113,3 +113,38 @@ export function isInstalled(): boolean {
     (window.navigator as unknown as { standalone?: boolean }).standalone === true
   );
 }
+
+/* ---- the native app, for phones and tablets on plain http ---------------- */
+
+/** The Android app (the same one as for tablets), always the newest build. */
+export const ANDROID_APP_URL =
+  "https://github.com/Letvicdoit/vifug-lyrics/releases/download/tablet-latest/Vifug-tablet-android.apk";
+/** How to put the app on an iPhone or iPad (it has to be signed with an Apple ID). */
+export const IOS_APP_HELP = "https://www.vifug.com/guide#tablet";
+
+export function isAppleMobile(): boolean {
+  if (typeof navigator === "undefined") return false;
+  // iPadOS reports itself as a Mac; a Mac has no touch screen.
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+}
+
+/**
+ * A phone or tablet browser that opened a Vifug computer by its Wi-Fi address.
+ * Browsers only install a full app from an https page, and a computer on the
+ * Wi-Fi has no certificate, so here the browser can only add a shortcut that
+ * opens a tab. The Vifug app (Android, iPhone and iPad) opens the same computer
+ * full screen, with its own icon, and needs no certificate.
+ */
+export function wantsNativeApp(): boolean {
+  if (typeof window === "undefined" || isDesktop() || isInstalled()) return false;
+  if (/VifugTablet\//.test(navigator.userAgent)) return false;
+  if (window.isSecureContext) return false;
+  return /Android/i.test(navigator.userAgent) || isAppleMobile();
+}
+
+/** Where to get the app on this device. */
+export function nativeAppLink(): { href: string; label: string } {
+  return isAppleMobile()
+    ? { href: IOS_APP_HELP, label: "Get the Vifug app for iPhone and iPad" }
+    : { href: ANDROID_APP_URL, label: "Get the Vifug app for Android" };
+}

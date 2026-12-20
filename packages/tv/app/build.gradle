@@ -17,7 +17,7 @@ android {
         targetSdkVersion 35
         versionCode tvVersionCode
         versionName tvVersion
-        buildConfigField "String", "UPDATE_REPO", "\"abahvictor360-sketch/vifug-lyrics\""
+        buildConfigField "String", "UPDATE_REPO", "\"Letvicdoit/vifug-lyrics\""
     }
 
     buildFeatures {

@@ -2,7 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Monitor, Pin, PinOff, X, Copy, Check, ExternalLink } from "lucide-react";
 import type { StageDisplayPayload, StagePart } from "../lib/stage-display";
 import { StageView } from "./stage-view";
+import { useSettings } from "../hooks/use-settings";
+import { useThemes } from "../hooks/use-songs";
+import { themeToLive } from "../lib/live-bus";
 import { VButton } from "./bits";
+import { useT } from "../lib/i18n";
 
 /**
  * A look at the stage monitor without walking onto the platform.
@@ -37,6 +41,14 @@ export function StagePeek({
   /** Whatever the monitor is set to leave out, this leaves out too. */
   parts?: Partial<Record<StagePart, boolean>> | null;
 }) {
+  const tr = useT();
+  // The stage display's own theme, so this thumbnail matches the monitor.
+  const stageThemeId = useSettings().data?.stageThemeId;
+  const themes = useThemes().data;
+  const stageTheme = useMemo(() => {
+    const row = stageThemeId ? themes?.find((t) => t.id === stageThemeId) : null;
+    return row ? themeToLive(row as unknown as Record<string, unknown>) : null;
+  }, [stageThemeId, themes]);
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -116,7 +128,7 @@ export function StagePeek({
     <div className="relative" ref={ref}>
       <VButton variant="ghost" size="sm" onClick={() => setOpen((v) => !v)} title="What the stage monitor is showing">
         <Monitor className="h-4 w-4" />
-        Stage
+        {tr("Stage")}
         <span
           className={`ml-0.5 h-1.5 w-1.5 rounded-full ${
             liveNow ? "bg-[var(--v-ok)]" : "bg-[var(--v-text-faint)]"
@@ -158,7 +170,7 @@ export function StagePeek({
 
           {/* The picture itself, at the size the real screen draws it. */}
           <div className="relative aspect-video w-full overflow-hidden rounded-md border border-[var(--v-border)] bg-black">
-            <StageView state={payload} clock={clock} scale parts={parts} />
+            <StageView state={payload} clock={clock} scale parts={parts} theme={stageTheme} />
           </div>
 
           <p className="mt-2 px-1 text-[11px] text-[var(--v-text-faint)]">
