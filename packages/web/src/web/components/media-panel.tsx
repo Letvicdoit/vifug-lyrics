@@ -360,11 +360,25 @@ export function MediaPanel({
 
                   {currentCapture.overlayMode === "lower_third" && (
                     <>
+                      <label className="flex items-start gap-2 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] px-2.5 py-2 text-[12px]">
+                        <input
+                          type="checkbox"
+                          className="mt-0.5"
+                          checked={currentCapture.overlayFit !== false}
+                          onChange={(e) => updateCapture({ overlayFit: e.target.checked })}
+                        />
+                        <span>
+                          <b className="font-semibold">Fit text to the band</b>
+                          <span className="block text-[11px] text-[var(--v-text-faint)]">
+                            Lyrics in two even lines; a verse in up to three, under its reference in yellow. Sized for you, never wrapped.
+                          </span>
+                        </span>
+                      </label>
                       <OverlaySlider
                         label="Band height"
                         min={10}
                         max={80}
-                        value={currentCapture.overlayHeightPct ?? 32}
+                        value={currentCapture.overlayHeightPct ?? (currentCapture.overlayFit !== false ? 24 : 32)}
                         onChange={(v) => updateCapture({ overlayHeightPct: v })}
                       />
                       <OverlaySlider
@@ -403,7 +417,7 @@ export function MediaPanel({
                               Background color
                               <input
                                 type="color"
-                                value={currentCapture.overlayBgColor ?? "#0a0a0c"}
+                                value={currentCapture.overlayBgColor ?? (currentCapture.overlayFit !== false ? "#0b2a9c" : "#0a0a0c")}
                                 onChange={(e) => updateCapture({ overlayBgColor: e.target.value, overlayBgImage: null })}
                                 className="h-6 w-8 cursor-pointer rounded border border-[var(--v-border)] bg-transparent p-0"
                               />

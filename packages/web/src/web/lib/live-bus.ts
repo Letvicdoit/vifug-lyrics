@@ -383,6 +383,13 @@ export type LiveCapture = {
   overlayBgColor?: string;
   /** overlay + lower_third: band backdrop image (a media library url) instead of a flat color. */
   overlayBgImage?: string | null;
+  /**
+   * overlay + lower_third: the words sized to fit the band by themselves -
+   * lyrics in two even lines, a verse in up to three under a yellow
+   * reference - on a blue band unless another background is chosen.
+   * undefined = on. false = the band draws the slide as the theme does.
+   */
+  overlayFit?: boolean;
   /** overlay + lower_third: where the text sits within the band. undefined = bottom/center. */
   overlayTextVerticalPos?: "top" | "center" | "bottom";
   overlayTextAlign?: "left" | "center" | "right";

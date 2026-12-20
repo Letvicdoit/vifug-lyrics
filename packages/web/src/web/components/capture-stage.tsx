@@ -1,6 +1,8 @@
 import { useId } from "react";
 import { cardBoxes, cornerLayout, cornerVideoShape, isLight, logo2BoxOf, logoBoxOf, pipBoxesOf, pipIsFree, tagBoxOf } from "./side-by-side-style";
 import { SlideRender } from "./slide-render";
+import { FitLines, type FitRow } from "./fit-lines";
+import { balanceLines, rowsFor } from "../lib/balance-lines";
 import { CaptureView } from "./capture";
 import { withThemeLook, type LiveState, type LiveCapture } from "../lib/live-bus";
 import { shapeRatio } from "../lib/capture-shape";
@@ -315,7 +317,7 @@ function CaptureStageBody({
       <div style={{ position: "absolute", inset: 0 }}>
         <ShapedVideo capture={capture} av={av} />
         {overlayMode === "lower_third" ? (
-          <LowerThirdBand capture={capture}>
+          <LowerThirdBand capture={capture} empty={state.status !== "live" || !state.sourceLines.some((l) => l.trim())}>
             {/*
              * The band is its own sized box, not the viewport - so the slide
              * inside it always renders in container-relative (cqw/cqh) mode,
@@ -736,6 +738,7 @@ function localReference(label: string, manifest: BibleManifest | undefined, code
 function BandWords({ capture, state: given, playAudio }: { capture: NonNullable<LiveCapture>; state: LiveState; playAudio?: boolean }) {
   const state = useBandTranslation(given, capture.overlayBibleVersion);
   const noBar = capture.overlayBgEnabled === false;
+  if (capture.overlayFit !== false) return <FittedBandWords capture={capture} state={state} noBar={noBar} />;
   // No backdrop bar behind the words - so they need a heavy black shadow/
   // outline of their own to read over live video, regardless of whatever
   // outline the operator has set for ordinary slides.
@@ -803,18 +806,68 @@ function BandWords({ capture, state: given, playAudio }: { capture: NonNullable<
   );
 }
 
+/** The yellow a verse's reference is drawn in on the band. */
+export const BAND_REF_COLOR = "#f4c025";
+/** The band's own background when none has been chosen: the app's blue. */
+export const BAND_DEFAULT_IMAGE = "/backgrounds/blue-halftone.jpg";
+export const BAND_DEFAULT_COLOR = "#0b2a9c";
+
+/** The rows a lower third shows for a slide, before they are sized to fit. */
+export function bandRows(state: Pick<LiveState, "kind" | "sourceLines" | "translationLines" | "sectionLabel" | "songTitle">, refPos: "top" | "bottom" | "hide" | null | undefined): FitRow[] {
+  const text = state.sourceLines.join(" ").replace(/\s+/g, " ").trim();
+  if (!text) return [];
+  if (state.kind === "bible") {
+    // A verse: up to three even rows in white, its reference in yellow.
+    const verse = balanceLines(text, rowsFor(text, 3)).map<FitRow>((t) => ({ text: t }));
+    const ref = state.sectionLabel.trim();
+    if (!ref || refPos === "hide") return verse;
+    const refRow: FitRow = { text: ref, scale: 0.62, color: BAND_REF_COLOR, weight: 800 };
+    return refPos === "bottom" ? [...verse.map((v, i) => (i === verse.length - 1 ? { ...v, gapAfter: 0.12 } : v)), refRow] : [{ ...refRow, gapAfter: 0.12 }, ...verse];
+  }
+  // Lyrics: two lines and nothing above them. Two short lines stay as
+  // written; anything else is evened out into two.
+  const lines = state.sourceLines.map((l) => l.trim()).filter(Boolean);
+  const two = lines.length === 2 && lines.every((l) => l.length <= 42) ? lines : lines.length === 1 && lines[0]!.length <= 30 ? lines : balanceLines(text, 2);
+  const rows: FitRow[] = two.map((t) => ({ text: t }));
+  const tr = state.translationLines.join(" ").replace(/\s+/g, " ").trim();
+  if (tr) {
+    rows[rows.length - 1] = { ...rows[rows.length - 1]!, gapAfter: 0.1 };
+    for (const t of balanceLines(tr, tr.length > 30 ? 2 : 1)) rows.push({ text: t, scale: 0.7, color: "rgba(255,255,255,0.82)", weight: 600 });
+  }
+  return rows;
+}
+
+/** The band's words, sized to fit it, in even rows that never wrap. */
+function FittedBandWords({ capture, state, noBar }: { capture: NonNullable<LiveCapture>; state: LiveState; noBar: boolean }) {
+  if (state.status !== "live") return null;
+  const rows = bandRows(state, capture.overlayRefPos ?? "top");
+  if (!rows.length) return null;
+  return (
+    <div style={{ position: "absolute", inset: "6% 2%" }}>
+      <FitLines rows={rows} align={capture.overlayTextAlign ?? "center"} fontFamily={state.theme.fontFamily || undefined} shadow={noBar} />
+    </div>
+  );
+}
+
 function LowerThirdBand({
   capture,
   children,
+  empty = false,
 }: {
   capture: NonNullable<LiveCapture>;
   children: React.ReactNode;
+  /** Nothing to show: a fitted band is not drawn as an empty bar. */
+  empty?: boolean;
 }) {
-  const heightPct = Math.min(100, Math.max(10, capture.overlayHeightPct ?? 32));
+  const fit = capture.overlayFit !== false;
+  // Fitted text needs less room: a slimmer band by default.
+  const heightPct = Math.min(100, Math.max(10, capture.overlayHeightPct ?? (fit ? 24 : 32)));
   const widthPct = Math.min(100, Math.max(20, capture.overlayWidthPct ?? 100));
   // May be a browser-held file rather than a URL; resolve it like any other.
-  const bgImage = useMediaUrl(capture.overlayBgImage);
-  const bgEnabled = capture.overlayBgEnabled ?? true;
+  // Nothing chosen at all: the app's blue, when the text is fitted.
+  const unchosen = capture.overlayBgImage === undefined && !capture.overlayBgColor;
+  const bgImage = useMediaUrl(fit && unchosen ? BAND_DEFAULT_IMAGE : capture.overlayBgImage);
+  const bgEnabled = (capture.overlayBgEnabled ?? true) && !(fit && empty);
 
   // Dragged somewhere in the theme designer, or centred along the bottom.
   const pos = capture.overlayBandPos;
@@ -832,8 +885,8 @@ function LowerThirdBand({
         background: !bgEnabled
           ? "transparent"
           : bgImage
-            ? `center / cover no-repeat url(${bgImage})`
-            : (capture.overlayBgColor ?? "#0a0a0c"),
+            ? `center / cover no-repeat url(${bgImage}) ${capture.overlayBgColor ?? (fit ? BAND_DEFAULT_COLOR : "#0a0a0c")}`
+            : (capture.overlayBgColor ?? (fit ? BAND_DEFAULT_COLOR : "#0a0a0c")),
         containerType: "size",
       }}
     >
