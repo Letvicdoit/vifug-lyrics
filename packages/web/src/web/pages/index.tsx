@@ -2646,7 +2646,7 @@ function TopBar({
     <header className="v-glass relative z-40 flex h-12 shrink-0 items-center gap-3 border-b px-4">
       <div className="flex shrink-0 items-center gap-2">
         <div className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-[var(--v-accent)] to-[var(--v-accent-2)] text-black shadow-[0_2px_10px_var(--v-accent-glow)]">
-          <Music4 className="h-4 w-4" />
+          <MonitorPlay className="h-4 w-4" />
         </div>
         <span className="hidden font-display text-sm font-bold tracking-tight lg:inline">Vifug</span>
       </div>

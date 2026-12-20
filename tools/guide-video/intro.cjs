@@ -10,7 +10,7 @@ const html = `<html><body style="margin:0;width:1280px;height:720px;overflow:hid
 <div id="glow" style="position:absolute;inset:0;background:radial-gradient(520px 340px at 50% 48%,rgba(163,230,53,.22),transparent 70%)"></div>
 <div id="row" style="position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:28px">
   <div id="mark" style="width:132px;height:132px;border-radius:34px;background:linear-gradient(150deg,#a3e635,#7cc00a);display:grid;place-items:center;box-shadow:0 12px 50px rgba(163,230,53,.38)">
-    <svg width="76" height="76" viewBox="0 0 24 24" fill="none" stroke="#080a0f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><path d="m9 9 12-2"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    <svg width="76" height="76" viewBox="0 0 24 24" fill="none" stroke="#080a0f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/><path d="M10 8v4l3-2z"/></svg>
   </div>
   <div id="word" style="font-weight:800;font-size:112px;letter-spacing:-.03em;color:#eef1f6">Vifug</div>
 </div>
