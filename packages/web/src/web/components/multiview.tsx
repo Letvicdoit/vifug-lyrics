@@ -579,10 +579,26 @@ export function Multiview({ onExit, exitLabel = "Close", onTake }: { onExit?: ()
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "SELECT" || t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
       const combo = comboFromEvent(e);
-      if (!combo || !shortcuts.mviewLayout.includes(combo)) return;
+      if (!combo) return;
+      if (shortcuts.mviewLayout.includes(combo)) {
+        e.preventDefault();
+        const order: MultiviewLayout[] = ["4", "8", "16"];
+        setLayout(order[(order.indexOf(layoutRef.current) + 1) % order.length]!);
+        return;
+      }
+      // Next / previous view: each one on its own in turn, then back to all of them.
+      const dir = shortcuts.mviewNext.includes(combo) ? 1 : shortcuts.mviewPrev.includes(combo) ? -1 : 0;
+      if (!dir) return;
       e.preventDefault();
-      const order: MultiviewLayout[] = ["4", "8", "16"];
-      setLayout(order[(order.indexOf(layoutRef.current) + 1) % order.length]!);
+      const l = layoutRef.current;
+      const n = l === "4" ? 4 : l === "16" ? 16 : 8;
+      // The 8 layout's fixed Preview and Program (-1, -2) come first.
+      const order: number[] = [...(l === "8" ? [-1, -2] : []), ...Array.from({ length: n }, (_, i) => i)];
+      setSolo((cur) => {
+        if (cur === null) return dir > 0 ? order[0]! : order[order.length - 1]!;
+        const at = order.indexOf(cur) + dir;
+        return at < 0 || at >= order.length ? null : order[at]!;
+      });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

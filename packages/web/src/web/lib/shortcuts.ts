@@ -8,7 +8,7 @@
  * keypress is a set lookup rather than per-modifier comparison.
  */
 
-export type ShortcutAction = "next" | "prev" | "goLive" | "blank" | "clear" | "projector" | "record" | "take" | "mviewLayout";
+export type ShortcutAction = "next" | "prev" | "goLive" | "blank" | "clear" | "projector" | "record" | "take" | "mviewLayout" | "mviewNext" | "mviewPrev";
 
 export const SHORTCUT_ACTIONS: { id: ShortcutAction; label: string; hint: string }[] = [
   { id: "next", label: "Next slide", hint: "Advance the service" },
@@ -19,6 +19,8 @@ export const SHORTCUT_ACTIONS: { id: ShortcutAction; label: string; hint: string
   { id: "projector", label: "Toggle projector", hint: "Open or close the output window" },
   { id: "record", label: "Start / stop recording", hint: "Record the live output to a video file" },
   { id: "take", label: "Multiview: take Preview to Program", hint: "In the multiview, send what is cued to the screen" },
+  { id: "mviewNext", label: "Multiview: next view", hint: "In the multiview, show the next view on its own; after the last, back to all views" },
+  { id: "mviewPrev", label: "Multiview: previous view", hint: "In the multiview, show the previous view on its own" },
   { id: "mviewLayout", label: "Multiview: switch layout", hint: "In the multiview, step through the 4, 8 and 16 view layouts" },
 ];
 
@@ -44,6 +46,8 @@ export const DEFAULT_SHORTCUTS: Record<ShortcutAction, string[]> = {
   take: ["T"],
   // Also only in a multiview.
   mviewLayout: ["L"],
+  mviewNext: ["]"],
+  mviewPrev: ["["],
 };
 
 /** Space arrives as " " - give it a name so it survives storage and display. */

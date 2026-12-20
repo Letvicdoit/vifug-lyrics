@@ -1247,7 +1247,7 @@ export default function OperatorPage() {
       // "Take" belongs to the multiview; with none open the key stays a plain key.
       if (action === "take" && !multiviewOpen) return;
       // Switching the multiview's layout is done by the multiview itself.
-      if (action === "mviewLayout") return;
+      if (action === "mviewLayout" || action === "mviewNext" || action === "mviewPrev") return;
       e.preventDefault();
       if (action === "next") advanceNext();
       else if (action === "prev") advancePrev();
