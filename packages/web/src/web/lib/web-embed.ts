@@ -8,6 +8,8 @@
  * (many do) - that cannot be detected from here, so the card says so.
  */
 
+import { isVifugLiveUrl } from "./vifug-share";
+
 export const WEB_PREFIX = "web:";
 export const isWebSource = (id: string) => id.startsWith(WEB_PREFIX);
 
@@ -20,7 +22,7 @@ export function parseWebSource(id: string): { url: string; muted: boolean } {
   return { muted: rest.startsWith("m:"), url: decodeURIComponent(rest.slice(2)) };
 }
 
-export type EmbedKind = "youtube" | "facebook" | "vimeo" | "page";
+export type EmbedKind = "youtube" | "facebook" | "vimeo" | "vifug" | "page";
 export type Embed = { kind: EmbedKind; src: string };
 
 const YT_ID = /^[\w-]{11}$/;
@@ -97,6 +99,9 @@ export function embedFor(raw: string, muted: boolean): Embed | { error: string }
     const id = u.pathname.split("/").filter(Boolean).find((p) => /^\d+$/.test(p));
     if (id) return { kind: "vimeo", src: `https://player.vimeo.com/video/${id}?autoplay=1&muted=${mute}&title=0&byline=0&portrait=0&controls=0` };
   }
+
+  // Another Vifug's live screen: shown as it is, and not clicked into.
+  if (isVifugLiveUrl(u)) return { kind: "vifug", src: u.toString() };
 
   return { kind: "page", src: u.toString() };
 }
