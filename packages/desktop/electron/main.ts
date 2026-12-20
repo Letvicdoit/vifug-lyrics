@@ -1487,6 +1487,15 @@ process.on("unhandledRejection", (err) => {
 // with sound, without anyone clicking inside that window.
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 
+// Phone as microphone / phone camera: let WebRTC offer this computer's real
+// network address. Chromium otherwise hides it behind a random ".local" name
+// unless the page has used its own microphone, which the desktop app never
+// does when the phone IS the microphone - and phones (and many Windows
+// networks) cannot resolve those names, so the phone found Vifug but the
+// connection never came up. The browser version worked only because a page on
+// app.vifug.com usually has microphone permission, which lifts the hiding.
+app.commandLine.appendSwitch("disable-features", "WebRtcHideLocalIpsWithMdns");
+
 // What this launch is for travels with the lock, so a running Vifug knows to
 // open VLyrics, VTheme or Vlume when one of those add-ons is started.
 const gotTheLock = app.requestSingleInstanceLock({ addon: addonWanted(process.argv) ?? BUILT_AS });

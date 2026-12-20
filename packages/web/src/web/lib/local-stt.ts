@@ -28,6 +28,8 @@ export type WhisperModelInfo = {
   /** English only, or every language Whisper knows. */
   multilingual: boolean;
   blurb: string;
+  /** The one to pick if unsure; shown with a badge and used when nothing is chosen. */
+  recommended?: boolean;
 };
 
 /**
@@ -57,7 +59,7 @@ export const WHISPER_MODELS: WhisperModelInfo[] = [
     label: "Base (English)",
     size: "~80 MB",
     multilingual: false,
-    blurb: "A clear step up for not much more waiting. A good default.",
+    blurb: "A clear step up from Tiny for not much more waiting. Best choice for an older or slower laptop.",
   },
   {
     id: "Xenova/whisper-base",
@@ -71,7 +73,8 @@ export const WHISPER_MODELS: WhisperModelInfo[] = [
     label: "Small (English)",
     size: "~250 MB",
     multilingual: false,
-    blurb: "Noticeably better with names and numbers. Wants a recent machine.",
+    blurb: "Recommended. Best balance of accuracy and speed for a church laptop: noticeably better with names, numbers and Bible books, and still keeps up with the preacher on a recent machine.",
+    recommended: true,
   },
   {
     id: "Xenova/whisper-small",
@@ -86,11 +89,11 @@ export const WHISPER_MODELS: WhisperModelInfo[] = [
     size: "~800 MB",
     multilingual: true,
     blurb:
-      "The accurate one, and the slow one. It needs a graphics card the app can reach; on CPU it will fall a sentence or more behind the preacher. Try Base first.",
+      "The accurate one, and the slow one. It needs a graphics card the app can reach; on CPU it will fall a sentence or more behind the preacher. Try Small first.",
   },
 ];
 
-export const DEFAULT_WHISPER_MODEL: WhisperModelId = "Xenova/whisper-base.en";
+export const DEFAULT_WHISPER_MODEL: WhisperModelId = "Xenova/whisper-small.en";
 
 export function whisperModel(id: string | null | undefined): WhisperModelInfo {
   return WHISPER_MODELS.find((m) => m.id === id) ?? WHISPER_MODELS.find((m) => m.id === DEFAULT_WHISPER_MODEL)!;

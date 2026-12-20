@@ -23,7 +23,7 @@ import { Multiview } from "../components/multiview";
 import { MultiviewMenuItems } from "../components/multiview-menu";
 import { SendToMultiview } from "../components/send-to-multiview";
 import { previewLabel } from "../lib/multiview-send";
-import { publishPreview } from "../lib/preview-bus";
+import { publishPreview, subscribeTake, subscribeSide } from "../lib/preview-bus";
 import { usePictureInPicture } from "../hooks/use-pip";
 import { SongEditor } from "../components/song-editor";
 import { ImportModal } from "../components/import-modal";
@@ -35,7 +35,8 @@ import { MediaLibrary } from "../components/media-library";
 import { WelcomeDialog } from "../components/welcome-dialog";
 import { appModeOf } from "../lib/app-mode";
 import { MediaPanel } from "../components/media-panel";
-import { MicPicker } from "../components/mic-picker";
+import { MicPicker, type PhoneMicChoice } from "../components/mic-picker";
+import { newPhoneMicRoom } from "../lib/phone-mic";
 import { matchAction, resolveShortcuts, formatCombo } from "../lib/shortcuts";
 import { CapturePicker } from "../components/capture";
 import { CaptureStage } from "../components/capture-stage";
@@ -933,6 +934,9 @@ export default function OperatorPage() {
   const sendLiveRef = useRef(sendLive);
   sendLiveRef.current = sendLive;
 
+  // TAKE pressed in a multiview window: the same as this window's GO LIVE.
+  useEffect(() => subscribeTake(() => sendLiveRef.current()), []);
+
   // Guards the first-run welcome dialog against answering itself before an
   // operator could have possibly read and clicked it - a real click always
   // takes a real human at least this long, so anything faster is a bug
@@ -1241,10 +1245,14 @@ export default function OperatorPage() {
       }
       const action = matchAction(e, shortcutMap);
       if (!action) return;
+      // "Take" belongs to the multiview; with none open the key stays a plain key.
+      if (action === "take" && !multiviewOpen) return;
+      // Switching the multiview's layout is done by the multiview itself.
+      if (action === "mviewLayout" || action === "mviewNext" || action === "mviewPrev") return;
       e.preventDefault();
       if (action === "next") advanceNext();
       else if (action === "prev") advancePrev();
-      else if (action === "goLive") sendLive();
+      else if (action === "goLive" || action === "take") sendLive();
       else if (action === "blank") stage.blank();
       else if (action === "clear") stage.clear();
       else if (action === "projector") projector.toggle();
@@ -1283,6 +1291,10 @@ export default function OperatorPage() {
     if (!settings) return;
     updateSettings.mutate({ ...settings, ...patch });
   };
+  // Preview / Program chosen in a multiview: the same side becomes the active one here.
+  const patchSettingsRef = useRef(patchSettings);
+  patchSettingsRef.current = patchSettings;
+  useEffect(() => subscribeSide((side) => patchSettingsRef.current({ advanceGoesLive: side === "live" })), []);
 
   // --- Service plan cueing: load an item into the correct tab, ready to send ---
   const cueSong = useCallback((songId: string) => {
@@ -2034,6 +2046,36 @@ export default function OperatorPage() {
         wanted: a status line under the live preview, the right-click
         menu on either preview, the View menu, and the shortcut. */}
 
+    {/* A verse the preacher quoted without saying where it is: ask, never assume. */}
+    {autoFollow.suggestion && (
+      <div
+        role="alertdialog"
+        aria-label="Put this verse on screen?"
+        className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 shadow-xl"
+      >
+        <div className="text-sm">
+          <div className="text-xs text-muted-foreground">
+            {autoFollow.suggestion.why === "quoted" ? "The preacher quoted a verse" : "That sounded like a verse"}
+          </div>
+          <div className="font-medium">Put {autoFollow.suggestion.query.replace(/\b\w/g, (c) => c.toUpperCase())} on screen?</div>
+        </div>
+        <button
+          type="button"
+          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
+          onClick={() => autoFollow.acceptSuggestion()}
+        >
+          Yes
+        </button>
+        <button
+          type="button"
+          className="rounded-md border border-border px-3 py-1.5 text-sm"
+          onClick={() => autoFollow.dismissSuggestion()}
+        >
+          No
+        </button>
+      </div>
+    )}
+
     {/* AI auto-follow */}
     <AutoFollowPanel
       enabled={autoFollowOn}
@@ -2067,7 +2109,7 @@ export default function OperatorPage() {
 
     {/* Stream / OBS browser source */}
     <TimerPanel settings={settings} patchSettings={patchSettings} onOpenSettings={() => { setSettingsSection("timer"); setSettingsOpen(true); }} />
-    <StreamPanel settings={settings} patchSettings={patchSettings} />
+    <StreamPanel settings={settings} patchSettings={patchSettings} phoneConnected={phoneMic.connected} />
     </>
   );
 
@@ -2390,7 +2432,7 @@ export default function OperatorPage() {
           pip.pipWindow.document.body,
         )}
 
-      {multiviewOpen && <Multiview onExit={() => setMultiviewOpen(false)} exitLabel="Back to controls" />}
+      {multiviewOpen && <Multiview onExit={() => setMultiviewOpen(false)} exitLabel="Back to controls" onTake={sendLive} />}
 
       {fullScreenOutput && (
         <LiveOutput
@@ -2605,7 +2647,7 @@ function TopBar({
     <header className="v-glass relative z-40 flex h-12 shrink-0 items-center gap-3 border-b px-4">
       <div className="flex shrink-0 items-center gap-2">
         <div className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-[var(--v-accent)] to-[var(--v-accent-2)] text-black shadow-[0_2px_10px_var(--v-accent-glow)]">
-          <Music4 className="h-4 w-4" />
+          <MonitorPlay className="h-4 w-4" />
         </div>
         <span className="hidden font-display text-sm font-bold tracking-tight lg:inline">Vifug</span>
       </div>
@@ -3815,7 +3857,9 @@ function TimerPanel({
 function StreamPanel({
   settings,
   patchSettings,
+  phoneConnected = false,
 }: {
+  phoneConnected?: boolean;
   settings: AppSettings | undefined;
   patchSettings: (patch: Partial<AppSettings>) => void;
 }) {
@@ -3877,7 +3921,21 @@ function StreamPanel({
             deviceLabel={settings?.audio?.inputLabel ?? null}
             muted={settings?.audio?.muted ?? false}
             noiseSuppression={settings?.audio?.noiseSuppression ?? true}
-            onChangeDevice={(dev) => setAudio({ inputDeviceId: dev?.deviceId ?? null, inputLabel: dev?.label ?? null })}
+            onChangeDevice={(dev) =>
+              patchSettings({
+                autoFollowPhoneMic: false,
+                audio: { ...settings?.audio, inputDeviceId: dev?.deviceId ?? null, inputLabel: dev?.label ?? null },
+              })
+            }
+            phone={{
+              selected: settings?.autoFollowPhoneMic ?? false,
+              connected: phoneConnected,
+              onSelect: () =>
+                patchSettings({
+                  autoFollowPhoneMic: true,
+                  autoFollowPhoneMicRoom: settings?.autoFollowPhoneMicRoom ?? newPhoneMicRoom(),
+                }),
+            }}
             onToggleMute={() => setAudio({ muted: !(settings?.audio?.muted ?? false) })}
             onToggleNoiseSuppression={(v) => setAudio({ noiseSuppression: v })}
           />
@@ -3911,7 +3969,9 @@ function MicChannel({
   onChangeDevice,
   onToggleMute,
   onToggleNoiseSuppression,
+  phone,
 }: {
+  phone?: PhoneMicChoice;
   deviceId: string | null;
   deviceLabel: string | null;
   muted: boolean;
@@ -3990,6 +4050,7 @@ function MicChannel({
           onChange={onChangeDevice}
           noiseSuppression={noiseSuppression}
           onNoiseSuppressionChange={onToggleNoiseSuppression}
+          phone={phone}
         />
       </div>
       {muted && <p className="mt-1.5 text-[11px] text-[var(--v-live)]">Muted - Auto-Follow is not listening.</p>}
