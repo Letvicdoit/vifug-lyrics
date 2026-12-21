@@ -150,7 +150,7 @@
   .btn:active { transform: scale(.97); }
   .btn:focus-visible { outline: 2px solid var(--live); outline-offset: 3px; }
   .btn-live { background: var(--live); border-color: var(--live); color: #0a0f04; font-weight: 700; }
-  .btn-live:hover { background: #b6f14a; box-shadow: 0 10px 30px var(--halo); }
+  .btn-live:hover { background: #33ecd6; box-shadow: 0 10px 30px var(--halo); }
   .btn-lg { padding: 15px 26px; font-size: 15px; border-radius: 14px; }
   /* Solid marks (the OS logos) paint with fill; the stroked download
      glyph sets fill="none" on the element, which wins over this. */
@@ -289,7 +289,7 @@
   .cform-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .cform-note { font-size: 13px; color: var(--faint); }
   .cform-msg { margin-top: 16px; padding: 13px 16px; border-radius: 12px; font-size: 14px; display: none; }
-  .cform-msg.ok { display: block; background: rgba(0,229,204,.10); border: 1px solid rgba(0,229,204,.35); color: #d4f58a; }
+  .cform-msg.ok { display: block; background: rgba(0,229,204,.10); border: 1px solid rgba(0,229,204,.35); color: #9ff5ea; }
   .cform-msg.bad { display: block; background: rgba(244,183,64,.10); border: 1px solid rgba(244,183,64,.35); color: #f6cf85; }
 
   /* ---------- support ---------- */
@@ -511,7 +511,7 @@
     border: 1px solid var(--line); background: var(--raise); color: var(--paper); transition: border-color .15s, background .15s; }
   .give-chip:hover { border-color: #33405e; }
   .give-chip:focus-visible { outline: 2px solid var(--live); outline-offset: 2px; }
-  .give-chip[aria-pressed="true"] { border-color: var(--live); background: rgba(0,229,204,.10); color: #d4f58a; }
+  .give-chip[aria-pressed="true"] { border-color: var(--live); background: rgba(0,229,204,.10); color: #9ff5ea; }
   .give-custom { position: relative; }
   .give-custom span.sym { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 15px; pointer-events: none; }
   .field .give-custom input { padding-left: 50px; }
@@ -521,7 +521,7 @@
   .give-soon svg { width: 17px; height: 17px; flex: 0 0 17px; color: var(--faint); fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .give [hidden] { display: none !important; }
   .give .cform-msg:not(:empty) { display: block; background: var(--sanctuary); border: 1px solid var(--line); color: var(--dim); }
-  .give .cform-msg.ok { background: rgba(0,229,204,.10); border-color: rgba(0,229,204,.35); color: #d4f58a; }
+  .give .cform-msg.ok { background: rgba(0,229,204,.10); border-color: rgba(0,229,204,.35); color: #9ff5ea; }
   .give .cform-msg.bad { background: rgba(244,183,64,.10); border-color: rgba(244,183,64,.35); color: #f6cf85; }
   .give-or { text-align: center; color: var(--faint); font-size: 13px; margin-top: 30px; }
 </style>
