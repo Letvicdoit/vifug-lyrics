@@ -2305,7 +2305,7 @@ function BibleSection({
           <ColorField
             label="Reference color"
             value={bt?.referenceColor ?? null}
-            fallback="#a3e635"
+            fallback="#f4c025"
             onChange={(v) => patchSettings({ bibleTheme: { ...(bt ?? {}), referenceColor: v } })}
           />
           <ColorField

@@ -89,7 +89,7 @@ function useClock() {
 const PickerContext = createContext<ReactNode>(null);
 
 const TONES = {
-  preview: { border: "#22c55e", label: "#22c55e" },
+  preview: { border: "#00e39a", label: "#00e39a" },
   program: { border: "#ef4444", label: "#ef4444" },
   plain: { border: "rgba(255,255,255,0.18)", label: "rgba(255,255,255,0.85)" },
 } as const;

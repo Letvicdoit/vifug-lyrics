@@ -67,7 +67,7 @@ export function VuMeter({ level, idle }: { level: number; idle?: boolean }) {
 
   // Green to about two thirds, amber to the last sixth, red at the top -
   // the proportions a desk uses, so the colours mean what people expect.
-  const scale = "linear-gradient(to right, #22c55e 0%, #22c55e 62%, #eab308 62%, #eab308 84%, #ef4444 84%)";
+  const scale = "linear-gradient(to right, #00e39a 0%, #00e39a 62%, #eab308 62%, #eab308 84%, #ef4444 84%)";
   return (
     <div className="relative h-2.5 w-full overflow-hidden rounded-[3px] bg-[var(--v-surface-3)]">
       {/* The dimmed scale: always there, so the headroom is visible even in
@@ -112,7 +112,7 @@ export function VButton({
       "bg-gradient-to-b from-[var(--v-accent)] to-[var(--v-accent-2)] text-black font-semibold shadow-[0_2px_12px_var(--v-accent-glow)] hover:brightness-110",
     danger:
       "bg-gradient-to-b from-[var(--v-live)] to-[var(--v-live-2)] text-white font-semibold shadow-[0_2px_12px_var(--v-live-glow)] hover:brightness-110",
-    ok: "bg-[var(--v-ok)] text-black hover:brightness-110 font-semibold shadow-[0_2px_10px_rgba(47,213,117,0.3)]",
+    ok: "bg-[var(--v-ok)] text-black hover:brightness-110 font-semibold shadow-[0_2px_10px_rgba(0,227,154,0.32)]",
     ghost: "bg-transparent text-[var(--v-text-dim)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-text)]",
     subtle:
       "bg-[var(--v-surface-2)] text-[var(--v-text)] hover:bg-[var(--v-surface-3)] hover:border-[var(--v-text-faint)] border border-[var(--v-border)]",
