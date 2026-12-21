@@ -7,6 +7,9 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.58.9] — 2026-12-21
+
+- Tablet 2.16.3: the new logo as the tablet and phone app icon and splash screen, and the new colour.
 - CHANGED: **a new Vifug logo and colour.** The aqua-and-cyan "V" is now the icon of the desktop app (Windows, Mac, Linux), the tablet and phone app, the browser app and the website, and sits in the app's header, the welcome screen and Settings → About. The app and the website use the logo's aqua in place of the old lime green for buttons, highlights and links. The add-on apps keep their own icons.
 
 ## [1.58.8] — 2026-12-21
