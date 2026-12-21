@@ -25,7 +25,7 @@
     },
     "packages/desktop": {
       "name": "vifug-lyrics-desktop",
-      "version": "1.58.8",
+      "version": "1.58.9",
       "dependencies": {
         "@libsql/darwin-arm64": "0.5.29",
         "@libsql/darwin-x64": "0.5.29",
@@ -78,7 +78,7 @@
     },
     "packages/tablet": {
       "name": "@vifug/tablet",
-      "version": "2.16.2",
+      "version": "2.16.3",
       "dependencies": {
         "@capacitor/android": "^9.0.0",
         "@capacitor/browser": "^9.0.0",
