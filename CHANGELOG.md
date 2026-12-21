@@ -9,6 +9,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [1.58.10] — 2026-12-21
 
+- Tablet 2.16.4: everything below, plus this fix.
+- FIXED: **"Vifug could not draw this screen" (React error #185) on the tablet app.** Every echo of the live slide from the tablet's built-in server reached the screen as a new state even when nothing had changed, and a screen that answered by sending the slide again went round until it gave up. A frame that shows exactly what is already on screen is now ignored, so that loop ends after one turn. Crash reports also keep a longer trace, so a report names the part of Vifug that caused it.
 - CHANGED: **pasted lyrics follow your lines per slide.** Paste a whole song into the song editor and it is split into boxes of exactly the number of lines you set (2 lines gives boxes of 2 lines), one box for each slide. Lines too long for one row are broken at a natural point first; headings such as "Chorus" are kept.
 - CHANGED: **bigger, bolder Bible verses on the lower third.** The verse runs the full width of the band in heavy type, the band is a little taller by default (30%), and the reference above it stays yellow.
 - CHANGED: **long Bible passages fit the lower third.** A passage gets more rows (up to six) instead of longer ones, and the band grows taller to hold them, so a long reading stays large enough to read.

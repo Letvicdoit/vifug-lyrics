@@ -21,6 +21,39 @@ import { MAIN_SCREEN, serverChannel } from "../lib/screens";
  * missed broadcast self-heals within one round trip instead of staying wrong
  * until the next unrelated change happens to publish again.
  */
+/** Fields that number or label a frame rather than say what is on screen. */
+const FRAME_FIELDS = new Set(["rev", "srev", "origin"]);
+/** What a frame shows, written the same way whichever path it came by. */
+function contentKey(s: LiveState): string {
+  const whole = { ...IDLE_STATE, ...s, theme: { ...DEFAULT_THEME, ...(s.theme ?? {}) } };
+  return JSON.stringify(whole, (k, v) => {
+    if (FRAME_FIELDS.has(k)) return undefined;
+    // Keys in one order, so a frame and its echo from the server compare equal.
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      return Object.fromEntries(Object.keys(v).sort().map((key) => [key, (v as Record<string, unknown>)[key]]));
+    }
+    return v;
+  });
+}
+
+/**
+ * The state to keep: the one already held when the new frame shows exactly
+ * the same thing.
+ *
+ * Every publish hands out a fresh object, and so does every echo of it from
+ * the server. Handing React an object it has not seen re-renders everything
+ * that reads the live state, even when nothing on screen changed - and any
+ * effect that publishes in answer to that render then goes round again. On
+ * the tablet app, where the server runs in the same page and its echo comes
+ * straight back, that went round until React gave up ("Vifug could not draw
+ * this screen", React error #185). Keeping the old object when the content is
+ * the same ends such a loop after one turn instead of none.
+ */
+export function keepIfSame(prev: LiveState, next: LiveState): LiveState {
+  if (prev === next) return prev;
+  return contentKey(prev) === contentKey(next) ? prev : next;
+}
+
 export function useLiveState(screenId: string = MAIN_SCREEN): LiveState {
   const [state, setState] = useState<LiveState>(() => liveBus(screenId).snapshot());
   /*
@@ -54,7 +87,7 @@ export function useLiveState(screenId: string = MAIN_SCREEN): LiveState {
     setState(bus.snapshot());
     return bus.subscribe((s) => {
       localRev.current = Math.max(localRev.current, s.rev ?? 0);
-      setState(s);
+      setState((prev) => keepIfSame(prev, s));
     });
   }, [screenId]);
 
@@ -92,7 +125,8 @@ export function useLiveState(screenId: string = MAIN_SCREEN): LiveState {
          * gives every field a definite value, which is what the OBS overlay
          * has always done.
          */
-        setState({ ...IDLE_STATE, ...next, theme: { ...DEFAULT_THEME, ...(next.theme ?? {}) } } as LiveState);
+        const full = { ...IDLE_STATE, ...next, theme: { ...DEFAULT_THEME, ...(next.theme ?? {}) } } as LiveState;
+        setState((prev) => keepIfSame(prev, full));
       }),
     [screenId],
   );
