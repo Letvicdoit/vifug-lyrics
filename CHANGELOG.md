@@ -7,6 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.58.2] — 2026-12-21
+
+- FIXED: **Vifug did not start on Linux or Mac**: it stopped at "Vifug could not start … Cannot find module '@libsql/linux-x64-gnu'" (on a Mac, '@libsql/darwin-arm64'). The part of Vifug that reads its song library comes as a separate piece for each kind of computer, and only the Windows piece was being put into the installer. The Linux AppImage and the Mac installer now carry theirs, and every build checks it is there before it is released.
+
 ## [1.58.1] — 2026-12-19
 
 - Tablet 2.16.1: the same fix for phones and computers that open the tablet's Vifug in a browser.

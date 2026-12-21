@@ -115,6 +115,23 @@ jobs:
           #   APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID (notarization)
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
+      # libsql loads its database engine from a separate package per platform
+      # (@libsql/linux-x64-gnu, @libsql/darwin-arm64, ...). One missing from the
+      # app means "Cannot find module '@libsql/...'" and Vifug cannot start -
+      # which Linux and Mac shipped with until 1.58.2 - so check it is there.
+      - name: Verify libsql's native module is bundled
+        shell: bash
+        working-directory: packages/desktop
+        run: |
+          case "${{ matrix.os }}" in
+            windows-*) PKG=win32-x64-msvc ;;
+            macos-*) PKG=darwin-$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64) ;;
+            *) PKG=linux-x64-gnu ;;
+          esac
+          NODE=$(find release -path "*app.asar.unpacked/node_modules/@libsql/$PKG/index.node" | head -1)
+          if [ -z "$NODE" ]; then echo "::error::@libsql/$PKG is not in the app - it would fail to start with MODULE_NOT_FOUND"; exit 1; fi
+          ls -la "$NODE"
+
       # Without the Visual C++ runtime beside libsql's native module, Vifug does
       # not start on a PC that lacks the redistributable - and nothing about the
       # build would say so. Checked in the unpacked app electron-builder made the
