@@ -19,6 +19,14 @@ export type ThemeOverride = {
   verticalPos?: "top" | "center" | "bottom" | null;
   /** Bible only: color of the scripture reference caption (e.g. "John 3:16"). */
   referenceColor?: string | null;
+  /** Bible only: the reference's size as a percentage of the verse text (55 = the usual). */
+  referenceSize?: number | null;
+  /**
+   * A bar behind the words, in any display mode: colour, transparency
+   * (opacity 0-100) and rounded corners (0-100). null = none, undefined =
+   * inherit the theme's own bar.
+   */
+  textBar?: { color: string; opacity: number; radius: number } | null;
   /** Color of the secondary/translation line; null = textColor at reduced opacity. */
   translationColor?: string | null;
   /** Drop shadow behind the text; null = none, undefined = inherit. */

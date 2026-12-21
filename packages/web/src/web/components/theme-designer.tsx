@@ -986,7 +986,7 @@ export function ThemeDesigner({
                 aria-label="Text box"
                 onPointerDown={(e) => begin(e, "move")}
                 className="absolute cursor-move border-2 border-dashed border-[var(--v-accent)]"
-                style={{ left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%`, height: `${box.h}%`, background: "rgba(163,230,53,0.06)" }}
+                style={{ left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%`, height: `${box.h}%`, background: "rgba(0,229,204,0.06)" }}
               >
                 {HANDLES.map((h) => (
                   <span
@@ -1342,9 +1342,13 @@ export function ThemeDesigner({
                       Rounded corners
                       <input type="range" min={0} max={100} value={bar.radius} onChange={(e) => change({ textBar: JSON.stringify({ ...bar, radius: Number(e.target.value) }) })} className="w-full" />
                     </label>
+                    <label className="col-span-2 text-[11px] text-[var(--v-text-faint)]">
+                      Opacity {bar.opacity ?? 100}%
+                      <input type="range" min={0} max={100} value={bar.opacity ?? 100} onChange={(e) => change({ textBar: JSON.stringify({ ...bar, opacity: Number(e.target.value) }) })} className="w-full" />
+                    </label>
                   </div>
                 )}
-                <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">A solid bar the width of the text box, for a lower third or a name bar.</p>
+                <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">A bar the width of the text box, for a lower third, a name bar or subtitles. Lower the opacity to see the picture or camera through it.</p>
               </div>
               <label className="mt-2 block text-[11px] text-[var(--v-text-faint)]">
                 Dim the background picture {row.overlayScrim ?? 0}%

@@ -32,7 +32,8 @@
 <meta name="twitter:description" content="A complete walkthrough of Vifug: song library, Preview to Live workflow, offline Bible, backgrounds, service plans, streaming and every shortcut." />
 <meta name="twitter:image" content="https://www.vifug.com/og-image.png" />
 
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23a3e635'/%3E%3Cg fill='none' stroke='%23080a0f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' transform='translate(3.4 3.4) scale(0.72)'%3E%3Crect x='2' y='3' width='20' height='14' rx='2'/%3E%3Cpath d='M12 17v4M8 21h8'/%3E%3Cpath d='M10 8v4l3-2z'/%3E%3C/g%3E%3C/svg%3E" />
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -40,7 +41,7 @@
   :root {
     --ink:#080a0f; --sanctuary:#0d1220; --surface:#151b2a; --raise:#1b2334;
     --line:#232c42; --line-soft:#1a2133; --paper:#eef1f6; --dim:#9aa3b8; --faint:#7a849c;
-    --live:#a3e635; --live-2:#7cc00a; --halo:rgba(163,230,53,.30); --amber:#f4b740; --live-red:#ef4444;
+    --live:#00e5cc; --live-2:#00b8d9; --halo:rgba(0,229,204,.30); --amber:#f4b740; --live-red:#ef4444;
     --font-display:"Sora",system-ui,sans-serif; --font-ui:"IBM Plex Sans",system-ui,sans-serif;
   }
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -53,8 +54,8 @@
   header { border-bottom:1px solid var(--line-soft); position:sticky; top:0; z-index:30; background:rgba(8,10,15,.86); backdrop-filter:blur(12px); }
   .nav { max-width:1140px; margin:0 auto; padding:0 24px; height:64px; display:flex; align-items:center; gap:16px; }
   .brand { display:flex; align-items:center; gap:11px; font-family:var(--font-display); font-weight:700; font-size:16px; color:var(--paper); }
-  .brand-mark { width:28px; height:28px; border-radius:8px; color:var(--ink); display:grid; place-items:center; background:linear-gradient(150deg,var(--live),var(--live-2)); box-shadow:0 3px 12px var(--halo); }
-  .brand-mark svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .brand-mark { width:28px; height:28px; border-radius:8px; color:var(--ink); display:grid; place-items:center; background: none;  }
+  .brand-mark img { width: 100%; height: 100%; display: block; }
   .back { font-size:14px; color:var(--dim); white-space:nowrap; margin-left:auto; }
   .back:hover { color:var(--paper); text-decoration:none; }
 
@@ -89,7 +90,7 @@
   .drawer-close:hover { color:var(--paper); border-color:#33405e; }
   .drawer-close svg, .drawer-filter svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   .drawer-filter { display:flex; align-items:center; gap:10px; margin:8px 18px 6px; padding:0 12px; height:42px; background:var(--surface); border:1px solid var(--line); border-radius:11px; color:var(--faint); }
-  .drawer-filter:focus-within { border-color:var(--live); box-shadow:0 0 0 3px rgba(163,230,53,.14); }
+  .drawer-filter:focus-within { border-color:var(--live); box-shadow:0 0 0 3px rgba(0,229,204,.14); }
   .drawer-filter input { flex:1; min-width:0; background:none; border:0; outline:0; color:var(--paper); font:14.5px var(--font-ui); }
   .drawer-filter input::-webkit-search-cancel-button { -webkit-appearance:none; }
   .drawer-list { flex:1; overflow-y:auto; padding:6px 12px 18px; overscroll-behavior:contain; }
@@ -97,7 +98,7 @@
   .drawer-head { font-family:var(--font-display); font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); padding:0 10px 6px; margin:0; }
   .drawer-list a { display:flex; align-items:center; gap:12px; padding:9px 10px; border-radius:10px; color:var(--dim); font-size:14.5px; line-height:1.3; border-left:3px solid transparent; }
   .drawer-list a:hover { background:var(--surface); color:var(--paper); text-decoration:none; }
-  .drawer-list a[aria-current="true"] { background:rgba(163,230,53,.09); color:var(--paper); border-left-color:var(--live); }
+  .drawer-list a[aria-current="true"] { background:rgba(0,229,204,.09); color:var(--paper); border-left-color:var(--live); }
   .drawer-num { flex:0 0 24px; font-family:var(--font-display); font-weight:700; font-size:12px; color:var(--live); }
   .drawer-t { min-width:0; }
   .drawer-empty { margin:18px 10px; font-size:13.5px; color:var(--dim); }
@@ -121,7 +122,7 @@
      it loads, so it can never drift from what is actually written here. */
   .search { position:relative; margin:30px 0 0; max-width:560px; }
   .search-field { display:flex; align-items:center; gap:11px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:0 14px; height:50px; transition:border-color .15s, box-shadow .15s; }
-  .search-field:focus-within { border-color:var(--live); box-shadow:0 0 0 3px rgba(163,230,53,.14); }
+  .search-field:focus-within { border-color:var(--live); box-shadow:0 0 0 3px rgba(0,229,204,.14); }
   .search-field svg { width:17px; height:17px; flex:0 0 17px; fill:none; stroke:var(--faint); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   .search input { flex:1; min-width:0; background:none; border:0; outline:0; color:var(--paper); font-family:var(--font-ui); font-size:15px; }
   .search input::placeholder { color:var(--faint); }
@@ -146,12 +147,12 @@
   .search-hit .hit-title { font-weight:600; font-size:14.5px; }
   .search-hit .hit-ch { font-size:11px; color:var(--live); letter-spacing:.04em; white-space:nowrap; margin-left:auto; }
   .search-hit .hit-snip { display:block; font-size:12.5px; color:var(--dim); margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .search-hit mark { background:rgba(163,230,53,.22); color:var(--paper); border-radius:3px; padding:0 1px; }
+  .search-hit mark { background:rgba(0,229,204,.22); color:var(--paper); border-radius:3px; padding:0 1px; }
   .search-empty { padding:14px; font-size:13.5px; color:var(--dim); }
 
   /* Briefly ring whatever the search jumped to, so the eye lands on the right
      heading instead of hunting the top of a chapter for what it asked for. */
-  @keyframes guide-flash { from { background:rgba(163,230,53,.16); } to { background:transparent; } }
+  @keyframes guide-flash { from { background:rgba(0,229,204,.16); } to { background:transparent; } }
   .search-target { animation:guide-flash 1.9s ease-out; border-radius:8px; }
   /* Chapters already reserve room for the sticky header; sub-headings and FAQ
      answers never needed to until they became link targets, and without this
@@ -169,7 +170,7 @@
   .toc a:hover { border-color:#33405e; transform:translateY(-2px); text-decoration:none; }
   .toc a b { color:var(--live); font-family:var(--font-display); font-weight:700; font-size:12px; min-width:18px; }
   .toc-t { flex:1; min-width:0; text-align:left; }
-  .toc-ic { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; flex:0 0 30px; background:rgba(163,230,53,.10); color:var(--live); }
+  .toc-ic { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; flex:0 0 30px; background:rgba(0,229,204,.10); color:var(--live); }
   .toc-ic svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
   section.chapter { padding-top:64px; scroll-margin-top:84px; border-top:1px solid var(--line-soft); }
@@ -206,7 +207,7 @@
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:22px 0; }
   @media (max-width:640px) { .grid2 { grid-template-columns:1fr; } }
   .mini-card { border:1px solid var(--line); border-radius:14px; padding:18px; background:var(--sanctuary); }
-  .mini-card .ic { width:36px; height:36px; border-radius:10px; display:grid; place-items:center; margin-bottom:12px; background:rgba(163,230,53,.10); color:var(--live); border:1px solid rgba(163,230,53,.22); }
+  .mini-card .ic { width:36px; height:36px; border-radius:10px; display:grid; place-items:center; margin-bottom:12px; background:rgba(0,229,204,.10); color:var(--live); border:1px solid rgba(0,229,204,.22); }
   .mini-card .ic svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
   .mini-card h3 { font-family:var(--font-display); font-size:15.5px; font-weight:600; margin-bottom:6px; }
   .mini-card p { color:var(--dim); font-size:13.5px; }
@@ -225,7 +226,7 @@
   @media (max-width:640px) { .pane-demo { grid-template-columns:1fr; } }
   .pane { border:1px solid var(--line); border-radius:14px; padding:18px; background:var(--sanctuary); }
   .pane.preview { border-color:rgba(244,183,64,.28); }
-  .pane.golive { border-color:rgba(163,230,53,.32); }
+  .pane.golive { border-color:rgba(0,229,204,.32); }
   .pane-label { display:inline-flex; align-items:center; gap:7px; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; margin-bottom:12px; }
   .pane.preview .pane-label { color:var(--amber); }
   .pane.golive .pane-label { color:var(--live); }
@@ -731,7 +732,7 @@
 <header>
   <div class="nav">
     <a class="brand" href="/">
-      <span class="brand-mark"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/><path d="M10 8v4l3-2z"/></svg></span>
+      <span class="brand-mark"><img src="/img/vifug-mark.png" alt="" width="30" height="30"></span>
       Vifug
     </a>
     <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="drawer" aria-haspopup="dialog">
@@ -4532,7 +4533,7 @@
       </details>
       <details>
         <summary>Can lyrics and Bible verses look different from each other?</summary>
-        <div class="a">Yes - Settings → Bible has its own "scripture look" override for font, color, alignment and display mode, layered on top of your lyric theme. Leave it off and scripture just inherits the lyric look.</div>
+        <div class="a">Yes - Settings → Bible has its own "scripture look" override for font, color, alignment and display mode, layered on top of your lyric theme. Leave it off and scripture just inherits the lyric look. The reference above the verse (&ldquo;John 3:16&rdquo;) has its own colour and size there: <b>Reference size</b> sets it as a share of the verse text. For subtitles over a camera, turn on <b>Bar behind the words</b> and lower its <b>Opacity</b> so the picture shows through; the same switch is under Settings → Lyrics, and the theme designer has it too.</div>
       </details>
       <details>
         <summary>What if I plug in a projector mid-service?</summary>

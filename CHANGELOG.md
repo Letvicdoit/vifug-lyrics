@@ -7,7 +7,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
-## [1.58.7] — 2026-12-20
+## [1.58.10] — 2026-12-21
 
 - CHANGED: **pasted lyrics follow your lines per slide.** Paste a whole song into the song editor and it is split into boxes of exactly the number of lines you set (2 lines gives boxes of 2 lines), one box for each slide. Lines too long for one row are broken at a natural point first; headings such as "Chorus" are kept.
 - CHANGED: **bigger, bolder Bible verses on the lower third.** The verse runs the full width of the band in heavy type, the band is a little taller by default (30%), and the reference above it stays yellow.
@@ -17,6 +17,25 @@ GitHub Release with Windows, macOS and Linux artifacts.
 - FIXED: **captures made with Add capture now get the fitted blue lower third.** The picker used to save a fixed height and a near-black colour with every new capture, which kept the new look from applying.
 - FIXED: **Bible history and the Library/Schedule tabs are translated** into French, Spanish, Portuguese, German and Kiswahili.
 - DOCS: the Guide covers everything new in 1.58: the Schedule, Bible history, the fitted lower third, Facebook captures, pinning media, the phone in the microphone list, AI auto-follow asking before a quoted verse, the Multiview 8 layout and shortcuts, the Brush nameplate and the new backgrounds.
+
+## [1.58.9] — 2026-12-21
+
+- Tablet 2.16.3: the new logo as the tablet and phone app icon and splash screen, and the new colour.
+- CHANGED: **a new Vifug logo and colour.** The aqua-and-cyan "V" is now the icon of the desktop app (Windows, Mac, Linux), the tablet and phone app, the browser app and the website, and sits in the app's header, the welcome screen and Settings → About. The app and the website use the logo's aqua in place of the old lime green for buttons, highlights and links. The logo is drawn from a sharpened, high-resolution copy of the mark, so large icons stay crisp.
+- CHANGED: **VLyrics, VTheme and Vlume icons match the new look**: the same dark tile as Vifug's, each with its own symbol and colour (amber, violet and cyan), on Windows, Mac, Linux, in the browser and on the Add-ons page.
+- CHANGED: **GO LIVE and every "ready" or "on" green use the logo's green**, including the Preview border in Multiview and the audio meters. Red still means live on air or Clear, so a mistake can't look like a safe button.
+- CHANGED: the **Green** text-highlight colour is now **Aqua** (the logo's colour), and the Chorus label is aqua too. Words already highlighted keep the colour they had.
+- CHANGED: **every guide video opens with the new logo.**
+
+## [1.58.8] — 2026-12-21
+
+- Tablet 2.16.2: the same two settings in the tablet and phone app.
+- NEW: **a size for the Bible reference.** Settings → Bible → Reference & verse has **Reference size**, next to its colour: the reference above the verse ("John 3:16 · KJV") from 30% to 120% of the verse text, instead of always 55%. It applies on the projector, the stream and over a camera.
+- NEW: **a see-through bar behind the words, for subtitles.** Settings → Lyrics, Bible and Presentations each have **Bar behind the words** with a colour, **Opacity** and rounded corners, in any display mode. Lower the opacity and the camera or picture shows through while the words stay readable. The theme designer's bar has the same **Opacity** slider (it was always solid before).
+
+## [1.58.7] — 2026-12-21
+
+- FIXED: **Vifug did not start on Linux or Mac**: it stopped at "Vifug could not start … Cannot find module '@libsql/linux-x64-gnu'" (on a Mac, '@libsql/darwin-arm64'). The part of Vifug that reads its song library comes as a separate piece for each kind of computer, and only the Windows piece was being put into the installer. The Linux AppImage and the Mac installer now carry theirs, and every build checks it is there before it is released.
 
 ## [1.58.6] — 2026-12-20
 

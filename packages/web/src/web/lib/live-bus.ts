@@ -161,8 +161,12 @@ export type LiveTheme = {
   textFrame?: TextFrame | null;
   /** Pictures, videos and cameras placed on the slide. */
   layers?: ThemeLayer[];
-  /** A backdrop bar behind the words (a lower third's bar). */
-  textBar?: { color: string; radius: number } | null;
+  /**
+   * A backdrop bar behind the words (a lower third's bar, or subtitles over a
+   * camera). opacity 0-100, missing = solid; a see-through bar keeps the
+   * picture behind it visible while the words stay readable.
+   */
+  textBar?: { color: string; radius: number; opacity?: number } | null;
   overlayScrim: number; // 0-100
   displayMode: "fullscreen" | "lower_third" | "lower_third_bg";
   verticalPos: "top" | "center" | "bottom";
@@ -194,6 +198,8 @@ export type LiveTheme = {
   wordsOnly?: boolean;
   /** Caption color; null = accent default. */
   captionColor?: string | null;
+  /** Caption (scripture reference) size as a percentage of the verse text; null = 55. */
+  captionSize?: number | null;
   /** Color of the secondary/translation line; null = textColor at reduced opacity. */
   translationColor?: string | null;
   /**
@@ -552,7 +558,9 @@ export function themeToLive(t: Record<string, unknown> | undefined): LiveTheme {
     textBar: (() => {
       try {
         const v = typeof t.textBar === "string" ? JSON.parse(t.textBar) : t.textBar;
-        return v && typeof v.color === "string" ? { color: v.color, radius: Number(v.radius) || 0 } : null;
+        if (!v || typeof v.color !== "string") return null;
+        const opacity = Number(v.opacity);
+        return { color: v.color, radius: Number(v.radius) || 0, ...(Number.isFinite(opacity) && v.opacity != null ? { opacity: Math.max(0, Math.min(100, opacity)) } : {}) };
       } catch {
         return null;
       }
@@ -722,4 +730,25 @@ export function liveBus(screenId: string = MAIN_SCREEN): LiveBus {
     _buses.set(screenId, bus);
   }
   return bus;
+}
+
+/**
+ * The CSS background of a text bar: its colour with the bar's transparency.
+ * A colour that is not #rgb/#rrggbb (an rgba() from a built-in look) is used
+ * as it is when no opacity is set.
+ */
+export function barBackground(bar: { color: string; opacity?: number }): string {
+  if (bar.opacity == null || bar.opacity >= 100) return bar.color;
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(bar.color)?.[1];
+  const a = Math.max(0, bar.opacity) / 100;
+  if (!hex) return `color-mix(in srgb, ${bar.color} ${Math.round(a * 100)}%, transparent)`;
+  const full = hex.length === 3 ? hex.split("").map((c) => c + c).join("") : hex;
+  const n = parseInt(full, 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+/** The scripture reference's size relative to the verse (0.55 unless set). */
+export function captionRatio(t: { captionSize?: number | null }): number {
+  const v = t.captionSize;
+  return v != null && Number.isFinite(v) ? Math.max(0.2, Math.min(1.5, v / 100)) : 0.55;
 }

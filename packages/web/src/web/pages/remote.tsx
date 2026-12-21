@@ -608,7 +608,7 @@ export default function RemotePage() {
       className="fixed inset-0 flex flex-col p-4 text-white"
       style={{
         background:
-          "radial-gradient(800px 400px at 50% -10%, rgba(163,230,53,0.07), transparent 60%), #0b0c12",
+          "radial-gradient(800px 400px at 50% -10%, rgba(0,229,204,0.07), transparent 60%), #0b0c12",
       }}
     >
       {/* Status */}

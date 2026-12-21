@@ -27,7 +27,7 @@ const COLORS = [
   { hex: "#facc15", name: "Yellow" },
   { hex: "#fb923c", name: "Orange" },
   { hex: "#f87171", name: "Red" },
-  { hex: "#a3e635", name: "Green" },
+  { hex: "#00e5cc", name: "Aqua" },
   { hex: "#38bdf8", name: "Blue" },
   { hex: "#c084fc", name: "Purple" },
   { hex: "#ffffff", name: "White" },

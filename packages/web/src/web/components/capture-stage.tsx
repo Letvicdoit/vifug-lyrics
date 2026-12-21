@@ -5,7 +5,7 @@ import { FitLines, type FitRow } from "./fit-lines";
 import { balanceLines, rowsFor } from "../lib/balance-lines";
 import { BAND_REF_COLOR, BAND_DEFAULT_IMAGE, BAND_DEFAULT_COLOR } from "../lib/band-style";
 import { CaptureView } from "./capture";
-import { withThemeLook, type LiveState, type LiveCapture } from "../lib/live-bus";
+import { withThemeLook, captionRatio, type LiveState, type LiveCapture } from "../lib/live-bus";
 import { shapeRatio } from "../lib/capture-shape";
 import { useMediaUrl } from "../hooks/use-media-url";
 import { bookName, useBibleManifest, useChapter, versionAbbr, type BibleManifest } from "../hooks/use-bible";
@@ -792,7 +792,8 @@ function BandWords({ capture, state: given, playAudio }: { capture: NonNullable<
           justifyContent: { left: "flex-start", center: "center", right: "flex-end" }[capture.overlayRefAlign ?? "center"],
           color: state.theme.captionColor || "#f4c025",
           fontWeight: 700,
-          fontSize: "min(12cqh, 3.2cqw)",
+          // 0.55 is the reference's usual size; a size set in Settings → Bible scales from it.
+          fontSize: `calc(min(12cqh, 3.2cqw) * ${(captionRatio(state.theme) / 0.55).toFixed(3)})`,
           letterSpacing: "0.02em",
           fontFamily: "var(--font-lyric), system-ui, sans-serif",
           textShadow: noBar ? "0 2px 10px rgba(0,0,0,0.9)" : undefined,

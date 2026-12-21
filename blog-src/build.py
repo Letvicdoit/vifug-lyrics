@@ -25,7 +25,7 @@ def clean_links(html):
     return re.sub(r'(https://www\.vifug\.com/)(' + _PAGES + r')\.html', r'\1\2', html)
 CATS = ["Basics", "Design", "Operations", "Streaming", "Guides"]
 
-FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23a3e635'/%3E%3Cg fill='none' stroke='%23080a0f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' transform='translate(3.4 3.4) scale(0.72)'%3E%3Crect x='2' y='3' width='20' height='14' rx='2'/%3E%3Cpath d='M12 17v4M8 21h8'/%3E%3Cpath d='M10 8v4l3-2z'/%3E%3C/g%3E%3C/svg%3E")
+FAVICON = "/favicon.png"
 GTAG = """<!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-J4HYT937CV"></script>
 <script>
@@ -142,7 +142,8 @@ def head(title, desc, url, extra="", image=None, alt="Vifug - free presentation 
 <meta name="twitter:image" content="{image}" />
 <meta name="twitter:image:alt" content="{e(alt)}" />
 <link rel="alternate" type="application/rss+xml" title="Vifug blog" href="{SITE}/blog/feed.xml" />
-<link rel="icon" href="{FAVICON}" />
+<link rel="icon" type="image/png" href="{FAVICON}" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
@@ -152,7 +153,7 @@ def head(title, desc, url, extra="", image=None, alt="Vifug - free presentation 
 <header>
   <div class="nav">
     <a class="brand" href="/">
-      <span class="brand-mark"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/><path d="M10 8v4l3-2z"/></svg></span>
+      <span class="brand-mark"><img src="/img/vifug-mark.png" alt="" width="30" height="30"></span>
       Vifug
     </a>
     <div class="nav-links">

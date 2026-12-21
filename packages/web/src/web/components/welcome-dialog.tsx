@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Music4, Library, FilePlus2, BookOpen, Loader2, Church, Clapperboard, MonitorPlay, ChevronLeft, ChevronRight } from "lucide-react";
+import { Library, FilePlus2, BookOpen, Loader2, Church, Clapperboard, MonitorPlay, ChevronLeft, ChevronRight } from "lucide-react";
 import { useDialog } from "../hooks/use-dialog";
 import { APP_MODES, type AppMode } from "../lib/app-mode";
 import type { AddonId } from "../lib/addons";
@@ -114,9 +114,7 @@ export function WelcomeDialog({
     <div className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-black/80 p-6">
       <div className="flex min-h-full items-center justify-center">
       <div ref={dialog.ref} {...dialog.dialogProps} aria-labelledby="welcome-title" className="focus:outline-none w-full max-w-xl rounded-xl border border-[var(--v-border)] bg-[var(--v-surface-2)] p-6 text-center">
-        <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-[var(--v-accent)] to-[var(--v-accent-2)] text-black">
-          <Music4 className="h-6 w-6" />
-        </div>
+        <img src="/vifug-mark.png" alt="" width={56} height={56} className="mx-auto mb-3 h-14 w-14" draggable={false} />
         <h1 id="welcome-title" className="font-display text-xl font-bold">Welcome to Vifug</h1>
         <p className="mx-auto mt-1.5 max-w-sm text-sm text-[var(--v-text-dim)]">
           A few quick questions. All of them can be changed later in Settings.

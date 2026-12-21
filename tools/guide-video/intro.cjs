@@ -6,12 +6,11 @@ const out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
 const FPS = 30, DUR = 2.5, N = Math.round(FPS * DUR);
 const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 const clamp = (x) => Math.min(1, Math.max(0, x));
+const MARK = "data:image/png;base64," + fs.readFileSync(require("path").join(__dirname, "..", "..", "packages", "web", "public", "vifug-mark.png")).toString("base64");
 const html = `<html><body style="margin:0;width:1280px;height:720px;overflow:hidden;background:#080a0f;font-family:Sora,'Segoe UI',system-ui,sans-serif">
-<div id="glow" style="position:absolute;inset:0;background:radial-gradient(520px 340px at 50% 48%,rgba(163,230,53,.22),transparent 70%)"></div>
+<div id="glow" style="position:absolute;inset:0;background:radial-gradient(520px 340px at 50% 48%,rgba(0,229,210,.18),transparent 70%)"></div>
 <div id="row" style="position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:28px">
-  <div id="mark" style="width:132px;height:132px;border-radius:34px;background:linear-gradient(150deg,#a3e635,#7cc00a);display:grid;place-items:center;box-shadow:0 12px 50px rgba(163,230,53,.38)">
-    <svg width="76" height="76" viewBox="0 0 24 24" fill="none" stroke="#080a0f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/><path d="M10 8v4l3-2z"/></svg>
-  </div>
+  <img id="mark" src="${MARK}" width="150" height="150" style="display:block">
   <div id="word" style="font-weight:800;font-size:112px;letter-spacing:-.03em;color:#eef1f6">Vifug</div>
 </div>
 <div id="tag" style="position:absolute;left:0;right:0;top:450px;text-align:center;font:500 26px 'IBM Plex Sans',system-ui,sans-serif;color:#9aa3b8;letter-spacing:.04em">Free presentation software for churches and live events</div>

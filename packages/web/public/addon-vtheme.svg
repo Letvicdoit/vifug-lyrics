@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#a78bfa"/><g fill="none" stroke="#0a0a0c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(3.4 3.4) scale(0.72)"><circle cx="13.5" cy="6.5" r=".5" fill="#0a0a0c"/><circle cx="17.5" cy="10.5" r=".5" fill="#0a0a0c"/><circle cx="8.5" cy="7.5" r=".5" fill="#0a0a0c"/><circle cx="6.5" cy="12.5" r=".5" fill="#0a0a0c"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="s" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22"><stop offset="0" stop-color="#e4d6ff"/><stop offset="1" stop-color="#9f7aea"/></linearGradient>
+<radialGradient id="g1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 0) scale(560)"><stop offset="0" stop-color="#9f7aea" stop-opacity=".32"/><stop offset="1" stop-color="#9f7aea" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1024 1024) scale(560)"><stop offset="0" stop-color="#9f7aea" stop-opacity=".26"/><stop offset="1" stop-color="#9f7aea" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1024" height="1024" rx="230" fill="#070b0d"/>
+<rect width="1024" height="1024" rx="230" fill="url(#g1)"/>
+<rect width="1024" height="1024" rx="230" fill="url(#g2)"/>
+<g fill="none" stroke="url(#s)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(212 212) scale(25)"><circle cx="13.5" cy="6.5" r=".5" fill="url(#s)"/><circle cx="17.5" cy="10.5" r=".5" fill="url(#s)"/><circle cx="8.5" cy="7.5" r=".5" fill="url(#s)"/><circle cx="6.5" cy="12.5" r=".5" fill="url(#s)"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></g>
+</svg>

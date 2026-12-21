@@ -36,6 +36,7 @@ export function useScreenTheme(state: LiveState, themeId: string | null | undefi
         // (Scripture has one, a lyric does not), not of the look.
         showCaption: state.theme.showCaption,
         captionColor: state.theme.captionColor,
+        captionSize: state.theme.captionSize,
       },
     };
   }, [state, themeId, themes, media]);
