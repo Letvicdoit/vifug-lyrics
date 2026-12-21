@@ -986,7 +986,7 @@ export function ThemeDesigner({
                 aria-label="Text box"
                 onPointerDown={(e) => begin(e, "move")}
                 className="absolute cursor-move border-2 border-dashed border-[var(--v-accent)]"
-                style={{ left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%`, height: `${box.h}%`, background: "rgba(163,230,53,0.06)" }}
+                style={{ left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%`, height: `${box.h}%`, background: "rgba(0,229,204,0.06)" }}
               >
                 {HANDLES.map((h) => (
                   <span

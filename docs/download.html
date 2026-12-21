@@ -32,7 +32,8 @@
 <meta name="twitter:description" content="Free, offline-first live presentation software for churches, media houses and presenters. Pick your operating system and start in a couple of minutes." />
 <meta name="twitter:image" content="https://www.vifug.com/og-image.png" />
 
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23a3e635'/%3E%3Cg fill='none' stroke='%23080a0f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' transform='translate(3.4 3.4) scale(0.72)'%3E%3Crect x='2' y='3' width='20' height='14' rx='2'/%3E%3Cpath d='M12 17v4M8 21h8'/%3E%3Cpath d='M10 8v4l3-2z'/%3E%3C/g%3E%3C/svg%3E" />
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -101,9 +102,9 @@
     --paper: #eef1f6;
     --dim: #9aa3b8;
     --faint: #7a849c;
-    --live: #a3e635;
-    --live-2: #7cc00a;
-    --halo: rgba(163, 230, 53, 0.30);
+    --live: #00e5cc;
+    --live-2: #00b8d9;
+    --halo: rgba(0, 229, 204, 0.30);
     --amber: #f4b740;
     --font-display: "Sora", system-ui, sans-serif;
     --font-ui: "IBM Plex Sans", system-ui, sans-serif;
@@ -139,7 +140,7 @@
     width: 28px; height: 28px; border-radius: 8px; background: var(--live);
     display: grid; place-items: center; flex: none;
   }
-  .brand-mark svg { width: 17px; height: 17px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .brand-mark img { width: 100%; height: 100%; display: block; }
   .nav-links { display: flex; gap: 20px; margin-left: auto; font-size: 14.5px; color: var(--dim); }
   .nav-links a:hover { color: var(--paper); }
   .nav-links a[aria-current="page"] { color: var(--live); }
@@ -151,13 +152,13 @@
   .hero { position: relative; padding: 62px 0 8px; text-align: center; overflow: hidden; }
   .hero-glow {
     position: absolute; inset: -30% 20% auto; height: 420px; pointer-events: none;
-    background: radial-gradient(ellipse at 50% 0%, rgba(163,230,53,.12), transparent 65%);
+    background: radial-gradient(ellipse at 50% 0%, rgba(0,229,204,.12), transparent 65%);
   }
   .eyebrow {
     display: inline-flex; align-items: center; gap: 8px;
     font-size: 12.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase;
-    color: var(--live); background: rgba(163,230,53,.08);
-    border: 1px solid rgba(163,230,53,.22); border-radius: 999px; padding: 5px 14px;
+    color: var(--live); background: rgba(0,229,204,.08);
+    border: 1px solid rgba(0,229,204,.22); border-radius: 999px; padding: 5px 14px;
   }
   h1 {
     font-family: var(--font-display); font-weight: 800; letter-spacing: -.025em;
@@ -171,7 +172,7 @@
     border-radius: 999px; padding: 8px 18px;
   }
   .relbar b { color: var(--paper); font-weight: 600; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 4px rgba(163,230,53,.15); flex: none; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 4px rgba(0,229,204,.15); flex: none; }
   .relbar .sep { color: var(--line); }
 
   /* ---------- OS cards ---------- */
@@ -192,7 +193,7 @@
     padding: 30px 24px 26px; transition: border-color .18s, transform .18s;
   }
   .os-card:hover { border-color: #33405f; transform: translateY(-2px); }
-  .os-card.is-yours { border-color: rgba(163,230,53,.45); background: linear-gradient(180deg, rgba(163,230,53,.05), transparent 42%), var(--sanctuary); }
+  .os-card.is-yours { border-color: rgba(0,229,204,.45); background: linear-gradient(180deg, rgba(0,229,204,.05), transparent 42%), var(--sanctuary); }
   .yours-tag {
     position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
     font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
@@ -286,7 +287,7 @@
   /* ---------- browser alternative ---------- */
   .alt {
     display: grid; grid-template-columns: 1fr auto; gap: 26px; align-items: center;
-    background: linear-gradient(120deg, rgba(163,230,53,.06), transparent 60%), var(--sanctuary);
+    background: linear-gradient(120deg, rgba(0,229,204,.06), transparent 60%), var(--sanctuary);
     border: 1px solid var(--line); border-radius: 18px; padding: 30px 32px;
   }
   @media (max-width: 760px) { .alt { grid-template-columns: 1fr; } }
@@ -308,7 +309,7 @@
   <div class="wrap">
     <nav class="nav">
       <a class="brand" href="/">
-        <span class="brand-mark"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/><path d="M10 8v4l3-2z"/></svg></span>
+        <span class="brand-mark"><img src="/img/vifug-mark.png" alt="" width="30" height="30"></span>
         Vifug
       </a>
       <div class="nav-links">

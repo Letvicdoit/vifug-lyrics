@@ -4386,9 +4386,7 @@ function AboutSection({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
       {/* Identity */}
       <Group title="About" icon={Info}>
         <div className="flex items-center gap-3.5">
-          <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[var(--v-accent)] to-[var(--v-accent-2)] text-black shadow-[0_2px_14px_var(--v-accent-glow)]">
-            <Music4 className="h-7 w-7" />
-          </div>
+          <img src="/vifug-mark.png" alt="" width={56} height={56} className="h-14 w-14 shrink-0" draggable={false} />
           <div className="min-w-0">
             <p className="font-display text-lg font-bold tracking-tight">
               Vifug

@@ -24,8 +24,8 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://www.vifug.com/" />
 <meta property="og:image" content="https://www.vifug.com/og-image.png" />
-<meta property="og:image:width" content="1024" />
-<meta property="og:image:height" content="1024" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
 <meta property="og:site_name" content="Vifug" />
 <meta property="og:locale" content="en_US" />
 
@@ -34,7 +34,8 @@
 <meta name="twitter:description" content="Free software that puts song lyrics, Bible verses, slides and cameras on your screens and streams them to YouTube and Facebook. For churches, media houses, presenters, events and schools. Windows, macOS and Linux." />
 <meta name="twitter:image" content="https://www.vifug.com/og-image.png" />
 
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23a3e635'/%3E%3Cg fill='none' stroke='%23080a0f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' transform='translate(3.4 3.4) scale(0.72)'%3E%3Crect x='2' y='3' width='20' height='14' rx='2'/%3E%3Cpath d='M12 17v4M8 21h8'/%3E%3Cpath d='M10 8v4l3-2z'/%3E%3C/g%3E%3C/svg%3E" />
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -306,9 +307,9 @@
     --paper: #eef1f6;
     --dim: #9aa3b8;
     --faint: #7a849c;     /* 4.5:1+ on ink, sanctuary and surface */
-    --live: #a3e635;         /* reserved for LIVE / primary action */
-    --live-2: #7cc00a;
-    --halo: rgba(163, 230, 53, 0.30);
+    --live: #00e5cc;         /* reserved for LIVE / primary action */
+    --live-2: #00b8d9;
+    --halo: rgba(0, 229, 204, 0.30);
     --amber: #f4b740;        /* reserved for PREVIEW / next */
     --live-red: #ef4444;
     --font-display: "Sora", system-ui, sans-serif;
@@ -355,9 +356,9 @@
   .brand { display: flex; align-items: center; gap: 11px; font-family: var(--font-display); font-weight: 700; font-size: 17px; letter-spacing: .01em; }
   .brand-mark {
     width: 30px; height: 30px; border-radius: 9px; color: var(--ink); display: grid; place-items: center;
-    background: linear-gradient(150deg, var(--live), var(--live-2)); box-shadow: 0 3px 14px var(--halo);
+    background: none; 
   }
-  .brand-mark svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .brand-mark img { width: 100%; height: 100%; display: block; }
   .nav-links { display: flex; flex: 1; justify-content: center; gap: 28px; margin: 0 20px; font-size: 14px; color: var(--dim); }
   .nav-links a { position: relative; padding: 4px 0; transition: color .15s; }
   .nav-links a:hover { color: var(--paper); }
@@ -415,7 +416,7 @@
   .hero::before {
     content: ""; position: absolute; inset: -30% -10% auto; height: 620px; pointer-events: none; z-index: 0;
     background:
-      radial-gradient(680px 340px at 22% 8%, rgba(163,230,53,0.10), transparent 68%),
+      radial-gradient(680px 340px at 22% 8%, rgba(0,229,204,0.10), transparent 68%),
       radial-gradient(720px 420px at 92% 0%, rgba(56,80,160,0.22), transparent 70%);
   }
   /* Ambient light that follows the cursor, like a spotlight finding the stage.
@@ -424,7 +425,7 @@
   .hero-glow {
     position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0;
     transition: opacity .4s ease;
-    background: radial-gradient(420px 420px at var(--mx, 74%) var(--my, 46%), rgba(163,230,53,0.10), transparent 70%);
+    background: radial-gradient(420px 420px at var(--mx, 74%) var(--my, 46%), rgba(0,229,204,0.10), transparent 70%);
   }
   .hero-glow.on { opacity: 1; }
   .hero-grid {
@@ -489,7 +490,7 @@
   }
   .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; }
   .chip.prev { color: var(--amber); border-color: rgba(244,183,64,.3); }
-  .chip.live { color: var(--live); border-color: rgba(163,230,53,.3); }
+  .chip.live { color: var(--live); border-color: rgba(0,229,204,.3); }
   .chip i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .stage-strip .arrow { color: var(--faint); }
   .stage-strip .spacer { flex: 1; }
@@ -543,7 +544,7 @@
   .cform-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .cform-note { font-size: 13px; color: var(--faint); }
   .cform-msg { margin-top: 16px; padding: 13px 16px; border-radius: 12px; font-size: 14px; display: none; }
-  .cform-msg.ok { display: block; background: rgba(163,230,53,.10); border: 1px solid rgba(163,230,53,.35); color: #d4f58a; }
+  .cform-msg.ok { display: block; background: rgba(0,229,204,.10); border: 1px solid rgba(0,229,204,.35); color: #d4f58a; }
   .cform-msg.bad { display: block; background: rgba(244,183,64,.10); border: 1px solid rgba(244,183,64,.35); color: #f6cf85; }
 
   button.btn { cursor: pointer; font-family: inherit; }
@@ -558,7 +559,7 @@
   }
   @media (hover: hover) and (pointer: fine) { .feat:hover { border-color: #33405e; transform: translateY(-3px); } }
   .feat .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 18px;
-    background: rgba(163,230,53,.10); color: var(--live); border: 1px solid rgba(163,230,53,.22); }
+    background: rgba(0,229,204,.10); color: var(--live); border: 1px solid rgba(0,229,204,.22); }
   .feat .ic svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .feat h3 { font-family: var(--font-display); font-size: 17px; font-weight: 600; margin-bottom: 8px; }
   .feat p { color: var(--dim); font-size: 14px; }
@@ -569,7 +570,7 @@
   .pl { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 48px; }
   .pane { border: 1px solid var(--line); border-radius: 16px; padding: 22px; background: var(--sanctuary); }
   .pane.preview { border-color: rgba(244,183,64,.28); }
-  .pane.golive { border-color: rgba(163,230,53,.32); box-shadow: 0 0 0 1px rgba(163,230,53,.06), 0 20px 50px rgba(0,0,0,.4); }
+  .pane.golive { border-color: rgba(0,229,204,.32); box-shadow: 0 0 0 1px rgba(0,229,204,.06), 0 20px 50px rgba(0,0,0,.4); }
   .pane-label { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 14px; }
   .pane.preview .pane-label { color: var(--amber); }
   .pane.golive .pane-label { color: var(--live); }
@@ -599,7 +600,7 @@
   .chain { display: grid; gap: 9px; }
   .node { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-radius: 12px;
     background: var(--sanctuary); border: 1px solid var(--line); font-size: 13.5px; }
-  .node.head { border-color: rgba(163,230,53,.35); }
+  .node.head { border-color: rgba(0,229,204,.35); }
   .node b { font-weight: 600; }
   .node span { font-size: 11px; color: var(--faint); }
   .chain .arr { text-align: center; color: var(--live); font-size: 13px; line-height: .5; opacity: .7; }
@@ -619,7 +620,7 @@
   /* cta */
   .cta { text-align: center; padding: 96px 0; position: relative; }
   .cta::before { content: ""; position: absolute; inset: 0; z-index: 0;
-    background: radial-gradient(560px 260px at 50% 30%, rgba(163,230,53,0.08), transparent 70%); pointer-events: none; }
+    background: radial-gradient(560px 260px at 50% 30%, rgba(0,229,204,0.08), transparent 70%); pointer-events: none; }
 
   /* ---------- about card ---------- */
   .about-wrap { padding: 0 0 88px; }
@@ -630,9 +631,9 @@
   .about-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
   .about-mark {
     width: 44px; height: 44px; border-radius: 12px; flex: 0 0 44px; color: var(--ink); display: grid; place-items: center;
-    background: linear-gradient(150deg, var(--live), var(--live-2)); box-shadow: 0 3px 14px var(--halo);
+    background: none; 
   }
-  .about-mark svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .about-mark img { width: 100%; height: 100%; display: block; }
   .about-name { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
   .about-version { font-weight: 400; color: var(--faint); font-size: 13px; margin-left: 4px; }
   .about-tagline { color: var(--dim); font-size: 13px; margin-top: 3px; }
@@ -729,7 +730,7 @@
   <div class="wrap">
     <nav class="nav">
       <a class="brand" href="#top">
-        <span class="brand-mark"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/><path d="M10 8v4l3-2z"/></svg></span>
+        <span class="brand-mark"><img src="/img/vifug-mark.png" alt="" width="30" height="30"></span>
         Vifug
       </a>
       <div class="nav-links">
@@ -1262,7 +1263,7 @@
   <div class="wrap">
     <div class="about-card" data-aos="fade-up">
       <div class="about-head">
-        <span class="about-mark"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/><path d="M10 8v4l3-2z"/></svg></span>
+        <span class="about-mark"><img src="/img/vifug-mark.png" alt="" width="30" height="30"></span>
         <div>
           <p class="about-name">Vifug<span class="about-version" id="about-version"></span></p>
           <p class="about-tagline">Free, offline-first live presentation software for churches, media houses and presenters.</p>
