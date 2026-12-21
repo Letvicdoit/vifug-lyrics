@@ -7,6 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.58.7] — 2026-12-21
+
+- FIXED: **Vifug did not start on Linux or Mac**: it stopped at "Vifug could not start … Cannot find module '@libsql/linux-x64-gnu'" (on a Mac, '@libsql/darwin-arm64'). The part of Vifug that reads its song library comes as a separate piece for each kind of computer, and only the Windows piece was being put into the installer. The Linux AppImage and the Mac installer now carry theirs, and every build checks it is there before it is released.
+
 ## [1.58.4] — 2026-12-20
 
 - FIXED: **phone as microphone works in the Windows and macOS app.** The phone found Vifug but the connection never came up, because the app offered the phone a hidden ".local" network name that phones cannot look up. It worked only on app.vifug.com.

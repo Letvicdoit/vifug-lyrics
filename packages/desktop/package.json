@@ -1,7 +1,7 @@
 {
   "name": "vifug-lyrics-desktop",
   "private": true,
-  "version": "1.58.4",
+  "version": "1.58.7",
   "type": "module",
   "main": "dist-electron/main.js",
   "author": "Victor Abah <abahvictor360@gmail.com> (https://github.com/abahvictor360-sketch)",
@@ -20,6 +20,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@libsql/darwin-arm64": "0.5.29",
+    "@libsql/darwin-x64": "0.5.29",
+    "@libsql/linux-x64-gnu": "0.5.29",
     "@libsql/win32-x64-msvc": "0.5.29",
     "@neon-rs/load": "^0.0.4",
     "@stagetimerio/grandiose": "^0.2.0",
