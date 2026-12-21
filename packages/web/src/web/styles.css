@@ -158,10 +158,10 @@
    * fails to be legible in the first place.
    */
   --v-text-faint: #9096a0;
-  --v-accent: #a3e635;
-  --v-accent-2: #65a30d;
-  --v-accent-soft: rgba(163, 230, 53, 0.14);
-  --v-accent-glow: rgba(163, 230, 53, 0.35);
+  --v-accent: #00e5cc;
+  --v-accent-2: #00b8d9;
+  --v-accent-soft: rgba(0, 229, 204, 0.14);
+  --v-accent-glow: rgba(0, 229, 204, 0.35);
   --v-live: #ef4444;
   --v-live-soft: rgba(239, 68, 68, 0.15);
   --v-blank: #3b82f6;
@@ -285,7 +285,7 @@ body {
   color: transparent;
   caret-color: var(--v-text);
 }
-.v-rich-input::selection { background: rgba(163, 230, 53, 0.32); }
+.v-rich-input::selection { background: rgba(0, 229, 204, 0.32); }
 .v-rich-input::placeholder { color: var(--v-text-faint); }
 
 /* Announcement ticker - two identical copies placed side by side; translating

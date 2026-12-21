@@ -14,7 +14,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Get a Deepgram API key for AI auto-follow - Vifug</title>
 <meta name="description" content="Step-by-step guide to create a free Deepgram API key and add it to Vifug so AI auto-follow can advance your slides by listening to the room." />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23a3e635'/%3E%3Cg fill='none' stroke='%23080a0f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' transform='translate(3.4 3.4) scale(0.72)'%3E%3Crect x='2' y='3' width='20' height='14' rx='2'/%3E%3Cpath d='M12 17v4M8 21h8'/%3E%3Cpath d='M10 8v4l3-2z'/%3E%3C/g%3E%3C/svg%3E" />
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -22,7 +23,7 @@
   :root {
     --ink:#080a0f; --sanctuary:#0d1220; --surface:#151b2a; --raise:#1b2334;
     --line:#232c42; --line-soft:#1a2133; --paper:#eef1f6; --dim:#9aa3b8; --faint:#5e6883;
-    --live:#a3e635; --live-2:#7cc00a; --halo:rgba(163,230,53,.30); --amber:#f4b740;
+    --live:#00e5cc; --live-2:#00b8d9; --halo:rgba(0,229,204,.30); --amber:#f4b740;
     --font-display:"Sora",system-ui,sans-serif; --font-ui:"IBM Plex Sans",system-ui,sans-serif;
   }
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -35,8 +36,8 @@
   header { border-bottom:1px solid var(--line-soft); position:sticky; top:0; z-index:20; background:rgba(8,10,15,.86); backdrop-filter:blur(12px); }
   .nav { max-width:1140px; margin:0 auto; padding:0 24px; height:64px; display:flex; align-items:center; justify-content:space-between; }
   .brand { display:flex; align-items:center; gap:11px; font-family:var(--font-display); font-weight:700; font-size:16px; color:var(--paper); }
-  .brand-mark { width:28px; height:28px; border-radius:8px; color:var(--ink); display:grid; place-items:center; background:linear-gradient(150deg,var(--live),var(--live-2)); box-shadow:0 3px 12px var(--halo); }
-  .brand-mark svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .brand-mark { width:28px; height:28px; border-radius:8px; color:var(--ink); display:grid; place-items:center; background: none;  }
+  .brand-mark img { width: 100%; height: 100%; display: block; }
   .back { font-size:14px; color:var(--dim); }
   .back:hover { color:var(--paper); text-decoration:none; }
 
@@ -96,7 +97,7 @@
 <header>
   <div class="nav">
     <a class="brand" href="/">
-      <span class="brand-mark"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/><path d="M10 8v4l3-2z"/></svg></span>
+      <span class="brand-mark"><img src="/img/vifug-mark.png" alt="" width="30" height="30"></span>
       Vifug
     </a>
     <a class="back" href="/">← Back to home</a>

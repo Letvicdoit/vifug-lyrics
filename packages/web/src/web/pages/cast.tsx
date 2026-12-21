@@ -131,7 +131,7 @@ export default function CastPage() {
         {!micOnly && <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-contain" />}
         {micOnly && kind === "mic" && (
           <div className="absolute inset-x-4 bottom-4 h-3 overflow-hidden rounded-full bg-white/10" role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level * 100)}>
-            <div className="h-full rounded-full bg-lime-400 transition-[width] duration-100" style={{ width: `${Math.round(level * 100)}%` }} />
+            <div className="h-full rounded-full bg-[var(--v-accent)] transition-[width] duration-100" style={{ width: `${Math.round(level * 100)}%` }} />
           </div>
         )}
         {!kind && <p className="absolute inset-0 grid place-items-center text-sm text-white/50">{micOnly ? "The microphone is off" : "Nothing is being sent"}</p>}
@@ -154,7 +154,7 @@ export default function CastPage() {
           <button
             disabled={busy}
             onClick={() => void start("mic")}
-            className="flex items-center justify-center gap-2 rounded-lg bg-lime-400 py-4 text-lg font-semibold text-black disabled:opacity-60"
+            className="flex items-center justify-center gap-2 rounded-lg bg-[var(--v-accent)] py-4 text-lg font-semibold text-black disabled:opacity-60"
           >
             {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mic className="h-5 w-5" />} Send my microphone
           </button>
@@ -168,7 +168,7 @@ export default function CastPage() {
           <button
             disabled={busy}
             onClick={() => void start("camera")}
-            className="flex items-center justify-center gap-2 rounded-lg bg-lime-400 py-3 text-base font-semibold text-black disabled:opacity-60"
+            className="flex items-center justify-center gap-2 rounded-lg bg-[var(--v-accent)] py-3 text-base font-semibold text-black disabled:opacity-60"
           >
             {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />} Send my camera
           </button>

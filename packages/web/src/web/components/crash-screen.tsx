@@ -60,7 +60,7 @@ export class CrashScreen extends Component<Props, State> {
           <div className="mt-5 flex flex-wrap gap-2">
             <button
               onClick={() => window.location.reload()}
-              className="rounded-md bg-[#a3e635] px-4 py-2 text-sm font-semibold text-black"
+              className="rounded-md bg-[#00e5cc] px-4 py-2 text-sm font-semibold text-black"
             >
               Reload Vifug
             </button>
