@@ -11,7 +11,7 @@ import { Eraser, Highlighter } from "lucide-react";
  */
 export const HIGHLIGHTS = [
   { hex: "#facc15", name: "Yellow" },
-  { hex: "#a3e635", name: "Green" },
+  { hex: "#00e5cc", name: "Aqua" },
   { hex: "#fb923c", name: "Orange" },
   { hex: "#f472b6", name: "Pink" },
   { hex: "#38bdf8", name: "Blue" },
