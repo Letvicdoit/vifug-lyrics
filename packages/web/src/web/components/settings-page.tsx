@@ -1280,6 +1280,52 @@ function OverrideEditor({
         />
       </div>
 
+      {/* A bar behind the words, solid or see-through: subtitles over a camera
+          or a busy background stay readable without hiding the picture. */}
+      <div className="border-t border-[var(--v-border)] pt-4">
+        <label className="flex items-center justify-between">
+          <span className="text-sm">Bar behind the words</span>
+          <Toggle
+            checked={!!o.textBar}
+            onChange={(on) => set({ textBar: on ? { color: "#000000", opacity: 55, radius: 10 } : undefined })}
+          />
+        </label>
+        <p className="mt-1 text-[12px] text-[var(--v-text-faint)]">
+          A bar the width of the words, in any display mode. Turn down its opacity to see the picture or camera through it, like subtitles.
+        </p>
+        {o.textBar && (
+          <div className="mt-3 grid grid-cols-3 gap-4">
+            <label className="block">
+              <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Bar color</span>
+              <input
+                type="color"
+                value={o.textBar.color}
+                onChange={(e) => set({ textBar: { ...o.textBar!, color: e.target.value } })}
+                className="h-9 w-full cursor-pointer rounded-md border border-[var(--v-border)] bg-transparent"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Opacity · {o.textBar.opacity}%</span>
+              <input
+                type="range" min={0} max={100} value={o.textBar.opacity}
+                aria-label="Bar opacity"
+                onChange={(e) => set({ textBar: { ...o.textBar!, opacity: Number(e.target.value) } })}
+                className="mt-2.5 w-full accent-[var(--v-accent)]"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Corners · {o.textBar.radius}</span>
+              <input
+                type="range" min={0} max={100} value={o.textBar.radius}
+                aria-label="Bar rounded corners"
+                onChange={(e) => set({ textBar: { ...o.textBar!, radius: Number(e.target.value) } })}
+                className="mt-2.5 w-full accent-[var(--v-accent)]"
+              />
+            </label>
+          </div>
+        )}
+      </div>
+
       {/* Text shadow - a soft drop shadow for legibility over busy backgrounds */}
       <div className="border-t border-[var(--v-border)] pt-4">
         <label className="flex items-center justify-between">
@@ -2227,10 +2273,34 @@ function BibleSection({
         <AddBibleVersion />
       </Group>
 
-      <Group title="Reference & verse colors" icon={Palette}>
+      <Group title="Reference & verse" icon={Palette}>
         <p className="mb-3 text-[12px] text-[var(--v-text-faint)]">
           The scripture reference (e.g. "John 3:16") is shown above the verse on the projector and stream.
         </p>
+        <label className="mb-4 block">
+          <span className="mb-1 flex items-center justify-between text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">
+            <span>Reference size · {bt?.referenceSize ?? 55}% of the verse</span>
+            {bt?.referenceSize != null && (
+              <button
+                type="button"
+                onClick={() => patchSettings({ bibleTheme: { ...(bt ?? {}), referenceSize: null } })}
+                className="normal-case tracking-normal text-[var(--v-accent)] hover:underline"
+              >
+                Reset
+              </button>
+            )}
+          </span>
+          <input
+            type="range"
+            min={30}
+            max={120}
+            step={5}
+            value={bt?.referenceSize ?? 55}
+            aria-label="Reference size"
+            onChange={(e) => patchSettings({ bibleTheme: { ...(bt ?? {}), referenceSize: Number(e.target.value) } })}
+            className="w-full accent-[var(--v-accent)]"
+          />
+        </label>
         <div className="grid grid-cols-2 gap-4">
           <ColorField
             label="Reference color"

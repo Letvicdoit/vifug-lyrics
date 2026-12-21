@@ -7,6 +7,12 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.58.8] — 2026-12-21
+
+- Tablet 2.16.2: the same two settings in the tablet and phone app.
+- NEW: **a size for the Bible reference.** Settings → Bible → Reference & verse has **Reference size**, next to its colour: the reference above the verse ("John 3:16 · KJV") from 30% to 120% of the verse text, instead of always 55%. It applies on the projector, the stream and over a camera.
+- NEW: **a see-through bar behind the words, for subtitles.** Settings → Lyrics, Bible and Presentations each have **Bar behind the words** with a colour, **Opacity** and rounded corners, in any display mode. Lower the opacity and the camera or picture shows through while the words stay readable. The theme designer's bar has the same **Opacity** slider (it was always solid before).
+
 ## [1.58.7] — 2026-12-21
 
 - FIXED: **Vifug did not start on Linux or Mac**: it stopped at "Vifug could not start … Cannot find module '@libsql/linux-x64-gnu'" (on a Mac, '@libsql/darwin-arm64'). The part of Vifug that reads its song library comes as a separate piece for each kind of computer, and only the Windows piece was being put into the installer. The Linux AppImage and the Mac installer now carry theirs, and every build checks it is there before it is released.

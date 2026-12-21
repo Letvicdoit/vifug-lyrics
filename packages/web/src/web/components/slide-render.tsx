@@ -6,7 +6,7 @@ import { useAudioOutputMuted, useRoutedAudio } from "../hooks/use-audio-output";
 import { colorFilterCss } from "../lib/color-filters";
 import { useMediaUrl } from "../hooks/use-media-url";
 import { ThemeLayers } from "./theme-layers";
-import { textMotionKeyframes } from "../lib/live-bus";
+import { textMotionKeyframes, barBackground, captionRatio } from "../lib/live-bus";
 import { LYRIC_MOTION_CSS, keyWordIndex, wordAnimation, wordStep } from "../lib/lyric-motion";
 import { VLyricsStage } from "./vlyrics-stage";
 
@@ -284,7 +284,7 @@ export function SlideRender({
   // A theme in all capitals is measured in capitals: they are wider.
   const cased = (l: string) => (t.textCase === "upper" ? l.toUpperCase() : l);
   // The scripture reference / section caption adds roughly half a line.
-  const captionLines = t.showCaption && state.sectionLabel ? 0.7 : 0;
+  const captionLines = t.showCaption && state.sectionLabel ? 0.15 + captionRatio(t) : 0;
   // Lyric animation can draw one word per line bigger, and heavier; measure it
   // that way, or the line it is on wraps where the slide did not.
   const KEY_WEIGHT_WIDEN = 1.12;
@@ -300,7 +300,7 @@ export function SlideRender({
   const heightAt = (f: number, boxW: number) => {
     const maxEm = boxW / f;
     let h = 0;
-    if (captionLines) h += f * 0.55 * 1.2 + f * 0.45;       // caption + its margin
+    if (captionLines) h += f * captionRatio(t) * 1.2 + f * 0.45; // caption + its margin
     srcM.forEach((m, i) => {
       h += wrappedLineCount(m, maxEm) * lineHeight * f;
       // A bigger key word makes its row taller than the line height allows.
@@ -849,7 +849,7 @@ export function SlideRender({
             // A bar of the theme's own, whatever the display mode: the backdrop
             // of a lower third designed in the theme designer.
             ...(t.textBar
-              ? { background: t.textBar.color, padding: "0.35em 0.7em", borderRadius: `${t.textBar.radius / 100}em`, boxSizing: "border-box" as const }
+              ? { background: barBackground(t.textBar), padding: "0.35em 0.7em", borderRadius: `${t.textBar.radius / 100}em`, boxSizing: "border-box" as const }
               : {}),
           }}
         >
@@ -858,7 +858,7 @@ export function SlideRender({
             <div
               style={{
                 marginBottom: "0.45em",
-                fontSize: `calc(${fittedSize} * 0.55)`,
+                fontSize: `calc(${fittedSize} * ${captionRatio(t)})`,
                 fontWeight: 700,
                 letterSpacing: "0.02em",
                 color: t.captionColor || "#f4c025",
