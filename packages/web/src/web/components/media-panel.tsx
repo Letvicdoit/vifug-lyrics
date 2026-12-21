@@ -556,13 +556,13 @@ export function MediaPanel({
                   <>
                     <input
                       type="text"
-                      placeholder="Title (optional, e.g. Senior Pastor)"
+                      placeholder={currentCapture.nameplate?.style === "brush" ? "Text after the stripe (default: Speaker)" : "Title (optional, e.g. Senior Pastor)"}
                       value={currentCapture.nameplate?.title ?? ""}
                       onChange={(e) => updateCapture({ nameplate: { ...currentCapture.nameplate!, title: e.target.value } })}
                       className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs outline-none focus:border-[var(--v-accent)]"
                     />
-                    <div className="grid grid-cols-5 gap-1">
-                      {(["classic", "broadcast", "social", "pill", "minimal"] as const).map((st) => (
+                    <div className="grid grid-cols-3 gap-1">
+                      {(["classic", "broadcast", "social", "pill", "minimal", "brush"] as const).map((st) => (
                         <button
                           key={st}
                           type="button"
@@ -604,10 +604,10 @@ export function MediaPanel({
                         Design your own in Vifug Studio: make a theme and set "For" to Speaker name.
                       </p>
                     )}
-                    {currentCapture.nameplate?.style === "social" && (
+                    {(currentCapture.nameplate?.style === "social" || currentCapture.nameplate?.style === "brush") && (
                       <input
                         type="text"
-                        placeholder="@handle (shown on the second bar)"
+                        placeholder={currentCapture.nameplate?.style === "brush" ? "Text on the yellow stripe, e.g. THE NEW (repeats 4 times)" : "@handle (shown on the second bar)"}
                         value={currentCapture.nameplate?.handle ?? ""}
                         onChange={(e) => updateCapture({ nameplate: { ...currentCapture.nameplate!, handle: e.target.value } })}
                         className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1.5 text-xs outline-none focus:border-[var(--v-accent)]"
@@ -627,7 +627,7 @@ export function MediaPanel({
                         Accent colour
                         <input
                           type="color"
-                          value={currentCapture.nameplate?.accent ?? "#1d4ed8"}
+                          value={currentCapture.nameplate?.accent ?? (currentCapture.nameplate?.style === "brush" ? "#b82a66" : "#1d4ed8")}
                           onChange={(e) => updateCapture({ nameplate: { ...currentCapture.nameplate!, accent: e.target.value } })}
                           className="h-6 w-10 cursor-pointer rounded border border-[var(--v-border)] bg-transparent"
                         />

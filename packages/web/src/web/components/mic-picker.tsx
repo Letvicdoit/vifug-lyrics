@@ -3,6 +3,10 @@ import { Mic, MicOff, Loader2, Wind } from "lucide-react";
 
 export type MicDevice = { deviceId: string; label: string };
 
+/** The phone microphone (Settings > AI > Use my phone as the microphone), offered as one more mic. */
+export type PhoneMicChoice = { selected: boolean; connected: boolean; onSelect: () => void };
+const PHONE = "__vifug-phone__";
+
 /**
  * Microphone chooser with a live level meter.
  *
@@ -17,6 +21,7 @@ export function MicPicker({
   onChange,
   noiseSuppression = true,
   onNoiseSuppressionChange,
+  phone,
 }: {
   deviceId: string | null;
   onChange: (device: MicDevice | null) => void;
@@ -24,6 +29,8 @@ export function MicPicker({
    * to both the Test preview below and Auto-Follow's real listening stream. */
   noiseSuppression?: boolean;
   onNoiseSuppressionChange?: (v: boolean) => void;
+  /** Offer "My phone" in the list. Choosing any other mic turns the phone off (the caller does that in onChange). */
+  phone?: PhoneMicChoice;
 }) {
   const [devices, setDevices] = useState<MicDevice[] | null>(null);
   const [testing, setTesting] = useState(false);
@@ -161,10 +168,15 @@ export function MicPicker({
           the select to a readable width instead of letting flex crush it. */}
       <div className="flex flex-wrap items-center gap-2">
         <select
-          value={deviceId ?? ""}
+          value={phone?.selected ? PHONE : deviceId ?? ""}
           onFocus={() => devices === null && loadDevices()}
           onChange={(e) => {
             const id = e.target.value;
+            if (testing) stopTest();
+            if (id === PHONE) {
+              phone?.onSelect();
+              return;
+            }
             const dev = devices?.find((d) => d.deviceId === id);
             onChange(id ? { deviceId: id, label: dev?.label ?? "Microphone" } : null);
             if (testing) stopTest();
@@ -177,10 +189,17 @@ export function MicPicker({
               {d.label}
             </option>
           ))}
+          {phone && (
+            <option value={PHONE}>
+              My phone (Vifug phone microphone){phone.selected ? (phone.connected ? " - connected" : " - waiting for the phone") : ""}
+            </option>
+          )}
         </select>
         <button
           onClick={() => (testing ? stopTest() : startTest())}
-          className="flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--v-border)] px-2.5 py-1.5 text-[12px] hover:bg-[var(--v-surface)]"
+          disabled={phone?.selected}
+          title={phone?.selected ? "The phone is tested on the phone: its page shows when it is sending" : undefined}
+          className="flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--v-border)] px-2.5 py-1.5 text-[12px] hover:bg-[var(--v-surface)] disabled:opacity-40"
         >
           {testing ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
           {testing ? "Stop" : "Test"}

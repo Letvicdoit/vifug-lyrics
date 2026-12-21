@@ -7,9 +7,27 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
-## [1.58.2] — 2026-12-21
+## [1.58.7] — 2026-12-21
 
 - FIXED: **Vifug did not start on Linux or Mac**: it stopped at "Vifug could not start … Cannot find module '@libsql/linux-x64-gnu'" (on a Mac, '@libsql/darwin-arm64'). The part of Vifug that reads its song library comes as a separate piece for each kind of computer, and only the Windows piece was being put into the installer. The Linux AppImage and the Mac installer now carry theirs, and every build checks it is there before it is released.
+
+## [1.58.4] — 2026-12-20
+
+- FIXED: **phone as microphone works in the Windows and macOS app.** The phone found Vifug but the connection never came up, because the app offered the phone a hidden ".local" network name that phones cannot look up. It worked only on app.vifug.com.
+- NEW: **your phone is in the microphone list.** Choose **My phone (Vifug phone microphone)** in Settings → AI → Microphone or in the Audio Mixer; picking any other microphone switches the phone off.
+- CHANGED: **new Vifug icon**: a presentation screen instead of a music note, because Vifug does far more than lyrics.
+
+## [1.58.3] — 2026-12-20
+
+- NEW: **Multiview keyboard shortcuts**, all rebindable in Settings → Shortcuts: **next view** (`]`) and **previous view** (`[`) show each view on its own in turn, and **switch layout** (`L`) steps through the 4, 8 and 16 view layouts.
+- NEW: **choosing Preview or Program in a Multiview does the same in the main window**: Program makes the live screen the side the arrow keys move; Preview makes Preview the side.
+
+## [1.58.2] — 2026-12-20
+
+- CHANGED: **AI auto-follow no longer puts up a verse the preacher only quoted.** A reference said out loud ("John 3:16") still cues the passage as before. When the preacher quotes or paraphrases a verse without naming it, Vifug now asks **"Put John 3:16 on screen? Yes / No"**, and only Yes cues it (into Preview). Nothing but a spoken reference is acted on mid-sentence.
+- CHANGED: **Small (English) is the recommended offline speech model** and the default for "On this machine". Anyone who already chose a model keeps it.
+- NEW: **Brush** speaker-name style: a brush-stroke bar with a yellow stripe whose text repeats and can be edited, and a role after the stripe.
+- NEW: **Multiview 8 layout** has Preview and Program fixed across the top (not counted as views) above eight numbered views, a **TAKE** button, and a rebindable shortcut (default T; Enter in a Multiview window) that sends Preview to Program.
 
 ## [1.58.1] — 2026-12-19
 

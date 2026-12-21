@@ -25,7 +25,7 @@
     },
     "packages/desktop": {
       "name": "vifug-lyrics-desktop",
-      "version": "1.58.1",
+      "version": "1.58.7",
       "dependencies": {
         "@libsql/darwin-arm64": "0.5.29",
         "@libsql/darwin-x64": "0.5.29",

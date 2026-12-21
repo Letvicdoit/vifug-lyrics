@@ -269,7 +269,7 @@ export type CaptureShape = {
   radius?: number;
 };
 
-export type NameplateStyle = "classic" | "broadcast" | "social" | "pill" | "minimal";
+export type NameplateStyle = "classic" | "broadcast" | "social" | "pill" | "minimal" | "brush";
 
 export type LiveCapture = {
   sourceId: string;
@@ -408,7 +408,7 @@ export type LiveCapture = {
     style?: NameplateStyle;
     /** Accent colour for the style (bar / pill). */
     accent?: string;
-    /** Social handle or second line for the "social" style. */
+    /** Social handle or second line for the "social" style; the repeated tag on the "brush" style's stripe. */
     handle?: string;
     /** Small logo or avatar image for the "pill" style. */
     logo?: string;

@@ -118,7 +118,7 @@ jobs:
       # libsql loads its database engine from a separate package per platform
       # (@libsql/linux-x64-gnu, @libsql/darwin-arm64, ...). One missing from the
       # app means "Cannot find module '@libsql/...'" and Vifug cannot start -
-      # which Linux and Mac shipped with until 1.58.2 - so check it is there.
+      # which Linux and Mac shipped with until 1.58.7 - so check it is there.
       - name: Verify libsql's native module is bundled
         shell: bash
         working-directory: packages/desktop

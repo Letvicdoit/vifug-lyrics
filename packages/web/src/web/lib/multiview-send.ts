@@ -19,7 +19,9 @@
 import type { LiveState } from "./live-bus";
 
 export const MV_LAYOUT_KEY = "vifug:multiview-layout";
-export const MV_SLOTS_KEY = "vifug:multiview-slots";
+// v2: one list of views per layout, because the 8 layout has Preview and
+// Program fixed above its views and so does not share numbering with the rest.
+export const MV_SLOTS_KEY = "vifug:multiview-slots-v2";
 export const MV_ITEMS_KEY = "vifug:multiview-items";
 export const MV_MAX_SLOTS = 16;
 /** Fired on window when this window changes the views, since storage events only reach the others. */
@@ -50,14 +52,18 @@ export function readLayout(): MultiviewLayout {
 
 /** How many views the current layout shows. */
 export function visibleSlotCount(layout: MultiviewLayout = readLayout()): number {
-  return layout === "4" ? 4 : layout === "16" ? 16 : 10;
+  return layout === "4" ? 4 : layout === "16" ? 16 : 8;
 }
 
-/** Preview, Program, every output, each kind of content, then the rest, then empty slots. */
-export function defaultSlots(screenIds: string[]): string[] {
-  const keys = [
-    "preview",
-    "program",
+export type StoredSlots = Partial<Record<MultiviewLayout, string[]>>;
+
+/**
+ * Every output, each kind of content, then the rest, then empty slots. Only
+ * the 4 and 16 layouts start with Preview and Program in their views: the 8
+ * layout already has them fixed across the top.
+ */
+export function defaultSlots(screenIds: string[], layout: MultiviewLayout = "4"): string[] {
+  const rest = [
     ...screenIds.map((id) => `screen:${id}`),
     "kind:lyric",
     "kind:bible",
@@ -67,12 +73,17 @@ export function defaultSlots(screenIds: string[]): string[] {
     "stage",
     "clock",
   ];
+  const keys = layout === "8" ? rest : ["preview", "program", ...rest];
   return [...keys, ...Array(MV_MAX_SLOTS).fill("")].slice(0, MV_MAX_SLOTS);
 }
 
-export function readSlots(screenIds: string[]): string[] {
-  const stored = readLocal<string[] | null>(MV_SLOTS_KEY, null);
-  const base = stored ?? defaultSlots(screenIds);
+export function readStored(): StoredSlots {
+  const v = readLocal<StoredSlots | string[] | null>(MV_SLOTS_KEY, {});
+  return v && !Array.isArray(v) ? v : {};
+}
+
+export function readSlots(screenIds: string[], layout: MultiviewLayout = readLayout()): string[] {
+  const base = readStored()[layout] ?? defaultSlots(screenIds, layout);
   return [...base, ...Array(MV_MAX_SLOTS).fill("")].slice(0, MV_MAX_SLOTS);
 }
 
@@ -105,17 +116,20 @@ export function slotLabel(key: string, screens: { id: string; name: string }[], 
 export function sendToMultiview(item: MultiviewItem, slot: number, screenIds: string[]): void {
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
   const key = `${item.kind}:${id}`;
-  const slots = readSlots(screenIds);
+  const layout = readLayout();
+  const stored = readStored();
+  const slots = readSlots(screenIds, layout);
   slots[slot] = key;
+  stored[layout] = slots;
   // Keep only the items some view still shows, so the record never grows.
   const items = readItems();
-  const inUse = new Set(slots.map((k) => k.match(/^(?:pin|capture):(.+)$/)?.[1]).filter(Boolean) as string[]);
+  const inUse = new Set(Object.values(stored).flat().map((k) => k.match(/^(?:pin|capture):(.+)$/)?.[1]).filter(Boolean) as string[]);
   const kept: Record<string, MultiviewItem> = {};
   for (const [k, v] of Object.entries(items)) if (inUse.has(k)) kept[k] = v;
   kept[id] = item;
   try {
     localStorage.setItem(MV_ITEMS_KEY, JSON.stringify(kept));
-    localStorage.setItem(MV_SLOTS_KEY, JSON.stringify(slots));
+    localStorage.setItem(MV_SLOTS_KEY, JSON.stringify(stored));
   } catch {
     /* storage full or blocked: nothing to send through */
   }
