@@ -7,6 +7,12 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **the lower third stays below the speaker's face.** A long verse or a slide of points makes the band taller only up to a limit, 40% of the screen unless you change **Highest the band may grow** (Media → Capture, and the capture picker). Past it the words get smaller instead.
+
+- NEW: **align the Bible reference left, centre or right.** The three buttons now always show under Reference. Picking one while the theme was placing the reference puts it above the verse.
+
+- FIXED: **the reference and the verse share one band background.** The theme's own pictures, text bar and darkening no longer show behind the verse, so the band is one colour from top to bottom.
+
 - NEW: **ready-made lower thirds.** Media → Capture (and the capture picker) has four ready-made looks: **Scripture band** (a deep blue band, the reference top left in yellow, the verse large and left-aligned), **Sermon points** (a dark band, the slide's heading in gold over its points, centred), **Clear words** and **Theme background**. Every setting stays adjustable after.
 
 - NEW: **presentation slides in a lower third keep their heading.** A slide's heading shows in gold capitals above its points instead of as one more line, and the band grows to fit all the points.

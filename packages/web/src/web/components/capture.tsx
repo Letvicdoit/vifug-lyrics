@@ -390,7 +390,7 @@ function StreamView({
 /** How the words sit over the video in the "Lyrics over video" layout. */
 export type LowerThirdLook = Pick<
   NonNullable<LiveCapture>,
-  | "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayBgTheme" | "overlayTextVerticalPos" | "overlayTextAlign"
+  | "overlayMode" | "overlayHeightPct" | "overlayMaxHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayBgTheme" | "overlayTextVerticalPos" | "overlayTextAlign"
   | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
 >;
 const DEFAULT_LOOK: LowerThirdLook = {
@@ -998,6 +998,22 @@ export function BandPresets({ look, onChange }: { look: Partial<LowerThirdLook>;
   );
 }
 
+/**
+ * How far up the screen the band may grow. A long verse or a slide of points
+ * makes the band taller; past this line the words get smaller instead, so
+ * the band never climbs over the speaker's face.
+ */
+export function BandLimit({ value, onChange }: { value: number | undefined; onChange: (v: number) => void }) {
+  return (
+    <div className="space-y-1">
+      <OverlaySlider label="Highest the band may grow" min={20} max={80} value={value ?? 40} onChange={onChange} />
+      <p className="text-[11px] text-[var(--v-text-faint)]">
+        Long verses and slides of points make the band taller, but never past this height: above it the words get smaller, so the band stays below the speaker's face.
+      </p>
+    </div>
+  );
+}
+
 export function LowerThirdStyle({ look, onChange, hint, bare }: { look: LowerThirdLook; onChange: (patch: Partial<LowerThirdLook>) => void; hint?: string; /** Inside a panel of its own: no frame or title. */ bare?: boolean }) {
   const band = look.overlayMode !== "fullscreen";
   const pill = (active: boolean) =>
@@ -1018,6 +1034,7 @@ export function LowerThirdStyle({ look, onChange, hint, bare }: { look: LowerThi
               <OverlaySlider label="Band height" min={10} max={80} value={look.overlayHeightPct ?? 32} onChange={(v) => onChange({ overlayHeightPct: v })} />
               <OverlaySlider label="Band width" min={20} max={100} value={look.overlayWidthPct ?? 100} onChange={(v) => onChange({ overlayWidthPct: v })} />
             </div>
+            <BandLimit value={look.overlayMaxHeightPct} onChange={(v) => onChange({ overlayMaxHeightPct: v })} />
             <TextPlacementGrid
               vertical={look.overlayTextVerticalPos ?? "center"}
               horizontal={look.overlayTextAlign ?? "center"}

@@ -2581,5 +2581,7 @@
 "Sermon points": "Points du sermon",
 "Dark band, gold heading over the points, centred": "Bandeau sombre, titre doré au-dessus des points, centré",
 "Theme background": "Arrière-plan du thème",
-"The band wears the background on screen": "Le bandeau prend l'arrière-plan à l'écran"
+"The band wears the background on screen": "Le bandeau prend l'arrière-plan à l'écran",
+"Highest the band may grow": "Hauteur maximale du bandeau",
+"Long verses and slides of points make the band taller, but never past this height: above it the words get smaller, so the band stays below the speaker's face.": "Les longs versets et les diapositives à points agrandissent le bandeau, mais jamais au-delà de cette hauteur : au-delà, le texte rapetisse, pour que le bandeau reste sous le visage de l'orateur."
 }

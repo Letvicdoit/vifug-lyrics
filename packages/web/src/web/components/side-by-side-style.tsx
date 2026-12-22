@@ -471,10 +471,12 @@ export function BandBible({ look, onChange, bare }: { look: BandBibleLook; onCha
             </button>
           ))}
         </div>
-        {(pos === "top" || pos === "bottom") && (
+        {pos !== "hide" && (
           <div className="mt-1.5 flex gap-1.5" role="group" aria-label="Reference alignment">
             {(["left", "center", "right"] as const).map((a) => (
-              <button key={a} type="button" aria-pressed={(look.overlayRefAlign ?? "center") === a} onClick={() => onChange({ overlayRefAlign: a })} className={pill((look.overlayRefAlign ?? "center") === a)}>
+              // Picking an alignment places the reference above the verse if
+              // the theme was placing it, so the choice takes effect.
+              <button key={a} type="button" aria-pressed={(pos === "top" || pos === "bottom") && (look.overlayRefAlign ?? "center") === a} onClick={() => onChange({ overlayRefAlign: a, ...(pos === "top" || pos === "bottom" ? {} : { overlayRefPos: "top" as const }) })} className={pill((pos === "top" || pos === "bottom") && (look.overlayRefAlign ?? "center") === a)}>
                 {a === "left" ? "Left" : a === "center" ? "Centre" : "Right"}
               </button>
             ))}

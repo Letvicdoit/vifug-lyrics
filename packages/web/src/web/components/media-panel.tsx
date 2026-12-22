@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Upload, Loader2, Trash2, Image as ImageIcon, Film, Frame, Repeat, Volume2, VolumeX } from "lucide-react";
 import { useSessionMedia, useMedia, useUploadMedia, useDeleteMedia, useUpdateMedia, type MediaItem, type MediaKind } from "../hooks/use-media";
 import { UploadError } from "./upload-error";
-import { BandPresets, CapturePicker, plainColour, snapshotSource } from "./capture";
+import { BandLimit, BandPresets, CapturePicker, plainColour, snapshotSource } from "./capture";
 import { MyCaptures } from "./my-captures";
 import { BackgroundPicture, BandBible, LogoAndTag, SideBySideStyle } from "./side-by-side-style";
 import { useThemeLooks } from "../hooks/use-theme-looks";
@@ -370,6 +370,7 @@ export function MediaPanel({
                         value={currentCapture.overlayWidthPct ?? 100}
                         onChange={(v) => updateCapture({ overlayWidthPct: v })}
                       />
+                      <BandLimit value={currentCapture.overlayMaxHeightPct} onChange={(v) => updateCapture({ overlayMaxHeightPct: v })} />
                       <TextPlacementGrid
                         vertical={currentCapture.overlayTextVerticalPos ?? "bottom"}
                         horizontal={currentCapture.overlayTextAlign ?? "center"}
