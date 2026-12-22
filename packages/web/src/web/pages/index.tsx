@@ -2699,11 +2699,11 @@ function TopBar({
           aria-label="Add-ons"
           title="Add-ons: VLyrics, VTheme (Studio) and Vlume, each in a window of its own"
         >
-          <Blocks className="h-4 w-4" /> <span className="hidden lg:inline">{tr("Add-ons")}</span>
+          <Blocks className="h-4 w-4" /> <span className="hidden xl:inline">{tr("Add-ons")}</span>
         </VButton>
         {addonsOpen && <AddonsDialog onClose={() => setAddonsOpen(false)} />}
         <VButton variant="ghost" size="sm" onClick={onSettings} aria-label={tr("Settings")} title={tr("Settings")}>
-          <Settings2 className="h-4 w-4" /> <span className="hidden lg:inline">{tr("Settings")}</span>
+          <Settings2 className="h-4 w-4" /> <span className="hidden xl:inline">{tr("Settings")}</span>
         </VButton>
       </div>
     </header>
@@ -2797,7 +2797,7 @@ function AppMenu({
         aria-expanded={open}
         title="Multiview, Cast, the media library, help and updates"
       >
-        <MenuIcon className="h-4 w-4" /> <span className="hidden lg:inline">{tr("Menu")}</span>
+        <MenuIcon className="h-4 w-4" /> <span className="hidden xl:inline">{tr("Menu")}</span>
       </VButton>
       {open && (
         <div

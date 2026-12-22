@@ -977,7 +977,7 @@ export function ThemeDesigner({
                   })}
               {!stageMode && layoutTab === "words" && (
               <>
-              <SlideRender key={replay} state={state} scale />
+              <SlideRender key={replay} state={state} scale keepBox />
               {/* Guides appear while a box edge is on the middle or an edge. */}
               {guides.x !== null && <span className="pointer-events-none absolute inset-y-0 w-px bg-[var(--v-accent)]" style={{ left: `${guides.x}%` }} />}
               {guides.y !== null && <span className="pointer-events-none absolute inset-x-0 h-px bg-[var(--v-accent)]" style={{ top: `${guides.y}%` }} />}
