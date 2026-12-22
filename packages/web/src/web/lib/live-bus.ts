@@ -228,7 +228,7 @@ export type BibleRef = { versionId: string; code: string; chapter: number; verse
 export type CaptureLooks = {
   overlay?: Pick<
     NonNullable<LiveCapture>,
-    "overlayMode" | "overlayHeightPct" | "overlayMaxHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayBgTheme" | "overlayTextVerticalPos" | "overlayTextAlign" | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
+    "overlayMode" | "overlayHeightPct" | "overlayMaxHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayBgVideo" | "overlayBgTheme" | "overlayTextVerticalPos" | "overlayTextAlign" | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
   >;
   pip?: Pick<
     NonNullable<LiveCapture>,
@@ -395,6 +395,8 @@ export type LiveCapture = {
   overlayBgColor?: string;
   /** overlay + lower_third: band backdrop image (a media library url) instead of a flat color. */
   overlayBgImage?: string | null;
+  /** overlay + lower_third: overlayBgImage is a moving background (a video), played muted on a loop. */
+  overlayBgVideo?: boolean;
   /**
    * overlay + lower_third: the band wears the background of the theme on
    * screen (its colour, picture or moving background) instead of its own.
