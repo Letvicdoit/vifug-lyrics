@@ -31,6 +31,28 @@ describe("web embed", () => {
     expect(src("https://www.youtube.com/@mychurch/live")).toMatch(/handle/);
     expect(src("https://www.youtube.com/")).toMatch(/Could not find/);
   });
+  it("hides the YouTube controls, so hovering shows nothing", () => {
+    expect(src("https://youtu.be/dQw4w9WgXcQ")).toContain("controls=0");
+  });
+  it("embeds Facebook videos, live videos and reels", () => {
+    for (const u of [
+      "https://www.facebook.com/MyChurch/videos/1234567890/",
+      "https://www.facebook.com/watch/?v=1234567890",
+      "https://www.facebook.com/watch/live/?v=1234567890",
+      "https://fb.watch/abcDEF123/",
+      "https://www.facebook.com/reel/1234567890",
+      "https://www.facebook.com/share/v/AbC123/",
+    ]) {
+      const out = src(u);
+      expect(out).toContain("facebook.com/plugins/video.php?href=");
+      expect(out).toContain(encodeURIComponent(new URL(u).toString()));
+    }
+    expect(src("https://www.facebook.com/MyChurch/videos/1/", true)).toContain("mute=true");
+    expect(src("https://www.facebook.com/MyChurch/videos/1/")).toContain("mute=false");
+    const player = "https://www.facebook.com/plugins/video.php?href=" + encodeURIComponent("https://www.facebook.com/x/videos/9/");
+    expect(src(player)).toContain(encodeURIComponent("https://www.facebook.com/x/videos/9/"));
+    expect(src("https://www.facebook.com/MyChurch")).toMatch(/not a video/);
+  });
   it("vimeo and ordinary pages", () => {
     expect(src("https://vimeo.com/123456789")).toContain("player.vimeo.com/video/123456789");
     expect(src("https://example.org/news")).toBe("https://example.org/news");

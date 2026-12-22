@@ -131,6 +131,26 @@ export function closeCastStream(stream: MediaStream | null | undefined) {
  * fills with video when the phone connects, so a screen can be showing it
  * before the phone has even opened the page.
  */
+/**
+ * Ask the browser to hold back as little received sound as it can.
+ *
+ * WebRTC keeps a jitter buffer that grows whenever the Wi-Fi hiccups and is
+ * slow to shrink again, so a phone microphone can drift a second or more
+ * behind the room. A target of 0 keeps it to what the network actually
+ * needs. `jitterBufferTarget` is the standard name (milliseconds);
+ * `playoutDelayHint` (seconds) is the older Chromium one.
+ */
+export function lowLatency(receiver: RTCRtpReceiver) {
+  // Typed loosely: older type definitions know neither name.
+  const r = receiver as unknown as Record<string, unknown>;
+  try {
+    if ("jitterBufferTarget" in r) r.jitterBufferTarget = 0;
+    else if ("playoutDelayHint" in r) r.playoutDelayHint = 0;
+  } catch {
+    /* not supported: the default buffer still works, just later */
+  }
+}
+
 export function openCastStream(
   room: string,
   onStatus?: (s: CastViewerStatus) => void,
@@ -161,6 +181,10 @@ export function openCastStream(
     const p = new RTCPeerConnection(RTC);
     p.ontrack = (e) => {
       for (const t of e.streams[0]?.getTracks() ?? [e.track]) if (!stream.getTracks().includes(t)) stream.addTrack(t);
+      // Sound alone is the phone microphone for Auto-Follow: every moment it
+      // waits here is a moment late on the screen. With a picture as well,
+      // the browser keeps its own buffer so the sound stays in step with it.
+      if (e.track.kind === "audio" && !p.getReceivers().some((r) => r.track.kind === "video")) lowLatency(e.receiver);
     };
     p.onicecandidate = (e) => {
       if (!e.candidate) return;

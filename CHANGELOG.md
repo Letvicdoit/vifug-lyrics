@@ -7,6 +7,29 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.0] — 2026-12-22
+
+- NEW: **AI auto-follow understands Igbo, Yoruba, Hausa and more.** The on-machine engine now has **Omnilingual**, Meta's speech model trained on more than 1,600 languages. Pick Igbo, Yoruba, Hausa, Nigerian Pidgin, Twi, Ewe, Zulu, Xhosa, Wolof, Kinyarwanda or Luganda as the spoken language and it is used automatically (about 370 MB, downloaded once, then works offline). It can also be chosen from the model list for any language. Whisper hears these badly or not at all, and Deepgram does not offer them.
+- FIXED: **auto-follow matches words written with tone marks.** Yoruba and Igbo marks (ẹ, ọ̀, ị) used to split a word into pieces that matched nothing; marks and dots under letters are now ignored when matching, which also forgives a recogniser that gets the tone wrong.
+- NEW: **choose full screen or lower third for lyrics and for Bible separately** over a camera. In the capture picker and in Media › Capture, Lyrics and Bible each have Full screen and Lower third: songs can fill the screen over the camera while verses sit in a lower third.
+- NEW: **Preview shows the next slide over the live camera**, with no background of its own, as it will look on air (like ProPresenter). Full screen words over a camera are already transparent; now you can see them before you send them.
+- FIXED: **unticking an add-on in the Windows installer now hides it.** The installer's choice was only listened to the very first time Vifug was set up on a PC; a reinstall, an install over an older Vifug, or one after an uninstall kept the old choice, so an unticked Vlume (or any add-on) still appeared. Each installer answer now carries its own id and is taken once. The add-on's files stay in Vifug (they are part of the same app); unticked, it is gone from the menus and the Start menu and can be turned back on in Settings › Add-ons.
+- NEW: **the website has a light mode.** Every page follows the computer's light or dark setting, and a sun/moon switch in the header changes it; the choice is remembered across the site.
+- CHANGED: **every guide video ends with the Vifug logo reveal**, and `tools/guide-video/add_outro.sh` adds it to new ones.
+
+## [1.58.10] — 2026-12-21
+
+- Tablet 2.16.4: everything below, plus this fix.
+- FIXED: **"Vifug could not draw this screen" (React error #185) on the tablet app.** Every echo of the live slide from the tablet's built-in server reached the screen as a new state even when nothing had changed, and a screen that answered by sending the slide again went round until it gave up. A frame that shows exactly what is already on screen is now ignored, so that loop ends after one turn. Crash reports also keep a longer trace, so a report names the part of Vifug that caused it.
+- CHANGED: **pasted lyrics follow your lines per slide.** Paste a whole song into the song editor and it is split into boxes of exactly the number of lines you set (2 lines gives boxes of 2 lines), one box for each slide. Lines too long for one row are broken at a natural point first; headings such as "Chorus" are kept.
+- CHANGED: **bigger, bolder Bible verses on the lower third.** The verse runs the full width of the band in heavy type, the band is a little taller by default (30%), and the reference above it stays yellow.
+- CHANGED: **long Bible passages fit the lower third.** A passage gets more rows (up to six) instead of longer ones, and the band grows taller to hold them, so a long reading stays large enough to read.
+- NEW: **fold away or hide a song's own look.** In the song editor, "This song's own look" (theme, text colour and background) is folded to one line, showing what is set; click it to open it. **Hide** removes it from the editor, leaving a small link to bring it back. A song that has its own look opens with it unfolded.
+- NEW: **show another laptop's Vifug screen as a capture.** Add capture › **Another laptop running Vifug**: type the other laptop's address (shown in its Settings, Streaming & output) and its live screen (words, background, video and their sound) shows here, as full screen, side by side or under your own words. **Use that laptop's microphone here too** gives both laptops one audio input: AI auto-follow and the Audio Mixer listen through the other laptop's microphone via its browser.
+- FIXED: **captures made with Add capture now get the fitted blue lower third.** The picker used to save a fixed height and a near-black colour with every new capture, which kept the new look from applying.
+- FIXED: **Bible history and the Library/Schedule tabs are translated** into French, Spanish, Portuguese, German and Kiswahili.
+- DOCS: the Guide covers everything new in 1.58: the Schedule, Bible history, the fitted lower third, Facebook captures, pinning media, the phone in the microphone list, AI auto-follow asking before a quoted verse, the Multiview 8 layout and shortcuts, the Brush nameplate and the new backgrounds.
+
 ## [1.58.9] — 2026-12-21
 
 - Tablet 2.16.3: the new logo as the tablet and phone app icon and splash screen, and the new colour.
@@ -25,6 +48,22 @@ GitHub Release with Windows, macOS and Linux artifacts.
 ## [1.58.7] — 2026-12-21
 
 - FIXED: **Vifug did not start on Linux or Mac**: it stopped at "Vifug could not start … Cannot find module '@libsql/linux-x64-gnu'" (on a Mac, '@libsql/darwin-arm64'). The part of Vifug that reads its song library comes as a separate piece for each kind of computer, and only the Windows piece was being put into the installer. The Linux AppImage and the Mac installer now carry theirs, and every build checks it is there before it is released.
+
+## [1.58.6] — 2026-12-20
+
+- NEW: **Schedule songs for a service.** The Lyrics library has a Schedule tab: pick a day, add songs from the library (the calendar button on each song) or the open song, reorder and remove them. The day's order is kept as that day's service plan, so it shows in Plans too.
+- CHANGED: **Plans sits next to Lyrics** in the top bar.
+- CHANGED: **lyrics keep to the line count you chose.** At 2 lines per slide a slide never shows more than 2 lines; a long line is split at a natural point instead of wrapping onto a third.
+- NEW: **lower third fits its text.** A lower-third capture sizes the words to the band by itself, on the app's blue background unless you pick another. Lyrics show as two even lines; a Bible verse as up to three white lines with its reference in yellow on top. Turn off "Fit text to the band" to go back to the old look.
+
+## [1.58.5] — 2026-12-20
+
+- NEW: **Bible history.** Every verse or passage you preview or send live from the Bible page is listed under the new **History** button on that page, newest first, with its version and time. Ones that went on the screen are marked "Shown". Click one to go straight back to it in Preview. You can search the list, remove one, or clear it.
+- FASTER: **phone microphone for AI auto-follow.** Vifug now keeps as little of the phone's sound waiting as it can (the buffer used to grow every time the Wi-Fi stuttered and stay large), and the phone no longer runs an echo canceller it does not need, which held the sound back.
+- NEW: **Facebook videos and live streams as a capture.** Paste a Facebook video, live video, reel or fb.watch link under Add capture › "YouTube, Facebook or web page from a link" and it fills the screen like a YouTube link. The video must be public.
+- NEW: **pin pictures and videos in Media.** The pin on a tile (or "Pin to the top" beside it) keeps that item at the top of the grid, in the order you pinned them.
+- CHANGED: **sending something live replaces a full-screen capture.** While a camera, screen or link filled the screen, songs, scripture and pictures sent after it stayed hidden behind it. Now going live with them takes the capture down. A lower third or side by side stays up, and Auto-Follow and next/previous leave the capture alone.
+- FIXED: **no title or controls over a YouTube video on the live screen.** Moving the mouse over a YouTube, Facebook or Vimeo capture no longer brings up its title, progress bar or buttons.
 
 ## [1.58.4] — 2026-12-20
 

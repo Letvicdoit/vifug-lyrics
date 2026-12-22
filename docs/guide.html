@@ -17,6 +17,7 @@
 <link rel="canonical" href="https://www.vifug.com/guide" />
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
 <meta name="theme-color" content="#080a0f" />
+<script>(function(){try{var t=localStorage.getItem("vifug-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t);if(t==="light")document.querySelector('meta[name="theme-color"]').setAttribute("content","#f6f8fb")}catch(e){}})();</script>
 <meta name="author" content="Victor Abah" />
 
 <meta property="og:title" content="How to use Vifug - the complete guide" />
@@ -51,7 +52,7 @@
   a:hover { text-decoration:underline; text-underline-offset:2px; }
   .wrap { max-width:860px; margin:0 auto; padding:0 24px; }
 
-  header { border-bottom:1px solid var(--line-soft); position:sticky; top:0; z-index:30; background:rgba(8,10,15,.86); backdrop-filter:blur(12px); }
+  header { border-bottom:1px solid var(--line-soft); position:sticky; top:0; z-index:30; background:var(--glass); backdrop-filter:blur(12px); }
   .nav { max-width:1140px; margin:0 auto; padding:0 24px; height:64px; display:flex; align-items:center; gap:16px; }
   .brand { display:flex; align-items:center; gap:11px; font-family:var(--font-display); font-weight:700; font-size:16px; color:var(--paper); }
   .brand-mark { width:28px; height:28px; border-radius:8px; color:var(--ink); display:grid; place-items:center; background: none;  }
@@ -62,7 +63,7 @@
 
   /* ---- header: brand, Contents button, where you are, way home ---- */
   .menu-btn { display:inline-flex; align-items:center; gap:10px; height:38px; padding:0 14px 0 12px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--paper); font:600 13.5px var(--font-ui); cursor:pointer; transition:border-color .15s, background .15s; }
-  .menu-btn:hover { border-color:#33405e; background:var(--raise); }
+  .menu-btn:hover { border-color:var(--line-hover); background:var(--raise); }
   .menu-btn:focus-visible, .drawer-close:focus-visible, .drawer-list a:focus-visible, .drawer-foot a:focus-visible { outline:2px solid var(--live); outline-offset:2px; }
   /* The filter's own box already shows the focus ring. */
   .drawer-filter input:focus, .drawer-filter input:focus-visible { outline:none; }
@@ -87,7 +88,7 @@
   .drawer-top { display:flex; align-items:center; justify-content:space-between; padding:18px 18px 8px 22px; }
   .drawer-top h2 { font-family:var(--font-display); font-size:19px; font-weight:700; margin:0; }
   .drawer-close { width:38px; height:38px; display:grid; place-items:center; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--dim); cursor:pointer; }
-  .drawer-close:hover { color:var(--paper); border-color:#33405e; }
+  .drawer-close:hover { color:var(--paper); border-color:var(--line-hover); }
   .drawer-close svg, .drawer-filter svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   .drawer-filter { display:flex; align-items:center; gap:10px; margin:8px 18px 6px; padding:0 12px; height:42px; background:var(--surface); border:1px solid var(--line); border-radius:11px; color:var(--faint); }
   .drawer-filter:focus-within { border-color:var(--live); box-shadow:0 0 0 3px rgba(0,229,204,.14); }
@@ -167,7 +168,7 @@
     display:flex; align-items:center; gap:11px; padding:12px 14px; min-height:62px; border:1px solid var(--line); border-radius:12px;
     background:var(--sanctuary); color:var(--paper); font-size:13.5px; font-weight:500; line-height:1.3; transition:border-color .15s, transform .15s;
   }
-  .toc a:hover { border-color:#33405e; transform:translateY(-2px); text-decoration:none; }
+  .toc a:hover { border-color:var(--line-hover); transform:translateY(-2px); text-decoration:none; }
   .toc a b { color:var(--live); font-family:var(--font-display); font-weight:700; font-size:12px; min-width:18px; }
   .toc-t { flex:1; min-width:0; text-align:left; }
   .toc-ic { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; flex:0 0 30px; background:rgba(0,229,204,.10); color:var(--live); }
@@ -202,7 +203,7 @@
   .path .seg { color:var(--paper); font-weight:500; }
   .path .sep { color:var(--faint); }
   .path .end { color:var(--live); font-weight:600; }
-  code, .inline-code { font-family:"IBM Plex Sans",monospace; background:var(--raise); border:1px solid var(--line); border-radius:6px; padding:1px 7px; font-size:13px; color:#dfe6f2; }
+  code, .inline-code { font-family:"IBM Plex Sans",monospace; background:var(--raise); border:1px solid var(--line); border-radius:6px; padding:1px 7px; font-size:13px; color:var(--code-ink); }
 
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:22px 0; }
   @media (max-width:640px) { .grid2 { grid-template-columns:1fr; } }
@@ -219,7 +220,7 @@
   .kbd-table td:first-child { width:180px; }
   kbd {
     display:inline-block; font-family:"IBM Plex Sans",monospace; font-size:12.5px; font-weight:600; color:var(--paper);
-    background:var(--raise); border:1px solid #33405e; border-bottom-width:2px; border-radius:6px; padding:3px 8px; margin-right:3px;
+    background:var(--raise); border:1px solid var(--line-hover); border-bottom-width:2px; border-radius:6px; padding:3px 8px; margin-right:3px;
   }
 
   .pane-demo { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:22px 0; }
@@ -244,8 +245,8 @@
   .cta { margin-top:64px; padding:34px; border:1px solid var(--line); border-radius:18px; background:linear-gradient(160deg,var(--surface),var(--ink)); text-align:center; }
   .cta h2 { margin:0 0 8px; }
   .cta p { color:var(--dim); margin-bottom:18px; font-size:15px; }
-  .btn { display:inline-flex; align-items:center; gap:9px; font-weight:700; font-size:14.5px; padding:12px 22px; border-radius:12px; background:var(--live); color:#0a0f04; }
-  .btn:hover { background:#b6f14a; text-decoration:none; box-shadow:0 10px 30px var(--halo); }
+  .btn { display:inline-flex; align-items:center; gap:9px; font-weight:700; font-size:14.5px; padding:12px 22px; border-radius:12px; background:var(--live); color:var(--on-live); }
+  .btn:hover { background:var(--live-hover); text-decoration:none; box-shadow:0 10px 30px var(--halo); }
   .btn.ghost { background:var(--raise); color:var(--paper); border:1px solid var(--line); }
   .btn.ghost:hover { background:var(--surface); box-shadow:none; }
   .cta-row { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
@@ -266,7 +267,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/vlyrics-styles.jpg",
   "contentUrl": "https://www.vifug.com/video/vlyrics-styles.mp4",
   "uploadDate": "2026-12-16",
-  "duration": "PT110S"
+  "duration": "PT115S"
  },
  {
   "@context": "https://schema.org",
@@ -276,7 +277,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/addon-vlyrics.jpg",
   "contentUrl": "https://www.vifug.com/video/addon-vlyrics.mp4",
   "uploadDate": "2026-12-16",
-  "duration": "PT83S"
+  "duration": "PT88S"
  },
  {
   "@context": "https://schema.org",
@@ -286,7 +287,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/addon-vtheme.jpg",
   "contentUrl": "https://www.vifug.com/video/addon-vtheme.mp4",
   "uploadDate": "2026-12-16",
-  "duration": "PT66S"
+  "duration": "PT71S"
  },
  {
   "@context": "https://schema.org",
@@ -296,7 +297,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/addon-vlume.jpg",
   "contentUrl": "https://www.vifug.com/video/addon-vlume.mp4",
   "uploadDate": "2026-12-16",
-  "duration": "PT90S"
+  "duration": "PT95S"
  },
  {
   "@context": "https://schema.org",
@@ -306,7 +307,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/bible-verse.jpg",
   "contentUrl": "https://www.vifug.com/video/bible-verse.mp4",
   "uploadDate": "2026-11-15",
-  "duration": "PT39S"
+  "duration": "PT44S"
  },
  {
   "@context": "https://schema.org",
@@ -316,7 +317,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/theme-designer.jpg",
   "contentUrl": "https://www.vifug.com/video/theme-designer.mp4",
   "uploadDate": "2026-11-15",
-  "duration": "PT55S"
+  "duration": "PT60S"
  },
  {
   "@context": "https://schema.org",
@@ -331,7 +332,7 @@
    "thumbnailUrl": "https://www.vifug.com/video/first-song.jpg",
    "contentUrl": "https://www.vifug.com/video/first-song.mp4",
    "uploadDate": "2026-11-15",
-   "duration": "PT48S"
+   "duration": "PT53S"
   },
   "step": [
    {
@@ -446,7 +447,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/add-lyrics.jpg",
   "contentUrl": "https://www.vifug.com/video/add-lyrics.mp4",
   "uploadDate": "2026-11-17",
-  "duration": "PT69S"
+  "duration": "PT74S"
  },
  {
   "@context": "https://schema.org",
@@ -456,7 +457,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/side-by-side-corner.jpg",
   "contentUrl": "https://www.vifug.com/video/side-by-side-corner.mp4",
   "uploadDate": "2026-12-15",
-  "duration": "PT145S"
+  "duration": "PT150S"
  },
  {
   "@context": "https://schema.org",
@@ -466,7 +467,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/easyworship-import.jpg",
   "contentUrl": "https://www.vifug.com/video/easyworship-import.mp4",
   "uploadDate": "2026-12-13",
-  "duration": "PT79S"
+  "duration": "PT84S"
  },
  {
   "@context": "https://schema.org",
@@ -476,7 +477,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/youtube-link-live.jpg",
   "contentUrl": "https://www.vifug.com/video/youtube-link-live.mp4",
   "uploadDate": "2026-12-13",
-  "duration": "PT86S"
+  "duration": "PT91S"
  },
  {
   "@context": "https://schema.org",
@@ -486,7 +487,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/add-lyrics-link.jpg",
   "contentUrl": "https://www.vifug.com/video/add-lyrics-link.mp4",
   "uploadDate": "2026-11-18",
-  "duration": "PT65S"
+  "duration": "PT70S"
  },
  {
   "@context": "https://schema.org",
@@ -496,7 +497,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/change-background.jpg",
   "contentUrl": "https://www.vifug.com/video/change-background.mp4",
   "uploadDate": "2026-11-17",
-  "duration": "PT70S"
+  "duration": "PT75S"
  },
  {
   "@context": "https://schema.org",
@@ -506,7 +507,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/add-sound.jpg",
   "contentUrl": "https://www.vifug.com/video/add-sound.mp4",
   "uploadDate": "2026-11-17",
-  "duration": "PT64S"
+  "duration": "PT69S"
  },
  {
   "@context": "https://schema.org",
@@ -516,7 +517,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/video-capture.jpg",
   "contentUrl": "https://www.vifug.com/video/video-capture.mp4",
   "uploadDate": "2026-11-17",
-  "duration": "PT77S"
+  "duration": "PT82S"
  },
  {
   "@context": "https://schema.org",
@@ -526,7 +527,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/remote-control.jpg",
   "contentUrl": "https://www.vifug.com/video/remote-control.mp4",
   "uploadDate": "2026-11-17",
-  "duration": "PT71S"
+  "duration": "PT77S"
  },
  {
   "@context": "https://schema.org",
@@ -536,7 +537,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/live-stream.jpg",
   "contentUrl": "https://www.vifug.com/video/live-stream.mp4",
   "uploadDate": "2026-11-17",
-  "duration": "PT80S"
+  "duration": "PT85S"
  },
  {
   "@context": "https://schema.org",
@@ -546,7 +547,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/ai-follow.jpg",
   "contentUrl": "https://www.vifug.com/video/ai-follow.mp4",
   "uploadDate": "2026-11-17",
-  "duration": "PT81S"
+  "duration": "PT86S"
  }
 ]
 </script>
@@ -559,7 +560,7 @@
  "thumbnailUrl": "https://www.vifug.com/video/layout.jpg",
  "contentUrl": "https://www.vifug.com/video/layout.mp4",
  "uploadDate": "2026-11-18",
- "duration": "PT66S"
+ "duration": "PT71S"
 }
 </script>
 <script type="application/ld+json">
@@ -572,7 +573,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/add-bible.jpg",
   "contentUrl": "https://www.vifug.com/video/add-bible.mp4",
   "uploadDate": "2026-11-18",
-  "duration": "PT46S"
+  "duration": "PT51S"
  },
  {
   "@context": "https://schema.org",
@@ -582,7 +583,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/add-presentation.jpg",
   "contentUrl": "https://www.vifug.com/video/add-presentation.mp4",
   "uploadDate": "2026-11-18",
-  "duration": "PT58S"
+  "duration": "PT63S"
  },
  {
   "@context": "https://schema.org",
@@ -592,7 +593,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/media-plans-history.jpg",
   "contentUrl": "https://www.vifug.com/video/media-plans-history.mp4",
   "uploadDate": "2026-11-18",
-  "duration": "PT78S"
+  "duration": "PT83S"
  },
  {
   "@context": "https://schema.org",
@@ -602,7 +603,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/setup-screen.jpg",
   "contentUrl": "https://www.vifug.com/video/setup-screen.mp4",
   "uploadDate": "2026-11-18",
-  "duration": "PT49S"
+  "duration": "PT55S"
  },
  {
   "@context": "https://schema.org",
@@ -612,7 +613,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/backup-and-move-library.jpg",
   "contentUrl": "https://www.vifug.com/video/backup-and-move-library.mp4",
   "uploadDate": "2026-11-19",
-  "duration": "PT72S"
+  "duration": "PT78S"
  },
  {
   "@context": "https://schema.org",
@@ -622,7 +623,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/browser-and-phones.jpg",
   "contentUrl": "https://www.vifug.com/video/browser-and-phones.mp4",
   "uploadDate": "2026-11-19",
-  "duration": "PT73S"
+  "duration": "PT78S"
  },
  {
   "@context": "https://schema.org",
@@ -632,7 +633,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/install-first-run.jpg",
   "contentUrl": "https://www.vifug.com/video/install-first-run.mp4",
   "uploadDate": "2026-11-19",
-  "duration": "PT67S"
+  "duration": "PT72S"
  },
  {
   "@context": "https://schema.org",
@@ -642,7 +643,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/keyboard-shortcuts.jpg",
   "contentUrl": "https://www.vifug.com/video/keyboard-shortcuts.mp4",
   "uploadDate": "2026-11-19",
-  "duration": "PT66S"
+  "duration": "PT71S"
  },
  {
   "@context": "https://schema.org",
@@ -652,7 +653,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/lower-thirds-speaker-bars.jpg",
   "contentUrl": "https://www.vifug.com/video/lower-thirds-speaker-bars.mp4",
   "uploadDate": "2026-11-19",
-  "duration": "PT69S"
+  "duration": "PT75S"
  },
  {
   "@context": "https://schema.org",
@@ -662,7 +663,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/obs-vmix-ndi.jpg",
   "contentUrl": "https://www.vifug.com/video/obs-vmix-ndi.mp4",
   "uploadDate": "2026-11-19",
-  "duration": "PT73S"
+  "duration": "PT78S"
  },
  {
   "@context": "https://schema.org",
@@ -672,7 +673,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/overlays-timer-ticker-logo.jpg",
   "contentUrl": "https://www.vifug.com/video/overlays-timer-ticker-logo.mp4",
   "uploadDate": "2026-11-19",
-  "duration": "PT70S"
+  "duration": "PT75S"
  },
  {
   "@context": "https://schema.org",
@@ -682,7 +683,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/staying-up-to-date.jpg",
   "contentUrl": "https://www.vifug.com/video/staying-up-to-date.mp4",
   "uploadDate": "2026-11-19",
-  "duration": "PT57S"
+  "duration": "PT63S"
  },
  {
   "@context": "https://schema.org",
@@ -692,7 +693,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/translate-two-languages.jpg",
   "contentUrl": "https://www.vifug.com/video/translate-two-languages.mp4",
   "uploadDate": "2026-11-19",
-  "duration": "PT69S"
+  "duration": "PT74S"
  },
  {
   "@context": "https://schema.org",
@@ -702,7 +703,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/troubleshooting.jpg",
   "contentUrl": "https://www.vifug.com/video/troubleshooting.mp4",
   "uploadDate": "2026-11-19",
-  "duration": "PT71S"
+  "duration": "PT76S"
  },
  {
   "@context": "https://schema.org",
@@ -712,7 +713,7 @@
   "thumbnailUrl": "https://www.vifug.com/video/stage-display-screens.jpg",
   "contentUrl": "https://www.vifug.com/video/stage-display-screens.mp4",
   "uploadDate": "2026-11-19",
-  "duration": "PT58S"
+  "duration": "PT63S"
  },
  {
   "@context": "https://schema.org",
@@ -722,10 +723,12 @@
   "thumbnailUrl": "https://www.vifug.com/video/recording-and-scenes.jpg",
   "contentUrl": "https://www.vifug.com/video/recording-and-scenes.mp4",
   "uploadDate": "2026-11-19",
-  "duration": "PT81S"
+  "duration": "PT86S"
  }
 ]
 </script>
+<link rel="stylesheet" href="/theme.css" />
+<script src="/js/theme.js" defer></script>
 </head>
 <body>
 
@@ -907,7 +910,7 @@
       </figure>
       <p class="lead">Install it, open it, and you're already looking at a working library. Nothing to configure before your first slide.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to install Vifug and answer the first-run questions <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 67 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to install Vifug and answer the first-run questions <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 72 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/install-first-run.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/install-first-run.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/install-first-run.mp4">Download it</a>.
@@ -915,7 +918,7 @@
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">The download page, the one-time unsigned-app warning, then the three first-run questions: what Vifug is for, lines per slide, and whether to keep the included songs.</figcaption>
       </figure>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: your first song on screen <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 48 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: your first song on screen <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 53 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/first-song.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/first-song.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/first-song.mp4">Download it</a>.
@@ -982,7 +985,7 @@
       <h2>The library - your songs, organized</h2>
       <p class="lead">Every song lives as structured text (verses, choruses, bridges), not a fixed slide deck - so changing your theme, font or lines-per-slide never means rebuilding anything.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to show songs and Scripture in two languages <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 69 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to show songs and Scripture in two languages <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 74 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/translate-two-languages.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/translate-two-languages.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/translate-two-languages.mp4">Download it</a>.
@@ -990,7 +993,7 @@
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">Add a second-language line for each section with Translate, turn on Dual language in Settings, and both languages show together; the Bible tab lists other-language versions.</figcaption>
       </figure>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: add a song <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 69 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: add a song <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 74 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/add-lyrics.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/add-lyrics.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/add-lyrics.mp4">Download it</a>.
@@ -998,7 +1001,7 @@
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">Type a song in with a verse and a chorus and save it, then the other way: paste the words into Import.</figcaption>
       </figure>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: add a song from a link <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 65 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: add a song from a link <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 70 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/add-lyrics-link.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/add-lyrics-link.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/add-lyrics-link.mp4">Download it</a>.
@@ -1006,7 +1009,7 @@
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">Paste the address of a lyrics page and let Vifug fetch the words, strip the chord lines and timestamps, and show you what it changed before you import.</figcaption>
       </figure>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: move your songs from EasyWorship <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 79 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: move your songs from EasyWorship <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 84 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/easyworship-import.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/easyworship-import.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/easyworship-import.mp4">Download it</a>.
@@ -1027,7 +1030,7 @@
         <div class="mini-card">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5Z"/></svg></div>
           <h3>Edit</h3>
-          <p>Reorder sections, repeat a chorus, or add a new verse straight from the editor - changes apply live without re-importing anything.</p>
+          <p>Reorder sections, repeat a chorus, or add a new verse straight from the editor - changes apply live without re-importing anything. Paste a whole song into one box and it is split into boxes of your lines per slide (2 lines gives boxes of exactly 2 lines), keeping headings like "Chorus". <b>This song's own look</b> (a theme, text colour or background just for this song) is folded to one line in the editor: click it to open it, or press <b>Hide</b> to remove it from the editor until you press <b>Show this song's own look</b>.</p>
         </div>
         <div class="mini-card">
           <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg></div>
@@ -1035,6 +1038,24 @@
           <p>Add a second-language line per section from the song's <b>Translate</b> panel, then enable dual-language display in Settings to show both at once, in whatever color you choose.</p>
         </div>
       </div>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px" id="schedule">Schedule the songs for a service</h3>
+      <p>Above the song list are two tabs, <b>Library</b> and <b>Schedule</b>. The Schedule tab is the order of songs for one service day, so the songs you need on Sunday are in one short list instead of somewhere in the whole library.</p>
+      <ol class="steps">
+        <li>
+          <h3>Pick the day</h3>
+          <p>A strip of the next two weeks runs across the top, with today first. A dot under a day means it already has songs. For a date further away, press the calendar button at the end of the strip.</p>
+        </li>
+        <li>
+          <h3>Add the songs</h3>
+          <p>In the Library tab, each song has a calendar button: press it to add the song to the chosen day. It turns green with a tick once the song is on that day. Or open a song and press <b>Add (song name)</b> at the bottom of the Schedule tab.</p>
+        </li>
+        <li>
+          <h3>Put them in order and use them</h3>
+          <p>The songs are numbered in the order you will sing them. Move one up or down with the arrows, or remove it, by hovering over it. Click a song to open it. The open song's number turns green, and the song on the screen is marked <b>Live</b> in red.</p>
+        </li>
+      </ol>
+      <p>Each day's schedule is saved as that day's service plan (named after the weekday, for example "Sunday service"), so it also appears in the <a href="#plans">Plans</a> tab. Add scripture, headers and blanks to it there; they show in the Schedule list too. The count beside <b>Schedule</b> is how many songs the chosen day has.</p>
     </section>
 
     <!-- 03 WORKFLOW -->
@@ -1065,7 +1086,7 @@
       <h2>Two screen layouts - pick the one that suits you</h2>
       <p class="lead">The same app, arranged two ways. Nothing is missing from either one: the same library, the same slides, the same controls. Choose in <span class="inline-code">Settings &rsaquo; Layout</span>, and the screen changes as you click.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: choose how the operator screen is laid out <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 66 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: choose how the operator screen is laid out <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 71 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/layout.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/layout.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/layout.mp4">Download it</a>.
@@ -1168,7 +1189,7 @@
         speakers are welcome on GitHub.
       </p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: put a Bible verse on screen <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 39 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: put a Bible verse on screen <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 44 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/bible-verse.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/bible-verse.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/bible-verse.mp4">Download it</a>.
@@ -1176,7 +1197,7 @@
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">Type a reference, press Enter to cue it, then send it live and move to the next verse.</figcaption>
       </figure>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: add Bible versions <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 46 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: add Bible versions <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 51 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/add-bible.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/add-bible.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/add-bible.mp4">Download it</a>.
@@ -1236,6 +1257,18 @@
       <p>
         The style also travels to other programs that understand styled text, such as Word or Google Docs. Text you copy from somewhere else pastes as plain text, as it always has.
       </p>
+      <h3 id="bible-history" style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Bible history: go back to a passage</h3>
+      <p>
+        Press <b>History</b>, beside <b>More versions…</b> at the top of the Bible tab, to see every verse and
+        passage you previewed or sent live from this page, newest first, with its version and when it was used.
+        The ones that reached the screen are marked <b>Shown</b>. Click one and Vifug opens that version, book and
+        chapter and puts the passage in Preview, ready for <b>GO LIVE</b>.
+      </p>
+      <ul style="margin:10px 0 0 18px;line-height:1.75">
+        <li>Type in <b>Find in history</b> to narrow the list by reference or words.</li>
+        <li>Remove one entry with its cross, or clear the whole list (you are asked first).</li>
+        <li><b>Back to the Bible</b> returns to the chapter you were reading. The history is kept on this computer.</li>
+      </ul>
     </section>
 
     <!-- 06 LOOK & FEEL -->
@@ -1244,7 +1277,7 @@
       <h2>Look & feel - make it yours</h2>
       <p class="lead">Open <b>Settings</b> from the top bar for a side-nav of everything visual, split into Lyrics, Bible and General so scripture and songs can look completely different if you want.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: change the background for lyrics, Bible and presentations <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 70 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: change the background for lyrics, Bible and presentations <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 75 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/change-background.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/change-background.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/change-background.mp4">Download it</a>.
@@ -1260,7 +1293,7 @@
         <div class="mini-card">
           <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div>
           <h3>Backgrounds</h3>
-          <p>Use an image, a looping video, or a solid color behind your lyrics. Upload your own or paste a URL - it flows through to the projector, stream overlay and stage display automatically.</p>
+          <p>Use an image, a looping video, or a solid color behind your lyrics. Upload your own or paste a URL - it flows through to the projector, stream overlay and stage display automatically. Vifug also ships with its own backgrounds, no download needed, including Emerald Room, Wine Glow, Deep Indigo, Magenta Glow, Teal Concrete, Midnight Navy, Ink Teal and Deep Sea; each is also a ready-made theme.</p>
         </div>
         <div class="mini-card">
           <div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="2" y1="13" x2="22" y2="13"/></svg></div>
@@ -1275,7 +1308,7 @@
         <div class="mini-card">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
           <h3>Lines per slide</h3>
-          <p>Vifug re-paginates on the fly, so changing this from 2 to 4 lines reshuffles every slide in the song instantly - nothing to rebuild. Pick 1 for one line at a time, as a lyric video shows them.</p>
+          <p>Vifug re-paginates on the fly, so changing this from 2 to 4 lines reshuffles every slide in the song instantly - nothing to rebuild. Pick 1 for one line at a time, as a lyric video shows them. The number is a limit: at 2 lines a slide never shows a third line, because a line too long to fit is split at a natural point (a comma, or the middle of the phrase) instead of wrapping. Pasting a song into the song editor follows the same number: paste the whole song into one box and it is split into boxes of exactly that many lines, one box for each slide, with long lines broken to fit.</p>
         </div>
         <div class="mini-card">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg></div>
@@ -1386,9 +1419,9 @@
     <section class="chapter" id="plans">
       <div class="chapter-head"><span class="chapter-num">CHAPTER 07</span></div>
       <h2>Service plans - line up the whole morning</h2>
-      <p class="lead">The <b>Plans</b> tab lets you build a run-of-show ahead of time: songs, scripture references, section headers and blanks, in the order you'll actually use them.</p>
+      <p class="lead">The <b>Plans</b> tab, right beside <b>Lyrics</b> in the top bar, lets you build a run-of-show ahead of time: songs, scripture references, section headers and blanks, in the order you'll actually use them. Songs added from the <a href="#schedule">Schedule tab</a> in Lyrics land in that day's plan here.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: media, plans and history <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 78 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: media, plans and history <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 83 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/media-plans-history.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/media-plans-history.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/media-plans-history.mp4">Download it</a>.
@@ -1417,7 +1450,7 @@
       <h2>Every screen, always in sync</h2>
       <p class="lead">One live state, rendered everywhere it needs to be.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how the stage display and every screen stay in sync <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 58 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how the stage display and every screen stay in sync <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 63 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/stage-display-screens.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/stage-display-screens.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/stage-display-screens.mp4">Download it</a>.
@@ -1425,7 +1458,7 @@
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">The stage display shows the current slide, the next slide, the clock and your notes, and follows the main screen as you move on. Extra screens added under Streaming and output each get a row under Theme for each screen.</figcaption>
       </figure>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: show different things on different screens <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 161 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: show different things on different screens <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 166 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/different-screens.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/different-screens.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/different-screens.mp4">Download it</a>.
@@ -1500,7 +1533,7 @@
       <h2>Teleport to OBS / vMix</h2>
       <p class="lead">One click drops Vifug's live overlay straight into OBS or vMix as a source - no copying a URL into a browser-source dialog by hand. Find it in <span class="inline-code">Settings → Streaming &amp; output → Teleport to OBS / vMix</span>.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to put your lyrics into OBS or vMix <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 73 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to put your lyrics into OBS or vMix <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 78 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/obs-vmix-ndi.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/obs-vmix-ndi.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/obs-vmix-ndi.mp4">Download it</a>.
@@ -1552,7 +1585,7 @@
       <h2>Keyboard shortcuts</h2>
       <p class="lead">Learn these four and you'll rarely touch the mouse during a service.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to run the live controls from the keyboard <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 66 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to run the live controls from the keyboard <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 71 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/keyboard-shortcuts.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/keyboard-shortcuts.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/keyboard-shortcuts.mp4">Download it</a>.
@@ -1585,7 +1618,7 @@
       <h2>Streaming the service</h2>
       <p class="lead">Vifug produces the lyrics layer; OBS Studio mixes it with your camera and sends it to YouTube or Facebook. OBS is free, and it is what handles the encoder, bitrate and connection - Vifug's job is to hand it a clean, transparent overlay.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: go live to YouTube and Facebook <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 80 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: go live to YouTube and Facebook <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 85 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/live-stream.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/live-stream.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/live-stream.mp4">Download it</a>.
@@ -1692,7 +1725,7 @@
       <h2>Live video, cameras and capture cards</h2>
       <p class="lead">Vifug can take a live picture into the output and share the screen between that video and your words. Open it from the <b>Capture</b> section of the <b>Media</b> tab, <span class="inline-code">Media → Screen / Window Capture</span>, or the <b>Capture screen / window</b> button in the Media Library - all three open the same picker.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to record the service and save camera scenes <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 81 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to record the service and save camera scenes <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 86 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/recording-and-scenes.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/recording-and-scenes.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/recording-and-scenes.mp4">Download it</a>.
@@ -1700,7 +1733,7 @@
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">Where the Record button and its F10 key are, what recording does in the desktop app, and how to save a camera set-up as a scene and bring it back.</figcaption>
       </figure>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: show a camera on screen <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 77 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: show a camera on screen <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 82 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/video-capture.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/video-capture.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/video-capture.mp4">Download it</a>.
@@ -1729,12 +1762,32 @@
       <ul style="margin:10px 0 0 18px;line-height:1.75">
         <li><b>Camera or video from a link</b> - in the picker, under <b>Camera or video from a link</b>, press <b>Add a link</b> and paste the address of an IP camera, an app that turns a phone into a camera, or a video stream (MJPEG, HLS or a video file). Vifug checks it and remembers it for next time. A link that only works inside your own building is opened through Vifug itself; one that needs a public internet address is opened straight from the browser.</li>
         <li><b>YouTube video or web page</b> - under <b>YouTube video or web page from a link</b>, paste the link of any YouTube video or live stream (from the address bar, or from YouTube's <b>Share</b> button; <span class="inline-code">watch?v=</span>, <span class="inline-code">youtu.be/</span>, <span class="inline-code">/live/</span> and <span class="inline-code">/shorts/</span> links all work) and press <b>Add and use</b>. A link shared from a point in the video (with <span class="inline-code">t=</span> in it) starts from there. It loads in the preview at the top of the picker straight away, and once it is live it plays full screen and starts by itself, so it can be shown on a bigger screen without anyone clicking Play. Tick <b>Start muted</b> to start it with the sound off. Other web pages open the same way, if the site allows being shown inside another page.</li>
+        <li><b>Facebook video or live stream</b> - paste a Facebook video, live video, reel or <span class="inline-code">fb.watch</span> link in the same box and it fills the screen just like a YouTube link. The video must be public; Vifug says so if the link is a Facebook page or post rather than a video. On the live screen YouTube, Facebook and Vimeo videos show no title, progress bar or buttons, even when the mouse moves over them.</li>
         <li><b>Phone camera or screen cast</b> - under <b>Phone camera or screen cast over Wi-Fi</b>, press <b>Connect a phone</b>.</li>
       </ul>
+      <h3 id="other-vifug" style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Show another laptop's Vifug screen</h3>
+      <p>Two laptops running Vifug on the same Wi-Fi or network can share their live screens. On the laptop that will show the other one:</p>
+      <ol class="steps">
+        <li>
+          <h3>Open Another laptop running Vifug</h3>
+          <p>In Media, Capture, press <b>Add capture</b> and open <b>Another laptop running Vifug</b>. It shows this laptop's own address too, for when you want to share the other way.</p>
+        </li>
+        <li>
+          <h3>Type the other laptop's address</h3>
+          <p>For example <span class="inline-code">192.168.1.20</span>. It is in the other laptop's <b>Settings, Streaming &amp; output</b>, under <b>On another device (same Wi-Fi)</b>. Press <b>Add and use</b>; it is saved for next time.</p>
+        </li>
+        <li>
+          <h3>Go live with it</h3>
+          <p>It works like any capture: full screen, side by side, or with your own words over it. What the other laptop has on its live screen (its words, background and video) shows here and changes the moment it changes there. Sound from its videos plays here too.</p>
+        </li>
+      </ol>
+      <p><b>Share the same audio input.</b> Tick <b>Use that laptop's microphone here too</b> in the same box, open the link it shows in the other laptop's browser and press <b>Send my microphone</b>. AI auto-follow and the Audio Mixer on this laptop then listen through the other laptop's microphone, so both follow the same voice. It is the same link as <a href="#autofollow">Use a phone as the microphone</a>.</p>
+      <p>If the picture stays blank, allow Vifug through the other laptop's firewall (Settings, Streaming &amp; output has a button for it). A laptop's own address is refused, and a screen shown inside another Vifug does not show that Vifug back, so two laptops showing each other do not loop.</p>
+      <p>A capture in the <b>Full screen</b> layout covers everything, so sending a song, a verse, a slide or a picture live afterwards takes the capture off and shows what you sent. Use <b>Lyrics over video</b> or <b>Side by side</b> when the words should stay on top of the video.</p>
       <p style="margin-top:12px">Every camera in the list shows its live picture on its own tile, so you can see what it is showing before you choose it. Whatever you pick, a camera, a screen, a window or a link, shows at once in the <b>How it will look on air</b> preview at the top of the picker (on the left on a wide screen), drawn in the layout you chose.</p>
       <p style="margin-top:12px"><b>Send it to Multiview.</b> Beside <b>Cue to Preview</b> is <b>Send to Multiview</b>: choose which Multiview view to replace and the source (a YouTube video, a web page, a camera) shows there, without going on air. The same button is in the <b>Preview</b> header on the main screen, so whatever is cued in Preview, a Bible verse, a song slide, a picture or a capture, can be put in a Multiview view with one click from any tab.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: show a YouTube live service from a link <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 86 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: show a YouTube live service from a link <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 91 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/youtube-link-live.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/youtube-link-live.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/youtube-link-live.mp4">Download it</a>.
@@ -1755,7 +1808,9 @@
           <p>The text colour and outline you already use still apply. Over a bright or busy picture, turn on the text outline or shadow so words stay readable when the shot changes.</p>
         </li>
         <li>
-          <p><b>Choose how the lower third looks.</b> As soon as you pick <b>Lyrics over video</b>, a <b>How the lower third looks</b> box appears in the picker. Choose a <b>Lower third band</b> or <b>Words fill the screen</b>, set the band's height and width, switch the background on or off and pick its colour, and place the text with the nine-spot grid (top left to bottom right). The preview below updates as you change things, and your choice is remembered for next time. After the capture is cued you can still adjust it in the <b>Capture</b> section of the Media tab.</p>
+          <p><b>Choose how the lower third looks.</b> As soon as you pick <b>Lyrics over video</b>, a <b>How the lower third looks</b> box appears in the picker. Choose <b>Lower third band</b> or <b>Words fill the screen</b> for <b>Lyrics</b> and for <b>Bible</b> separately: songs can fill the screen over the camera while verses sit in a lower third, or the other way round. Set the band's height and width, switch the background on or off and pick its colour, and place the text with the nine-spot grid (top left to bottom right). The preview below updates as you change things, and your choice is remembered for next time. After the capture is cued you can still adjust it in the <b>Capture</b> section of the Media tab.</p>
+          <p><b>Words straight over the camera, like ProPresenter.</b> <b>Words fill the screen</b> draws the words with no background of their own, so the camera shows through behind them; only a soft shadow keeps them readable. While a camera is live in this layout, the <b>Preview</b> monitor shows the next slide you cue over that same camera, so you see exactly how it will look before you send it. Preview is silent; sending still sends what you cued.</p>
+          <p>Changed your mind during the service? In the Media tab, under <b>Capture</b>, <b>Lyrics / Bible over video</b> has the same two rows, Lyrics and Bible, each with <b>Full screen</b> and <b>Lower third</b>.</p>
           <p>Each layout also has a small drawing on its button, and a <b>Layout preview</b> shows the selected layout with sample words before you choose a source.</p>
         </li>
         <li>
@@ -1802,7 +1857,7 @@
       <h2>Media: images, video and live capture</h2>
       <p class="lead">Everything that isn't a song or scripture, kept in the same place and previewed the same way.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: add a presentation <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 58 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: add a presentation <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 63 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/add-presentation.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/add-presentation.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/add-presentation.mp4">Download it</a>.
@@ -1820,6 +1875,11 @@
         (or press <kbd>Enter</kbd>/click <b>GO LIVE</b>) to put it on the screen - the same
         click-to-preview, double-click-to-live pattern as every other tab, so nothing reaches the
         congregation just because you clicked something once.
+      </p>
+      <p>
+        <b>Pin</b> the pictures and videos you use every week. Hover over a thumbnail and press the pin in its
+        top-right corner, or press <b>Pin to the top</b> in its properties panel. Pinned items stay at the start of the
+        grid, in the order you pinned them; press the pin again to unpin.
       </p>
       <p>
         Clicking a thumbnail also fills the <b>properties panel</b> on the right, the way a source
@@ -1882,7 +1942,7 @@
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Design the lower third and side by side in your theme</h3>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: side by side your way, with the camera in a corner, a logo and a tag <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 145 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: side by side your way, with the camera in a corner, a logo and a tag <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 150 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/side-by-side-corner.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/side-by-side-corner.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/side-by-side-corner.mp4">Download it</a>.
@@ -1976,6 +2036,17 @@
         capture is already on screen updates the output immediately, the same way the Stream
         panel's volume slider adjusts a video already playing.
       </p>
+      <p>
+        <b>The lower third fits the words for you.</b> With <b>Fit text to the band</b> on (it is on unless you turn it off),
+        Vifug sizes the words to the band by itself, so nothing needs resizing and no line wraps or runs off:
+      </p>
+      <ul style="margin:10px 0 0 18px;line-height:1.75">
+        <li><b>Lyrics</b> show as two even lines with nothing above them.</li>
+        <li><b>A Bible verse</b> shows as up to three even lines of large, bold white text, with its reference in yellow on top. Each line runs the width of the band, so a long verse still reads from the back of the room.</li>
+        <li>If you have not picked a background, the band is the app's blue background picture. Choose a colour or picture of your own below and that is used instead.</li>
+        <li><b>A long passage</b> gets more rows, up to six, instead of longer ones, and the band grows taller to hold them, so a long reading stays large. If you set the band height yourself, the words shrink to fit it instead.</li>
+        <li>Turn <b>Fit text to the band</b> off to go back to the theme's own text layout inside the band.</li>
+      </ul>
       <ul style="margin:10px 0 0 18px;line-height:1.75">
         <li><b>Full screen / Lower third</b> - full screen centres the words over the whole picture; lower third confines them to a band across the bottom, leaving the rest of the shot clear.</li>
         <li><b>Band height / Band width</b> - two sliders that set how tall and how wide that band is, from a slim caption strip to nearly the whole frame. The text inside always resizes to fill whatever you set, so a short band and a tall one both look intentional rather than cramped or empty.</li>
@@ -2025,7 +2096,7 @@
       <p>
         Pick a <b>style</b> for the card: <em>Classic</em>, <em>Broadcast</em> (a slanted bar with the
         title beneath), <em>Social</em> (name plus an @handle bar), <em>Pill</em> (a rounded bar with a
-        logo or photo badge) or <em>Minimal</em> (text only). Each has an accent colour you can change.
+        logo or photo badge), <em>Minimal</em> (text only) or <em>Brush</em> (a brush-stroke bar with a yellow stripe: type the stripe's text, for example THE NEW, and it repeats along the stripe; the title box becomes the word after the stripe). Each has an accent colour you can change.
       </p>
       <p>
         For a church-livestream look, set the layout to <b>Side by side</b> and turn on
@@ -2203,7 +2274,7 @@
       <h2>Sound: where it comes out, and how to stop it</h2>
       <p class="lead">A video with no sound is the most common thing a media desk phones about. There are two separate reasons for it, and both are settings you can see.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: add sound <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 64 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: add sound <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 69 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/add-sound.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/add-sound.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/add-sound.mp4">Download it</a>.
@@ -2277,7 +2348,7 @@
       <h2>Turning projection on and off</h2>
       <p class="lead">It starts by itself. Everything after that is about telling it otherwise.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to fix a missing screen, no sound and phones that will not connect <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 71 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to fix a missing screen, no sound and phones that will not connect <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 76 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/troubleshooting.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/troubleshooting.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/troubleshooting.mp4">Download it</a>.
@@ -2285,7 +2356,7 @@
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">Read the status line under Preview and Live, check Sound output and the Audio Mixer, then the OBS source order and the Windows firewall. Problems that need a second screen, OBS or Windows are shown as cards taken from the guide.</figcaption>
       </figure>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: set up Vifug and send it to the screen <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 49 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: set up Vifug and send it to the screen <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 55 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/setup-screen.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/setup-screen.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/setup-screen.mp4">Download it</a>.
@@ -2450,7 +2521,7 @@
         the back of the hall, or step away from the desk without the screen freezing on one verse.
       </p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: control Vifug from your phone <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 71 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: control Vifug from your phone <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 77 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/remote-control.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/remote-control.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/remote-control.mp4">Download it</a>.
@@ -2567,7 +2638,7 @@
         network: the screens stop needing to be in the same building.
       </p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how Vifug works in a browser and how phones connect <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 73 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how Vifug works in a browser and how phones connect <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 78 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/browser-and-phones.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/browser-and-phones.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/browser-and-phones.mp4">Download it</a>.
@@ -2762,7 +2833,7 @@
         On a managed church or office computer you may not have an administrator account. Whoever
         does can add the rule once, from an <b>Administrator</b> PowerShell window:
       </p>
-      <pre style="background:var(--sanctuary);border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow-x:auto;margin-bottom:18px"><code style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.7;color:#cfe89a;display:block;white-space:pre">netsh advfirewall firewall add rule ^
+      <pre style="background:var(--sanctuary);border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow-x:auto;margin-bottom:18px"><code style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.7;color:var(--live-soft-ink);display:block;white-space:pre">netsh advfirewall firewall add rule ^
   name="Vifug companion screens" ^
   dir=in action=allow ^
   program="%LOCALAPPDATA%\Programs\Vifug\Vifug.exe" ^
@@ -2794,7 +2865,7 @@
         Vifug tells you when there is a new version, and shows you what changed before you decide.
       </p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to stay up to date <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 57 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to stay up to date <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 63 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/staying-up-to-date.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/staying-up-to-date.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/staying-up-to-date.mp4">Download it</a>.
@@ -2867,7 +2938,7 @@
       <h2>AI auto-follow</h2>
       <p class="lead">Vifug listens to the room and keeps the screen with the service - advancing song slides as they are sung, and putting scripture up as the preacher reads or quotes it. Everything here lives in <span class="inline-code">Settings &rsaquo; AI auto-follow</span>, and your own next/prev always wins: the moment you touch a control, auto-follow carries on from wherever you left it.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: let Vifug follow along by itself <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 81 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: let Vifug follow along by itself <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 86 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/ai-follow.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/ai-follow.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/ai-follow.mp4">Download it</a>.
@@ -2884,15 +2955,15 @@
       <p>With <b>On this machine</b> you also choose the model, and the heavy ones are deliberately on the list - a laptop driving a projector has nothing else to do:</p>
       <ul>
         <li><b>Tiny</b> (~40 MB) - fastest, and it will mis-hear names.</li>
-        <li><b>Base</b> (~80 MB) - a clear step up for not much more waiting. A good default.</li>
-        <li><b>Small</b> (~250 MB) - noticeably better with names and numbers. Wants a recent machine.</li>
+        <li><b>Base</b> (~80 MB) - a clear step up for not much more waiting.</li>
+        <li><b>Small</b> (~250 MB) - noticeably better with names and numbers. <b>Small (English)</b> is the recommended model and the one chosen for you; anyone who already picked a model keeps theirs.</li>
         <li><b>Large v3 Turbo</b> (~800 MB) - the accurate one, and the slow one. It needs a graphics card the app can reach; on CPU it will fall a sentence or more behind the preacher. Try Base first.</li>
       </ul>
       <p style="margin-top:12px">Each comes in an English-only and an all-languages form. The English ones are better at English. The model downloads once, the first time auto-follow starts, with a progress bar in the settings panel - after that it is cached and the service needs no connection at all. No audio ever leaves the building on this engine.</p>
       <p style="margin-top:12px">
         Once it is running, the panel says whether it got the machine's graphics card or its CPU.
-        Most machines will say CPU, which <b>Tiny</b> and <b>Base</b> handle comfortably - that is
-        why Base is the one to start with rather than the biggest model you are willing to wait for.
+        Most machines will say CPU. <b>Small (English)</b> keeps up on a recent one; on an older or slower
+        computer, if the words come too late, choose <b>Base</b> or <b>Tiny</b>.
       </p>
       <div class="callout">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
@@ -2915,18 +2986,32 @@
       </p>
       <p>
         <b>Spoken language</b> beside it covers the languages the on-device engine knows. The ones
-        spoken in African churches are grouped at the top: <b>Yoruba, Hausa, Swahili, Amharic,
-        Somali, Shona, Lingala, Malagasy</b> and <b>Afrikaans</b>. Choosing one of these switches
-        the model automatically - an English-only model cannot hear another language at all - and
-        Vifug says so when it does.
+        spoken in African churches are grouped at the top: <b>Igbo, Yoruba, Hausa, Nigerian Pidgin,
+        Twi, Ewe, Zulu, Xhosa, Wolof, Kinyarwanda, Luganda, Swahili, Amharic, Somali, Shona, Lingala,
+        Malagasy</b> and <b>Afrikaans</b>. Choosing a language an English-only model cannot hear
+        switches the model automatically, and Vifug says so when it does.
       </p>
+      <h3>Igbo, Yoruba, Hausa and the languages Whisper does not know</h3>
+      <p>
+        Whisper was trained on 99 languages. It hears Yoruba and Hausa badly and Igbo, Pidgin and
+        Twi not at all. For those, and for Ewe, Zulu, Xhosa, Wolof, Kinyarwanda and Luganda, Vifug
+        uses <b>Omnilingual</b> instead: Meta's speech model trained on more than 1,600 languages.
+        Pick the language and it is used automatically, whichever model is chosen above; you can
+        also choose <b>Omnilingual (1,600+ languages)</b> from the model list for any language.
+      </p>
+      <ul>
+        <li>About <b>370 MB</b>, downloaded once the first time Auto-Follow starts, then kept on the
+        machine like the other models.</li>
+        <li>It writes no capitals or punctuation, and it may get a tone mark wrong. Neither matters:
+        Vifug ignores tone marks and dots under letters when matching, so <i>&#7885;l&#7885;&#769;run</i>
+        heard as <i>olorun</i> still finds the slide.</li>
+        <li>It runs on the processor, not the graphics card, and keeps up on an ordinary laptop.</li>
+      </ul>
       <div class="callout">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
         <p>
-          Whisper cannot hear <b>Igbo</b>, <b>Nigerian Pidgin</b> or <b>Twi</b>. It was never
-          trained on them and no setting changes that. Vifug ships Bibles in those languages, so
-          they can still be put on screen by hand or cued from a service plan - only the listening
-          part is unavailable.
+          Deepgram, the online engine, does not offer Igbo, Yoruba or Hausa. For a service in those
+          languages, choose <b>On this machine</b>.
         </p>
       </div>
       <p>
@@ -2943,7 +3028,7 @@
         congregation, can be the room microphone instead.
       </p>
       <ol>
-        <li>In <b>Settings, then AI auto-follow</b>, under Microphone, turn on <b>Use my phone as the microphone</b>. A QR code and a link appear.</li>
+        <li>In <b>Settings, then AI auto-follow</b>, under Microphone, turn on <b>Use my phone as the microphone</b>, or choose <b>My phone (Vifug phone microphone)</b> in the microphone list there or in the Audio Mixer. A QR code and a link appear. Choosing any other microphone switches the phone off.</li>
         <li>On the phone, scan the code or open the link, and press <b>Send my microphone</b>. Allow the microphone when the phone asks. Keep that page open with the screen on - the page asks the phone not to sleep.</li>
         <li>Settings says <b>Phone connected</b>, and auto-follow listens through the phone instead of the microphone chosen above. If the phone drops out and comes back, listening restarts by itself.</li>
       </ol>
@@ -2958,6 +3043,10 @@
         thing to press if the code was ever shared by mistake. While the phone has not connected, the AI Auto-Follow panel
         says <b>Waiting for the phone's microphone</b> rather than quietly using the computer's microphone.
       </p>
+      <p>
+        The phone's sound reaches Vifug with as little delay as the network allows, so auto-follow keeps up with the
+        speaker. Keep the phone on the same Wi-Fi as the computer, close to the speaker, and plugged in for a long service.
+      </p>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Following the songs</h3>
       <p>Turn on <b>Advance slides automatically by listening to the room</b> and Vifug matches what it hears against the next few slides, jumping to the furthest confident match. Two dials sit underneath: how many words of a slide must be heard before it moves, and how far ahead it looks.</p>
@@ -2967,6 +3056,7 @@
       <ul>
         <li><b>A reference read out</b> - &ldquo;turn with me to John chapter three verse sixteen&rdquo; - cues John 3:16. It acts while the sentence is still being spoken, not after the preacher pauses.</li>
         <li><b>The rest of the reading</b> follows without the book being named again. &ldquo;Verse nine&rdquo;, &ldquo;verses ten to twelve&rdquo;, &ldquo;look over at chapter four&rdquo; all carry on from the passage already up.</li>
+        <li><b>Quoted or paraphrased, Vifug asks first.</b> When a verse is quoted or paraphrased without its reference being said, nothing goes on the screen by itself: the AI Auto-Follow panel asks, for example, <b>&ldquo;Put John 3:16 on screen? Yes / No&rdquo;</b>, and only <b>Yes</b> cues it into Preview. Only a spoken reference is acted on while the sentence is still being said.</li>
         <li><b>A quotation</b>, with <b>Follow quoted scripture</b> on. Say the words of a verse without citing it - &ldquo;for God so loved the world&hellip;&rdquo; - and Vifug finds it. It only answers on a long, near-exact run of words that lands on exactly one verse, so a paraphrase does nothing and a common phrase like &ldquo;and the Lord spake unto Moses&rdquo; settles nothing.</li>
         <li><b>A paraphrase</b>, also with <b>Follow quoted scripture</b> on. Say what a verse says in your own words - &ldquo;when you pray, go into your room, shut the door and pray to your Father in secret, and he will reward you openly&rdquo; - and Vifug ranks the verses that share your key words and offers the best one with a confidence figure. It works on speech still being spoken, so it can appear before the sentence ends, and it waits until the same verse has stayed on top for a moment so the preview does not flicker. By default it matches <i>words</i>, not meaning: &ldquo;lack nothing&rdquo; will not find &ldquo;shall not want&rdquo;. To match by meaning, switch on <b>Settings &rsaquo; AI &rsaquo; Understand paraphrases by meaning</b>: a small language model (about 23&nbsp;MB, downloaded once) runs on your computer, indexes the Bible the first time (a few minutes), and from then on works offline - so &ldquo;even in my darkest moments God is right beside me&rdquo; can find Psalm 23:4. It is a guess either way, so the confidence figure is always shown. It ranks against whichever Bible version is selected, so a version that uses your preacher's wording finds more.</li>
         <li><b>A translation named out loud</b>, with <b>Switch translation when it is named</b> on. &ldquo;John three sixteen in the Message&rdquo; changes the version as well as the passage, and &ldquo;read that again in the Amplified&rdquo; re-reads what is already up. Only versions you have switched on in <span class="inline-code">Settings &rsaquo; Bible</span> count.</li>
@@ -3076,7 +3166,7 @@
         the projector and the stream overlay, never on your own preview thumbnails.
       </p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to add a countdown timer, an announcement and your logo to the live screen <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 70 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to add a countdown timer, an announcement and your logo to the live screen <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 75 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/overlays-timer-ticker-logo.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/overlays-timer-ticker-logo.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/overlays-timer-ticker-logo.mp4">Download it</a>.
@@ -3218,14 +3308,33 @@
     <section class="chapter" id="new">
       <div class="chapter-head"><span class="chapter-num">CHAPTER 22</span></div>
       <h2>What's new</h2>
-      <p class="lead">Everything added in recent releases (1.29 to 1.33), with where to find it and how to use it: installing from the terminal, the theme designer, a theme for each kind of screen, the new slide grid and status bar, picture-in-picture, and the Clean card layout for a camera beside Scripture.</p>
+      <p class="lead">Everything added in recent releases (1.29 to 1.58), with where to find it and how to use it: installing from the terminal, the theme designer, a theme for each kind of screen, the new slide grid and status bar, picture-in-picture, and the Clean card layout for a camera beside Scripture.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">New in 1.58</h3>
+      <p>The newest changes, each with a link to where it is explained in full.</p>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px;line-height:1.75">
+        <li><b>Schedule songs for a service</b> - a <b>Schedule</b> tab beside the song library: pick a day, add songs, put them in order. <a href="#schedule">How it works</a>.</li>
+        <li><b>Plans beside Lyrics</b> - the Plans tab is now second in the top bar, and each day's schedule is that day's plan. <a href="#plans">Service plans</a>.</li>
+        <li><b>Pasted lyrics follow your lines per slide</b> - paste a whole song into the song editor and it is split into boxes of exactly 2 (or 3, or whatever you set) lines, one per slide. <a href="#look">Look &amp; feel</a>.</li>
+        <li><b>Lines per slide is a limit</b> - at 2 lines a slide never shows a third; long lines are split instead of wrapping. <a href="#look">Look &amp; feel</a>.</li>
+        <li><b>A lower third that fits itself</b> - lyrics in two even lines, a verse in up to three large bold white lines under a yellow reference, on the app's blue band. A long passage gets more rows and a taller band. <a href="#media">Sizing the lower third</a>.</li>
+        <li><b>Bible history</b> - every passage previewed or shown from the Bible tab, one click to go back to it. <a href="#bible-history">Bible history</a>.</li>
+        <li><b>Facebook videos and live streams</b> as a capture, from a link, and no title or buttons over a YouTube, Facebook or Vimeo video on the live screen. <a href="#video">Live video</a>.</li>
+        <li><b>Show another laptop's Vifug screen</b> as a capture, over the same Wi-Fi, and use its microphone as this laptop's audio input. <a href="#other-vifug">How</a>.</li>
+        <li><b>Going live replaces a full-screen capture</b>, so a song or verse sent after it is no longer hidden behind it. <a href="#video">Live video</a>.</li>
+        <li><b>Pin pictures and videos</b> to the top of the Media tab. <a href="#media">Media</a>.</li>
+        <li><b>Your phone in the microphone list</b>, and less delay from the phone microphone for AI auto-follow. <a href="#autofollow">AI auto-follow</a>.</li>
+        <li><b>AI auto-follow asks before it shows a quoted verse</b> (&ldquo;Put John 3:16 on screen? Yes / No&rdquo;), and <b>Small (English)</b> is the recommended offline speech model. <a href="#autofollow">AI auto-follow</a>.</li>
+        <li><b>Multiview</b>: the 8 layout with Preview and Program on top and a <b>TAKE</b> button, and shortcuts for the next view, previous view and layout. <a href="#multiview">Multiview</a>.</li>
+        <li><b>Brush</b> preacher nameplate style, eight more backgrounds and themes, and a new app icon. <a href="#media">Preacher nameplate</a>.</li>
+      </ul>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Install or update from the terminal</h3>
       <p>One command downloads the newest release and installs it. Run the same command again later to update.</p>
       <p style="margin-top:12px"><b>macOS and Linux</b> - paste into Terminal:</p>
-      <pre style="margin:12px 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--raise);overflow-x:auto;font-size:13px;line-height:1.5;color:#dfe6f2;white-space:pre">curl -fsSL https://raw.githubusercontent.com/Letvicdoit/vifug-lyrics/main/install.sh | bash</pre>
+      <pre style="margin:12px 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--raise);overflow-x:auto;font-size:13px;line-height:1.5;color:var(--code-ink);white-space:pre">curl -fsSL https://raw.githubusercontent.com/Letvicdoit/vifug-lyrics/main/install.sh | bash</pre>
       <p><b>Windows</b> - paste into PowerShell:</p>
-      <pre style="margin:12px 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--raise);overflow-x:auto;font-size:13px;line-height:1.5;color:#dfe6f2;white-space:pre">irm https://raw.githubusercontent.com/Letvicdoit/vifug-lyrics/main/install.ps1 | iex</pre>
+      <pre style="margin:12px 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--raise);overflow-x:auto;font-size:13px;line-height:1.5;color:var(--code-ink);white-space:pre">irm https://raw.githubusercontent.com/Letvicdoit/vifug-lyrics/main/install.ps1 | iex</pre>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
         <li><b>macOS</b> puts Vifug in Applications.</li>
         <li><b>Linux</b> (64-bit Intel/AMD) puts the app at <code>~/.local/bin/vifug</code> and adds it to the applications menu. If it will not start, install FUSE (on Ubuntu: <code>sudo apt install libfuse2</code>).</li>
@@ -3377,7 +3486,7 @@
       <h2>Vifug Studio and the theme designer, step by step</h2>
       <p class="lead">A theme is the look of your slides: where the words sit, the font, the colours, what is behind them and what else is on the slide. This chapter walks through every control in the designer, then shows how to put a theme on screen and gives four ready-made recipes.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to design a speaker name bar and show a lower third online <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 69 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to design a speaker name bar and show a lower third online <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 75 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/lower-thirds-speaker-bars.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/lower-thirds-speaker-bars.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/lower-thirds-speaker-bars.mp4">Download it</a>.
@@ -3385,7 +3494,7 @@
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">Make a Speaker name theme in the theme designer, choose Lower third over the camera under Settings, Streaming and output so the room keeps the full display, then type a name and title over the camera and pick your design. Recorded with a test camera.</figcaption>
       </figure>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: design the look of your slides <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 55 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: design the look of your slides <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 60 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/theme-designer.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/theme-designer.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/theme-designer.mp4">Download it</a>.
@@ -3619,7 +3728,7 @@
       <h2>Back up, restore and move your library</h2>
       <p class="lead">Your songs, presentations, media, themes and fonts can be copied to a folder, put back from one, or added to another computer's library. All three are in the desktop app under <b>Settings → General → Backup</b>.</p>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to back up, restore and move your library <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 72 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to back up, restore and move your library <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 78 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/backup-and-move-library.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/backup-and-move-library.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/backup-and-move-library.mp4">Download it</a>.
@@ -4271,10 +4380,13 @@
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">Choose the views</h3>
       <ul>
-        <li><b>Views</b> at the top picks <b>4</b> (two by two), <b>8</b> (two large views on top, eight below) or <b>16</b> (four by four).</li>
+        <li><b>Views</b> at the top picks <b>4</b> (two by two), <b>8</b> or <b>16</b> (four by four).</li>
+        <li><b>8</b> keeps Preview and Program fixed across the top, with eight numbered views below them, and adds a <b>TAKE</b> button that sends Preview to Program (shortcut <kbd>T</kbd>, or <kbd>Enter</kbd> in a Multiview window).</li>
+        <li>Choosing <b>Preview</b> or <b>Program</b> in a Multiview does the same in the main window: Program makes the live screen the side the arrow keys move, Preview makes Preview the side.</li>
         <li>Each view has a menu at its top left to choose what it shows: Preview, Program, any extra screen, the stream overlay, the stage display, the clock and timer, <b>Lyrics</b>, <b>Bible</b>, <b>Presentation</b> or <b>Media</b>, or a camera or capture card plugged into the computer.</li>
         <li>A Lyrics, Bible, Presentation or Media view has a red frame while that kind is on air, a green one while it is cued in Preview, and otherwise keeps the last one shown, so a Bible view holds the last verse during a song.</li>
         <li>Click a view to see it on its own, and click again or press Esc to go back to all views. <b>Reset views</b> puts the default views back.</li>
+        <li>Keyboard: <kbd>]</kbd> and <kbd>[</kbd> show the next and previous view on its own, and <kbd>L</kbd> switches between the 4, 8 and 16 layouts. Change any of them in <b>Settings → Shortcuts</b>.</li>
         <li>Your choices are remembered and shared by every multiview open on the same computer.</li>
       </ul>
       <p>
@@ -4320,7 +4432,7 @@
 
       <h3 id="addon-vlyrics" style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">VLyrics: songs a few words at a time</h3>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: VLyrics as an app of its own <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 83 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: VLyrics as an app of its own <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 88 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/addon-vlyrics.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/addon-vlyrics.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/addon-vlyrics.mp4">Download it</a>.
@@ -4346,7 +4458,7 @@
 
       <h3 id="vlyrics-styles" style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">VLyrics styles, and making your own</h3>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: the five styles, and building your own <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 110 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: the five styles, and building your own <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 115 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/vlyrics-styles.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/vlyrics-styles.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/vlyrics-styles.mp4">Download it</a>.
@@ -4382,7 +4494,7 @@
 
       <h3 id="addon-vtheme" style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">VTheme: designing themes and looks</h3>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: VTheme in a minute <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 66 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: VTheme in a minute <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 71 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/addon-vtheme.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/addon-vtheme.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/addon-vtheme.mp4">Download it</a>.
@@ -4397,7 +4509,7 @@
 
       <h3 id="addon-vlume" style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Vlume: live visuals, on its own or with Vifug</h3>
       <figure class="guide-video" style="margin:22px 0">
-        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: Vlume, from the first clip to the projector <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 90 seconds · with narration and captions on screen</span></p>
+        <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: Vlume, from the first clip to the projector <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 95 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/addon-vlume.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
           <source src="video/addon-vlume.mp4" type="video/mp4" />
           Your browser cannot play this video. <a href="video/addon-vlume.mp4">Download it</a>.

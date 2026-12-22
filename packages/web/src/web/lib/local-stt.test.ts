@@ -11,7 +11,7 @@
 import { expect, test } from "bun:test";
 import {
   loadAttempts, whisperModel, DEFAULT_WHISPER_MODEL, WHISPER_MODELS,
-  effectiveModel, modelSwapReason, isEnglishOnly, WHISPER_LANGS, WHISPER_CANNOT_HEAR,
+  effectiveModel, modelSwapReason, isEnglishOnly, WHISPER_LANGS, OMNILINGUAL_LANGS, OMNILINGUAL_MODEL, isCtcModel,
 } from "./local-stt";
 
 test("no WebGPU at all runs on WASM", () => {
@@ -47,10 +47,10 @@ test("an unknown or missing model falls back to the default rather than crashing
 });
 
 test("a non-English language cannot run on an English-only model", () => {
-  // Yoruba on whisper-base.en would transcribe nonsense English.
-  expect(effectiveModel("Xenova/whisper-base.en", "yo", false)).toBe("Xenova/whisper-base");
-  expect(effectiveModel("Xenova/whisper-tiny.en", "ha", false)).toBe("Xenova/whisper-tiny");
-  expect(modelSwapReason("Xenova/whisper-base.en", "yo", false)).toBe("language");
+  // Swahili on whisper-base.en would transcribe nonsense English.
+  expect(effectiveModel("Xenova/whisper-base.en", "sw", false)).toBe("Xenova/whisper-base");
+  expect(effectiveModel("Xenova/whisper-tiny.en", "fr", false)).toBe("Xenova/whisper-tiny");
+  expect(modelSwapReason("Xenova/whisper-base.en", "sw", false)).toBe("language");
 });
 
 test("accented English moves to the all-languages model of the same size", () => {
@@ -64,10 +64,10 @@ test("plain English on an English-only model is left alone", () => {
   expect(modelSwapReason("Xenova/whisper-base.en", "en", false)).toBeNull();
 });
 
-test("a model that is already multilingual is never swapped", () => {
+test("a model that is already multilingual is never swapped for a Whisper language", () => {
   for (const id of ["Xenova/whisper-base", "onnx-community/whisper-large-v3-turbo"]) {
-    expect(effectiveModel(id, "yo", true)).toBe(id);
-    expect(modelSwapReason(id, "yo", true)).toBeNull();
+    expect(effectiveModel(id, "sw", true)).toBe(id);
+    expect(modelSwapReason(id, "sw", true)).toBeNull();
   }
 });
 
@@ -82,14 +82,39 @@ test("English-only models are the ones ending .en", () => {
   expect(isEnglishOnly("Xenova/whisper-base")).toBe(false);
 });
 
-test("every offered language is one Whisper really knows", () => {
-  // Guards against adding a language to the picker that the model cannot
-  // hear - Igbo and Nigerian Pidgin are the ones people ask for first.
-  const codes = WHISPER_LANGS.map((l) => l.code);
-  for (const bad of ["ig", "pcm", "tw", "ak", "zu", "xh", "wo"]) {
-    expect(codes).not.toContain(bad);
+test("every offered language is one Whisper knows, or goes to Omnilingual", () => {
+  // Whisper's own list of 99, plus the languages only Omnilingual can hear.
+  const whisper = new Set(["multi", "en", "sw", "am", "so", "sn", "ln", "mg", "af", "yo", "ha",
+    "fr", "es", "pt", "ar", "de", "it", "nl", "hi", "id", "zh", "ko"]);
+  for (const l of WHISPER_LANGS) {
+    expect(whisper.has(l.code) || OMNILINGUAL_LANGS.has(l.code)).toBe(true);
   }
-  expect(codes).toContain("yo");
-  expect(codes).toContain("ha");
-  expect(WHISPER_CANNOT_HEAR).toContain("Igbo");
+  for (const code of ["ig", "yo", "ha"]) {
+    expect(WHISPER_LANGS.map((l) => l.code)).toContain(code);
+    expect(OMNILINGUAL_LANGS.has(code)).toBe(true);
+  }
+});
+
+test("Igbo, Yoruba and Hausa load Omnilingual whatever Whisper was chosen", () => {
+  for (const lang of ["ig", "yo", "ha", "pcm", "tw"]) {
+    for (const m of ["Xenova/whisper-small.en", "Xenova/whisper-base", "onnx-community/whisper-large-v3-turbo"]) {
+      expect(effectiveModel(m, lang, false)).toBe(OMNILINGUAL_MODEL);
+      expect(modelSwapReason(m, lang, false)).toBe("omnilingual");
+    }
+  }
+});
+
+test("a custom model is kept even for Igbo: whoever typed it chose it", () => {
+  expect(effectiveModel("someone/whisper-igbo-onnx", "ig", false)).toBe("someone/whisper-igbo-onnx");
+});
+
+test("English and French still run on Whisper", () => {
+  expect(effectiveModel("Xenova/whisper-small.en", "en", false)).toBe("Xenova/whisper-small.en");
+  expect(effectiveModel("Xenova/whisper-small.en", "fr", false)).toBe("Xenova/whisper-small");
+});
+
+test("Omnilingual is the only CTC model, and is offered in the list", () => {
+  expect(isCtcModel(OMNILINGUAL_MODEL)).toBe(true);
+  expect(isCtcModel("Xenova/whisper-small")).toBe(false);
+  expect(whisperModel(OMNILINGUAL_MODEL).id).toBe(OMNILINGUAL_MODEL);
 });

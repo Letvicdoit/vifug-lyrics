@@ -29,8 +29,17 @@ type FollowSlide = { sourceLines: string[]; translationLines: string[]; notes?: 
  * continues from wherever the operator left it.
  */
 
-function tokenize(s: string): string[] {
+/**
+ * Words, for matching. Tone marks and dots under letters are dropped first:
+ * Yoruba and Igbo write them, often as separate combining characters, and the
+ * old letters-only filter turned each one into a space - "ọ̀rọ̀" became three
+ * scraps that matched nothing. Dropping them also forgives a recogniser that
+ * hears the word but not the tone, which is the usual way it goes wrong.
+ */
+export function tokenize(s: string): string[] {
   return s
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .split(/\s+/)

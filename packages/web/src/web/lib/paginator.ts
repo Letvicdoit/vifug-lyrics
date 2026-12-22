@@ -4,6 +4,7 @@
  */
 
 import { parseFormats, toRunLines, type TextAlign, type TextRun } from "./rich-text";
+import { splitLongLines } from "./balance-lines";
 
 export type SectionInput = {
   id: string;
@@ -67,7 +68,27 @@ export function generateSlides(section: SectionInput, options: PaginatorOptions)
   // line happened to take that position on the next slide.
   const formats = parseFormats(section.format);
   const runLines = formats.length ? toRunLines(section.lyrics, formats) : null;
-  const entries = lines.map((text, i) => ({ text, runs: runLines?.[i] }));
+  let entries = lines.map((text, i) => ({ text, runs: runLines?.[i] }));
+
+  /*
+   * "2 lines per slide" means two rows on the screen. A lyric line too long
+   * to sit on one row used to wrap there, so a two-line slide showed three or
+   * four ragged rows. Such a line is split in two at the word that makes the
+   * halves even, before the slides are counted out.
+   *
+   * Not when a translation is shown under the words (it pairs line by line),
+   * and not for a line with colours or emphasis on it, whose formatting is
+   * tied to the line as written.
+   */
+  const pairsTranslation = !!(options.dualLanguage && section.translationLyrics);
+  if (options.mode === "fixed" && !pairsTranslation) {
+    const split: typeof entries = [];
+    for (const e of entries) {
+      if (e.runs?.some((r) => Object.keys(r).length > 1)) split.push(e);
+      else for (const part of splitLongLines([e.text])) split.push({ text: part.text, runs: e.runs ? [{ text: part.text }] : undefined });
+    }
+    entries = split;
+  }
 
   let groups: { text: string; runs?: TextRun[] }[][];
   if (options.mode === "manual" && section.manualBreaks && section.manualBreaks.length) {

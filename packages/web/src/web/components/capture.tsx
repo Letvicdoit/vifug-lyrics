@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Monitor, AppWindow, X, Video, Check, Plus, Film } from "lucide-react";
+import { Loader2, Monitor, MonitorUp, AppWindow, X, Video, Check, Plus, Film } from "lucide-react";
 import { getDesktopAPI, type CaptureSource } from "../lib/desktop";
 import { colorFilterCss } from "../lib/color-filters";
 import { applyLutToImageData, cacheLut, getCachedLut, parseCubeFile, type Lut3D } from "../lib/lut";
 import { fetchCubeText } from "../hooks/use-luts";
 import type { LiveCapture, CaptureLayout } from "../lib/live-bus";
+import { overlayModeFor, usesBand } from "../lib/live-bus";
 import { useRoutedAudio } from "../hooks/use-audio-output";
 import { useDialog } from "../hooks/use-dialog";
 import { useThemeLooks } from "../hooks/use-theme-looks";
@@ -13,10 +14,16 @@ import { BackgroundPicture, BandBible, LogoAndTag, PipMock, SideBySideStyle, typ
 import { OverlaySlider, TextPlacementGrid } from "./overlay-controls";
 import QRCode from "qrcode";
 import { embedFor, isWebSource, parseWebSource, webSourceId } from "../lib/web-embed";
+import { vifugLiveUrl } from "../lib/vifug-share";
+import { useDesktop } from "../hooks/use-desktop";
+import { useNetworkOrigin } from "../hooks/use-network-origin";
+import { useSettings, useUpdateSettings } from "../hooks/use-settings";
+import { newPhoneMicRoom, phoneMicUrl } from "../lib/phone-mic";
 import { isMediaSource, mediaSourceId, parseMediaSource } from "../lib/media-source";
 import { useMedia } from "../hooks/use-media";
 import { nameOf } from "./media-library";
 import { useMediaUrl } from "../hooks/use-media-url";
+import { BAND_DEFAULT_COLOR, BAND_DEFAULT_IMAGE } from "../lib/band-style";
 import { checkUrl, loadLinks, openUrlStream, saveLinks, isUrlSource, urlOfSource, urlSourceId, type SavedLink } from "../lib/url-stream";
 import { youtubeThumb } from "../lib/capture-list";
 import { castPageUrl, newRoomCode, senderPresent, isCastSource, castRoomOf, openCastStream, closeCastStream } from "../lib/cast";
@@ -265,19 +272,33 @@ function SamplePicture() {
   );
 }
 
-/** A web page or YouTube/Vimeo service, filling its box. */
+function insideAnotherWindow(): boolean {
+  try { return window.self !== window.top; } catch { return true; }
+}
+
+/** A web page or YouTube/Facebook/Vimeo player, filling its box. */
 function WebView({ sourceId }: { sourceId: string }) {
   const { url, muted } = parseWebSource(sourceId);
   const e = embedFor(url, muted);
   if ("error" in e) {
     return <div className="grid h-full w-full place-items-center bg-black p-6 text-center text-sm text-white/70">{e.error}</div>;
   }
+  // This screen is itself being shown inside another Vifug: showing that
+  // Vifug back here would nest the two screens inside each other for ever.
+  if (e.kind === "vifug" && insideAnotherWindow()) {
+    return <div className="grid h-full w-full place-items-center bg-black p-6 text-center text-sm text-white/50">Another Vifug's screen</div>;
+  }
   return (
     <iframe
       key={e.src}
       src={e.src}
-      title="Web page"
+      title={e.kind === "vifug" ? "Another Vifug's live screen" : "Web page"}
       className="h-full w-full border-0 bg-black"
+      // A video player is a picture on the screen, not something to point at:
+      // a mouse over it (the operator's live monitor, or the projector on an
+      // extended desktop) would otherwise bring up its title and controls.
+      // An ordinary web page stays usable.
+      style={e.kind === "page" ? undefined : { pointerEvents: "none" }}
       allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
       allowFullScreen
       referrerPolicy="strict-origin-when-cross-origin"
@@ -390,15 +411,15 @@ function StreamView({
 /** How the words sit over the video in the "Lyrics over video" layout. */
 export type LowerThirdLook = Pick<
   NonNullable<LiveCapture>,
-  | "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayTextVerticalPos" | "overlayTextAlign"
+  | "overlayMode" | "overlayModeSong" | "overlayModeBible" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayTextVerticalPos" | "overlayTextAlign"
   | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
 >;
+// No height or colour here: left unset, a fitted band picks its own size
+// and the app's blue (see LowerThirdBand).
 const DEFAULT_LOOK: LowerThirdLook = {
   overlayMode: "lower_third",
-  overlayHeightPct: 32,
   overlayWidthPct: 100,
   overlayBgEnabled: true,
-  overlayBgColor: "#0a0a0c",
   overlayTextVerticalPos: "center",
   overlayTextAlign: "center",
 };
@@ -415,7 +436,13 @@ function loadFull(): FullLook {
 }
 const LOOK_KEY = "vifug.lowerThirdLook.v1";
 function loadLook(): LowerThirdLook {
-  try { return { ...DEFAULT_LOOK, ...(JSON.parse(localStorage.getItem(LOOK_KEY) ?? "{}") as Partial<LowerThirdLook>) }; } catch { return DEFAULT_LOOK; }
+  try {
+    const saved = JSON.parse(localStorage.getItem(LOOK_KEY) ?? "{}") as Partial<LowerThirdLook>;
+    // The old defaults, saved along with everything else: not a choice.
+    if (saved.overlayHeightPct === 32) delete saved.overlayHeightPct;
+    if (saved.overlayBgColor === "#0a0a0c" && !saved.overlayBgImage) delete saved.overlayBgColor;
+    return { ...DEFAULT_LOOK, ...saved };
+  } catch { return DEFAULT_LOOK; }
 }
 
 /** Modal source picker - lists screens and windows with live thumbnails. */
@@ -712,6 +739,8 @@ export function CapturePicker({
             <div className="lg:hidden">{layoutChoices}</div>
             <WebLinkCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
 
+            <OtherVifugCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
+
             <MediaFileCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
 
             <LinkCameraCard selected={chosen?.id ?? null} onChoose={(src) => setChosen(src)} />
@@ -869,18 +898,22 @@ function LookBand({ look, text }: { look: LowerThirdLook; text: string }) {
   const items = v === "top" ? "items-start" : v === "bottom" ? "items-end" : "items-center";
   const justify = h === "left" ? "justify-start text-left" : h === "right" ? "justify-end text-right" : "justify-center text-center";
   const shadow = "0 2px 8px #000";
-  if (look.overlayMode === "fullscreen") {
+  // The preview shows a song line, so it follows the lyrics choice.
+  if (overlayModeFor(look, "song") === "fullscreen") {
     return (
       <div className="absolute inset-0 grid place-items-center px-[8cqw] text-center text-white" style={{ fontSize: "5cqw", lineHeight: 1.25, textShadow: shadow }}>
         {text}
       </div>
     );
   }
-  const bg = look.overlayBgEnabled === false ? "transparent" : look.overlayBgColor ?? "#0a0a0c";
+  const bg =
+    look.overlayBgEnabled === false
+      ? "transparent"
+      : look.overlayBgColor ?? (look.overlayBgImage === undefined ? `center / cover no-repeat url(${BAND_DEFAULT_IMAGE}) ${BAND_DEFAULT_COLOR}` : "#0a0a0c");
   return (
     <div
       className={`absolute bottom-0 left-1/2 flex -translate-x-1/2 px-[4cqw] py-[1.5cqh] text-white ${items} ${justify}`}
-      style={{ width: `${look.overlayWidthPct ?? 100}%`, height: `${look.overlayHeightPct ?? 32}%`, background: bg, fontSize: "3.4cqw", lineHeight: 1.25, textShadow: shadow }}
+      style={{ width: `${look.overlayWidthPct ?? 100}%`, height: `${look.overlayHeightPct ?? 30}%`, background: bg, fontSize: "3.4cqw", lineHeight: 1.25, textShadow: shadow }}
     >
       <span>{text}</span>
     </div>
@@ -899,20 +932,26 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 }
 
 export function LowerThirdStyle({ look, onChange, hint, bare }: { look: LowerThirdLook; onChange: (patch: Partial<LowerThirdLook>) => void; hint?: string; /** Inside a panel of its own: no frame or title. */ bare?: boolean }) {
-  const band = look.overlayMode !== "fullscreen";
+  const band = usesBand(look);
   const pill = (active: boolean) =>
     `flex-1 rounded-md border px-2 py-1.5 text-[12px] transition-colors ${active ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"}`;
   const body = (
     <div className="space-y-4">
       <Group title="Band">
-        <div className="flex gap-1.5">
-          <button type="button" onClick={() => onChange({ overlayMode: "lower_third" })} className={pill(band)}>Lower third band</button>
-          <button type="button" onClick={() => onChange({ overlayMode: "fullscreen" })} className={pill(!band)}>Words fill the screen</button>
-        </div>
+        {([
+          ["song", "Lyrics", "overlayModeSong"],
+          ["bible", "Bible", "overlayModeBible"],
+        ] as const).map(([kind, label, key]) => (
+          <div key={kind} className="flex items-center gap-1.5">
+            <span className="w-12 shrink-0 text-[12px] text-[var(--v-text-dim)]">{label}</span>
+            <button type="button" aria-pressed={overlayModeFor(look, kind) === "lower_third"} onClick={() => onChange({ [key]: "lower_third" })} className={pill(overlayModeFor(look, kind) === "lower_third")}>Lower third band</button>
+            <button type="button" aria-pressed={overlayModeFor(look, kind) === "fullscreen"} onClick={() => onChange({ [key]: "fullscreen" })} className={pill(overlayModeFor(look, kind) === "fullscreen")}>Words fill the screen</button>
+          </div>
+        ))}
         {band && (
           <>
             <div className="grid grid-cols-2 gap-3">
-              <OverlaySlider label="Band height" min={10} max={80} value={look.overlayHeightPct ?? 32} onChange={(v) => onChange({ overlayHeightPct: v })} />
+              <OverlaySlider label="Band height" min={10} max={80} value={look.overlayHeightPct ?? 30} onChange={(v) => onChange({ overlayHeightPct: v })} />
               <OverlaySlider label="Band width" min={20} max={100} value={look.overlayWidthPct ?? 100} onChange={(v) => onChange({ overlayWidthPct: v })} />
             </div>
             <TextPlacementGrid
@@ -1193,7 +1232,7 @@ const loadWebLinks = (): WebLink[] => {
 };
 
 /**
- * A web page or video from a link - any YouTube video or live stream, a Vimeo video, a
+ * A web page or video from a link - any YouTube or Facebook video or live stream, a Vimeo video, a
  * web page - shown full screen like any other capture, on any screen.
  */
 function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose: (s: CaptureSource) => void }) {
@@ -1215,7 +1254,7 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
     const e = embedFor(trimmed, muted);
     if ("error" in e) return setProblem(e.error);
     setProblem(null);
-    const link: WebLink = { url: trimmed, muted, name: name.trim() || (e.kind === "youtube" ? "YouTube" : e.kind === "vimeo" ? "Vimeo" : (() => { try { return new URL(trimmed).host; } catch { return trimmed; } })()) };
+    const link: WebLink = { url: trimmed, muted, name: name.trim() || (e.kind === "youtube" ? "YouTube" : e.kind === "facebook" ? "Facebook" : e.kind === "vimeo" ? "Vimeo" : (() => { try { return new URL(trimmed).host; } catch { return trimmed; } })()) };
     keep([link, ...links.filter((l) => l.url !== link.url)]);
     setUrl("");
     setName("");
@@ -1226,7 +1265,7 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
     <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
       <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left" aria-expanded={open}>
         <span className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
-          <Monitor className="h-3 w-3" /> YouTube video or web page from a link
+          <Monitor className="h-3 w-3" /> YouTube, Facebook or web page from a link
           {links.length > 0 && <span className="font-normal normal-case">({links.length} saved)</span>}
         </span>
         <span className="text-[12px] text-[var(--v-accent)]">{open ? "Hide" : "Add a link"}</span>
@@ -1234,7 +1273,7 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
       {open && (
         <div className="mt-3 text-[12px] text-[var(--v-text-faint)]">
           <p>
-            Copy the link of any YouTube video or live stream (from the browser bar, or YouTube&rsquo;s Share button), a Vimeo video, or any web page,
+            Copy the link of any YouTube or Facebook video or live stream (from the browser bar, or the Share button), a Vimeo video, or any web page,
             paste it here, and it fills the screen. It starts by itself, from the start time in the link if it has one.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -1283,13 +1322,177 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
             </ul>
           )}
           <p className="mt-3 text-[11px]">
-            Needs an internet connection. Some web pages refuse to be shown inside another program and will stay blank; YouTube, Vimeo and most
-            live-stream pages are fine. A video that the owner has switched embedding off for will not play (YouTube says so on the screen).
+            Needs an internet connection. Some web pages refuse to be shown inside another program and will stay blank; YouTube, Facebook, Vimeo and most
+            live-stream pages are fine. A video that the owner has switched embedding off for will not play (YouTube says so on the screen). A Facebook
+            video must be public to play here.
             The picture and sound come from the page itself, so layouts that put words over it work, but colour looks and chroma key do not.
           </p>
         </div>
       )}
     </section>
+  );
+}
+
+const VIFUG_KEY = "vifug.otherVifugs.v1";
+type OtherVifug = { url: string; name: string };
+function loadOtherVifugs(): OtherVifug[] {
+  try { return JSON.parse(localStorage.getItem(VIFUG_KEY) ?? "[]") as OtherVifug[]; } catch { return []; }
+}
+
+/**
+ * Another laptop running Vifug, on the same network: its live screen (the
+ * words, background and video, exactly as it shows them) used like a camera.
+ */
+function OtherVifugCard({ selected, onChoose }: { selected: string | null; onChoose: (s: CaptureSource) => void }) {
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState<OtherVifug[]>(loadOtherVifugs);
+  const [address, setAddress] = useState("");
+  const [name, setName] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const desktop = useDesktop();
+  const { lanIps, port } = useNetworkOrigin(desktop);
+
+  const keep = (next: OtherVifug[]) => {
+    setSaved(next);
+    try { localStorage.setItem(VIFUG_KEY, JSON.stringify(next.slice(0, 20))); } catch { /* not kept */ }
+  };
+  const sourceOf = (v: OtherVifug): CaptureSource => ({ id: webSourceId(v.url, false), name: v.name, kind: "window", thumbnail: "" });
+
+  const add = () => {
+    const r = vifugLiveUrl(address, port);
+    if ("error" in r) return setProblem(r.error);
+    const host = new URL(r.url).hostname;
+    if (host === "localhost" || host === "127.0.0.1" || host === location.hostname || lanIps.includes(host)) {
+      return setProblem("That is this laptop's own address. Type the address of the other laptop.");
+    }
+    setProblem(null);
+    const v: OtherVifug = { url: r.url, name: name.trim() || `Vifug on ${host}` };
+    keep([v, ...saved.filter((x) => x.url !== v.url)]);
+    setAddress("");
+    setName("");
+    onChoose(sourceOf(v));
+  };
+
+  return (
+    <section className="mb-4 rounded-md border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left" aria-expanded={open}>
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
+          <MonitorUp className="h-3 w-3" /> Another laptop running Vifug
+          {saved.length > 0 && <span className="font-normal normal-case">({saved.length} saved)</span>}
+        </span>
+        <span className="text-[12px] text-[var(--v-accent)]">{open ? "Hide" : "Connect"}</span>
+      </button>
+      {open && (
+        <div className="mt-3 text-[12px] text-[var(--v-text-faint)]">
+          <p>
+            Show what another computer running Vifug has on its live screen: its words, background and video, exactly as it
+            shows them. Both computers must be on the same Wi-Fi or network.
+          </p>
+          {lanIps.length > 0 && (
+            <p className="mt-2 rounded-md bg-[var(--v-surface-3)] px-2.5 py-1.5">
+              This laptop's address is <b className="font-mono text-[var(--v-text)]">{lanIps[0]}{port ? `:${port}` : ""}</b>. Type it on the other laptop to show this one there.
+            </p>
+          )}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input
+              value={address}
+              onChange={(e) => { setAddress(e.target.value); setProblem(null); }}
+              onKeyDown={(e) => e.key === "Enter" && add()}
+              placeholder="Its address, e.g. 192.168.1.20"
+              aria-label="The other laptop's address"
+              className="min-w-[14rem] flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-1.5 text-sm text-[var(--v-text)] outline-none focus:border-[var(--v-accent)]"
+            />
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && add()}
+              placeholder="Name (optional)"
+              aria-label="Name for this laptop"
+              className="w-40 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-1.5 text-sm text-[var(--v-text)] outline-none focus:border-[var(--v-accent)]"
+            />
+            <button type="button" onClick={add} className="rounded-md bg-[var(--v-accent)] px-3 py-1.5 text-xs font-semibold text-black">
+              Add and use
+            </button>
+          </div>
+          {problem && <p role="alert" className="mt-2 text-[12px] text-red-400">{problem}</p>}
+          {saved.length > 0 && (
+            <ul className="mt-3 space-y-1">
+              {saved.map((v) => {
+                const src = sourceOf(v);
+                return (
+                  <li key={v.url} className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onChoose(src)}
+                      title={v.url}
+                      className={`min-w-0 flex-1 truncate rounded-md border px-3 py-1.5 text-left text-xs ${selected === src.id ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] text-[var(--v-text)] hover:bg-[var(--v-surface-3)]"}`}
+                    >
+                      <b>{v.name}</b> <span className="text-[var(--v-text-faint)]">{v.url}</span>
+                    </button>
+                    <button type="button" onClick={() => keep(saved.filter((x) => x.url !== v.url))} aria-label={`Remove ${v.name}`} className="rounded p-1 hover:text-white"><X className="h-3.5 w-3.5" /></button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <OtherVifugMic />
+          <p className="mt-3 text-[11px]">
+            The other laptop's address is in its Settings, Streaming &amp; output, under "On another device (same Wi-Fi)". If the
+            picture stays blank, allow Vifug through that laptop's firewall (the same place has a button for it). The words
+            update the moment the other laptop changes them; sound from its videos and backgrounds plays here too.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The other laptop's microphone as this one's audio input: the phone
+ * microphone link (Settings > AI auto-follow) works from a laptop's browser
+ * just as from a phone, so auto-follow and the mixer here hear the same
+ * room the other laptop hears.
+ */
+function OtherVifugMic() {
+  const { data: settings } = useSettings();
+  const update = useUpdateSettings();
+  const [copied, setCopied] = useState(false);
+  const on = !!settings?.autoFollowPhoneMic;
+  const room = settings?.autoFollowPhoneMicRoom ?? null;
+  const url = on && room ? phoneMicUrl(room) : null;
+  const toggle = () => {
+    if (!settings) return;
+    update.mutate(
+      on ? { ...settings, autoFollowPhoneMic: false } : { ...settings, autoFollowPhoneMic: true, autoFollowPhoneMicRoom: room ?? newPhoneMicRoom() },
+    );
+  };
+  return (
+    <div className="mt-3 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] p-2.5">
+      <label className="flex items-start gap-2 text-[var(--v-text)]">
+        <input type="checkbox" checked={on} onChange={toggle} disabled={!settings} className="mt-0.5" />
+        <span>
+          <b className="font-semibold">Use that laptop's microphone here too</b>
+          <span className="block text-[11px] text-[var(--v-text-faint)]">
+            Both laptops then share one audio input: AI auto-follow and the Audio Mixer on this laptop listen through the other laptop's microphone.
+          </span>
+        </span>
+      </label>
+      {url && (
+        <div className="mt-2 text-[12px]">
+          <p>On the other laptop, open this link in its browser and press <b>Send my microphone</b>. Keep that page open.</p>
+          <div className="mt-1.5 flex items-center gap-2">
+            <code className="min-w-0 flex-1 truncate rounded bg-[var(--v-surface-2)] px-2 py-1 text-[11px] text-[var(--v-text-dim)]">{url}</code>
+            <button
+              type="button"
+              onClick={() => void navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}
+              className="shrink-0 rounded-md border border-[var(--v-border)] px-2 py-1 text-[11px] text-[var(--v-text)] hover:border-[var(--v-accent)]"
+            >
+              {copied ? "Copied" : "Copy link"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -538,7 +538,7 @@
       "@media (max-width:1340px){.lang-pick{min-width:0;font-size:13px;padding:0 28px 0 10px;background-position:right 9px center;margin-right:6px}}" +
       ".lang-pick.in-menu{display:block;width:100%;height:44px;margin:0 0 6px;font-size:15px;padding:0 36px 0 14px;background-position:right 14px center}" +
       "@media (max-width:430px){.lang-pick{height:36px;font-size:13px;padding:0 26px 0 9px;background-position:right 8px center;margin-right:4px}}" +
-      ".lang-pick:hover{border-color:rgba(255,255,255,.5)}.lang-pick:focus-visible{outline:2px solid #a3e635;outline-offset:2px}" +
+      ".lang-pick:hover{border-color:rgba(255,255,255,.5)}.lang-pick:focus-visible{outline:2px solid var(--live, #00e5cc);outline-offset:2px}" +
       ".lang-pick option{background-color:#161a22;color:#f2f4f7}" +
       // Translated words run longer than the English: let the footer links wrap.
       ".foot-links{flex-wrap:wrap;row-gap:8px}" +

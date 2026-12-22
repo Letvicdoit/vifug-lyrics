@@ -94,6 +94,8 @@ import { mediaToBackground, mergeOverride, trimLyricFont } from "../lib/theme-re
 import { publishStageDisplay, STAGE_IDLE, type StageDisplayPayload } from "../lib/stage-display";
 import { StagePeek } from "../components/stage-peek";
 import { loadHistory, recordHistory, clearHistory, type LiveHistoryEntry } from "../lib/history";
+import { LyricsSchedule, ScheduleSongButton } from "../components/lyrics-schedule";
+import { useSchedule } from "../hooks/use-schedule";
 import type { Slide } from "../lib/paginator";
 import type { DisplayInfo } from "../lib/desktop";
 import { subscribeRemoteCommands } from "../lib/realtime";
@@ -898,13 +900,20 @@ export default function OperatorPage() {
   // A chosen camera/screen is cued here too rather than going straight out:
   // pointing a capture card at the congregation before checking the framing is
   // exactly the mistake the preview column exists to prevent.
+  //
+  // With a camera already live under the words and nothing new cued, the
+  // cued slide is shown over that camera, with no background of its own -
+  // as it will look on air (ProPresenter's Preview does the same). Only the
+  // picture is borrowed: Taking still sends what was cued, and the preview
+  // plays no sound.
+  const liveCaptureForPreview = liveState.capture?.layout === "overlay" ? liveState.capture : null;
   const previewState = useMemo<LiveState>(
     () => ({
       ...stageToState(stage.previewSlide, stage.previewSlide ? "live" : "idle", stageTheme),
-      capture: pendingCapture,
+      capture: pendingCapture ?? liveCaptureForPreview,
       rev: 0,
     }),
-    [stage.previewSlide, stageTheme, pendingCapture],
+    [stage.previewSlide, stageTheme, pendingCapture, liveCaptureForPreview],
   );
 
   // A multiview window shows Preview too, so the cued slide is shared with
@@ -912,6 +921,23 @@ export default function OperatorPage() {
   useEffect(() => {
     publishPreview(previewState);
   }, [previewState]);
+
+  /**
+   * A full-screen capture covers everything: words, scripture, a picture.
+   * When the operator then sends something else to the screen, they mean to
+   * show it, so the capture comes down and what was sent takes its place.
+   * A lower third or side by side is left up: the words show with it.
+   * Only the operator's own sends do this - Auto-Follow turning a page, or
+   * next/previous, leaves the camera where it is.
+   */
+  const dropFullCapture = () => {
+    const c = liveBus().snapshot().capture;
+    if (c && (c.layout ?? "full") === "full") liveBus().setCapture(null);
+  };
+  const goLiveOver = (i: number, id?: string | null) => {
+    dropFullCapture();
+    stage.goLive(i, id);
+  };
 
   /**
    * Sending live also commits whatever capture is cued, so one action moves
@@ -922,6 +948,8 @@ export default function OperatorPage() {
     if (pendingCapture) {
       liveBus().setCapture(pendingCapture);
       setPendingCapture(null);
+    } else if (stage.previewSlide) {
+      dropFullCapture();
     }
     // Only when there is one. With a capture cued and no song selected,
     // stage.sendLive() falls back to slide 0 of an empty deck, which publishes
@@ -1383,6 +1411,15 @@ export default function OperatorPage() {
 
   // --- Live history: every song / passage that reaches the live output ---
   const [history, setHistory] = useState<LiveHistoryEntry[]>(() => loadHistory());
+  /** The song whose words are on the screen, for the schedule's Live mark. */
+  const [liveSongId, setLiveSongId] = useState<string | null>(null);
+  /** The library pane shows the song list or the day's schedule. */
+  const [libTab, setLibTab] = useState<"library" | "schedule">(() => {
+    try { return localStorage.getItem("vifug:lib-tab") === "schedule" ? "schedule" : "library"; } catch { return "library"; }
+  });
+  useEffect(() => { try { localStorage.setItem("vifug:lib-tab", libTab); } catch { /* not kept */ } }, [libTab]);
+  const schedule = useSchedule();
+  const scheduledSongs = schedule.items.filter((i) => i.itemType === "song").length;
   const selectedIdRef = useRef(selectedId);
   selectedIdRef.current = selectedId;
   useEffect(() => {
@@ -1391,6 +1428,7 @@ export default function OperatorPage() {
     if (!s) return;
     if (s.kind === "lyric") {
       const songId = selectedIdRef.current;
+      if (songId) setLiveSongId(songId);
       if (!songId || !s.title) return;
       setHistory((h) => recordHistory(h, { kind: "lyric", title: s.title, caption: "", songId }));
     } else {
@@ -1476,6 +1514,40 @@ export default function OperatorPage() {
       }`}
       style={layout === "broadcast" ? undefined : ({ "--pane-w": `${vifugLibraryPx}px` } as CSSProperties)}
     >
+      {/* Library | Schedule: the songs, or the ones planned for a service. */}
+      <div className="px-3 pt-3" role="tablist" aria-label="Songs">
+        <div className="grid grid-cols-2 gap-1 rounded-lg bg-[var(--v-surface-2)] p-1">
+          {([
+            ["library", tr("Library"), Music4],
+            ["schedule", tr("Schedule"), CalendarDays],
+          ] as const).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={libTab === id}
+              onClick={() => setLibTab(id)}
+              className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] ${
+                libTab === id ? "bg-[var(--v-surface)] text-[var(--v-text)] shadow-sm" : "text-[var(--v-text-faint)] hover:text-[var(--v-text)]"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              {label}
+              {id === "schedule" && scheduledSongs > 0 && (
+                <span className="rounded-full bg-[var(--v-accent-soft)] px-1.5 text-[11px] font-semibold tabular-nums text-[var(--v-accent)]">{scheduledSongs}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+      {libTab === "schedule" ? (
+        <LyricsSchedule
+          openSongId={selectedId}
+          liveSongId={liveSongId}
+          onOpenSong={(id) => setSelectedId(id)}
+          onOpenPlans={() => setMode("plans")}
+        />
+      ) : (<>
       <div className="border-b border-[var(--v-border)] p-3">
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--v-text-faint)]" />
@@ -1560,6 +1632,7 @@ export default function OperatorPage() {
           return n === 1 ? tr("1 song in library") : tr("{n} songs in library", { n });
         })()}
       </div>
+      </>)}
     </aside>
   );
 
@@ -1581,7 +1654,7 @@ export default function OperatorPage() {
         <BiblePanel
           onSlidesChange={setBibleSlides}
           onPreview={(i, id) => stage.preview(i, id)}
-          onSendLive={(i, id) => stage.goLive(i, id)}
+          onSendLive={(i, id) => goLiveOver(i, id)}
           previewId={stage.previewSlide?.slideId ?? null}
           liveId={stage.status === "live" && stage.liveIndex >= 0 ? stage.slides[stage.liveIndex]?.slideId ?? null : null}
           langs={settings?.bibleLangs ?? {}}
@@ -1591,7 +1664,7 @@ export default function OperatorPage() {
         <PresentationsPanel
           onSlidesChange={setPresentationSlides}
           onPreview={(i) => stage.preview(i)}
-          onSendLive={(i) => stage.goLive(i)}
+          onSendLive={(i) => goLiveOver(i)}
           previewId={stage.previewSlide?.slideId ?? null}
           liveId={stage.status === "live" && stage.liveIndex >= 0 ? stage.slides[stage.liveIndex]?.slideId ?? null : null}
           cue={presentationCue}
@@ -1603,7 +1676,7 @@ export default function OperatorPage() {
         <MediaPanel
           onSlidesChange={setMediaSlides}
           onPreview={(i) => stage.preview(i)}
-          onSendLive={(i) => stage.goLive(i)}
+          onSendLive={(i) => goLiveOver(i)}
           previewId={stage.previewSlide?.slideId ?? null}
           liveId={stage.status === "live" && stage.liveIndex >= 0 ? stage.slides[stage.liveIndex]?.slideId ?? null : null}
           pendingCapture={pendingCapture}
@@ -1647,6 +1720,7 @@ export default function OperatorPage() {
                 <SlideGrid
                   slides={lyricStageSlides}
                   stage={stage}
+                  onSendLive={(i) => goLiveOver(i)}
                   order={order}
                   onRepeat={repeatSection}
                   onRemove={removeFromArrangement}
@@ -2532,11 +2606,11 @@ function StatusBar({
 
 const MODE_TABS: { id: OperatorMode; label: string; icon: typeof Music4 }[] = [
   { id: "lyrics", label: "Lyrics", icon: Music4 },
+  { id: "plans", label: "Plans", icon: ListChecks },
   { id: "bible", label: "Bible", icon: BookOpen },
   { id: "presentation", label: "Presentations", icon: MonitorPlay },
   { id: "media", label: "Media", icon: ImageIcon },
   { id: "visuals", label: "Visuals", icon: Clapperboard },
-  { id: "plans", label: "Plans", icon: ListChecks },
   { id: "history", label: "History", icon: History },
 ];
 
@@ -3122,6 +3196,7 @@ function SongRow({
             {song.authors.length ? song.authors.join(", ") : song.tags.slice(0, 2).join(" · ") || "-"}
           </div>
         </div>
+        {!confirm && <ScheduleSongButton songId={song.id} title={song.title} />}
         {confirm ? (
           <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
             <button onClick={onDelete} className="grid h-8 place-items-center rounded px-2 text-[11px] font-semibold text-[var(--v-live)] hover:bg-[var(--v-live-soft)] focus-visible:ring-2 focus-visible:ring-[var(--v-live)] focus-visible:outline-none">
@@ -3175,10 +3250,13 @@ function SlideGrid({
   onRepeat,
   onRemove,
   onMove,
+  onSendLive,
 }: {
   slides: StageSlide[];
   rawSlides: Slide[];
   stage: StageController;
+  /** Double-click: send this slide live (takes down a full-screen capture). */
+  onSendLive: (idx: number) => void;
   order: string[];
   song: NonNullable<ReturnType<typeof useFullSong>["data"]>;
   onRepeat: (idx: number) => void;
@@ -3271,7 +3349,7 @@ function SlideGrid({
                   <button
                     key={slide.slideId ?? idx}
                     onClick={() => stage.preview(idx)}
-                    onDoubleClick={() => stage.goLive(idx)}
+                    onDoubleClick={() => onSendLive(idx)}
                     className={`group relative flex aspect-video flex-col items-stretch overflow-hidden rounded-lg border-2 bg-black text-left transition-[transform,border-color,box-shadow] duration-150 ease-out ${
                       isLive
                         ? "v-live-pulse border-[var(--v-live)] ring-2 ring-[var(--v-live)]/40"

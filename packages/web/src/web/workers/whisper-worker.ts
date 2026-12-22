@@ -8,8 +8,8 @@
  * and the only thing crossing back is text.
  */
 
-import { pipeline, env } from "@huggingface/transformers";
-import { loadAttempts, type LocalSttEvent } from "../lib/local-stt";
+import { pipeline, env, AutoModelForCTC, Tensor } from "@huggingface/transformers";
+import { loadAttempts, isCtcModel, OMNILINGUAL_REVISION, type LocalSttEvent } from "../lib/local-stt";
 
 // The model comes from the Hugging Face CDN the first time and from the
 // browser's cache every time after. Local files are not looked for: there is
@@ -112,7 +112,16 @@ async function load(model: string, lang: string | null, host?: string | null) {
   };
 
   let lastError = "";
-  for (const attempt of attempts) {
+  if (isCtcModel(model)) {
+    try {
+      recogniser = await loadCtc(model, !!host, progress_callback);
+      say({ type: "ready", device: "wasm" });
+      return;
+    } catch (e) {
+      lastError = e instanceof Error ? e.message : "";
+    }
+  }
+  for (const attempt of isCtcModel(model) ? [] : attempts) {
     try {
       const built = await pipeline("automatic-speech-recognition", model, {
         ...attempt,
@@ -143,6 +152,95 @@ async function load(model: string, lang: string | null, host?: string | null) {
         ? `Could not load the local model: ${lastError}`
         : "Could not load the local model.",
   });
+}
+
+/**
+ * Omnilingual: a CTC model, not Whisper.
+ *
+ * It gives a letter (or a blank) for every 20 ms of sound, and the text is
+ * those letters with repeats and blanks taken out - "greedy CTC". There is
+ * no sentence-writing step to run, which is why it keeps up on a laptop CPU
+ * despite its size. transformers.js has no pipeline for it without a
+ * tokenizer.json, which this export does not ship, so the decoding is here;
+ * it is the same twenty lines every CTC decoder is.
+ *
+ * WASM and int8 only. The fp32 file is 1.3 GB, and WebGPU's int8 support is
+ * patchy enough that a GPU attempt would mostly be a slower way to fail.
+ */
+async function loadCtc(
+  model: string,
+  customHost: boolean,
+  progress_callback: (p: unknown) => void,
+): Promise<Recogniser> {
+  const revision = customHost ? "main" : OMNILINGUAL_REVISION;
+  const ctc = await AutoModelForCTC.from_pretrained(model, {
+    dtype: "q8",
+    device: "wasm",
+    revision,
+    progress_callback,
+  });
+  const vocab = await fetchVocab(model, revision);
+  const letters: string[] = [];
+  for (const [tok, id] of Object.entries(vocab)) letters[id] = tok;
+  const blank = vocab["<pad>"] ?? 0;
+  const space = vocab["|"];
+  const skip = new Set([blank, vocab["<s>"], vocab["</s>"], vocab["<unk>"]].filter((x) => x !== undefined));
+
+  return async (audio: Float32Array) => {
+    // The model was trained on normalised input (zero mean, unit variance).
+    let mean = 0;
+    for (const x of audio) mean += x;
+    mean /= audio.length || 1;
+    let v = 0;
+    for (const x of audio) v += (x - mean) ** 2;
+    const sd = Math.sqrt(v / (audio.length || 1) + 1e-7);
+    const input = new Float32Array(audio.length);
+    for (let i = 0; i < audio.length; i++) input[i] = (audio[i]! - mean) / sd;
+
+    const out = await ctc({ input_values: new Tensor("float32", input, [1, input.length]) });
+    const logits = out.logits as { dims: number[]; data: Float32Array };
+    const [, frames, width] = logits.dims as [number, number, number];
+    const d = logits.data;
+    let text = "";
+    let prev = -1;
+    for (let t = 0; t < frames; t++) {
+      let best = 0;
+      let bestV = -Infinity;
+      const row = t * width;
+      for (let j = 0; j < width; j++) {
+        const x = d[row + j]!;
+        if (x > bestV) {
+          bestV = x;
+          best = j;
+        }
+      }
+      if (best !== prev && !skip.has(best)) text += best === space ? " " : letters[best] ?? "";
+      prev = best;
+    }
+    return { text: text.replace(/\s+/g, " ").trim() };
+  };
+}
+
+/**
+ * The letter table, kept in the browser's cache like the model itself, so a
+ * hall with no internet on Sunday still has it after the first download.
+ */
+async function fetchVocab(model: string, revision: string): Promise<Record<string, number>> {
+  const base = env.remoteHost.replace(/\/+$/, "") + "/" +
+    env.remotePathTemplate.replace("{model}", model).replace("{revision}", encodeURIComponent(revision));
+  const url = base.replace(/\/?$/, "/") + "vocab.json";
+  let cache: Cache | null = null;
+  try {
+    cache = await caches.open("vifug-model-extras");
+    const hit = await cache.match(url);
+    if (hit) return (await hit.json()) as Record<string, number>;
+  } catch {
+    cache = null;
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch the model's letter table (${res.status}).`);
+  if (cache) await cache.put(url, res.clone()).catch(() => {});
+  return (await res.json()) as Record<string, number>;
 }
 
 /** The WebGPU adapter, or null when there is not one to be had. */

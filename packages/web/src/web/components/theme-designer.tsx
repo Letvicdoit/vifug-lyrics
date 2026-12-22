@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usesBand } from "../lib/live-bus";
 import {
   X, RotateCcw, Image as ImageIcon, Film, Camera, Trash2,
   AlignStartVertical, AlignCenterVertical, AlignEndVertical,
@@ -480,7 +481,7 @@ export function ThemeDesigner({
     setCaptureLook(extraLayout, { [extraKey(which)]: { ...b, x: round(Math.min(100 - b.w, Math.max(0, b.x + d[0]))), y: round(Math.min(100 - b.h, Math.max(0, b.y + d[1]))) } });
   }
 
-  const bandShown = looks.overlay?.overlayMode === "lower_third";
+  const bandShown = !!looks.overlay && usesBand(looks.overlay);
   const bandBox = (): PipBox => {
     if (liveBand) return liveBand;
     const o = looks.overlay ?? {};

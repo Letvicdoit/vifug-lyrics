@@ -12,7 +12,7 @@ a:hover { text-decoration:underline; text-underline-offset:3px; }
 :focus-visible { outline:2px solid var(--live); outline-offset:3px; border-radius:4px; }
 .wrap { max-width:1140px; margin:0 auto; padding:0 24px; }
 
-header { border-bottom:1px solid var(--line-soft); position:sticky; top:0; z-index:20; background:rgba(8,10,15,.86); backdrop-filter:blur(12px); }
+header { border-bottom:1px solid var(--line-soft); position:sticky; top:0; z-index:20; background:var(--glass); backdrop-filter:blur(12px); }
 .nav { max-width:1140px; margin:0 auto; padding:0 24px; height:64px; display:flex; align-items:center; justify-content:space-between; gap:20px; }
 .brand { display:flex; align-items:center; gap:11px; font-family:var(--font-display); font-weight:700; font-size:16px; color:var(--paper); }
 .brand:hover { text-decoration:none; }
@@ -22,8 +22,8 @@ header { border-bottom:1px solid var(--line-soft); position:sticky; top:0; z-ind
 .nav-links a { color:var(--dim); }
 .nav-links a:hover, .nav-links a[aria-current] { color:var(--paper); text-decoration:none; }
 .btn { display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:14px; padding:9px 16px; border-radius:10px; border:1px solid var(--line); color:var(--paper); background:var(--surface); }
-.btn:hover { text-decoration:none; border-color:#33405e; }
-.btn-live { background:linear-gradient(150deg,var(--live),var(--live-2)); color:var(--ink); border-color:transparent; box-shadow:0 4px 16px var(--halo); }
+.btn:hover { text-decoration:none; border-color:var(--line-hover); }
+.btn-live { background:linear-gradient(150deg,var(--live),var(--live-2)); color:var(--on-live); border-color:transparent; box-shadow:0 4px 16px var(--halo); }
 @media (max-width:640px) { .nav-links { gap:16px; } .nav-links .hide-sm { display:none; } }
 
 main { padding:64px 0 96px; }
@@ -36,13 +36,13 @@ h1 { font-family:var(--font-display); font-weight:800; letter-spacing:-0.025em; 
 .blog-hero p { color:var(--dim); font-size:18px; max-width:620px; }
 .chips { display:flex; flex-wrap:wrap; gap:8px; margin:34px 0 28px; }
 .chip { font:600 13px var(--font-ui); padding:7px 14px; border-radius:999px; border:1px solid var(--line); background:var(--sanctuary); color:var(--dim); cursor:pointer; }
-.chip:hover { color:var(--paper); border-color:#33405e; }
+.chip:hover { color:var(--paper); border-color:var(--line-hover); }
 .chip[aria-pressed="true"] { background:rgba(0,229,204,.12); border-color:rgba(0,229,204,.4); color:var(--live); }
 .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
 @media (max-width:960px) { .grid { grid-template-columns:repeat(2,1fr); } }
 @media (max-width:620px) { .grid { grid-template-columns:1fr; } }
 .post-card { display:flex; flex-direction:column; gap:10px; padding:24px; border:1px solid var(--line); border-radius:16px; background:var(--sanctuary); color:var(--paper); transition:border-color .2s, transform .2s; }
-.post-card:hover { border-color:#33405e; transform:translateY(-3px); text-decoration:none; }
+.post-card:hover { border-color:var(--line-hover); transform:translateY(-3px); text-decoration:none; }
 .post-card h2 { font-family:var(--font-display); font-size:18px; line-height:1.3; font-weight:600; }
 .post-card p { color:var(--dim); font-size:14.5px; flex:1; }
 .meta { font-size:12.5px; color:var(--faint); display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; }
@@ -57,7 +57,7 @@ h1 { font-family:var(--font-display); font-weight:800; letter-spacing:-0.025em; 
 .article h1 { font-size:clamp(30px,5vw,44px); margin:16px 0 18px; }
 .article .lede { color:var(--dim); font-size:19px; margin-bottom:20px; }
 .article .meta { padding-bottom:26px; border-bottom:1px solid var(--line-soft); margin-bottom:34px; }
-.prose { font-size:17px; line-height:1.78; color:#dfe4ee; }
+.prose { font-size:17px; line-height:1.78; color:var(--prose-ink, #dfe4ee); }
 .prose > * + * { margin-top:1.15em; }
 .prose h2 { font-family:var(--font-display); font-size:27px; line-height:1.25; letter-spacing:-0.015em; color:var(--paper); margin-top:2.1em; scroll-margin-top:84px; }
 .prose h3 { font-family:var(--font-display); font-size:20px; line-height:1.3; color:var(--paper); margin-top:1.7em; }

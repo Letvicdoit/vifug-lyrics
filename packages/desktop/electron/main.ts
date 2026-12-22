@@ -391,9 +391,24 @@ ipcMain.handle("addon:open", (_e, id: unknown) => {
  */
 let enabledAddons: Record<AddonId, boolean> = { vlyrics: true, vtheme: true, vlume: true };
 
+function readInstallChoice(): Record<string, unknown> | null {
+  try {
+    return JSON.parse(fsSync.readFileSync(path.join(path.dirname(process.execPath), "addons-choice.json"), "utf8")) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+/** The id the installer gave this answer, so the app can tell a new one from one it has already taken. */
+ipcMain.handle("addons:install-choice-id", () => {
+  const id = readInstallChoice()?.id;
+  return typeof id === "string" && id ? id : null;
+});
+
 ipcMain.handle("addons:install-choice", () => {
   try {
-    const raw = JSON.parse(fsSync.readFileSync(path.join(path.dirname(process.execPath), "addons-choice.json"), "utf8")) as Record<string, unknown>;
+    const raw = readInstallChoice();
+    if (!raw) return null;
     const out: Partial<Record<AddonId, boolean>> = {};
     for (const id of Object.keys(ADDONS) as AddonId[]) if (typeof raw[id] === "boolean") out[id] = raw[id] as boolean;
     return Object.keys(out).length ? out : null;

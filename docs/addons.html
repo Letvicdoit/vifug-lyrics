@@ -17,6 +17,7 @@
 <link rel="canonical" href="https://www.vifug.com/addons" />
 <meta name="robots" content="index, follow" />
 <meta name="theme-color" content="#080a0f" />
+<script>(function(){try{var t=localStorage.getItem("vifug-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t);if(t==="light")document.querySelector('meta[name="theme-color"]').setAttribute("content","#f6f8fb")}catch(e){}})();</script>
 <meta property="og:title" content="Vifug add-ons: VLyrics, VTheme and Vlume" />
 <meta property="og:description" content="Lyric-video songs, a theme designer and live visuals on the beat, each as an app of its own that works with Vifug." />
 <meta property="og:type" content="website" />
@@ -65,7 +66,7 @@
   /* ---------- header ---------- */
   header {
     position: sticky; top: 0; z-index: 40;
-    background: rgba(8,10,15,.86);
+    background: var(--glass);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--line-soft);
   }
@@ -130,7 +131,7 @@
     background: var(--sanctuary); border: 1px solid var(--line); border-radius: 18px;
     padding: 30px 24px 26px; transition: border-color .18s, transform .18s;
   }
-  .os-card:hover { border-color: #33405f; transform: translateY(-2px); }
+  .os-card:hover { border-color: var(--line-hover); transform: translateY(-2px); }
   .os-card.is-yours { border-color: rgba(0,229,204,.45); background: linear-gradient(180deg, rgba(0,229,204,.05), transparent 42%), var(--sanctuary); }
   .yours-tag {
     position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
@@ -191,7 +192,7 @@
   .steps p { color: var(--dim); font-size: 15px; }
   .steps b { color: var(--paper); font-weight: 600; }
   code, .kbd {
-    font-family: var(--font-ui); font-size: 13px; color: #dfe6f2;
+    font-family: var(--font-ui); font-size: 13px; color: var(--code-ink);
     background: var(--raise); border: 1px solid var(--line);
     border-radius: 6px; padding: 1.5px 7px;
   }
@@ -199,7 +200,7 @@
     background: var(--sanctuary); border: 1px solid var(--line); border-radius: 11px;
     padding: 14px 16px; overflow-x: auto; margin-top: 14px;
   }
-  pre code { background: none; border: 0; padding: 0; font-size: 13px; color: #cfe0a8; white-space: pre; }
+  pre code { background: none; border: 0; padding: 0; font-size: 13px; color: var(--code-ink-2); white-space: pre; }
 
   .note {
     display: flex; gap: 13px; align-items: flex-start;
@@ -219,7 +220,7 @@
     border-radius: 11px; padding: 12px 15px; font-size: 13px;
   }
   .sum dt { color: var(--dim); font-weight: 600; }
-  .sum dd { color: #cfe0a8; font-family: var(--font-ui); word-break: break-all; }
+  .sum dd { color: var(--code-ink-2); font-family: var(--font-ui); word-break: break-all; }
   @media (max-width: 640px) { .sum { grid-template-columns: 1fr; } }
 
   /* ---------- browser alternative ---------- */
@@ -326,7 +327,7 @@
       "thumbnailUrl": "https://www.vifug.com/video/addon-vlyrics.jpg",
       "contentUrl": "https://www.vifug.com/video/addon-vlyrics.mp4",
       "uploadDate": "2026-12-16",
-      "duration": "PT83S"
+      "duration": "PT88S"
     },
     {
       "@type": "SoftwareApplication",
@@ -364,7 +365,7 @@
       "thumbnailUrl": "https://www.vifug.com/video/addon-vtheme.jpg",
       "contentUrl": "https://www.vifug.com/video/addon-vtheme.mp4",
       "uploadDate": "2026-12-16",
-      "duration": "PT66S"
+      "duration": "PT71S"
     },
     {
       "@type": "SoftwareApplication",
@@ -402,11 +403,13 @@
       "thumbnailUrl": "https://www.vifug.com/video/addon-vlume.jpg",
       "contentUrl": "https://www.vifug.com/video/addon-vlume.mp4",
       "uploadDate": "2026-12-16",
-      "duration": "PT90S"
+      "duration": "PT95S"
     }
   ]
 }
 </script>
+<link rel="stylesheet" href="/theme.css" />
+<script src="/js/theme.js" defer></script>
 </head>
 <body>
 

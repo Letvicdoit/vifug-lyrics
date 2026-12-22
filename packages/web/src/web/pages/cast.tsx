@@ -73,7 +73,10 @@ export default function CastPage() {
       const stream =
         what === "mic"
           ? await navigator.mediaDevices.getUserMedia({
-              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+              // No echo canceller: the phone plays nothing, so there is no
+              // echo to remove, and it holds the sound back to look for one.
+              // Mono, and asked for with as little delay as the phone allows.
+              audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1, latency: 0 } as MediaTrackConstraints,
               video: false,
             })
           : what === "camera"

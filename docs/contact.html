@@ -17,6 +17,7 @@
 <link rel="canonical" href="https://www.vifug.com/contact" />
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
 <meta name="theme-color" content="#080a0f" />
+<script>(function(){try{var t=localStorage.getItem("vifug-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t);if(t==="light")document.querySelector('meta[name="theme-color"]').setAttribute("content","#f6f8fb")}catch(e){}})();</script>
 <meta name="author" content="Victor Abah" />
 
 <meta property="og:title" content="Contact us - Vifug" />
@@ -50,7 +51,7 @@
   a:hover { text-decoration:underline; text-underline-offset:2px; }
   .wrap { max-width:760px; margin:0 auto; padding:0 24px; }
 
-  header { border-bottom:1px solid var(--line-soft); position:sticky; top:0; z-index:20; background:rgba(8,10,15,.86); backdrop-filter:blur(12px); }
+  header { border-bottom:1px solid var(--line-soft); position:sticky; top:0; z-index:20; background:var(--glass); backdrop-filter:blur(12px); }
   .nav { max-width:1140px; margin:0 auto; padding:0 24px; height:64px; display:flex; align-items:center; justify-content:space-between; }
   .brand { display:flex; align-items:center; gap:11px; font-family:var(--font-display); font-weight:700; font-size:16px; color:var(--paper); }
   .brand-mark { width:28px; height:28px; border-radius:8px; color:var(--ink); display:grid; place-items:center; background: none;  }
@@ -70,7 +71,7 @@
     display:flex; flex-direction:column; gap:12px; padding:24px; border:1px solid var(--line); border-radius:16px;
     background:var(--sanctuary); transition:border-color .2s, transform .2s;
   }
-  .card:hover { border-color:#33405e; transform:translateY(-3px); }
+  .card:hover { border-color:var(--line-hover); transform:translateY(-3px); }
   .card .ic { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; background:rgba(0,229,204,.10); color:var(--live); border:1px solid rgba(0,229,204,.22); }
   .card .ic svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
   .card h3 { font-family:var(--font-display); font-size:17px; font-weight:600; }
@@ -132,6 +133,8 @@
   ]
 }
 </script>
+<link rel="stylesheet" href="/theme.css" />
+<script src="/js/theme.js" defer></script>
 </head>
 <body>
 

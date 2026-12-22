@@ -220,6 +220,22 @@ const ROWS: Record<string, [fr: string, es: string, pt: string, de: string, sw: 
   "Could not start - see Settings": ["Démarrage impossible - voir Paramètres", "No se pudo iniciar - vea Ajustes", "Não foi possível iniciar - veja Configurações", "Start fehlgeschlagen - siehe Einstellungen", "Imeshindwa kuanza - tazama Mipangilio"],
   Ready: ["Prêt", "Listo", "Pronto", "Bereit", "Tayari"],
   "Waiting for live slide": ["En attente d’une diapo en direct", "Esperando una diapositiva en vivo", "Aguardando um slide ao vivo", "Warte auf eine Live-Folie", "Inasubiri slaidi inayoonyeshwa"],
+  // Library | Schedule
+  Library: ["Bibliothèque", "Biblioteca", "Biblioteca", "Bibliothek", "Maktaba"],
+  Schedule: ["Programme", "Programa", "Programação", "Ablauf", "Ratiba"],
+  // Bible history
+  "Bible history": ["Historique de la Bible", "Historial de la Biblia", "Histórico da Bíblia", "Bibel-Verlauf", "Historia ya Biblia"],
+  "Every passage previewed or shown on this page": ["Chaque passage prévisualisé ou affiché sur cette page", "Cada pasaje previsualizado o mostrado en esta página", "Cada passagem pré-visualizada ou exibida nesta página", "Jede Stelle, die auf dieser Seite in der Vorschau oder live gezeigt wurde", "Kila kifungu kilichoonyeshwa kwa hakiki au moja kwa moja kwenye ukurasa huu"],
+  "{n} passages used": ["{n} passages utilisés", "{n} pasajes usados", "{n} passagens usadas", "{n} Stellen verwendet", "Vifungu {n} vimetumika"],
+  "Find in history": ["Chercher dans l’historique", "Buscar en el historial", "Procurar no histórico", "Im Verlauf suchen", "Tafuta kwenye historia"],
+  "Clear all?": ["Tout effacer ?", "¿Borrar todo?", "Limpar tudo?", "Alles löschen?", "Futa yote?"],
+  Keep: ["Garder", "Conservar", "Manter", "Behalten", "Baki"],
+  "Back to the Bible": ["Retour à la Bible", "Volver a la Biblia", "Voltar à Bíblia", "Zurück zur Bibel", "Rudi kwenye Biblia"],
+  "Nothing yet. Every verse or passage you preview or send live from this page is listed here.": ["Rien pour l’instant. Chaque verset ou passage que vous prévisualisez ou envoyez en direct depuis cette page s’affiche ici.", "Nada todavía. Cada versículo o pasaje que previsualice o envíe en vivo desde esta página aparece aquí.", "Nada ainda. Cada versículo ou passagem que você pré-visualizar ou enviar ao vivo desta página aparece aqui.", "Noch nichts. Jeder Vers und jede Stelle, die Sie auf dieser Seite in der Vorschau zeigen oder live senden, steht hier.", "Bado hakuna kitu. Kila mstari au kifungu unachohakiki au kutuma moja kwa moja kutoka ukurasa huu kitaorodheshwa hapa."],
+  "No passages match.": ["Aucun passage ne correspond.", "Ningún pasaje coincide.", "Nenhuma passagem corresponde.", "Keine passende Stelle.", "Hakuna kifungu kinacholingana."],
+  "Go back to this passage and preview it": ["Revenir à ce passage et le prévisualiser", "Volver a este pasaje y previsualizarlo", "Voltar a esta passagem e pré-visualizá-la", "Zu dieser Stelle zurückgehen und sie in der Vorschau zeigen", "Rudi kwenye kifungu hiki na ukihakiki"],
+  Shown: ["Affiché", "Mostrado", "Exibido", "Gezeigt", "Imeonyeshwa"],
+  "Remove {ref} from history": ["Retirer {ref} de l’historique", "Quitar {ref} del historial", "Remover {ref} do histórico", "{ref} aus dem Verlauf entfernen", "Ondoa {ref} kwenye historia"],
 };
 
 const LANGS = ["fr", "es", "pt", "de", "sw"] as const;

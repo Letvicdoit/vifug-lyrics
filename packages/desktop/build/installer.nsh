@@ -79,6 +79,12 @@ Var vifugWasRunning
 ; Nothing is left out of the files: an add-on not ticked is only hidden, and
 ; can be turned on again in Settings › Add-ons.
 ;
+; Each answer carries a fresh id, so the app takes it even when it already
+; has a choice of its own - a reinstall, an install over an older Vifug, or
+; one after an uninstall (which leaves the settings in AppData). Without it
+; only the very first install on a PC was listened to, and unticking Vlume
+; the second time did nothing.
+;
 ; Only in Vifug's own installer: the add-on installers (built from this same
 ; config as VLyrics, VTheme and Vlume) are each one add-on already. Not shown
 ; for an update, which keeps what was chosen before.
@@ -173,10 +179,11 @@ FunctionEnd
     !insertmacro vifugBool $vifugAddVLyrics $R4
     !insertmacro vifugBool $vifugAddVTheme $R5
     !insertmacro vifugBool $vifugAddVlume $R6
+    System::Call 'ole32::CoCreateGuid(g .R8)'
     ClearErrors
     FileOpen $R7 "$INSTDIR\addons-choice.json" w
     ${IfNot} ${Errors}
-      FileWrite $R7 '{"vlyrics":$R4,"vtheme":$R5,"vlume":$R6}'
+      FileWrite $R7 '{"vlyrics":$R4,"vtheme":$R5,"vlume":$R6,"id":"$R8"}'
       FileClose $R7
     ${EndIf}
     !insertmacro vifugAddonShortcut $vifugAddVLyrics "Vifug VLyrics" "--vlyrics"

@@ -3,7 +3,8 @@ import { isTabletShell } from "../lib/tablet-shell";
 import { MediaImg, MediaVideo } from "./media-el";
 import { SendToScreen } from "./send-to-screen";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Upload, Loader2, Trash2, Image as ImageIcon, Film, Frame, Repeat, Volume2, VolumeX } from "lucide-react";
+import { Upload, Loader2, Trash2, Image as ImageIcon, Film, Frame, Repeat, Volume2, VolumeX, Pin, PinOff } from "lucide-react";
+import { mediaPins, pinnedFirst, useMediaPins } from "../lib/media-pins";
 import { useSessionMedia, useMedia, useUploadMedia, useDeleteMedia, useUpdateMedia, type MediaItem, type MediaKind } from "../hooks/use-media";
 import { UploadError } from "./upload-error";
 import { CapturePicker, snapshotSource } from "./capture";
@@ -13,7 +14,7 @@ import { useThemeLooks } from "../hooks/use-theme-looks";
 import { captureList, useCaptureList } from "../lib/capture-list";
 import type { CaptureSource } from "../lib/desktop";
 import { useLiveState } from "../hooks/use-live";
-import { liveBus, themeToLive, withThemeLook, type LiveCapture } from "../lib/live-bus";
+import { liveBus, themeToLive, withThemeLook, overlayModeFor, usesBand, type LiveCapture } from "../lib/live-bus";
 import type { StageSlide } from "../lib/stage";
 import type { LiveBackground } from "../lib/live-bus";
 import { MEDIA_FITS, fitLabel, resolveFit } from "../lib/media-fit";
@@ -136,16 +137,20 @@ export function MediaPanel({
     }, 400);
   };
 
+  const pins = useMediaPins();
   const items = useMemo<MediaItem[]>(
     () =>
       tab === "capture"
         ? []
-        : (media.data ?? []).filter((m) =>
-            // Audio has no picture to put on a screen, so it never belongs in
-            // this grid whichever filter is on.
-            tab === "all" ? m.type === "image" || m.type === "video" : m.type === tab,
+        : pinnedFirst(
+            (media.data ?? []).filter((m) =>
+              // Audio has no picture to put on a screen, so it never belongs in
+              // this grid whichever filter is on.
+              tab === "all" ? m.type === "image" || m.type === "video" : m.type === tab,
+            ),
+            pins,
           ),
-    [media.data, tab],
+    [media.data, tab, pins],
   );
 
   useEffect(() => {
@@ -337,29 +342,55 @@ export function MediaPanel({
                     designed={!!themeLooks?.overlay}
                     onTheme={() => updateCapture({ ownLook: false })}
                   />
-                  <div className="flex gap-1.5">
-                    {(["fullscreen", "lower_third"] as const).map((m) => (
-                      <button
-                        key={m}
-                        onClick={() => updateCapture({ overlayMode: m })}
-                        className={`flex-1 rounded-md border px-2 py-1.5 text-[12px] transition-colors ${
-                          (currentCapture.overlayMode ?? "fullscreen") === m
-                            ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                            : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
-                        }`}
-                      >
-                        {m === "fullscreen" ? "Full screen" : "Lower third"}
-                      </button>
-                    ))}
-                  </div>
+                  {/* Songs and verses each choose: words over the whole picture, or a lower third. */}
+                  {([
+                    ["song", "Lyrics", "overlayModeSong"],
+                    ["bible", "Bible", "overlayModeBible"],
+                  ] as const).map(([kind, label, key]) => (
+                    <div key={kind} className="flex items-center gap-1.5">
+                      <span className="w-12 shrink-0 text-[12px] text-[var(--v-text-dim)]">{label}</span>
+                      {(["fullscreen", "lower_third"] as const).map((m) => (
+                        <button
+                          key={m}
+                          aria-pressed={overlayModeFor(currentCapture, kind) === m}
+                          onClick={() => updateCapture({ [key]: m })}
+                          className={`flex-1 rounded-md border px-2 py-1.5 text-[12px] transition-colors ${
+                            overlayModeFor(currentCapture, kind) === m
+                              ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+                              : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
+                          }`}
+                        >
+                          {m === "fullscreen" ? "Full screen" : "Lower third"}
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                  <p className="text-[11px] text-[var(--v-text-faint)]">
+                    Full screen puts the words straight over the camera, with no background of their own, the way
+                    ProPresenter does.
+                  </p>
 
-                  {currentCapture.overlayMode === "lower_third" && (
+                  {usesBand(currentCapture) && (
                     <>
+                      <label className="flex items-start gap-2 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] px-2.5 py-2 text-[12px]">
+                        <input
+                          type="checkbox"
+                          className="mt-0.5"
+                          checked={currentCapture.overlayFit !== false}
+                          onChange={(e) => updateCapture({ overlayFit: e.target.checked })}
+                        />
+                        <span>
+                          <b className="font-semibold">Fit text to the band</b>
+                          <span className="block text-[11px] text-[var(--v-text-faint)]">
+                            Lyrics in two even lines; a verse in up to three, under its reference in yellow. Sized for you, never wrapped.
+                          </span>
+                        </span>
+                      </label>
                       <OverlaySlider
                         label="Band height"
                         min={10}
                         max={80}
-                        value={currentCapture.overlayHeightPct ?? 32}
+                        value={currentCapture.overlayHeightPct ?? (currentCapture.overlayFit !== false ? 30 : 32)}
                         onChange={(v) => updateCapture({ overlayHeightPct: v })}
                       />
                       <OverlaySlider
@@ -398,7 +429,7 @@ export function MediaPanel({
                               Background color
                               <input
                                 type="color"
-                                value={currentCapture.overlayBgColor ?? "#0a0a0c"}
+                                value={currentCapture.overlayBgColor ?? (currentCapture.overlayFit !== false ? "#0b2a9c" : "#0a0a0c")}
                                 onChange={(e) => updateCapture({ overlayBgColor: e.target.value, overlayBgImage: null })}
                                 className="h-6 w-8 cursor-pointer rounded border border-[var(--v-border)] bg-transparent p-0"
                               />
@@ -413,8 +444,8 @@ export function MediaPanel({
                       )}
                     </>
                   )}
-                  {currentCapture.overlayMode === "lower_third" && <BandBible look={currentCapture} onChange={updateCapture} />}
-                  {currentCapture.overlayMode === "lower_third" && <LogoAndTag look={currentCapture} onChange={updateCapture} />}
+                  {usesBand(currentCapture) && <BandBible look={currentCapture} onChange={updateCapture} />}
+                  {usesBand(currentCapture) && <LogoAndTag look={currentCapture} onChange={updateCapture} />}
                 </div>
               )}
 
@@ -832,6 +863,7 @@ export function MediaPanel({
                   const isLive = liveId === slide.slideId;
                   const isPreview = previewId === slide.slideId && !isLive;
                   const isSelected = selectedId === m.id;
+                  const isPinned = pins.includes(m.id);
                   return (
                     <button
                       key={m.id}
@@ -868,6 +900,25 @@ export function MediaPanel({
                           Preview
                         </span>
                       )}
+                      {/* Pin: keeps this item at the top of the grid. A span,
+                          not a button, because the tile itself is a button. */}
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        title={isPinned ? "Unpin" : "Pin to the top"}
+                        aria-label={isPinned ? `Unpin ${m.name ?? "this item"}` : `Pin ${m.name ?? "this item"} to the top`}
+                        aria-pressed={isPinned}
+                        onClick={(e) => { e.stopPropagation(); mediaPins.toggle(m.id); }}
+                        onDoubleClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); mediaPins.toggle(m.id); } }}
+                        className={`absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-md transition-opacity focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] ${
+                          isPinned
+                            ? "bg-[var(--v-accent)] text-black opacity-100"
+                            : "bg-black/60 text-white opacity-0 hover:bg-black/80 group-hover:opacity-100"
+                        }`}
+                      >
+                        <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
                       {m.sessionOnly && !isLive && !isPreview && (
                         <span
                           title="Kept in this browser only - never uploaded, and not visible to an OBS source or another device."
@@ -905,6 +956,8 @@ export function MediaPanel({
               onSendToScreen={(screenId) => { const i = items.findIndex((m) => m.id === selected.id); if (i >= 0) onSendToScreen?.(i, screenId); }}
               onClearScreen={onClearScreen}
               onDelete={() => { del.mutate(selected.id); setSelectedId(null); }}
+              pinned={pins.includes(selected.id)}
+              onTogglePin={() => mediaPins.toggle(selected.id)}
             />
           ) : (
             items.length > 0 && (
@@ -950,8 +1003,12 @@ function MediaInspector({
   screens,
   onSendToScreen,
   onClearScreen,
+  pinned,
+  onTogglePin,
 }: {
   item: MediaItem;
+  pinned: boolean;
+  onTogglePin: () => void;
   onPreview: () => void;
   onSendLive: () => void;
   isLive: boolean;
@@ -1004,6 +1061,11 @@ function MediaInspector({
           Go live
         </VButton>
       </div>
+
+      <VButton variant="subtle" size="sm" onClick={onTogglePin} aria-pressed={pinned}>
+        {pinned ? <PinOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Pin className="h-3.5 w-3.5" aria-hidden="true" />}
+        {pinned ? "Unpin" : "Pin to the top"}
+      </VButton>
 
       {/* Straight to one screen. Go live above is the main screen; each row
           here is another output, sent to on its own so the congregation's

@@ -188,6 +188,8 @@ export type AppSettings = {
    * Add-ons. One left out is gone from the menus; a missing entry is on.
    */
   addons?: Partial<Record<"vlyrics" | "vtheme" | "vlume", boolean>> | null;
+  /** The id of the last Windows-installer add-on answer taken into `addons` (see AddonsSync). */
+  addonsInstallId?: string | null;
   /**
    * Operator-set lyric display overrides layered over the active theme
    * (background/text color, font family/size/weight, alignment).

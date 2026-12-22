@@ -1,0 +1,96 @@
+/*
+ * Light and dark, for every page of the site.
+ *
+ * Each page keeps its own colour names (--ink, --paper, --live ...) in its
+ * <style>. Dark is what those already are. Light redefines them here, and
+ * html[data-theme="light"] outranks :root whatever order the files load in.
+ *
+ * The few colours a page used to write out by hand are named below with
+ * their dark values, so both themes set them in one place.
+ *
+ * The page picks a theme before it paints (the snippet in each <head>):
+ * the visitor's own choice if they made one, otherwise their system's.
+ * js/theme.js adds the switch to the header.
+ */
+:root {
+  --glass: rgba(8, 10, 15, 0.86);
+  --glass-strong: rgba(13, 18, 32, 0.96);
+  --line-hover: #33405e;
+  --code-ink: #dfe6f2;
+  --code-ink-2: #cfe0a8;
+  --live-hover: #33ecd6;
+  --on-live: #0a0f04;
+  --live-soft-ink: #9ff5ea;
+  --amber-ink: #f6cf85;
+  --well: #0b0e15;
+  --shadow: rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --ink: #f6f8fb;
+  --sanctuary: #eef2f7;
+  --surface: #ffffff;
+  --raise: #f1f4f9;
+  --line: #d6dde8;
+  --line-soft: #e4e9f1;
+  --paper: #0b1a33;          /* the navy of the wordmark */
+  --dim: #46546b;
+  --faint: #5d6a80;          /* 4.8:1 or better on every light surface */
+  --live: #007a6c;           /* the aqua, dark enough to read as text on white */
+  --live-2: #0072a3;
+  --halo: rgba(0, 160, 140, 0.22);
+  --amber: #9a5b00;
+  --live-red: #c62828;
+
+  --glass: rgba(255, 255, 255, 0.86);
+  --glass-strong: rgba(255, 255, 255, 0.97);
+  --line-hover: #b4c1d4;
+  --code-ink: #1d2b44;
+  --code-ink-2: #3d5a16;
+  --live-hover: #006b5e;
+  --on-live: #ffffff;
+  --live-soft-ink: #006157;
+  --amber-ink: #8a5300;
+  --well: #eef2f7;
+  --shadow: rgba(16, 32, 64, 0.14);
+}
+
+/* Shadows tuned for black read as smudges on white. */
+html[data-theme="light"] header.fixed-header .nav,
+html[data-theme="light"] .mobile-menu { box-shadow: 0 14px 38px var(--shadow); }
+html[data-theme="light"] .shot { box-shadow: 0 24px 60px var(--shadow); }
+html[data-theme="light"] ::selection { color: var(--paper); }
+
+/* The switch. Sits in the header beside the Download button or the back link. */
+.theme-btn {
+  display: inline-grid; place-items: center; flex: none;
+  width: 38px; height: 38px; margin-right: 10px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--raise); color: var(--paper);
+  transition: border-color .15s, background .15s;
+}
+.theme-btn:hover { border-color: var(--line-hover); }
+.theme-btn:focus-visible { outline: 2px solid var(--live); outline-offset: 2px; }
+.theme-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.theme-btn .sun { display: none; }
+html[data-theme="light"] .theme-btn .sun { display: block; }
+html[data-theme="light"] .theme-btn .moon { display: none; }
+.theme-btn.after-back { margin: 0 0 0 12px; }
+/* The blog bar has neither a Download group nor a back link: keep it last. */
+.nav-links + .theme-btn { margin: 0 0 0 4px; }
+
+/* The language menu (js/i18n.js) paints itself dark; give it the theme's colours. */
+html[data-theme="light"] .lang-pick {
+  color-scheme: light;
+  background-color: var(--surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230b1a33' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  color: var(--paper);
+  border-color: var(--line);
+}
+html[data-theme="light"] .lang-pick:hover { border-color: var(--line-hover); }
+html[data-theme="light"] .lang-pick option { background-color: #ffffff; color: var(--paper); }
+
+/* A visitor who switches should not watch every surface fade separately. */
+html.theme-switching, html.theme-switching * { transition: none !important; }
+html[data-theme="light"] { --prose-ink: #1f2a3d; }
