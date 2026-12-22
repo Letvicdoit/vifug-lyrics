@@ -490,6 +490,8 @@ export type LiveState = {
   kind?: "lyric" | "bible" | "presentation" | "media";
   /** A verse's place in the Bible, so a screen can show it in another translation. */
   bibleRef?: BibleRef | null;
+  /** A presentation slide whose first line is its heading - a lower third shows it as one. */
+  hasHeading?: boolean;
   theme: LiveTheme;
   rev: number; // monotonic revision, per publishing browser
   /**

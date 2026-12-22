@@ -174,6 +174,7 @@ export function PresentationsPanel({
         sourceRuns,
         textAlign: (s.textAlign as TextAlign | null) ?? null,
         notes: s.notes ? s.notes.split("\n").filter((l) => l.trim()) : undefined,
+        hasHeading: !!s.heading?.trim() && lines.length > 1,
       };
     });
   }, [full.data, media.data]);

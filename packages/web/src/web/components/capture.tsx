@@ -912,12 +912,101 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
+/**
+ * Ready-made lower thirds, as broadcast churches run them: the scripture band
+ * (reference top left in yellow, the verse large and left-aligned on a deep
+ * blue band) and sermon points (a dark band, the heading in gold over the
+ * numbered points, centred). One click sets the band; everything stays
+ * adjustable after.
+ */
+export const BAND_PRESETS: { id: string; label: string; hint: string; look: Partial<LowerThirdLook> }[] = [
+  {
+    id: "clear",
+    label: "Clear words",
+    hint: "No bar, white words with a black outline",
+    look: { overlayMode: "lower_third", overlayBgEnabled: false, overlayBgTheme: false, overlayTextAlign: "center", overlayTextVerticalPos: "bottom", overlayRefPos: null, overlayHeightPct: 32 },
+  },
+  {
+    id: "scripture",
+    label: "Scripture band",
+    hint: "Blue band, reference top left, verse left-aligned",
+    look: {
+      overlayMode: "lower_third",
+      overlayBgEnabled: true,
+      overlayBgTheme: false,
+      overlayBgImage: null,
+      overlayBgColor: "linear-gradient(100deg, #07136b 0%, #1434c0 55%, #0a1c8a 100%)",
+      overlayTextAlign: "left",
+      overlayTextVerticalPos: "center",
+      overlayRefPos: "top",
+      overlayRefAlign: "left",
+      overlayHeightPct: 30,
+      overlayWidthPct: 100,
+    },
+  },
+  {
+    id: "points",
+    label: "Sermon points",
+    hint: "Dark band, gold heading over the points, centred",
+    look: {
+      overlayMode: "lower_third",
+      overlayBgEnabled: true,
+      overlayBgTheme: false,
+      overlayBgImage: null,
+      overlayBgColor: "rgba(4, 8, 34, 0.9)",
+      overlayTextAlign: "center",
+      overlayTextVerticalPos: "center",
+      overlayRefPos: null,
+      overlayHeightPct: 34,
+      overlayWidthPct: 100,
+    },
+  },
+  {
+    id: "theme",
+    label: "Theme background",
+    hint: "The band wears the background on screen",
+    look: { overlayMode: "lower_third", overlayBgEnabled: true, overlayBgTheme: true, overlayTextAlign: "center", overlayTextVerticalPos: "center", overlayRefPos: null },
+  },
+];
+
+/** A colour input only takes a plain #rrggbb; a gradient or see-through band shows as its nearest plain colour. */
+export function plainColour(v: string | null | undefined): string {
+  return v && /^#[0-9a-f]{6}$/i.test(v) ? v : "#0a0a0c";
+}
+
+/** The ready-made looks as a row of buttons, the one in use marked. */
+export function BandPresets({ look, onChange }: { look: Partial<LowerThirdLook>; onChange: (patch: Partial<LowerThirdLook>) => void }) {
+  const isOn = (p: (typeof BAND_PRESETS)[number]) =>
+    (Object.keys(p.look) as (keyof LowerThirdLook)[]).every((k) => (look[k] ?? null) === (p.look[k] ?? null) || k === "overlayHeightPct" || k === "overlayWidthPct");
+  return (
+    <div className="grid grid-cols-2 gap-1.5">
+      {BAND_PRESETS.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          title={p.hint}
+          onClick={() => onChange(p.look)}
+          className={`rounded-md border px-2 py-1.5 text-left text-[12px] transition-colors ${
+            isOn(p) ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
+          }`}
+        >
+          <span className="block font-medium">{p.label}</span>
+          <span className="block text-[11px] text-[var(--v-text-faint)]">{p.hint}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function LowerThirdStyle({ look, onChange, hint, bare }: { look: LowerThirdLook; onChange: (patch: Partial<LowerThirdLook>) => void; hint?: string; /** Inside a panel of its own: no frame or title. */ bare?: boolean }) {
   const band = look.overlayMode !== "fullscreen";
   const pill = (active: boolean) =>
     `flex-1 rounded-md border px-2 py-1.5 text-[12px] transition-colors ${active ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"}`;
   const body = (
     <div className="space-y-4">
+      <Group title="Ready-made looks">
+        <BandPresets look={look} onChange={onChange} />
+      </Group>
       <Group title="Band">
         <div className="flex gap-1.5">
           <button type="button" onClick={() => onChange({ overlayMode: "lower_third" })} className={pill(band)}>Lower third band</button>
@@ -961,7 +1050,7 @@ export function LowerThirdStyle({ look, onChange, hint, bare }: { look: LowerThi
                 <input
                   type="color"
                   aria-label="Band colour"
-                  value={look.overlayBgColor ?? "#0a0a0c"}
+                  value={plainColour(look.overlayBgColor)}
                   onChange={(e) => onChange({ overlayBgColor: e.target.value, overlayBgImage: null })}
                   className="h-7 w-10 cursor-pointer rounded border border-[var(--v-border)] bg-transparent p-0"
                 />

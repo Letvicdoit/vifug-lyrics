@@ -44,6 +44,8 @@ export type StageSlide = {
   bibleRef?: BibleRef | null;
   /** Presentation slides: the speaker notes, one entry per line. */
   notes?: string[];
+  /** Presentation slides: the first line is the slide's heading. */
+  hasHeading?: boolean;
 };
 
 export function stageToState(
@@ -84,6 +86,7 @@ export function stageToState(
     slideCount: slide?.slideCount ?? 0,
     kind: slide?.kind,
     bibleRef: live ? slide.bibleRef ?? null : null,
+    hasHeading: live ? slide.hasHeading : undefined,
     theme: effectiveTheme,
   };
 }
