@@ -2518,5 +2518,13 @@
 "← → go live · Space blank · Esc clear": "← → hayaishi · keyboard label · keyboard label",
 "→ enable Main Output.": "→ huwezesha Main Outut.",
 "● Live": "● Ishi",
-"● Screen blanked": "● Picha imefichwa"
+"● Screen blanked": "● Picha imefichwa",
+"{0} is on the live screen": "{0} iko kwenye skrini ya moja kwa moja",
+"How should the words go out with it?": "Maneno yatokeje pamoja nayo?",
+"Lower third over the video": "Ukanda wa chini juu ya video",
+"The video stays full screen, the words along the bottom": "Video inabaki skrini nzima, maneno chini",
+"The video beside the words": "Video kando ya maneno",
+"The words instead of the video": "Maneno badala ya video",
+"Stops the capture": "Inasimamisha kunasa",
+"Change it later under Media, Layout.": "Ibadilishe baadaye kwenye Media, Mpangilio."
 }

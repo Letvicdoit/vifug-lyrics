@@ -2702,5 +2702,13 @@
 "→ enable Main Output.": "→ Hauptausgabe aktivieren.",
 "● Live": "● Lebend",
 "● Screen blanked": "● Bildschirm ausgeblendet",
-"✓ sent": "✓ gesendet"
+"✓ sent": "✓ gesendet",
+"{0} is on the live screen": "{0} ist auf dem Live-Bildschirm",
+"How should the words go out with it?": "Wie sollen die Worte damit erscheinen?",
+"Lower third over the video": "Bauchbinde über dem Video",
+"The video stays full screen, the words along the bottom": "Das Video bleibt im Vollbild, die Worte unten",
+"The video beside the words": "Das Video neben den Worten",
+"The words instead of the video": "Die Worte statt des Videos",
+"Stops the capture": "Beendet die Aufnahme",
+"Change it later under Media, Layout.": "Später unter Medien, Layout änderbar."
 }

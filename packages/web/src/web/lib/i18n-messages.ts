@@ -220,6 +220,17 @@ const ROWS: Record<string, [fr: string, es: string, pt: string, de: string, sw: 
   "Could not start - see Settings": ["Démarrage impossible - voir Paramètres", "No se pudo iniciar - vea Ajustes", "Não foi possível iniciar - veja Configurações", "Start fehlgeschlagen - siehe Einstellungen", "Imeshindwa kuanza - tazama Mipangilio"],
   Ready: ["Prêt", "Listo", "Pronto", "Bereit", "Tayari"],
   "Waiting for live slide": ["En attente d’une diapo en direct", "Esperando una diapositiva en vivo", "Aguardando um slide ao vivo", "Warte auf eine Live-Folie", "Inasubiri slaidi inayoonyeshwa"],
+  // Words sent while a camera fills the screen
+  "{0} is on the live screen": ["{0} est sur l'écran en direct", "{0} está en la pantalla en vivo", "{0} está na tela ao vivo", "{0} ist auf dem Live-Bildschirm", "{0} iko kwenye skrini ya moja kwa moja"],
+  "How should the words go out with it?": ["Comment les paroles doivent-elles apparaître avec ?", "¿Cómo deben salir las palabras con ello?", "Como as palavras devem sair com ele?", "Wie sollen die Worte damit erscheinen?", "Maneno yatokeje pamoja nayo?"],
+  "Lower third over the video": ["Bandeau en bas sur la vidéo", "Tercio inferior sobre el video", "Terço inferior sobre o vídeo", "Bauchbinde über dem Video", "Ukanda wa chini juu ya video"],
+  "The video stays full screen, the words along the bottom": ["La vidéo reste en plein écran, les paroles en bas", "El video sigue a pantalla completa, las palabras abajo", "O vídeo continua em tela cheia, as palavras embaixo", "Das Video bleibt im Vollbild, die Worte unten", "Video inabaki skrini nzima, maneno chini"],
+  "The video beside the words": ["La vidéo à côté des paroles", "El video junto a las palabras", "O vídeo ao lado das palavras", "Das Video neben den Worten", "Video kando ya maneno"],
+  "The words instead of the video": ["Les paroles à la place de la vidéo", "Las palabras en lugar del video", "As palavras no lugar do vídeo", "Die Worte statt des Videos", "Maneno badala ya video"],
+  "Stops the capture": ["Arrête la capture", "Detiene la captura", "Para a captura", "Beendet die Aufnahme", "Inasimamisha kunasa"],
+  "Change it later under Media, Layout.": ["Modifiable ensuite dans Médias, Disposition.", "Cámbialo luego en Medios, Disposición.", "Altere depois em Mídia, Layout.", "Später unter Medien, Layout änderbar.", "Ibadilishe baadaye kwenye Media, Mpangilio."],
+  "Side by side": ["Côte à côte", "Lado a lado", "Lado a lado", "Nebeneinander", "Kando kwa kando"],
+  "Cancel": ["Annuler", "Cancelar", "Cancelar", "Abbrechen", "Ghairi"],
 };
 
 const LANGS = ["fr", "es", "pt", "de", "sw"] as const;

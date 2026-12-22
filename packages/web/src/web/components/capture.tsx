@@ -418,6 +418,20 @@ function loadLook(): LowerThirdLook {
   try { return { ...DEFAULT_LOOK, ...(JSON.parse(localStorage.getItem(LOOK_KEY) ?? "{}") as Partial<LowerThirdLook>) }; } catch { return DEFAULT_LOOK; }
 }
 
+/**
+ * The look a capture takes when it is switched to this layout without the
+ * picker - the one last chosen in the picker, so a camera put under the words
+ * from the Bible or a song matches what the operator set up before.
+ */
+export function rememberedLook(layout: "overlay" | "pip"): Partial<CaptureLook> {
+  if (layout === "pip") return loadPip();
+  // Never set up: no bar, so the whole camera picture shows and the words
+  // keep a black outline over it - the same as the online lower third.
+  let saved = false;
+  try { saved = localStorage.getItem(LOOK_KEY) !== null; } catch { /* not kept */ }
+  return saved ? loadLook() : { ...DEFAULT_LOOK, overlayBgEnabled: false };
+}
+
 /** Modal source picker - lists screens and windows with live thumbnails. */
 const LAYOUTS: { id: CaptureLayout; label: string; hint: string }[] = [
   { id: "full", label: "Full screen", hint: "Video only" },
