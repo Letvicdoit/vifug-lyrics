@@ -7,7 +7,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
-## [1.59.0] — 2026-12-22
+## [1.59.1] — 2026-12-22
 
 - Tablet 2.17.0: the same lower-third changes in the tablet and phone app.
 
