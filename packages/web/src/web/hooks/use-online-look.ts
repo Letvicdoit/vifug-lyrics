@@ -10,11 +10,12 @@ import type { LiveState } from "../lib/live-bus";
  * words belong in the bottom of the frame where they do not cover the
  * speaker. With "lower third" chosen this re-dresses what the operator sent:
  * in the chosen theme if there is one, otherwise in an automatic lower third
- * that keeps the room's font and colours and adds a dark bar so the words
- * read over any picture.
+ * that keeps the room's font and colours and gives the words a black outline
+ * (or, if chosen, a dark bar) so they read over any picture.
  */
 export function useOnlineLook(sent: LiveState, settings: AppSettings | undefined): LiveState {
   const lowerThird = settings?.online?.mode === "lower_third";
+  const barBehind = settings?.online?.words === "bar";
   const themed = useScreenTheme(sent, lowerThird ? settings?.online?.themeId : null);
   return useMemo(() => {
     if (!lowerThird) return sent;
@@ -31,10 +32,15 @@ export function useOnlineLook(sent: LiveState, settings: AppSettings | undefined
         displayMode: "fullscreen",
         textFrame: { x: 5, y: 70, w: 90, h: 25 },
         verticalPos: "bottom",
-        textBar: { color: "rgba(0,0,0,0.6)", radius: 20 },
+        // Over a camera the default is no bar at all: the words float over the
+        // picture with a black outline, so nothing of the shot is hidden. A
+        // dark bar is still there for anyone who chooses it.
+        ...(barBehind
+          ? { textBar: { color: "rgba(0,0,0,0.6)", radius: 20 } }
+          : { textBar: null, textOutline: { color: "#000000", width: 6 } }),
         layers: [],
         overlayScrim: 0,
       },
     };
-  }, [sent, themed, lowerThird, settings?.online?.themeId]);
+  }, [sent, themed, lowerThird, barBehind, settings?.online?.themeId]);
 }

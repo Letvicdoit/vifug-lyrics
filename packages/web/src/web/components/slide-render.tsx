@@ -157,6 +157,7 @@ export function SlideRender({
   transparent = false,
   textPosition,
   playAudio = false,
+  keepBox = false,
 }: {
   state: LiveState;
   scale?: boolean;
@@ -180,6 +181,12 @@ export function SlideRender({
    * pages/index.tsx and components/live-output.tsx).
    */
   playAudio?: boolean;
+  /**
+   * Never let the words out of the box the theme draws. The theme designer
+   * shows that box as a dashed frame; giving a crowded slide the tighter
+   * margins there put the words visibly outside the frame being designed.
+   */
+  keepBox?: boolean;
 }) {
   const t = state.theme;
   const isLowerThird = t.displayMode !== "fullscreen";
@@ -254,12 +261,21 @@ export function SlideRender({
    * space on a theme left at the default 8%.
    */
   const fullEdges = marginEdges(t);
-  const tightEdges = {
-    top: Math.max(2, fullEdges.top / 2),
-    right: Math.max(2, fullEdges.right / 2),
-    bottom: Math.max(2, fullEdges.bottom / 2),
-    left: Math.max(2, fullEdges.left / 2),
-  };
+  /*
+   * The tighter margins a crowded slide may borrow. Only the screen's margin
+   * is halved: a text box the theme draws is a design decision, so the words
+   * never leave it (and in the designer, which shows the box, nothing is
+   * borrowed at all).
+   */
+  const frame = t.textFrame;
+  const tightEdges = keepBox
+    ? fullEdges
+    : {
+        top: Math.max(2, fullEdges.top / 2, frame ? frame.y : 0),
+        right: Math.max(2, fullEdges.right / 2, frame ? 100 - frame.x - frame.w : 0),
+        bottom: Math.max(2, fullEdges.bottom / 2, frame ? 100 - frame.y - frame.h : 0),
+        left: Math.max(2, fullEdges.left / 2, frame ? frame.x : 0),
+      };
 
   /*
    * The room inside a set of margins, in pixels.

@@ -7,6 +7,12 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- CHANGED: **the online lower third shows the whole camera picture.** With "Lower third over the camera" and the Automatic design, the words now sit along the bottom in white with a black outline and no bar. Anyone who prefers the dark bar can choose it again under Settings → Streaming and output → **Behind the words**.
+
+- FIXED: **auto-fitted words stay inside the theme's text box.** With a crowded slide the words could borrow some of the margin and spill past the edges of a text box the theme had drawn; in the theme designer they ran outside the dashed frame. A theme's own box is now kept, and the designer never draws words outside it.
+
+- FIXED: **the header fits on a tablet.** Below 1280px wide, Stage, Menu, Add-ons and Settings show as icons only, so History no longer runs into the LIVE badge.
+
 ## [1.58.9] — 2026-12-21
 
 - Tablet 2.16.3: the new logo as the tablet and phone app icon and splash screen, and the new colour.

@@ -1522,7 +1522,7 @@ function OnlineAudienceGroup({
           <label className="block">
             <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Lower third design</span>
             <select value={online.themeId ?? ""} onChange={(e) => set({ themeId: e.target.value || null })} className={input}>
-              <option value="">Automatic - the room's font and colours on a dark bar</option>
+              <option value="">Automatic - the room's font and colours</option>
               {themes.filter((t) => t.id === online.themeId || t.purpose !== "speaker").map((t) => (
                 <option key={t.id} value={t.id}>{t.name}</option>
               ))}
@@ -1531,6 +1531,37 @@ function OnlineAudienceGroup({
               Or design your own in Vifug Studio (Themes, starting from the Lower third preset) and pick it here.
             </span>
           </label>
+          {!online.themeId && (
+            <div>
+              <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Behind the words</span>
+              <div className="flex flex-wrap gap-1.5">
+                {([
+                  ["outline", "Nothing - black outline"],
+                  ["bar", "A dark bar"],
+                ] as const).map(([value, label]) => {
+                  const on = (online.words ?? "outline") === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => set({ words: value })}
+                      className={`rounded-md border px-2.5 py-1 text-[12px] ${
+                        on
+                          ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+                          : "border-[var(--v-border)] hover:border-[var(--v-text-faint)]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="mt-1 block text-[11px] text-[var(--v-text-faint)]">
+                With no bar the whole camera picture shows and the words keep a black outline so they read over it.
+              </span>
+            </div>
+          )}
           <p className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-[12px] text-[var(--v-text-dim)]">
             Applies to the <b>Go live</b> button (desktop app) and to the <b>OBS / vMix overlay</b>. A theme set for
             "Stream overlay" under Lyrics → Theme for each screen takes priority on the overlay.

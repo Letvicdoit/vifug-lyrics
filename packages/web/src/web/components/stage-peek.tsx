@@ -126,9 +126,9 @@ export function StagePeek({
 
   return (
     <div className="relative" ref={ref}>
-      <VButton variant="ghost" size="sm" onClick={() => setOpen((v) => !v)} title="What the stage monitor is showing">
+      <VButton variant="ghost" size="sm" onClick={() => setOpen((v) => !v)} title="What the stage monitor is showing" aria-label={tr("Stage")}>
         <Monitor className="h-4 w-4" />
-        {tr("Stage")}
+        <span className="hidden xl:inline">{tr("Stage")}</span>
         <span
           className={`ml-0.5 h-1.5 w-1.5 rounded-full ${
             liveNow ? "bg-[var(--v-ok)]" : "bg-[var(--v-text-faint)]"

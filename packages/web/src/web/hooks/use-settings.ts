@@ -220,6 +220,12 @@ export type AppSettings = {
     cameraName?: string | null;
     /** A theme for the lower third; null = an automatic one made from the room's look. */
     themeId?: string | null;
+    /**
+     * The automatic lower third only: what keeps the words readable over the
+     * camera. "outline" (or absent) = no bar, white words with a black
+     * outline, so the whole picture shows; "bar" = a dark bar behind them.
+     */
+    words?: "outline" | "bar";
   } | null;
   /**
    * Scripture-only background. undefined = same background as lyrics,
