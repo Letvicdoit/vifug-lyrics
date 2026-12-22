@@ -390,7 +390,7 @@ function StreamView({
 /** How the words sit over the video in the "Lyrics over video" layout. */
 export type LowerThirdLook = Pick<
   NonNullable<LiveCapture>,
-  | "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayTextVerticalPos" | "overlayTextAlign"
+  | "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayBgTheme" | "overlayTextVerticalPos" | "overlayTextAlign"
   | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
 >;
 const DEFAULT_LOOK: LowerThirdLook = {
@@ -948,10 +948,13 @@ export function LowerThirdStyle({ look, onChange, hint, bare }: { look: LowerThi
       {band && (
         <Group title="Background">
           <div className="flex gap-1.5">
-            <button type="button" onClick={() => onChange({ overlayBgEnabled: true })} className={pill(look.overlayBgEnabled !== false)}>With background</button>
-            <button type="button" onClick={() => onChange({ overlayBgEnabled: false })} className={pill(look.overlayBgEnabled === false)}>No background</button>
+            <button type="button" onClick={() => onChange({ overlayBgEnabled: true, overlayBgTheme: false })} className={pill(look.overlayBgEnabled !== false && !look.overlayBgTheme)}>With background</button>
+            <button type="button" onClick={() => onChange({ overlayBgEnabled: true, overlayBgTheme: true })} className={pill(look.overlayBgEnabled !== false && !!look.overlayBgTheme)}>Current background</button>
+            <button type="button" onClick={() => onChange({ overlayBgEnabled: false, overlayBgTheme: false })} className={pill(look.overlayBgEnabled === false)}>No background</button>
           </div>
-          {look.overlayBgEnabled !== false ? (
+          {look.overlayBgEnabled !== false && look.overlayBgTheme ? (
+            <p className="text-[11px] text-[var(--v-text-faint)]">The band wears the background of the theme on screen - its colour, picture or moving background - and changes with it.</p>
+          ) : look.overlayBgEnabled !== false ? (
             <>
               <label className="flex items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
                 Colour

@@ -7,6 +7,12 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **the camera question also covers auto-follow and Presentations.** A slide that auto-follow or the Presentations tab sends while a camera fills the screen asks the same question first.
+
+- NEW: **a lower third can wear the current background.** Next to With background and No background, **Current background** dresses the band in the background of the theme on screen - its colour, picture or moving background - and changes with it.
+
+- IMPROVED: **verses in a lower third are sized to their length.** The size is judged against the screen, not the band: a short verse comes up big, a medium one fills the band over two or three rows, and a long one makes the band taller (up to just over half the screen) instead of shrinking to a thin line of small type.
+
 - NEW: **put a verse or lyric over a live camera.** With a camera or screen on Full screen (video only), sending a verse or a lyric no longer goes out hidden behind it: Vifug asks whether to show it as a lower third over the video, side by side, or instead of the video. After choosing the lower third the next verses and lines change in it with no more questions. With no lower-third look set up, the words go out clear, white with a black outline, over the whole camera picture.
 
 - CHANGED: **the online lower third shows the whole camera picture.** With "Lower third over the camera" and the Automatic design, the words now sit along the bottom in white with a black outline and no bar. Anyone who prefers the dark bar can choose it again under Settings → Streaming and output → **Behind the words**.

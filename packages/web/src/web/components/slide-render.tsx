@@ -158,6 +158,7 @@ export function SlideRender({
   textPosition,
   playAudio = false,
   keepBox = false,
+  band,
 }: {
   state: LiveState;
   scale?: boolean;
@@ -187,6 +188,13 @@ export function SlideRender({
    * margins there put the words visibly outside the frame being designed.
    */
   keepBox?: boolean;
+  /**
+   * Drawn inside a lower-third band that takes this share (0-1) of the
+   * screen's height. Readable and too-big are screen sizes, not band sizes:
+   * judged against the band, a verse on one long line counted as readable at
+   * a twentieth of a short band, which is tiny on the screen.
+   */
+  band?: { share: number };
 }) {
   const t = state.theme;
   const isLowerThird = t.displayMode !== "fullscreen";
@@ -391,6 +399,17 @@ export function SlideRender({
    */
   const bestFit = (box: { w: number; h: number }) => {
     const unwrapped = largestUnwrapped(box);
+    if (band && outerPx && band.share > 0) {
+      /*
+       * In a lower third, measured against the screen: a short verse comes up
+       * big (up to a tenth of the screen's height, past which it stops
+       * reading as a caption), a long one fills the band's width over more
+       * rows at a medium size rather than one thin line of small type.
+       */
+      const screenH = outerPx.h / band.share;
+      const size = unwrapped >= screenH / 14 ? unwrapped : largestThatFits(box);
+      return Math.min(size, screenH / 10);
+    }
     return outerPx && unwrapped >= outerPx.h / 16 ? unwrapped : largestThatFits(box);
   };
 

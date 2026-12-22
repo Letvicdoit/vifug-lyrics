@@ -376,22 +376,30 @@ export function MediaPanel({
                       />
 
                       <div className="flex gap-1.5">
-                        {([true, false] as const).map((enabled) => (
-                          <button
-                            key={String(enabled)}
-                            onClick={() => updateCapture({ overlayBgEnabled: enabled })}
-                            className={`flex-1 rounded-md border px-2 py-1.5 text-[12px] transition-colors ${
-                              (currentCapture.overlayBgEnabled ?? true) === enabled
-                                ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-                                : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
-                            }`}
-                          >
-                            {enabled ? "With background" : "No background"}
-                          </button>
-                        ))}
+                        {(["own", "theme", "none"] as const).map((kind) => {
+                          const on = currentCapture.overlayBgEnabled ?? true;
+                          const now = !on ? "none" : currentCapture.overlayBgTheme ? "theme" : "own";
+                          return (
+                            <button
+                              key={kind}
+                              onClick={() => updateCapture({ overlayBgEnabled: kind !== "none", overlayBgTheme: kind === "theme" })}
+                              className={`flex-1 rounded-md border px-2 py-1.5 text-[12px] transition-colors ${
+                                now === kind
+                                  ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+                                  : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
+                              }`}
+                            >
+                              {kind === "own" ? "With background" : kind === "theme" ? "Current background" : "No background"}
+                            </button>
+                          );
+                        })}
                       </div>
 
-                      {(currentCapture.overlayBgEnabled ?? true) ? (
+                      {(currentCapture.overlayBgEnabled ?? true) && currentCapture.overlayBgTheme ? (
+                        <p className="text-[11px] text-[var(--v-text-faint)]">
+                          The band wears the background of the theme on screen - its colour, picture or moving background - and changes with it.
+                        </p>
+                      ) : (currentCapture.overlayBgEnabled ?? true) ? (
                         <>
                           <div className="flex items-center gap-2">
                             <label className="flex items-center gap-1.5 text-[12px] text-[var(--v-text-faint)]">
