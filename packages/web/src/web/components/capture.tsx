@@ -390,7 +390,7 @@ function StreamView({
 /** How the words sit over the video in the "Lyrics over video" layout. */
 export type LowerThirdLook = Pick<
   NonNullable<LiveCapture>,
-  | "overlayMode" | "overlayHeightPct" | "overlayMaxHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayBgTheme" | "overlayTextVerticalPos" | "overlayTextAlign"
+  | "overlayMode" | "overlayHeightPct" | "overlayMaxHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayBgVideo" | "overlayBgTheme" | "overlayTextVerticalPos" | "overlayTextAlign"
   | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
 >;
 const DEFAULT_LOOK: LowerThirdLook = {
@@ -935,6 +935,7 @@ export const BAND_PRESETS: { id: string; label: string; hint: string; look: Part
       overlayBgEnabled: true,
       overlayBgTheme: false,
       overlayBgImage: null,
+      overlayBgVideo: false,
       overlayBgColor: "linear-gradient(100deg, #07136b 0%, #1434c0 55%, #0a1c8a 100%)",
       overlayTextAlign: "left",
       overlayTextVerticalPos: "center",
@@ -953,6 +954,7 @@ export const BAND_PRESETS: { id: string; label: string; hint: string; look: Part
       overlayBgEnabled: true,
       overlayBgTheme: false,
       overlayBgImage: null,
+      overlayBgVideo: false,
       overlayBgColor: "rgba(4, 8, 34, 0.9)",
       overlayTextAlign: "center",
       overlayTextVerticalPos: "center",
@@ -1072,7 +1074,7 @@ export function LowerThirdStyle({ look, onChange, hint, bare }: { look: LowerThi
                   className="h-7 w-10 cursor-pointer rounded border border-[var(--v-border)] bg-transparent p-0"
                 />
               </label>
-              <BackgroundPicture value={look.overlayBgImage ?? null} onChange={(url) => onChange({ overlayBgImage: url })} />
+              <BackgroundPicture moving value={look.overlayBgImage ?? null} onChange={(url, kind) => onChange({ overlayBgImage: url, overlayBgVideo: kind === "video" })} />
             </>
           ) : (
             <p className="text-[11px] text-[var(--v-text-faint)]">The words sit straight on the video, with a dark shadow so they stay readable.</p>

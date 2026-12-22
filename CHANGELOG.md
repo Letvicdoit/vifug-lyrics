@@ -7,6 +7,12 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.0] — 2026-12-22
+
+- Tablet 2.17.0: the same lower-third changes in the tablet and phone app.
+
+- NEW: **any of the app's backgrounds behind the lower third, or your own.** Under the band's **With background**, the picker now offers every background in Media - pictures, moving backgrounds and colours, with **Show all** past the first 24 - and **Upload** takes a picture or a video from this device. A moving background plays muted on a loop behind the reference and the verse.
+
 - NEW: **the lower third stays below the speaker's face.** A long verse or a slide of points makes the band taller only up to a limit, 40% of the screen unless you change **Highest the band may grow** (Media → Capture, and the capture picker). Past it the words get smaller instead.
 
 - NEW: **align the Bible reference left, centre or right.** The three buttons now always show under Reference. Picking one while the theme was placing the reference puts it above the verse.
@@ -17,13 +23,13 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 - NEW: **presentation slides in a lower third keep their heading.** A slide's heading shows in gold capitals above its points instead of as one more line, and the band grows to fit all the points.
 
-- IMPROVED: **bigger words in the lower third.** The band uses its full width with a thin margin, aims for type a sixteenth of the screen high, and grows taller (up to 60%) before it shrinks a long verse. A theme's background picture no longer shows behind the words inside a band that has its own colour.
+- IMPROVED: **bigger words in the lower third.** The band uses its full width with a thin margin, aims for type a sixteenth of the screen high, and grows taller (up to the limit below) before it shrinks a long verse. A theme's background picture no longer shows behind the words inside a band that has its own colour.
 
 - NEW: **the camera question also covers auto-follow and Presentations.** A slide that auto-follow or the Presentations tab sends while a camera fills the screen asks the same question first.
 
 - NEW: **a lower third can wear the current background.** Next to With background and No background, **Current background** dresses the band in the background of the theme on screen - its colour, picture or moving background - and changes with it.
 
-- IMPROVED: **verses in a lower third are sized to their length.** The size is judged against the screen, not the band: a short verse comes up big, a medium one fills the band over two or three rows, and a long one makes the band taller (up to just over half the screen) instead of shrinking to a thin line of small type.
+- IMPROVED: **verses in a lower third are sized to their length.** The size is judged against the screen, not the band: a short verse comes up big, a medium one fills the band over two or three rows, and a long one makes the band taller instead of shrinking to a thin line of small type.
 
 - NEW: **put a verse or lyric over a live camera.** With a camera or screen on Full screen (video only), sending a verse or a lyric no longer goes out hidden behind it: Vifug asks whether to show it as a lower third over the video, side by side, or instead of the video. After choosing the lower third the next verses and lines change in it with no more questions. With no lower-third look set up, the words go out clear, white with a black outline, over the whole camera picture.
 

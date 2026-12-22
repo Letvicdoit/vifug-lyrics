@@ -588,7 +588,7 @@ export function LogoAndTag({ look, onChange }: { look: BrandLook; onChange: (pat
  * A picture from this device, straight into the media library and chosen at
  * once, so a logo does not need a trip to the Media tab first.
  */
-function UploadPicture({ label, onUploaded }: { label: string; onUploaded: (url: string) => void }) {
+function UploadPicture({ label, onUploaded, video }: { label: string; onUploaded: (url: string, kind: "image" | "video") => void; /** Videos too, not only pictures. */ video?: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
   const upload = useUploadMedia();
   const [problem, setProblem] = useState<string | null>(null);
@@ -608,7 +608,7 @@ function UploadPicture({ label, onUploaded }: { label: string; onUploaded: (url:
       <input
         ref={ref}
         type="file"
-        accept="image/*"
+        accept={video ? "image/*,video/*" : "image/*"}
         hidden
         onChange={async (e) => {
           const file = e.target.files?.[0];
@@ -617,7 +617,7 @@ function UploadPicture({ label, onUploaded }: { label: string; onUploaded: (url:
           setProblem(null);
           try {
             const item = await upload.mutateAsync(file);
-            onUploaded(item.url);
+            onUploaded(item.url, item.type === "video" ? "video" : "image");
           } catch (err) {
             setProblem(err instanceof Error ? err.message : "The picture could not be uploaded.");
           }
@@ -628,13 +628,28 @@ function UploadPicture({ label, onUploaded }: { label: string; onUploaded: (url:
   );
 }
 
-/** A picture from the media library behind the words (or the whole frame when placed by hand). */
-export function BackgroundPicture({ value, onChange }: { value: string | null; onChange: (url: string | null) => void }) {
-  const images = (useMedia().data ?? []).filter((m) => m.type === "image").slice(0, 24);
+/**
+ * A background from the app's media library behind the words (or the whole
+ * frame when placed by hand). With `moving`, the app's moving backgrounds
+ * and colours are offered too, and a video can be uploaded - the lower
+ * third's band plays any of them.
+ */
+export function BackgroundPicture({
+  value,
+  onChange,
+  moving,
+}: {
+  value: string | null;
+  onChange: (url: string | null, kind?: "image" | "video" | "color") => void;
+  moving?: boolean;
+}) {
+  const [showAll, setShowAll] = useState(false);
+  const all = (useMedia().data ?? []).filter((m) => m.type === "image" || (moving && (m.type === "video" || m.type === "color")));
+  const images = showAll ? all : all.slice(0, 24);
   const ring = (on: boolean) => (on ? "ring-2 ring-[var(--v-accent)] ring-offset-2 ring-offset-[var(--v-surface-2)]" : "");
   return (
     <fieldset>
-      <legend className={`${heading} mb-1.5`}>Background picture</legend>
+      <legend className={`${heading} mb-1.5`}>{moving ? "Background" : "Background picture"}</legend>
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -649,19 +664,35 @@ export function BackgroundPicture({ value, onChange }: { value: string | null; o
             key={m.id}
             type="button"
             aria-pressed={value === m.url}
-            aria-label={`Background picture ${m.name ?? ""}`.trim()}
+            aria-label={`Background ${m.name ?? ""}`.trim()}
             title={m.name ?? undefined}
-            onClick={() => onChange(m.url)}
-            className={`h-10 w-16 overflow-hidden rounded-md border border-white/20 bg-black ${ring(value === m.url)}`}
+            onClick={() => onChange(m.url, m.type as "image" | "video" | "color")}
+            className={`relative h-10 w-16 overflow-hidden rounded-md border border-white/20 bg-black ${ring(value === m.url)}`}
+            style={m.type === "color" ? { background: m.url } : undefined}
           >
-            <img src={m.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+            {m.type === "image" && <img src={m.url} alt="" className="h-full w-full object-cover" loading="lazy" />}
+            {m.type === "video" && (
+              <>
+                <video src={`${m.url}#t=1`} muted preload="metadata" playsInline className="h-full w-full object-cover" />
+                <span className="absolute bottom-0.5 right-0.5 rounded bg-black/70 px-1 text-[9px] leading-tight text-white">Moving</span>
+              </>
+            )}
           </button>
         ))}
-        <UploadPicture label="Upload a picture" onUploaded={onChange} />
+        {all.length > 24 && (
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            className="h-10 rounded-md border border-[var(--v-border)] px-2.5 text-[11px] hover:bg-[var(--v-surface-3)]"
+          >
+            {showAll ? "Show fewer" : `Show all ${all.length}`}
+          </button>
+        )}
+        <UploadPicture label={moving ? "Upload a picture or video" : "Upload a picture"} onUploaded={onChange} video={moving} />
       </div>
       {!images.length && (
         <p className="mt-1 flex items-center gap-1.5 text-[11px] text-[var(--v-text-faint)]">
-          <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Upload a picture from this device, or add some in Media, Images.
+          <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" /> {moving ? "Upload a picture or video from this device, or add some in Media." : "Upload a picture from this device, or add some in Media, Images."}
         </p>
       )}
     </fieldset>

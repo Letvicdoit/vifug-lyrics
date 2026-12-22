@@ -2583,5 +2583,9 @@
 "Theme background": "Arrière-plan du thème",
 "The band wears the background on screen": "Le bandeau prend l'arrière-plan à l'écran",
 "Highest the band may grow": "Hauteur maximale du bandeau",
-"Long verses and slides of points make the band taller, but never past this height: above it the words get smaller, so the band stays below the speaker's face.": "Les longs versets et les diapositives à points agrandissent le bandeau, mais jamais au-delà de cette hauteur : au-delà, le texte rapetisse, pour que le bandeau reste sous le visage de l'orateur."
+"Long verses and slides of points make the band taller, but never past this height: above it the words get smaller, so the band stays below the speaker's face.": "Les longs versets et les diapositives à points agrandissent le bandeau, mais jamais au-delà de cette hauteur : au-delà, le texte rapetisse, pour que le bandeau reste sous le visage de l'orateur.",
+"Moving": "Animé",
+"Show fewer": "Afficher moins",
+"Upload a picture or video": "Importer une image ou une vidéo",
+"Upload a picture or video from this device, or add some in Media.": "Importez une image ou une vidéo depuis cet appareil, ou ajoutez-en dans Médias."
 }

@@ -870,6 +870,11 @@ export function bandHeightFor(capture: NonNullable<LiveCapture>, state: LiveStat
   return Math.max(set, Math.min(Math.max(set, cap), Math.ceil(need)));
 }
 
+/** A colour from the media library is stored as the colour itself, not a file. */
+function bandColour(v: string): boolean {
+  return /^(#|rgba?\(|hsla?\(|(linear|radial)-gradient\()/i.test(v.trim());
+}
+
 function LowerThirdBand({
   capture,
   state,
@@ -902,12 +907,24 @@ function LowerThirdBand({
         overflow: "hidden",
         background: !bgEnabled || themeBg
           ? "transparent"
-          : bgImage
-            ? `center / cover no-repeat url(${bgImage})`
-            : (capture.overlayBgColor ?? "#0a0a0c"),
+          : bgImage && bandColour(bgImage)
+            ? bgImage
+            : bgImage && !capture.overlayBgVideo
+              ? `center / cover no-repeat url(${bgImage})`
+              : (capture.overlayBgColor ?? "#0a0a0c"),
         containerType: "size",
       }}
     >
+      {bgEnabled && !themeBg && bgImage && capture.overlayBgVideo && (
+        <video
+          src={bgImage}
+          autoPlay
+          muted
+          loop
+          playsInline
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
+        />
+      )}
       {themeBg && (
         <div style={{ position: "absolute", inset: 0 }}>
           <SlideRender state={{ ...state, sourceLines: [], sourceRuns: undefined, translationLines: [], sectionLabel: "" }} scale />

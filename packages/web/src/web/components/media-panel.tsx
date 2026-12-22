@@ -414,7 +414,7 @@ export function MediaPanel({
                               />
                             </label>
                           </div>
-                          <BackgroundPicture value={currentCapture.overlayBgImage ?? null} onChange={(url) => updateCapture({ overlayBgImage: url })} />
+                          <BackgroundPicture moving value={currentCapture.overlayBgImage ?? null} onChange={(url, kind) => updateCapture({ overlayBgImage: url, overlayBgVideo: kind === "video" })} />
                         </>
                       ) : (
                         <p className="text-[11px] text-[var(--v-text-faint)]">
