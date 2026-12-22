@@ -1,0 +1,17 @@
+RewriteEngine On
+
+# Serve the existing website in docs/ at the domain root without duplicating it.
+RewriteCond %{DOCUMENT_ROOT}/docs/index.html -f
+RewriteRule ^$ docs/index.html [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{DOCUMENT_ROOT}/docs/$1 -f
+RewriteRule ^(.+)$ docs/$1 [L]
+RewriteCond %{DOCUMENT_ROOT}/docs/$1.html -f
+RewriteRule ^([^.]+)$ docs/$1.html [L]
+# Folders with their own page, such as /blog.
+RewriteCond %{DOCUMENT_ROOT}/docs/$1/index.html -f
+RewriteRule ^([^.]+?)/?$ docs/$1/index.html [L]
+
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^([^.]+)$ $1.html [L]
