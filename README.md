@@ -167,6 +167,22 @@ Two features need the long-lived Bun server in `packages/web/src/server.ts`:
 Lyrics, the offline Bible and presentation reads are unaffected. The Bible is
 plain static JSON under `public/bible/` and needs no API at all.
 
+## Deploying to Hostinger (or any Node.js host)
+
+`hosting/` runs the app or the website under plain Node.js 20 or newer. Set the
+root directory to `hosting`, the package manager to npm, and then:
+
+| | App (app.vifug.com) | Website (vifug.com) |
+| --- | --- | --- |
+| Build command | `npm run build:app` | `npm run build:site` |
+| Entry file | `app.js` | `site.js` |
+| Variables | `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `VERCEL=1`, `S3_*` | `SMTP_*`, `CONTACT_TO`, `FLW_*` |
+
+Keep `VERCEL=1` on any hosted copy of the app: it switches off the camera
+stream proxy, which could otherwise reach the server's private network, and
+keeps live sync in the database. The app build also updates the database
+schema, as the Vercel build does.
+
 ## Author
 
 Vifug is created and maintained by **Victor Abah**
