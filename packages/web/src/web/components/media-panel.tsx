@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Upload, Loader2, Trash2, Image as ImageIcon, Film, Frame, Repeat, Volume2, VolumeX } from "lucide-react";
 import { useSessionMedia, useMedia, useUploadMedia, useDeleteMedia, useUpdateMedia, type MediaItem, type MediaKind } from "../hooks/use-media";
 import { UploadError } from "./upload-error";
-import { CapturePicker, snapshotSource } from "./capture";
+import { BandPresets, CapturePicker, plainColour, snapshotSource } from "./capture";
 import { MyCaptures } from "./my-captures";
 import { BackgroundPicture, BandBible, LogoAndTag, SideBySideStyle } from "./side-by-side-style";
 import { useThemeLooks } from "../hooks/use-theme-looks";
@@ -355,6 +355,7 @@ export function MediaPanel({
 
                   {currentCapture.overlayMode === "lower_third" && (
                     <>
+                      <BandPresets look={currentCapture} onChange={updateCapture} />
                       <OverlaySlider
                         label="Band height"
                         min={10}
@@ -406,7 +407,7 @@ export function MediaPanel({
                               Background color
                               <input
                                 type="color"
-                                value={currentCapture.overlayBgColor ?? "#0a0a0c"}
+                                value={plainColour(currentCapture.overlayBgColor)}
                                 onChange={(e) => updateCapture({ overlayBgColor: e.target.value, overlayBgImage: null })}
                                 className="h-6 w-8 cursor-pointer rounded border border-[var(--v-border)] bg-transparent p-0"
                               />

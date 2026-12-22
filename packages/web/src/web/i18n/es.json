@@ -2661,5 +2661,14 @@
 "Stops the capture": "Detiene la captura",
 "Change it later under Media, Layout.": "Cámbialo luego en Medios, Disposición.",
 "Current background": "Fondo actual",
-"The band wears the background of the theme on screen - its colour, picture or moving background - and changes with it.": "La banda usa el fondo del tema en pantalla - su color, imagen o fondo en movimiento - y cambia con él."
+"The band wears the background of the theme on screen - its colour, picture or moving background - and changes with it.": "La banda usa el fondo del tema en pantalla - su color, imagen o fondo en movimiento - y cambia con él.",
+"Ready-made looks": "Estilos listos",
+"Clear words": "Palabras solas",
+"No bar, white words with a black outline": "Sin barra, palabras blancas con contorno negro",
+"Scripture band": "Banda de Escritura",
+"Blue band, reference top left, verse left-aligned": "Banda azul, referencia arriba a la izquierda, versículo a la izquierda",
+"Sermon points": "Puntos del sermón",
+"Dark band, gold heading over the points, centred": "Banda oscura, título dorado sobre los puntos, centrado",
+"Theme background": "Fondo del tema",
+"The band wears the background on screen": "La banda usa el fondo en pantalla"
 }

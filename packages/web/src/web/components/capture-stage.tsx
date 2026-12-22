@@ -733,8 +733,28 @@ function localReference(label: string, manifest: BibleManifest | undefined, code
 }
 
 /** The words on the lower third band: the slide, with a verse's translation and reference as the band asks. */
+/**
+ * A presentation slide's first line, when it reads as a heading over the
+ * lines below it - "HOW DOES THE LORD VISIT?" over five numbered points - is
+ * drawn in the band as one: smaller, in the reference colour, above the
+ * points. Short, and either a question, a line ending in a colon, written in
+ * capitals, or followed by numbered or bulleted points.
+ */
+export function bandHeading(state: LiveState): LiveState {
+  if (state.kind !== "presentation" || state.sourceLines.length < 2 || state.sectionLabel) return state;
+  const [first, ...rest] = state.sourceLines;
+  const head = first.trim();
+  if (!head) return state;
+  if (state.hasHeading) return { ...state, sourceLines: rest, sourceRuns: state.sourceRuns?.slice(1), sectionLabel: head.toUpperCase(), songTitle: "" };
+  if (head.length > 70) return state;
+  const listed = rest.filter((l) => /^\s*(\d+[.)]|[-•*–])\s/.test(l)).length >= Math.min(2, rest.length);
+  const caps = /[A-Z]/.test(head) && head === head.toUpperCase();
+  if (!(/[?:]$/.test(head) || caps || listed)) return state;
+  return { ...state, sourceLines: rest, sourceRuns: undefined, sectionLabel: head.toUpperCase(), songTitle: "" };
+}
+
 function BandWords({ capture, state: given, playAudio }: { capture: NonNullable<LiveCapture>; state: LiveState; playAudio?: boolean }) {
-  const state = useBandTranslation(given, capture.overlayBibleVersion);
+  const state = bandHeading(useBandTranslation(given, capture.overlayBibleVersion));
   const noBar = capture.overlayBgEnabled === false;
   // No backdrop bar behind the words - so they need a heavy black shadow/
   // outline of their own to read over live video, regardless of whatever
@@ -744,7 +764,10 @@ function BandWords({ capture, state: given, playAudio }: { capture: NonNullable<
         textShadow: { color: "rgba(0,0,0,0.85)", blur: 14, x: 0, y: 3 },
         textOutline: { color: "rgba(0,0,0,0.8)", width: 3 },
       }
-    : {};
+    : {
+        // On a bar too: a soft shadow lifts the words off a picture or gradient.
+        textShadow: { color: "rgba(0,0,0,0.6)", blur: 8, x: 0, y: 3 },
+      };
   const refPos = state.kind === "bible" && state.sectionLabel ? capture.overlayRefPos ?? null : null;
   const reference =
     state.songTitle && !state.sectionLabel.includes(state.songTitle) ? `${state.sectionLabel} (${state.songTitle})` : state.sectionLabel;
@@ -756,6 +779,16 @@ function BandWords({ capture, state: given, playAudio }: { capture: NonNullable<
           ...state.theme,
           displayMode: "fullscreen",
           ...shadow,
+          // The band is the frame: no theme text box inside it, and a thin
+          // margin so the words use the band's width.
+          textFrame: null,
+          safeMargin: 3,
+          safeMarginEdges: null,
+          // A heading pulled off a presentation slide shows as its caption.
+          ...(state.kind === "presentation" && state.sectionLabel ? { showCaption: true, captionSize: 72 } : {}),
+          // The band draws its own backdrop (or none, over the video): the
+          // words must not bring the theme's background picture with them.
+          wordsOnly: true,
           // The band places the reference itself, or leaves it off.
           ...(refPos ? { showCaption: false } : {}),
         },
@@ -819,14 +852,14 @@ export function bandHeightFor(capture: NonNullable<LiveCapture>, state: LiveStat
   const set = Math.min(100, Math.max(10, capture.overlayHeightPct ?? 32));
   const lines = [...state.sourceLines, ...state.translationLines.map((l) => l.slice(0, Math.ceil(l.length * 0.7)))].filter((l) => l.trim());
   if (!lines.length) return set;
-  const font = 1 / 20; // of the screen's height
+  const font = 1 / 16; // of the screen's height
   const widthPct = Math.min(100, Math.max(20, capture.overlayWidthPct ?? 100));
   const perLine = Math.max(10, ((16 / 9) * (widthPct / 100) * 0.9) / (0.52 * font));
   const rows = lines.reduce((n, l) => n + Math.max(1, Math.ceil(l.length / perLine)), 0);
   const reference = state.sectionLabel ? 1 : 0;
   // The words' own margins inside the band take about a sixth of it.
   const need = (((rows * 1.25 + reference) * font) / 0.84) * 100;
-  return Math.max(set, Math.min(Math.max(set, 55), Math.ceil(need)));
+  return Math.max(set, Math.min(Math.max(set, 60), Math.ceil(need)));
 }
 
 function LowerThirdBand({

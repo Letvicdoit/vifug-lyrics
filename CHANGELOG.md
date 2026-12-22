@@ -7,6 +7,12 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **ready-made lower thirds.** Media → Capture (and the capture picker) has four ready-made looks: **Scripture band** (a deep blue band, the reference top left in yellow, the verse large and left-aligned), **Sermon points** (a dark band, the slide's heading in gold over its points, centred), **Clear words** and **Theme background**. Every setting stays adjustable after.
+
+- NEW: **presentation slides in a lower third keep their heading.** A slide's heading shows in gold capitals above its points instead of as one more line, and the band grows to fit all the points.
+
+- IMPROVED: **bigger words in the lower third.** The band uses its full width with a thin margin, aims for type a sixteenth of the screen high, and grows taller (up to 60%) before it shrinks a long verse. A theme's background picture no longer shows behind the words inside a band that has its own colour.
+
 - NEW: **the camera question also covers auto-follow and Presentations.** A slide that auto-follow or the Presentations tab sends while a camera fills the screen asks the same question first.
 
 - NEW: **a lower third can wear the current background.** Next to With background and No background, **Current background** dresses the band in the background of the theme on screen - its colour, picture or moving background - and changes with it.
