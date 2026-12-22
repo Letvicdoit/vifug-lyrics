@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **put a verse or lyric over a live camera.** With a camera or screen on Full screen (video only), sending a verse or a lyric no longer goes out hidden behind it: Vifug asks whether to show it as a lower third over the video, side by side, or instead of the video. After choosing the lower third the next verses and lines change in it with no more questions. With no lower-third look set up, the words go out clear, white with a black outline, over the whole camera picture.
+
 - CHANGED: **the online lower third shows the whole camera picture.** With "Lower third over the camera" and the Automatic design, the words now sit along the bottom in white with a black outline and no bar. Anyone who prefers the dark bar can choose it again under Settings → Streaming and output → **Behind the words**.
 
 - FIXED: **auto-fitted words stay inside the theme's text box.** With a crowded slide the words could borrow some of the margin and spill past the edges of a text box the theme had drawn; in the theme designer they ran outside the dashed frame. A theme's own box is now kept, and the designer never draws words outside it.

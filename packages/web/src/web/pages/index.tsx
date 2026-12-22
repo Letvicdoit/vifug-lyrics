@@ -38,7 +38,8 @@ import { MediaPanel } from "../components/media-panel";
 import { MicPicker, type PhoneMicChoice } from "../components/mic-picker";
 import { newPhoneMicRoom } from "../lib/phone-mic";
 import { matchAction, resolveShortcuts, formatCombo } from "../lib/shortcuts";
-import { CapturePicker } from "../components/capture";
+import { CapturePicker, rememberedLook } from "../components/capture";
+import { captureList } from "../lib/capture-list";
 import { CaptureStage } from "../components/capture-stage";
 import { TimerOverlay } from "../components/timer-overlay";
 import { useLiveController } from "../hooks/use-live-controller";
@@ -846,7 +847,7 @@ export default function OperatorPage() {
         case "next": if (s.stepPiece(1)) break; if (advanceGoesLiveRef.current) s.next(); else s.previewNext(); break;
         case "prev": if (s.stepPiece(-1)) break; if (advanceGoesLiveRef.current) s.prev(); else s.previewPrev(); break;
         case "sendLive": sendLiveRef.current(); break;
-        case "goLive": if (typeof cmd.index === "number") s.goLive(cmd.index); break;
+        case "goLive": if (typeof cmd.index === "number") { const i = cmd.index; askBeforeCaptureRef.current(() => s.goLive(i)); } break;
         case "blank": s.blank(); break;
         case "clear": s.clear(); break;
         // The remote can pick a song, scripture, deck or photo just like
@@ -918,21 +919,64 @@ export default function OperatorPage() {
    * both the words and the video. Clearing `pendingCapture` afterwards keeps
    * the preview column showing what is cued NEXT, not what just went out.
    */
+  /*
+   * Words sent while a camera fills the screen.
+   *
+   * A capture on "Video only" hides the slide, so a verse or a lyric sent
+   * then went out to nobody: the operator saw it go live and the screen
+   * kept showing the camera. Ask instead how the words should sit with the
+   * video - a lower third over it, beside it, or in its place - and do that.
+   * Once it is a lower third or side by side the question does not come up
+   * again; the words just change in it.
+   */
+  const [captureAsk, setCaptureAsk] = useState<{ run: () => void } | null>(null);
+  const askBeforeCapture = useCallback((run: () => void) => {
+    const c = liveBus().snapshot().capture;
+    if (c && (c.layout ?? "full") === "full") setCaptureAsk({ run });
+    else run();
+  }, []);
+  const answerCaptureAsk = useCallback(
+    (choice: "overlay" | "pip" | "replace" | null) => {
+      const ask = captureAsk;
+      setCaptureAsk(null);
+      if (!ask || !choice) return;
+      const c = liveBus().snapshot().capture;
+      if (c && choice === "replace") liveBus().setCapture(null);
+      else if (c && choice !== "replace") {
+        // The theme's lower-third design when it has one; otherwise the look
+        // last set up in the capture picker.
+        const byTheme = !c.ownLook && !!mainLooks?.[choice];
+        const next: NonNullable<LiveCapture> = byTheme || c.ownLook
+          ? { ...c, layout: choice }
+          : { ...c, ...rememberedLook(choice), layout: choice, ownLook: true };
+        if (choice === "overlay" && next.ownLook) next.overlayMode = "lower_third";
+        liveBus().setCapture(next);
+        captureList.remember(next);
+      }
+      ask.run();
+    },
+    [captureAsk, mainLooks],
+  );
+
   const sendLive = useCallback(() => {
     if (pendingCapture) {
       liveBus().setCapture(pendingCapture);
       setPendingCapture(null);
+      if (stage.previewSlide) stage.sendLive();
+      return;
     }
     // Only when there is one. With a capture cued and no song selected,
     // stage.sendLive() falls back to slide 0 of an empty deck, which publishes
     // a live state for a slide that does not exist.
-    if (stage.previewSlide) stage.sendLive();
-  }, [pendingCapture, stage]);
+    if (stage.previewSlide) askBeforeCapture(() => stage.sendLive());
+  }, [pendingCapture, stage, askBeforeCapture]);
 
   // The remote's command listener is registered once, so it reads the current
   // handler through a ref rather than capturing a stale closure.
   const sendLiveRef = useRef(sendLive);
   sendLiveRef.current = sendLive;
+  const askBeforeCaptureRef = useRef(askBeforeCapture);
+  askBeforeCaptureRef.current = askBeforeCapture;
 
   // TAKE pressed in a multiview window: the same as this window's GO LIVE.
   useEffect(() => subscribeTake(() => sendLiveRef.current()), []);
@@ -1215,7 +1259,7 @@ export default function OperatorPage() {
       if (tag === "TEXTAREA" || tag === "SELECT") return;
       if (tag === "INPUT" && !passesThrough) return;
       if (editorOpen || importOpen || settingsOpen || translateOpen || screenMenu) return;
-      if (mediaOpen || captureOpen) return;
+      if (mediaOpen || captureOpen || captureAsk) return;
       // Anything else drawn over the operator screen - the deck editor, the
       // welcome and update prompts, and whatever panel is added next - is
       // covered by its aria-modal marker instead of another flag in this list.
@@ -1260,7 +1304,7 @@ export default function OperatorPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [stage, editorOpen, importOpen, settingsOpen, translateOpen, screenMenu, mediaOpen, captureOpen, shortcutMap, projector, fullScreenOutput, exitFullScreenOutput, multiviewOpen]);
+  }, [stage, editorOpen, importOpen, settingsOpen, translateOpen, screenMenu, mediaOpen, captureOpen, captureAsk, shortcutMap, projector, fullScreenOutput, exitFullScreenOutput, multiviewOpen]);
 
   // Close the preview/live right-click menu on outside click or Escape.
   useEffect(() => {
@@ -1581,7 +1625,7 @@ export default function OperatorPage() {
         <BiblePanel
           onSlidesChange={setBibleSlides}
           onPreview={(i, id) => stage.preview(i, id)}
-          onSendLive={(i, id) => stage.goLive(i, id)}
+          onSendLive={(i, id) => askBeforeCapture(() => stage.goLive(i, id))}
           previewId={stage.previewSlide?.slideId ?? null}
           liveId={stage.status === "live" && stage.liveIndex >= 0 ? stage.slides[stage.liveIndex]?.slideId ?? null : null}
           langs={settings?.bibleLangs ?? {}}
@@ -1651,6 +1695,7 @@ export default function OperatorPage() {
                   onRepeat={repeatSection}
                   onRemove={removeFromArrangement}
                   onMove={moveInArrangement}
+                  onGoLive={(i) => askBeforeCapture(() => stage.goLive(i))}
                   song={full.data}
                   rawSlides={ctrl.slides}
                 />
@@ -2407,6 +2452,9 @@ export default function OperatorPage() {
       )}
       {castOpen && <CastDialog desktop={desktop} onClose={() => setCastOpen(false)} />}
       {mediaOpen && <MediaLibrary onClose={() => setMediaOpen(false)} onCueCapture={setPendingCapture} />}
+      {captureAsk && liveState.capture && (
+        <CaptureAskDialog name={liveState.capture.name} onAnswer={answerCaptureAsk} />
+      )}
       {captureOpen && (
         <CapturePicker
           onClose={() => setCaptureOpen(false)}
@@ -3175,10 +3223,13 @@ function SlideGrid({
   onRepeat,
   onRemove,
   onMove,
+  onGoLive,
 }: {
   slides: StageSlide[];
   rawSlides: Slide[];
   stage: StageController;
+  /** Send a slide live: through the camera question when a capture fills the screen. */
+  onGoLive: (idx: number) => void;
   order: string[];
   song: NonNullable<ReturnType<typeof useFullSong>["data"]>;
   onRepeat: (idx: number) => void;
@@ -3271,7 +3322,7 @@ function SlideGrid({
                   <button
                     key={slide.slideId ?? idx}
                     onClick={() => stage.preview(idx)}
-                    onDoubleClick={() => stage.goLive(idx)}
+                    onDoubleClick={() => onGoLive(idx)}
                     className={`group relative flex aspect-video flex-col items-stretch overflow-hidden rounded-lg border-2 bg-black text-left transition-[transform,border-color,box-shadow] duration-150 ease-out ${
                       isLive
                         ? "v-live-pulse border-[var(--v-live)] ring-2 ring-[var(--v-live)]/40"
@@ -4735,6 +4786,61 @@ function TranslateModal({
             Translations save on blur. Enable <b>Dual-language</b> in Settings and pick this language to show them live.
           </p>
           <VButton variant="primary" onClick={onClose}>Done</VButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Asked when words are sent while a camera or screen fills the live screen
+ * ("Video only"), where they would otherwise go out hidden behind it.
+ */
+function CaptureAskDialog({ name, onAnswer }: { name: string; onAnswer: (choice: "overlay" | "pip" | "replace" | null) => void }) {
+  const tr = useT();
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    first.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onAnswer(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onAnswer]);
+  const choice = "w-full rounded-lg border border-[var(--v-border)] px-4 py-2.5 text-left text-sm hover:border-[var(--v-accent)] hover:bg-[var(--v-surface-3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)]";
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => onAnswer(null)}>
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="capture-ask-title"
+        className="w-full max-w-md rounded-xl border border-[var(--v-border)] bg-[var(--v-surface-2)] p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="capture-ask-title" className="text-base font-semibold">{tr("{0} is on the live screen", { 0: name })}</h2>
+        <p className="mt-1 text-sm text-[var(--v-text-muted)]">{tr("How should the words go out with it?")}</p>
+        <div className="mt-4 space-y-2">
+          <button ref={first} type="button" className={`${choice} border-[var(--v-accent)]`} onClick={() => onAnswer("overlay")}>
+            <span className="block font-medium text-[var(--v-accent)]">{tr("Lower third over the video")}</span>
+            <span className="block text-xs text-[var(--v-text-faint)]">{tr("The video stays full screen, the words along the bottom")}</span>
+          </button>
+          <button type="button" className={choice} onClick={() => onAnswer("pip")}>
+            <span className="block font-medium">{tr("Side by side")}</span>
+            <span className="block text-xs text-[var(--v-text-faint)]">{tr("The video beside the words")}</span>
+          </button>
+          <button type="button" className={choice} onClick={() => onAnswer("replace")}>
+            <span className="block font-medium">{tr("The words instead of the video")}</span>
+            <span className="block text-xs text-[var(--v-text-faint)]">{tr("Stops the capture")}</span>
+          </button>
+        </div>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p className="text-xs text-[var(--v-text-faint)]">{tr("Change it later under Media, Layout.")}</p>
+          <button type="button" className="rounded-md border border-[var(--v-border)] px-3 py-1.5 text-sm hover:bg-[var(--v-surface-3)]" onClick={() => onAnswer(null)}>
+            {tr("Cancel")}
+          </button>
         </div>
       </div>
     </div>

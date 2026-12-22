@@ -2562,5 +2562,13 @@
 "→ enable Main Output.": "→ active la sortie principale.",
 "● Live": "En direct",
 "● Screen blanked": "Écran occulté",
-"✓ sent": "✓ envoyé"
+"✓ sent": "✓ envoyé",
+"{0} is on the live screen": "{0} est sur l'écran en direct",
+"How should the words go out with it?": "Comment les paroles doivent-elles apparaître avec ?",
+"Lower third over the video": "Bandeau en bas sur la vidéo",
+"The video stays full screen, the words along the bottom": "La vidéo reste en plein écran, les paroles en bas",
+"The video beside the words": "La vidéo à côté des paroles",
+"The words instead of the video": "Les paroles à la place de la vidéo",
+"Stops the capture": "Arrête la capture",
+"Change it later under Media, Layout.": "Modifiable ensuite dans Médias, Disposition."
 }
