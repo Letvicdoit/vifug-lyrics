@@ -1129,7 +1129,9 @@ export default function OperatorPage() {
     phoneStream: phoneMic.stream,
     slides: stage.slides,
     currentIndex: stage.liveIndex,
-    onAdvanceTo: (i) => stage.goLive(i),
+    // Through the camera question too: a line auto-follow sends while a
+    // camera fills the screen would otherwise go out hidden behind it.
+    onAdvanceTo: (i) => askBeforeCaptureRef.current(() => stage.goLive(i)),
     switchCare: settings?.autoFollowSwitchCare ?? "careful",
     liveChapter,
     onAppCommand: (settings?.autoFollowAppCommands ?? true) ? (c) => runAppCommandRef.current(c) : undefined,
@@ -1635,7 +1637,7 @@ export default function OperatorPage() {
         <PresentationsPanel
           onSlidesChange={setPresentationSlides}
           onPreview={(i) => stage.preview(i)}
-          onSendLive={(i) => stage.goLive(i)}
+          onSendLive={(i) => askBeforeCapture(() => stage.goLive(i))}
           previewId={stage.previewSlide?.slideId ?? null}
           liveId={stage.status === "live" && stage.liveIndex >= 0 ? stage.slides[stage.liveIndex]?.slideId ?? null : null}
           cue={presentationCue}

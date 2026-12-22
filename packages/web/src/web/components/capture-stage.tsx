@@ -315,7 +315,7 @@ function CaptureStageBody({
       <div style={{ position: "absolute", inset: 0 }}>
         <ShapedVideo capture={capture} av={av} />
         {overlayMode === "lower_third" ? (
-          <LowerThirdBand capture={capture}>
+          <LowerThirdBand capture={capture} state={state}>
             {/*
              * The band is its own sized box, not the viewport - so the slide
              * inside it always renders in container-relative (cqw/cqh) mode,
@@ -763,6 +763,7 @@ function BandWords({ capture, state: given, playAudio }: { capture: NonNullable<
       transparent
       scale
       playAudio={playAudio}
+      band={{ share: bandHeightFor(capture, given) / 100 }}
       textPosition={{
         vertical: capture.overlayTextVerticalPos ?? "bottom",
         horizontal: capture.overlayTextAlign ?? "center",
@@ -804,18 +805,46 @@ function BandWords({ capture, state: given, playAudio }: { capture: NonNullable<
   );
 }
 
+/**
+ * How tall the band has to be for these words, as a percent of the screen.
+ *
+ * The band's set height is where it starts. A long passage that would only
+ * fit by shrinking below a comfortable reading size - a twentieth of the
+ * screen's height - makes the band taller instead, up to a little over half
+ * the screen, so a long verse gets longer rather than smaller. Worked out from
+ * the words alone (characters to a line at that size on a 16:9 screen), so
+ * every screen showing the capture grows its band the same way.
+ */
+export function bandHeightFor(capture: NonNullable<LiveCapture>, state: LiveState): number {
+  const set = Math.min(100, Math.max(10, capture.overlayHeightPct ?? 32));
+  const lines = [...state.sourceLines, ...state.translationLines.map((l) => l.slice(0, Math.ceil(l.length * 0.7)))].filter((l) => l.trim());
+  if (!lines.length) return set;
+  const font = 1 / 20; // of the screen's height
+  const widthPct = Math.min(100, Math.max(20, capture.overlayWidthPct ?? 100));
+  const perLine = Math.max(10, ((16 / 9) * (widthPct / 100) * 0.9) / (0.52 * font));
+  const rows = lines.reduce((n, l) => n + Math.max(1, Math.ceil(l.length / perLine)), 0);
+  const reference = state.sectionLabel ? 1 : 0;
+  // The words' own margins inside the band take about a sixth of it.
+  const need = (((rows * 1.25 + reference) * font) / 0.84) * 100;
+  return Math.max(set, Math.min(Math.max(set, 55), Math.ceil(need)));
+}
+
 function LowerThirdBand({
   capture,
+  state,
   children,
 }: {
   capture: NonNullable<LiveCapture>;
+  state: LiveState;
   children: React.ReactNode;
 }) {
-  const heightPct = Math.min(100, Math.max(10, capture.overlayHeightPct ?? 32));
+  const heightPct = bandHeightFor(capture, state);
   const widthPct = Math.min(100, Math.max(20, capture.overlayWidthPct ?? 100));
   // May be a browser-held file rather than a URL; resolve it like any other.
   const bgImage = useMediaUrl(capture.overlayBgImage);
   const bgEnabled = capture.overlayBgEnabled ?? true;
+  // The theme on screen dresses the band: its colour, picture or video.
+  const themeBg = bgEnabled && !!capture.overlayBgTheme;
 
   // Dragged somewhere in the theme designer, or centred along the bottom.
   const pos = capture.overlayBandPos;
@@ -830,7 +859,7 @@ function LowerThirdBand({
         width: `${widthPct}%`,
         height: `${heightPct}%`,
         overflow: "hidden",
-        background: !bgEnabled
+        background: !bgEnabled || themeBg
           ? "transparent"
           : bgImage
             ? `center / cover no-repeat url(${bgImage})`
@@ -838,6 +867,11 @@ function LowerThirdBand({
         containerType: "size",
       }}
     >
+      {themeBg && (
+        <div style={{ position: "absolute", inset: 0 }}>
+          <SlideRender state={{ ...state, sourceLines: [], sourceRuns: undefined, translationLines: [], sectionLabel: "" }} scale />
+        </div>
+      )}
       {children}
     </div>
   );
