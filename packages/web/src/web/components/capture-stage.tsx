@@ -789,6 +789,11 @@ function BandWords({ capture, state: given, playAudio }: { capture: NonNullable<
           // The band draws its own backdrop (or none, over the video): the
           // words must not bring the theme's background picture with them.
           wordsOnly: true,
+          // Nor the theme's own pictures or text bar: the reference and the
+          // verse sit on one and the same band background.
+          layers: [],
+          textBar: null,
+          overlayScrim: 0,
           // The band places the reference itself, or leaves it off.
           ...(refPos ? { showCaption: false } : {}),
         },
@@ -859,7 +864,10 @@ export function bandHeightFor(capture: NonNullable<LiveCapture>, state: LiveStat
   const reference = state.sectionLabel ? 1 : 0;
   // The words' own margins inside the band take about a sixth of it.
   const need = (((rows * 1.25 + reference) * font) / 0.84) * 100;
-  return Math.max(set, Math.min(Math.max(set, 60), Math.ceil(need)));
+  // Never past the operator's limit (40% unless set), so a tall band stops
+  // below the speaker's face; the words shrink to fit the rest.
+  const cap = Math.min(80, Math.max(20, capture.overlayMaxHeightPct ?? 40));
+  return Math.max(set, Math.min(Math.max(set, cap), Math.ceil(need)));
 }
 
 function LowerThirdBand({
