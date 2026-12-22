@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.0] — 2026-12-22
+
 - NEW: **AI auto-follow understands Igbo, Yoruba, Hausa and more.** The on-machine engine now has **Omnilingual**, Meta's speech model trained on more than 1,600 languages. Pick Igbo, Yoruba, Hausa, Nigerian Pidgin, Twi, Ewe, Zulu, Xhosa, Wolof, Kinyarwanda or Luganda as the spoken language and it is used automatically (about 370 MB, downloaded once, then works offline). It can also be chosen from the model list for any language. Whisper hears these badly or not at all, and Deepgram does not offer them.
 - FIXED: **auto-follow matches words written with tone marks.** Yoruba and Igbo marks (ẹ, ọ̀, ị) used to split a word into pieces that matched nothing; marks and dots under letters are now ignored when matching, which also forgives a recogniser that gets the tone wrong.
 - NEW: **choose full screen or lower third for lyrics and for Bible separately** over a camera. In the capture picker and in Media › Capture, Lyrics and Bible each have Full screen and Lower third: songs can fill the screen over the camera while verses sit in a lower third.
