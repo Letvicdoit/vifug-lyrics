@@ -101,9 +101,9 @@ export function publishCaptureTo(
   let c = capture ?? null;
   // This screen can dress the words over the camera its own way.
   if (c && look === "lower_third") {
-    c = { ...c, layout: "overlay", overlayMode: "lower_third", overlayBgEnabled: c.overlayBgEnabled ?? true, overlayBgColor: c.overlayBgColor ?? "#0a2a8a" };
+    c = { ...c, layout: "overlay", overlayMode: "lower_third", overlayModeSong: undefined, overlayModeBible: undefined, overlayBgEnabled: c.overlayBgEnabled ?? true, overlayBgColor: c.overlayBgColor ?? "#0a2a8a" };
   } else if (c && look === "fullscreen") {
-    c = { ...c, layout: "overlay", overlayMode: "fullscreen" };
+    c = { ...c, layout: "overlay", overlayMode: "fullscreen", overlayModeSong: undefined, overlayModeBible: undefined };
   }
   return publishLive({ ...rest, capture: c }, screenId);
 }

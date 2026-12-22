@@ -900,13 +900,20 @@ export default function OperatorPage() {
   // A chosen camera/screen is cued here too rather than going straight out:
   // pointing a capture card at the congregation before checking the framing is
   // exactly the mistake the preview column exists to prevent.
+  //
+  // With a camera already live under the words and nothing new cued, the
+  // cued slide is shown over that camera, with no background of its own -
+  // as it will look on air (ProPresenter's Preview does the same). Only the
+  // picture is borrowed: Taking still sends what was cued, and the preview
+  // plays no sound.
+  const liveCaptureForPreview = liveState.capture?.layout === "overlay" ? liveState.capture : null;
   const previewState = useMemo<LiveState>(
     () => ({
       ...stageToState(stage.previewSlide, stage.previewSlide ? "live" : "idle", stageTheme),
-      capture: pendingCapture,
+      capture: pendingCapture ?? liveCaptureForPreview,
       rev: 0,
     }),
-    [stage.previewSlide, stageTheme, pendingCapture],
+    [stage.previewSlide, stageTheme, pendingCapture, liveCaptureForPreview],
   );
 
   // A multiview window shows Preview too, so the cued slide is shared with

@@ -1,6 +1,6 @@
 import {
   WHISPER_MODELS, DEFAULT_WHISPER_MODEL, whisperModel, WHISPER_LANGS,
-  WHISPER_CANNOT_HEAR, modelSwapReason,
+  omnilingualLanguageNames, modelSwapReason,
 } from "../lib/local-stt";
 import { useEffect, useMemo, useState } from "react";
 import { SafeAreaLines } from "./safe-area-lines";
@@ -3070,14 +3070,16 @@ function EngineChoice({
             </select>
           </label>
           <p className="mt-1 text-[12px] text-[var(--v-text-faint)]">
-            Whisper cannot hear {WHISPER_CANNOT_HEAR.join(", ")} - it was never trained on them,
-            and no setting here will change that. Vifug ships those Bibles, so they can still be
-            put up by hand or cued from a service plan.
+            {omnilingualLanguageNames().join(", ")}: Whisper hears these badly or not at all, so
+            Vifug uses the Omnilingual model for them (about 370 MB, downloaded once), whichever
+            model is chosen above.
           </p>
 
           {swap && (
             <p className="mt-1.5 text-[12px] text-[var(--v-accent)]">
-              {swap === "language"
+              {swap === "omnilingual"
+                ? "Using the Omnilingual model: it was trained on this language, and Whisper was not (or barely)."
+                : swap === "language"
                 ? "Using the all-languages build of that model: an English-only one cannot hear this language at all."
                 : "Using the all-languages build of that model, which handles accented English better."}
             </p>

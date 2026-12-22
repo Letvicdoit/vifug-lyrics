@@ -5,7 +5,7 @@ import { FitLines, type FitRow } from "./fit-lines";
 import { balanceLines, rowsFor } from "../lib/balance-lines";
 import { BAND_REF_COLOR, BAND_DEFAULT_IMAGE, BAND_DEFAULT_COLOR } from "../lib/band-style";
 import { CaptureView } from "./capture";
-import { withThemeLook, captionRatio, type LiveState, type LiveCapture } from "../lib/live-bus";
+import { withThemeLook, captionRatio, overlayModeFor, type LiveState, type LiveCapture } from "../lib/live-bus";
 import { shapeRatio } from "../lib/capture-shape";
 import { useMediaUrl } from "../hooks/use-media-url";
 import { bookName, useBibleManifest, useChapter, versionAbbr, type BibleManifest } from "../hooks/use-bible";
@@ -313,7 +313,8 @@ function CaptureStageBody({
   }
 
   if (layout === "overlay") {
-    const overlayMode = capture.overlayMode ?? "fullscreen";
+    // Songs and verses may sit differently over the same camera.
+    const overlayMode = overlayModeFor(capture, state.kind);
     return (
       <div style={{ position: "absolute", inset: 0 }}>
         <ShapedVideo capture={capture} av={av} />

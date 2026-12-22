@@ -126,6 +126,7 @@ def head(title, desc, url, extra="", image=None, alt="Vifug - free presentation 
 <link rel="canonical" href="{url}" />
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
 <meta name="theme-color" content="#080a0f" />
+<script>(function(){{try{{var t=localStorage.getItem("vifug-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t);if(t==="light")document.querySelector('meta[name="theme-color"]').setAttribute("content","#f6f8fb")}}catch(e){{}}}})();</script>
 <meta name="author" content="Victor Abah" />
 <meta property="og:title" content="{e(title)}" />
 <meta property="og:description" content="{e(desc)}" />
@@ -148,6 +149,8 @@ def head(title, desc, url, extra="", image=None, alt="Vifug - free presentation 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="/blog/blog.css" />
+<link rel="stylesheet" href="/theme.css" />
+<script src="/js/theme.js" defer></script>
 {extra}</head>
 <body>
 <header>

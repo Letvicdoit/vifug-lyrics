@@ -7,6 +7,14 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **AI auto-follow understands Igbo, Yoruba, Hausa and more.** The on-machine engine now has **Omnilingual**, Meta's speech model trained on more than 1,600 languages. Pick Igbo, Yoruba, Hausa, Nigerian Pidgin, Twi, Ewe, Zulu, Xhosa, Wolof, Kinyarwanda or Luganda as the spoken language and it is used automatically (about 370 MB, downloaded once, then works offline). It can also be chosen from the model list for any language. Whisper hears these badly or not at all, and Deepgram does not offer them.
+- FIXED: **auto-follow matches words written with tone marks.** Yoruba and Igbo marks (ẹ, ọ̀, ị) used to split a word into pieces that matched nothing; marks and dots under letters are now ignored when matching, which also forgives a recogniser that gets the tone wrong.
+- NEW: **choose full screen or lower third for lyrics and for Bible separately** over a camera. In the capture picker and in Media › Capture, Lyrics and Bible each have Full screen and Lower third: songs can fill the screen over the camera while verses sit in a lower third.
+- NEW: **Preview shows the next slide over the live camera**, with no background of its own, as it will look on air (like ProPresenter). Full screen words over a camera are already transparent; now you can see them before you send them.
+- FIXED: **unticking an add-on in the Windows installer now hides it.** The installer's choice was only listened to the very first time Vifug was set up on a PC; a reinstall, an install over an older Vifug, or one after an uninstall kept the old choice, so an unticked Vlume (or any add-on) still appeared. Each installer answer now carries its own id and is taken once. The add-on's files stay in Vifug (they are part of the same app); unticked, it is gone from the menus and the Start menu and can be turned back on in Settings › Add-ons.
+- NEW: **the website has a light mode.** Every page follows the computer's light or dark setting, and a sun/moon switch in the header changes it; the choice is remembered across the site.
+- CHANGED: **every guide video ends with the Vifug logo reveal**, and `tools/guide-video/add_outro.sh` adds it to new ones.
+
 ## [1.58.10] — 2026-12-21
 
 - Tablet 2.16.4: everything below, plus this fix.

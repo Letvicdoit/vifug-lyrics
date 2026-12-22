@@ -45,9 +45,13 @@ def assemble(out, vout, intro=None):
         "-filter_complex", "[0:v]fps=25,format=yuv420p[v];[1:a]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,aformat=channel_layouts=mono[a]",
         "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "20", "-preset", "medium", "-c:a", "aac", "-b:a", "64k",
         "-shortest", "-movflags", "+faststart", main], check=True)
+    here = os.path.dirname(os.path.abspath(__file__))
     if intro:
-        here = os.path.dirname(os.path.abspath(__file__))
-        subprocess.run([f"{here}/add_intro.sh", main, vout, intro], check=True)
+        subprocess.run([f"{here}/add_intro.sh", main, f"{out}/with-intro.mp4", intro], check=True)
+        main = f"{out}/with-intro.mp4"
+    # Every guide video ends with the logo reveal.
+    if os.path.exists(f"{here}/outro.mp4"):
+        subprocess.run([f"{here}/add_outro.sh", main, vout], check=True)
     else:
         os.replace(main, vout)
     print("wrote", vout)

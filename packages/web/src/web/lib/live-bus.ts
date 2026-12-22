@@ -219,6 +219,20 @@ export type LiveTheme = {
  */
 export type CaptureLayout = "full" | "overlay" | "pip";
 
+/** Full screen or lower third, for what is on screen now: a verse, or anything else (a song, a slide). */
+export function overlayModeFor(
+  capture: { overlayMode?: "fullscreen" | "lower_third"; overlayModeSong?: "fullscreen" | "lower_third"; overlayModeBible?: "fullscreen" | "lower_third" },
+  kind: string | undefined | null,
+): "fullscreen" | "lower_third" {
+  const own = kind === "bible" ? capture.overlayModeBible : capture.overlayModeSong;
+  return own ?? capture.overlayMode ?? "fullscreen";
+}
+
+/** Whether either kind of content uses the lower-third band (so its settings are worth showing). */
+export function usesBand(capture: Parameters<typeof overlayModeFor>[0]): boolean {
+  return overlayModeFor(capture, "song") === "lower_third" || overlayModeFor(capture, "bible") === "lower_third";
+}
+
 export type PipBox = { x: number; y: number; w: number; h: number };
 
 /** Which verses a Bible slide shows, and in which translation. */
@@ -228,7 +242,7 @@ export type BibleRef = { versionId: string; code: string; chapter: number; verse
 export type CaptureLooks = {
   overlay?: Pick<
     NonNullable<LiveCapture>,
-    "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayTextVerticalPos" | "overlayTextAlign" | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
+    "overlayMode" | "overlayModeSong" | "overlayModeBible" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayTextVerticalPos" | "overlayTextAlign" | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
   >;
   pip?: Pick<
     NonNullable<LiveCapture>,
@@ -372,6 +386,13 @@ export type LiveCapture = {
    * undefined = "fullscreen" (today's default behaviour).
    */
   overlayMode?: "fullscreen" | "lower_third";
+  /**
+   * overlay only: the same choice for songs and for Bible verses separately -
+   * lyrics filling the screen over the camera, say, and verses as a lower
+   * third. undefined = follow overlayMode.
+   */
+  overlayModeSong?: "fullscreen" | "lower_third";
+  overlayModeBible?: "fullscreen" | "lower_third";
   /** overlay + lower_third: the band dragged to a place of its own, top-left corner in %. Absent = centred at the bottom. */
   overlayBandPos?: { x: number; y: number } | null;
   /** overlay + lower_third: band height, % of frame height (10-100). */

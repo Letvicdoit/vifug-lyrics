@@ -74,6 +74,8 @@ export interface ElectronAPI {
   openAddon?: (id: "vlyrics" | "vtheme" | "vlume") => Promise<void>;
   /** The add-ons chosen in the Windows installer; null when none was chosen there. */
   addonsInstallChoice?: () => Promise<Partial<Record<"vlyrics" | "vtheme" | "vlume", boolean>> | null>;
+  /** The installer's id for that answer; null from an older installer, which wrote none. */
+  addonsInstallChoiceId?: () => Promise<string | null>;
   /** Tell the app which add-ons this Vifug has, for its Window menu and taskbar / Dock menu. */
   setAddons?: (on: Partial<Record<"vlyrics" | "vtheme" | "vlume", boolean>>) => Promise<void>;
   /** Design files (.vtheme/.vsong) opened with Vifug from the system: their text, once each. */

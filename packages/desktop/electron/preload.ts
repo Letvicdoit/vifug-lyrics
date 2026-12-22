@@ -128,6 +128,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // Which add-ons this Vifug has: as chosen in the Windows installer, and the
   // choice in force (for the Window menu and the taskbar / Dock menu).
   addonsInstallChoice: () => ipcRenderer.invoke("addons:install-choice"),
+  addonsInstallChoiceId: () => ipcRenderer.invoke("addons:install-choice-id"),
   setAddons: (on: Partial<Record<"vlyrics" | "vtheme" | "vlume", boolean>>) => ipcRenderer.invoke("addons:set", on),
   // .vtheme / .vsong files opened with Vifug from the system.
   onOpenDesignFile: (cb: (file: { name: string; text: string }) => void) => {

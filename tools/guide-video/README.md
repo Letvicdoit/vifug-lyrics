@@ -1,4 +1,4 @@
-# Guide videos: the Vifug logo intro
+# Guide videos: the Vifug logo intro and outro
 
 **Every guide video starts with the Vifug logo.** The intro is 2.5 seconds: the
 brand mark and wordmark fade in on the dark site background, then fade to black
@@ -37,3 +37,18 @@ so the voice stays in step with the picture. Run it on the finished recording
 3. The voice is Kokoro `am_adam` at 1.1x, the closest Kokoro match to the voice on the original sixteen videos
    (about 120 Hz vs 107 Hz, similar tone, slightly slower). It is not identical: the originals use a different engine.
 4. `assemble` adds the logo intro. Only show what the guide says; use an explainer card for anything the web build cannot show.
+
+## The outro
+
+**Every guide video ends with the Vifug logo reveal**: 5 seconds of light
+streaks, the mark, then the wordmark (`outro.mp4`, with its own sound). Add it
+after the intro, once per video:
+
+```bash
+tools/guide-video/add_outro.sh docs/video/NAME.mp4 /tmp/NAME-out.mp4 && mv /tmp/NAME-out.mp4 docs/video/NAME.mp4
+```
+
+The outro is encoded the way the guide videos are, so the two are joined
+without re-encoding the recording. The video gets 5 seconds longer: update its
+"N seconds" label and the `"duration"` in the page's VideoObject data.
+`tts.py assemble` adds it by itself.

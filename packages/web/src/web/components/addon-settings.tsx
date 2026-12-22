@@ -130,9 +130,19 @@ export function AddonsSync() {
   useEffect(() => {
     if (!settings || seeded.current || !desktop?.addonsInstallChoice) return;
     seeded.current = true;
-    if (settings.addons) return; // already chosen in the app
-    void desktop.addonsInstallChoice().then((choice) => {
-      if (choice) update.mutate({ ...settings, addons: choice });
+    void Promise.all([desktop.addonsInstallChoice(), desktop.addonsInstallChoiceId?.() ?? null]).then(([choice, id]) => {
+      if (!choice) return;
+      if (id) {
+        // A new answer from the installer wins over what the app had: the
+        // person just unticked Vlume, so Vlume goes, even on a PC where Vifug
+        // was set up before. Taken once; after that Settings › Add-ons rules.
+        if (settings.addonsInstallId === id) return;
+        update.mutate({ ...settings, addons: { ...(settings.addons ?? {}), ...choice }, addonsInstallId: id });
+        return;
+      }
+      // An older installer, which gave no id: only on a first setup.
+      if (settings.addons) return;
+      update.mutate({ ...settings, addons: choice });
     });
   }, [settings, desktop, update]);
 

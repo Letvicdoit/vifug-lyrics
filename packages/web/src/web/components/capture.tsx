@@ -5,6 +5,7 @@ import { colorFilterCss } from "../lib/color-filters";
 import { applyLutToImageData, cacheLut, getCachedLut, parseCubeFile, type Lut3D } from "../lib/lut";
 import { fetchCubeText } from "../hooks/use-luts";
 import type { LiveCapture, CaptureLayout } from "../lib/live-bus";
+import { overlayModeFor, usesBand } from "../lib/live-bus";
 import { useRoutedAudio } from "../hooks/use-audio-output";
 import { useDialog } from "../hooks/use-dialog";
 import { useThemeLooks } from "../hooks/use-theme-looks";
@@ -410,7 +411,7 @@ function StreamView({
 /** How the words sit over the video in the "Lyrics over video" layout. */
 export type LowerThirdLook = Pick<
   NonNullable<LiveCapture>,
-  | "overlayMode" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayTextVerticalPos" | "overlayTextAlign"
+  | "overlayMode" | "overlayModeSong" | "overlayModeBible" | "overlayHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayTextVerticalPos" | "overlayTextAlign"
   | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
 >;
 // No height or colour here: left unset, a fitted band picks its own size
@@ -897,7 +898,8 @@ function LookBand({ look, text }: { look: LowerThirdLook; text: string }) {
   const items = v === "top" ? "items-start" : v === "bottom" ? "items-end" : "items-center";
   const justify = h === "left" ? "justify-start text-left" : h === "right" ? "justify-end text-right" : "justify-center text-center";
   const shadow = "0 2px 8px #000";
-  if (look.overlayMode === "fullscreen") {
+  // The preview shows a song line, so it follows the lyrics choice.
+  if (overlayModeFor(look, "song") === "fullscreen") {
     return (
       <div className="absolute inset-0 grid place-items-center px-[8cqw] text-center text-white" style={{ fontSize: "5cqw", lineHeight: 1.25, textShadow: shadow }}>
         {text}
@@ -930,16 +932,22 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 }
 
 export function LowerThirdStyle({ look, onChange, hint, bare }: { look: LowerThirdLook; onChange: (patch: Partial<LowerThirdLook>) => void; hint?: string; /** Inside a panel of its own: no frame or title. */ bare?: boolean }) {
-  const band = look.overlayMode !== "fullscreen";
+  const band = usesBand(look);
   const pill = (active: boolean) =>
     `flex-1 rounded-md border px-2 py-1.5 text-[12px] transition-colors ${active ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"}`;
   const body = (
     <div className="space-y-4">
       <Group title="Band">
-        <div className="flex gap-1.5">
-          <button type="button" onClick={() => onChange({ overlayMode: "lower_third" })} className={pill(band)}>Lower third band</button>
-          <button type="button" onClick={() => onChange({ overlayMode: "fullscreen" })} className={pill(!band)}>Words fill the screen</button>
-        </div>
+        {([
+          ["song", "Lyrics", "overlayModeSong"],
+          ["bible", "Bible", "overlayModeBible"],
+        ] as const).map(([kind, label, key]) => (
+          <div key={kind} className="flex items-center gap-1.5">
+            <span className="w-12 shrink-0 text-[12px] text-[var(--v-text-dim)]">{label}</span>
+            <button type="button" aria-pressed={overlayModeFor(look, kind) === "lower_third"} onClick={() => onChange({ [key]: "lower_third" })} className={pill(overlayModeFor(look, kind) === "lower_third")}>Lower third band</button>
+            <button type="button" aria-pressed={overlayModeFor(look, kind) === "fullscreen"} onClick={() => onChange({ [key]: "fullscreen" })} className={pill(overlayModeFor(look, kind) === "fullscreen")}>Words fill the screen</button>
+          </div>
+        ))}
         {band && (
           <>
             <div className="grid grid-cols-2 gap-3">

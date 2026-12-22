@@ -18,7 +18,29 @@ export type WhisperModelId =
   | "Xenova/whisper-base"
   | "Xenova/whisper-small.en"
   | "Xenova/whisper-small"
-  | "onnx-community/whisper-large-v3-turbo";
+  | "onnx-community/whisper-large-v3-turbo"
+  | typeof OMNILINGUAL_MODEL;
+
+/**
+ * Meta's Omnilingual ASR (CTC, 300M), trained on more than 1,600 languages.
+ *
+ * Whisper was trained on 99 languages and hears Yoruba and Hausa badly and
+ * Igbo, Pidgin and Twi not at all. This one heard them all, and on FLEURS
+ * test sentences it writes Yoruba, Igbo and Hausa that a speaker can read,
+ * tone marks and dotted letters included. It is a different kind of model
+ * (it labels every 20 ms of sound with a letter rather than writing
+ * sentences), so the worker decodes it separately; see isCtcModel().
+ *
+ * Pinned to a commit: an upstream re-upload cannot change what a church
+ * downloaded and tested on a Sunday.
+ */
+export const OMNILINGUAL_MODEL = "SajayR/omniasr-ctc-300m-forced-aligner" as const;
+export const OMNILINGUAL_REVISION = "3bf7ccf2e5215a7ae70e3d64442732c6cbdde945";
+
+/** Models that are not Whisper and are decoded letter by letter (CTC). */
+export function isCtcModel(modelId: string): boolean {
+  return modelId === OMNILINGUAL_MODEL;
+}
 
 export type WhisperModelInfo = {
   id: WhisperModelId;
@@ -90,6 +112,14 @@ export const WHISPER_MODELS: WhisperModelInfo[] = [
     multilingual: true,
     blurb:
       "The accurate one, and the slow one. It needs a graphics card the app can reach; on CPU it will fall a sentence or more behind the preacher. Try Small first.",
+  },
+  {
+    id: OMNILINGUAL_MODEL,
+    label: "Omnilingual (1,600+ languages)",
+    size: "~370 MB",
+    multilingual: true,
+    blurb:
+      "Meta's Omnilingual model, trained on more than 1,600 languages: Igbo, Yoruba, Hausa, Pidgin, Twi, Zulu and the rest that Whisper hears badly or not at all. Used automatically for those languages. Writes no punctuation or capitals, which following along does not need.",
   },
 ];
 
@@ -244,8 +274,17 @@ export const WHISPER_LANGS: { code: string; label: string; group: string }[] = [
   { code: "multi", label: "Auto-detect", group: "General" },
   { code: "en", label: "English", group: "General" },
 
+  { code: "ig", label: "Igbo", group: "Africa" },
   { code: "yo", label: "Yoruba", group: "Africa" },
   { code: "ha", label: "Hausa", group: "Africa" },
+  { code: "pcm", label: "Nigerian Pidgin", group: "Africa" },
+  { code: "tw", label: "Twi", group: "Africa" },
+  { code: "ee", label: "Ewe", group: "Africa" },
+  { code: "zu", label: "Zulu", group: "Africa" },
+  { code: "xh", label: "Xhosa", group: "Africa" },
+  { code: "wo", label: "Wolof", group: "Africa" },
+  { code: "rw", label: "Kinyarwanda", group: "Africa" },
+  { code: "lg", label: "Luganda", group: "Africa" },
   { code: "sw", label: "Swahili", group: "Africa" },
   { code: "am", label: "Amharic", group: "Africa" },
   { code: "so", label: "Somali", group: "Africa" },
@@ -268,14 +307,20 @@ export const WHISPER_LANGS: { code: string; label: string; group: string }[] = [
 ];
 
 /**
- * Languages Vifug ships a Bible in but Whisper cannot hear.
+ * Languages that go to the Omnilingual model whatever Whisper is chosen.
  *
- * Said out loud in the settings panel rather than left to be discovered
- * mid-service. An Igbo congregation picking the local engine and finding
- * nothing happens deserves to have been told, and the honest answer is that
- * the model was never trained on it - no setting will fix that.
+ * Igbo, Pidgin, Twi, Ewe, Zulu, Xhosa, Wolof, Kinyarwanda and Luganda were
+ * never in Whisper's training at all. Yoruba and Hausa were, thinly: its
+ * error rate on them is so high that following a sermon is not on. Loading
+ * Whisper for any of these would transcribe the preacher as nonsense, so the
+ * model that can actually hear them is used instead, and the panel says so.
  */
-export const WHISPER_CANNOT_HEAR = ["Igbo", "Nigerian Pidgin", "Twi"];
+export const OMNILINGUAL_LANGS = new Set(["ig", "yo", "ha", "pcm", "tw", "ee", "zu", "xh", "wo", "rw", "lg"]);
+
+/** For saying it in the panel: the languages that load Omnilingual. */
+export function omnilingualLanguageNames(): string[] {
+  return WHISPER_LANGS.filter((l) => OMNILINGUAL_LANGS.has(l.code)).map((l) => l.label);
+}
 
 /** The all-languages sibling of an English-only model, if it has one. */
 const MULTILINGUAL_TWIN: Record<string, WhisperModelId> = {
@@ -313,6 +358,9 @@ export function effectiveModel(
   language: string | null | undefined,
   accentedEnglish: boolean,
 ): string {
+  // A stock Whisper cannot hear these languages; a custom id is left alone.
+  const stock = WHISPER_MODELS.some((m) => m.id === modelId);
+  if (stock && !!language && OMNILINGUAL_LANGS.has(language)) return OMNILINGUAL_MODEL;
   if (!(modelId in MULTILINGUAL_TWIN)) return modelId;
   const nonEnglish = !!language && language !== "en";
   if (nonEnglish || accentedEnglish) return MULTILINGUAL_TWIN[modelId]!;
@@ -324,7 +372,9 @@ export function modelSwapReason(
   modelId: string,
   language: string | null | undefined,
   accentedEnglish: boolean,
-): "language" | "accent" | null {
-  if (effectiveModel(modelId, language, accentedEnglish) === modelId) return null;
+): "omnilingual" | "language" | "accent" | null {
+  const loaded = effectiveModel(modelId, language, accentedEnglish);
+  if (loaded === modelId) return null;
+  if (loaded === OMNILINGUAL_MODEL) return "omnilingual";
   return language && language !== "en" ? "language" : "accent";
 }
