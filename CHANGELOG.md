@@ -7,6 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.2] — 2026-12-23
+
+- Tablet 2.17.1: the corrected lower-third button names in the tablet and phone app.
+
 - IMPROVED: **the guide and website in French, Spanish, Portuguese, German and Swahili.** The new lower-third section, the timer, text margin and screen-theme pages and the homepage additions are translated, and Swahili's remaining English headings and buttons too. The lower-third buttons in the app now read correctly in every language (for example "Background" no longer shows as "Historique" in French or "Malezi" in Swahili, and "Right" no longer as "Correcto" or "Richtig").
 
 ## [1.59.1] — 2026-12-22
