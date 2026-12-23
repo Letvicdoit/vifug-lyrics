@@ -679,7 +679,7 @@ shasum -a 256 VifugLyrics-Mac-Installer.dmg</code></pre>
         const d = new Date(rel.published_at);
         if (!isNaN(d)) {
           document.getElementById("rel-date").textContent =
-            "Released " + d.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+            "Released " + d.toLocaleDateString(document.documentElement.lang || undefined, { day: "numeric", month: "long", year: "numeric" });
         }
       }
 
