@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- FIXED: **the last English on the translated website.** The latest version, release date and download sizes now show in the page's language (the date too: "Publiée le 23 décembre 2026"), key names such as Esc and Enter are translated, and the remaining menu and caption words are done. Product, app and file names stay as they are in every language.
+
 ## [1.59.2] — 2026-12-23
 
 - Tablet 2.17.1: the corrected lower-third button names in the tablet and phone app.
