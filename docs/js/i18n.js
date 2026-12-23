@@ -3,7 +3,11 @@
  *
  * Picks the language from, in order: the visitor's own choice (the language
  * menu in the top bar, kept in this browser), the browser's languages, and the
- * country its time zone is in. Nothing is looked up on the internet.
+ * visitor's country. The country comes from /api/country (the country the
+ * hosting service sees the visit from) or, failing that, the time zone. When
+ * the browser asks for a language the site does not have, the country's
+ * language is used at once; when the browser asks for English but the country
+ * speaks another of the site's languages, a bar asks whether to switch.
  *
  * Text is matched by its English wording, so the pages stay plain English HTML
  * for search engines and for anything not translated yet. Every page is
@@ -28,7 +32,26 @@
     "America/Guayaquil": "es", "America/La_Paz": "es", "America/Santo_Domingo": "es", "Africa/Malabo": "es",
     "America/Sao_Paulo": "pt", "America/Manaus": "pt", "America/Fortaleza": "pt", "America/Recife": "pt", "America/Bahia": "pt",
     "Europe/Lisbon": "pt", "Africa/Luanda": "pt", "Africa/Maputo": "pt", "Europe/Berlin": "de", "Europe/Vienna": "de",
-    "Europe/Zurich": "de", "Africa/Dar_es_Salaam": "sw",
+    "Europe/Zurich": "de", "Africa/Dar_es_Salaam": "sw", "Africa/Nairobi": "sw", "Africa/Casablanca": "fr", "Africa/Algiers": "fr",
+    "Africa/Tunis": "fr", "Africa/Conakry": "fr", "Africa/Ndjamena": "fr", "Africa/Bangui": "fr", "Indian/Antananarivo": "fr",
+    "Europe/Luxembourg": "fr", "America/Havana": "es", "America/Tegucigalpa": "es", "America/Asuncion": "es",
+    "America/El_Salvador": "es", "America/Managua": "es", "America/Costa_Rica": "es", "America/Panama": "es",
+    "America/Montevideo": "es", "America/Puerto_Rico": "es", "Atlantic/Cape_Verde": "pt", "Africa/Bissau": "pt",
+  };
+  // Countries (two-letter codes) whose people mostly read one of the site's languages.
+  var COUNTRY_LANG = {};
+  [["fr", "FR BE LU MC CD CG CI CM SN ML BF NE TG BJ GA GN MG TD CF BI DJ KM HT MA DZ TN"],
+   ["es", "ES MX CO AR PE VE CL EC GT CU BO DO HN PY SV NI CR PA UY PR GQ"],
+   ["pt", "BR PT AO MZ CV GW ST TL"], ["de", "DE AT CH LI"], ["sw", "TZ KE"]].forEach(function (g) {
+    g[1].split(" ").forEach(function (c) { COUNTRY_LANG[c] = g[0]; });
+  });
+  // The bar that offers the country's language, in that language.
+  var ASK = {
+    fr: ["Ce site existe aussi en français.", "Passer au français", "Garder l’anglais", "This site is also in French."],
+    es: ["Este sitio también está en español.", "Cambiar a español", "Seguir en inglés", "This site is also in Spanish."],
+    pt: ["Este site também está em português.", "Mudar para português", "Continuar em inglês", "This site is also in Portuguese."],
+    de: ["Diese Seite gibt es auch auf Deutsch.", "Auf Deutsch wechseln", "Englisch behalten", "This site is also in German."],
+    sw: ["Tovuti hii inapatikana pia kwa Kiswahili.", "Badilisha kuwa Kiswahili", "Endelea kwa Kiingereza", "This site is also in Swahili."],
   };
 
   // English → [Français, Español, Português, Deutsch, Kiswahili]
@@ -484,15 +507,67 @@
     });
   }
 
-  function detect() {
-    try { var saved = localStorage.getItem(KEY); if (saved && CODES.indexOf(saved) >= 0) return saved; } catch (e) {}
+  // The visitor's own choice, else the browser's first language the site has
+  // (null when the browser asks only for languages the site does not have).
+  function chosen() {
+    try { var saved = localStorage.getItem(KEY); if (saved && CODES.indexOf(saved) >= 0) return { lang: saved, saved: true }; } catch (e) {}
     var langs = (navigator.languages || [navigator.language || ""]);
     for (var i = 0; i < langs.length; i++) {
       var base = String(langs[i]).split(/[-_]/)[0].toLowerCase();
-      if (CODES.indexOf(base) >= 0) return base;
+      if (CODES.indexOf(base) >= 0) return { lang: base };
     }
-    try { var zone = Intl.DateTimeFormat().resolvedOptions().timeZone; if (ZONE_LANG[zone]) return ZONE_LANG[zone]; } catch (e) {}
-    return "en";
+    return null;
+  }
+
+  function zoneLang() {
+    try { return ZONE_LANG[Intl.DateTimeFormat().resolvedOptions().timeZone] || null; } catch (e) { return null; }
+  }
+
+  // The country's language: from /api/country, else the time zone. Waits at most 1.5 s.
+  function countryLang() {
+    var zone = zoneLang();
+    if (!window.fetch || location.protocol === "file:") return Promise.resolve(zone);
+    var timer, late = new Promise(function (ok) { timer = setTimeout(function () { ok(zone); }, 1500); });
+    var asked = fetch("/api/country", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (j) { clearTimeout(timer); return (j && COUNTRY_LANG[j.country]) || (j && j.country ? null : zone); })
+      .catch(function () { clearTimeout(timer); return zone; });
+    return Promise.race([asked, late]);
+  }
+
+  function remember(l) { try { localStorage.setItem(KEY, l); } catch (e) {} }
+
+  function offer(l) {
+    var t = ASK[l];
+    if (!t || document.getElementById("lang-ask")) return;
+    var bar = document.createElement("div");
+    bar.id = "lang-ask";
+    bar.setAttribute("translate", "no");
+    bar.setAttribute("role", "dialog");
+    bar.setAttribute("aria-label", t[3]);
+    bar.setAttribute("lang", l);
+    bar.innerHTML = '<div class="la-text"><b></b><span lang="en"></span></div><div class="la-btns"><button type="button" class="la-yes"></button><button type="button" class="la-no"></button></div>';
+    bar.querySelector("b").textContent = t[0];
+    bar.querySelector("span").textContent = t[3];
+    bar.querySelector(".la-yes").textContent = t[1];
+    bar.querySelector(".la-no").textContent = t[2];
+    var close = function () { bar.classList.add("la-out"); setTimeout(function () { bar.remove(); }, 200); };
+    bar.querySelector(".la-yes").addEventListener("click", function () { remember(l); apply(l); close(); });
+    bar.querySelector(".la-no").addEventListener("click", function () { remember("en"); close(); });
+    var css = document.createElement("style");
+    css.textContent = "#lang-ask{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:18px;" +
+      "max-width:calc(100vw - 24px);box-sizing:border-box;padding:14px 16px 14px 20px;background:#151b2a;color:#eef1f6;border:1px solid #232c42;" +
+      "border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.45);font:inherit;font-size:15px;animation:la-in .25s ease-out}" +
+      "#lang-ask .la-text{display:flex;flex-direction:column;gap:2px}#lang-ask .la-text span{font-size:13px;color:#9aa3b8}" +
+      "#lang-ask .la-btns{display:flex;gap:8px;flex-shrink:0}#lang-ask button{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;cursor:pointer}" +
+      "#lang-ask .la-yes{background:#00e5cc;color:#061412;border:0}#lang-ask .la-yes:hover{background:#3ff0dc}" +
+      "#lang-ask .la-no{background:transparent;color:#f2f4f7;border:1px solid rgba(255,255,255,.28)}#lang-ask .la-no:hover{border-color:rgba(255,255,255,.55)}" +
+      "#lang-ask button:focus-visible{outline:2px solid #00e5cc;outline-offset:2px}#lang-ask.la-out{opacity:0;transition:opacity .2s ease-in}" +
+      "@keyframes la-in{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}" +
+      "@media (max-width:640px){#lang-ask{flex-direction:column;align-items:stretch;gap:12px;bottom:12px;width:calc(100vw - 24px)}#lang-ask .la-btns{flex-direction:column}}" +
+      "@media (prefers-reduced-motion:reduce){#lang-ask{animation:none}}";
+    document.head.appendChild(css);
+    document.body.appendChild(bar);
   }
 
   function addPicker() {
@@ -512,6 +587,8 @@
     }
     sel.addEventListener("change", function () {
       try { localStorage.setItem(KEY, sel.value); } catch (e) {}
+      var ask = document.getElementById("lang-ask");
+      if (ask) ask.remove();
       apply(sel.value);
     });
     var mobile = document.querySelector(".mobile-menu");
@@ -557,7 +634,19 @@
   function start() {
     addPicker();
     if (/[?&]i18n=collect\b/.test(location.search)) return;
-    var l = detect();
+    var c = chosen();
+    if (c && (c.saved || c.lang !== "en")) return go(c.lang);
+    if (!c) {
+      // The browser asks for none of the site's languages: use the country's.
+      document.documentElement.style.visibility = "hidden";
+      setTimeout(function () { document.documentElement.style.visibility = ""; }, 1500);
+      return countryLang().then(function (l) { apply(l || "en"); });
+    }
+    // The browser asks for English: offer the country's language, if it has another.
+    apply("en");
+    countryLang().then(function (l) { if (l && l !== "en" && lang === "en") offer(l); });
+  }
+  function go(l) {
     if (l !== "en") {
       // Keep the English out of sight for the moment the words take to arrive.
       document.documentElement.style.visibility = "hidden";
