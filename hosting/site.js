@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * The vifug.com website on Node.js: the pages in docs/ plus the three
+ * The vifug.com website on Node.js: the pages in docs/ plus the four
  * functions in api/, which are written for Vercel's (req, res) helpers.
  * Run `npm run build:site` first.
  */
@@ -15,6 +15,7 @@ const port = process.env.PORT || 3000;
 // Listed by name so the underscore helper files can never be called.
 const functions = {
   "/api/contact": require("./site-build/api/contact.js"),
+  "/api/country": require("./site-build/api/country.js"),
   "/api/verify-payment": require("./site-build/api/verify-payment.js"),
   "/api/flutterwave-webhook": require("./site-build/api/flutterwave-webhook.js"),
 };
