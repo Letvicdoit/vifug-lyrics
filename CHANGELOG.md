@@ -7,6 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.4] — 2026-12-23
+
+- Tablet 2.17.3: the corrected menu names (Settings, General, Country) in the tablet and phone app.
+
 - IMPROVED: **the homepage and guide on languages.** A new "In your language" feature card and FAQ answer, and the guide's "Language and region" section describes the website's language bar. Menu names in the translations now match the app (Swahili "Mipangilio" for Settings, German "Land" for Country, French "Général"), and "Show fewer features" is translated.
 
 ## [1.59.3] — 2026-12-23
