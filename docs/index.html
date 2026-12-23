@@ -103,6 +103,7 @@
     "Theme designer with text box, fonts, motion, pictures, video and camera layers",
     "A different theme for each screen and audience",
     "Lower thirds and speaker name bars",
+    "Bible verses and sermon points as a lower third over the live camera",
     "Cameras, capture cards, phone camera and screen share",
     "Live streaming to YouTube, Facebook, Twitch and RTMP, up to 4K",
     "Full-screen words in the room with a lower third over the camera online",
@@ -243,6 +244,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Yes. Besides a reference read out (\"John three sixteen\") and a verse quoted word for word, Vifug ranks the verses that share the key words of what was said and offers the best match with a confidence figure; it waits until the same verse stays on top so the preview does not flicker. You choose, for each of the three, whether it goes to Preview or straight to the live screen. For wording that shares no words with the verse, an optional on-device AI model (a one-time download of about 23 MB, then offline) matches by meaning instead. It is a guess either way, which is why the confidence is always shown."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I put a Bible verse over the live camera?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. With the camera on the live screen, send the verse as usual and choose Lower third over the video. The verse sits in a band along the bottom while the preacher stays in view. Pick a ready-made look such as Scripture band or Sermon points under Media, Capture; the band grows for a long verse but never past the height you set, so it stays below the speaker's face."
       }
     },
     {
@@ -994,6 +1003,42 @@
 
     <div class="show">
       <div class="shot" data-aos="fade-up">
+        <div class="shot-bar"><i></i><i></i><i></i><span>Live output - Scripture band</span></div>
+        <img src="img/app-lower-third-scripture.jpg" width="2880" height="1800" alt="The preacher full screen with a blue lower third along the bottom: Hebrews 5:4 (KJV) in yellow above the verse in large white letters" loading="lazy" />
+      </div>
+      <div class="show-text" data-aos="fade-up" data-aos-delay="80">
+        <span class="tag-new">New in 1.59</span>
+        <h3>The verse over the camera, the preacher still in view</h3>
+        <p>Send a verse while the camera fills the screen and Vifug asks how it should go out: as a lower third over the video, side by side, or instead of the video. Choose once and every verse after it changes in the band.</p>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Ready-made looks: Scripture band, Sermon points, Clear words and Theme background.</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Short verses come up big; long ones grow the band, but never over the speaker's face.</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>The reference left, centre or right, on the same background as the verse.</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Any background from your library, the theme's background, or a picture or video you upload.</li>
+        </ul>
+        <a class="more" href="/guide#camera-lower-third">See how it works →</a>
+      </div>
+    </div>
+
+    <div class="show flip">
+      <div class="shot" data-aos="fade-up">
+        <div class="shot-bar"><i></i><i></i><i></i><span>Live output - Sermon points</span></div>
+        <img src="img/app-lower-third-points.jpg" width="2880" height="1800" alt="The preacher above a dark lower third with the heading How does the Lord visit? in gold over five numbered points" loading="lazy" />
+      </div>
+      <div class="show-text" data-aos="fade-up" data-aos-delay="80">
+        <span class="tag-new">New in 1.59</span>
+        <h3>Sermon points under the preacher</h3>
+        <p>Send a presentation slide over the camera and its heading shows in gold above the points, with the band sized to fit them. It works from the Presentations tab and from auto-follow.</p>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Write a heading and a numbered list in the slide editor; nothing else to set.</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Change the band's height, width, colour and text placement at any time.</li>
+        </ul>
+        <a class="more" href="/guide#camera-lower-third">Set up sermon points →</a>
+      </div>
+    </div>
+
+    <div class="show">
+      <div class="shot" data-aos="fade-up">
         <div class="shot-bar"><i></i><i></i><i></i><span>Output menu</span></div>
         <img src="img/app-pip-menu.png" width="2880" height="1800" alt="The output menu with Full screen on this device, Picture-in-picture and Open on another monitor" loading="lazy" />
       </div>
@@ -1032,7 +1077,7 @@
       <div class="feat" data-aos="fade-up"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></div><h3>Multi-language lyrics</h3><p>English, Idoma, Yoruba, Igbo, Hausa and Twi - show two languages stacked on the projector at once.</p></div>
       <div class="feat" data-aos="fade-up" data-aos-delay="70"><div class="ic"><svg viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></div><h3>AI auto-follow</h3><p>Listens to the room and advances lyrics in the language you sing, and puts up scripture the preacher reads out, quotes or only paraphrases - each with a confidence figure, and you choose whether it goes to Preview or straight Live. Manual override always wins.</p></div>
       <div class="feat" data-aos="fade-up" data-aos-delay="140"><div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div><h3>Remote &amp; stage display</h3><p>Advance from a phone - on your Wi-Fi with the desktop app, from anywhere on the hosted one - PIN protected, and give the worship team a stage view with current + next slide, clock and notes.</p></div>
-      <div class="feat" data-aos="fade-up"><div class="ic"><svg viewBox="0 0 24 24"><path d="M2 3h20v14H2z"/><path d="M8 21h8"/><path d="m10 9 5 3-5 3V9Z"/></svg></div><h3>Live video &amp; capture cards</h3><p>Bring in a camera, HDMI capture card, screen or window. Show it full screen, side by side with scripture, or as a lower third whose width and height you set yourself, backed by a colour or your own image - plus a preacher nameplate over any layout.</p></div>
+      <div class="feat" data-aos="fade-up"><div class="ic"><svg viewBox="0 0 24 24"><path d="M2 3h20v14H2z"/><path d="M8 21h8"/><path d="m10 9 5 3-5 3V9Z"/></svg></div><h3>Live video &amp; capture cards</h3><p>Bring in a camera, HDMI capture card, screen or window. Show it full screen, side by side with scripture, or as a lower third over it - Scripture band, Sermon points or your own design, backed by a colour, any background in your library or a picture or video you upload - plus a preacher nameplate over any layout.</p></div>
       <div class="feat" data-aos="fade-up" data-aos-delay="70"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div><h3>Media &amp; live capture</h3><p>Images and video preview before they go live, with a properties panel for each one - how it fills the screen, its sound, and whether it is the background behind lyrics, scripture or a deck. Cameras, capture cards, screens and windows go full screen, behind a lower third, or side by side.</p></div>
       <div class="feat" data-aos="fade-up" data-aos-delay="140"><div class="ic"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></div><h3>Sound that reaches the room</h3><p>Videos play with their audio, out of the speakers or sound card you choose rather than whatever the laptop calls default - with a test tone to check the route before the service, and one mute that silences everything mid-service.</p></div>
       <div class="feat" data-aos="fade-up"><div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="12" height="9" rx="1.5"/><rect x="10" y="11" width="12" height="9" rx="1.5"/></svg></div><h3>Screens that differ</h3><p>Add as many outputs as you need and send each one something of its own - a countdown on the monitor facing the platform, a flyer in the overflow room, the words on the wall. Each is a monitor on this machine or just a link you open on any device.</p></div>
@@ -1178,6 +1223,7 @@
       <details><summary>Do I have to install anything?</summary><div class="a">Not to try it. Vifug also runs in a browser at <a href="https://app.vifug.com" target="_blank" rel="noreferrer">app.vifug.com</a> - the same operator screen, projector, stage display and phone remote, with nothing to install and no need for the devices to share a Wi-Fi network. Install the desktop app for Sunday: it works with no internet at all and sends NDI straight onto your network. <a href="/guide#hosted">Chapter 17 of the guide</a> sets out what differs.</div></details>
       <details><summary>Which platforms are supported?</summary><div class="a">Windows (installer), macOS (DMG) and Linux (AppImage) for computers, and a tablet app for Android tablets (APK) and iPad. The tablet app runs the whole of Vifug on the tablet, with no computer and no internet; NDI, streaming, recording and the phone remote need the desktop app. All of them are on the <a href="/download">download page</a>, the tablet files under <a href="/download#tablets">Vifug on a tablet</a>.</div></details>
       "acceptedAnswer": { "@type": "Answer", "text": "Yes. Besides a reference read out (\"John three sixteen\") and a verse quoted word for word, Vifug ranks the verses that share the key words of what was said and offers the best match with a confidence figure; it waits until the same verse stays on top so the preview does not flicker. You choose, for each of the three, whether it goes to Preview or straight to the live screen. For wording that shares no words with the verse, an optional on-device AI model (a one-time download of about 23 MB, then offline) matches by meaning instead. It is a guess either way, which is why the confidence is always shown." }
+      <details><summary>Can I put a Bible verse over the live camera?</summary><div class="a">Yes. With the camera on the live screen, send the verse as usual and choose <b>Lower third over the video</b>. The verse sits in a band along the bottom while the preacher stays in view. Pick a ready-made look such as Scripture band or Sermon points under Media, Capture; the band grows for a long verse but never past the height you set, so it stays below the speaker's face. <a href="/guide#camera-lower-third">How to set it up</a>.</div></details>
       <details><summary>Can I use my phone as a camera?</summary><div class="a">Yes. In the capture picker, scan the QR code with the phone and tap Send my camera (or share a computer's screen). It then works like any other camera: full screen, under lyrics, or beside scripture. The picture travels directly between the devices over your Wi-Fi; only the pairing uses the internet, because phones only allow their camera on a secure page.</div></details>
       <details><summary>How do I set up AI auto-follow?</summary><div class="a">Pick an engine in Settings → AI auto-follow. <b>Deepgram</b> is fast and needs a free key: follow the <a href="/deepgram-api-key">Deepgram API key guide</a> and paste it in. <b>On this machine</b> runs a Whisper speech model on your own computer: no key, no account, and once the model is downloaded no internet, slower and rougher than Deepgram. It has a setting for accented English, a language picker, and lets you choose any Whisper model from Hugging Face.</div></details>
       <details><summary>How do I get lyrics into OBS or NDI?</summary><div class="a">Enable native NDI in Settings → Streaming &amp; output, or add the stream URL as a Browser source in OBS (1920×1080, transparent). Full walkthrough in the <a href="/guide#streaming">streaming chapter of the guide</a>.</div></details>
