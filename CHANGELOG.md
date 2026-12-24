@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **space between the Bible reference and the verse.** **Gap** on the Bible tab has − and + buttons that move the verse closer to the reference or further from it, live on every screen; the verse resizes to keep filling the screen. The same setting is a slider in Settings → Bible → Reference & verse, with Reset for the usual space.
+
 ## [1.59.5] — 2026-12-24
 
 - Tablet 2.17.4: the same bigger words and Live monitor fix in the tablet and phone app.

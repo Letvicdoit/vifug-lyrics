@@ -52,6 +52,7 @@ import {
   Blocks,
   Clapperboard,
 } from "lucide-react";
+import { ReferenceGapControl } from "./reference-gap";
 import { COUNTRIES, UI_LANGUAGES, detectCountry, detectLanguage, rankVersions, resolveCountry, resolveLanguage, useT } from "../lib/i18n";
 import { VLyricsSettings } from "./vlyrics-settings";
 import { AddonsSettings, VThemeSettings } from "./addon-settings";
@@ -2332,6 +2333,11 @@ function BibleSection({
             className="w-full accent-[var(--v-accent)]"
           />
         </label>
+        <ReferenceGapControl
+          value={bt?.referenceGap}
+          referenceSize={bt?.referenceSize}
+          onChange={(v) => patchSettings({ bibleTheme: { ...(bt ?? {}), referenceGap: v } })}
+        />
         <div className="grid grid-cols-2 gap-4">
           <ColorField
             label="Reference color"

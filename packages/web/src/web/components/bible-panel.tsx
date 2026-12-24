@@ -11,7 +11,8 @@ import { useVerseFormats } from "../hooks/use-verse-formats";
 import { toRunLines, type TextFormat } from "../lib/rich-text";
 import { passageLines, verseRange, verseSpan } from "../lib/bible-passage";
 import { rankVersions, resolveCountry, useLanguage, useT } from "../lib/i18n";
-import { useSettings } from "../hooks/use-settings";
+import { useSettings, useUpdateSettings } from "../hooks/use-settings";
+import { ReferenceGapControl } from "./reference-gap";
 
 /** Build a bible StageSlide for a single verse. */
 export function verseSlide(
@@ -118,7 +119,9 @@ export function BiblePanel({
   // The app language's Bibles first, then the country's own, then English.
   const lang = useLanguage();
   const t = useT();
-  const country = resolveCountry(useSettings().data?.country);
+  const settingsData = useSettings().data;
+  const updateSettings = useUpdateSettings();
+  const country = resolveCountry(settingsData?.country);
   const versions = useMemo(
     () => rankVersions(allVersions.filter((v) => v.lang === "en" || langs[v.id] !== false), lang, country),
     [allVersions, langs, lang, country],
@@ -448,6 +451,15 @@ export function BiblePanel({
               ))}
             </select>
           </label>
+
+          {settingsData && (
+            <ReferenceGapControl
+              compact
+              value={settingsData.bibleTheme?.referenceGap}
+              referenceSize={settingsData.bibleTheme?.referenceSize}
+              onChange={(v) => updateSettings.mutate({ ...settingsData, bibleTheme: { ...(settingsData.bibleTheme ?? {}), referenceGap: v } })}
+            />
+          )}
 
           <span className="ml-auto text-[12px] text-[var(--v-text-faint)]">
             {t("More versions in Settings → Bible")}
