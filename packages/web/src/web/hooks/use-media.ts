@@ -25,7 +25,12 @@ export type MediaItem = {
   sessionOnly?: boolean;
   /** Original filename, so a session file is recognisable in the library. */
   name?: string;
+  /** "flyer" / "background" when the operator said so; null = decided by what is on it. */
+  role?: string | null;
 };
+
+/** Which part of the Media tab a file is in. */
+export type MediaShelf = "flyer" | "background";
 
 export function useMedia() {
   const stored = useQuery({
@@ -241,6 +246,7 @@ export function useUpdateMedia() {
     mutationFn: async (input: {
       id: string; loop?: boolean; fit?: "cover" | "contain" | "fill"; muted?: boolean;
       colorFilter?: string | null;
+      role?: MediaShelf | null;
     }) => {
       const { id, ...patch } = input;
       // A file held in the browser has no row to update - the toggles change
@@ -298,7 +304,16 @@ export function useUploadMedia() {
     // optional second argument, and react-query would hand its own second
     // argument to it. Anything the library passes there must not be mistaken
     // for a role.
-    mutationFn: (file: File) => uploadMediaFile(file),
+    // A file added under Flyers or Backgrounds is put there for good.
+    mutationFn: async (input: File | { file: File; shelf?: MediaShelf }) => {
+      const { file, shelf } = input instanceof File ? { file: input, shelf: undefined } : input;
+      const item = await uploadMediaFile(file);
+      if (shelf) {
+        if (isSessionMedia(item.id)) updateSessionMedia(item.id, { role: shelf } as Partial<MediaItem>);
+        else await api.media[":id"].$put({ param: { id: item.id }, json: { role: shelf } });
+      }
+      return item;
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["media"] }),
   });
 }

@@ -1521,12 +1521,16 @@ const app = new Hono()
     const body = await c.req.json<{
       loop?: boolean; fit?: "cover" | "contain" | "fill"; muted?: boolean;
       colorFilter?: string | null;
+      /** "flyer" or "background": which part of the Media tab it sits in. null = decided by what is on it. */
+      role?: "flyer" | "background" | null;
     }>();
     const patch: Partial<typeof schema.media.$inferInsert> = {};
+    if (body.role === "flyer" || body.role === "background" || body.role === null) patch.role = body.role;
     if (body.loop !== undefined) patch.loop = body.loop ? 1 : 0;
     if (body.fit !== undefined) patch.fit = body.fit;
     if (body.muted !== undefined) patch.muted = body.muted ? 1 : 0;
     if (body.colorFilter !== undefined) patch.colorFilter = body.colorFilter;
+    if (!Object.keys(patch).length) return c.json({ error: "nothing to change" }, 400);
     await db.update(schema.media).set(patch).where(eq(schema.media.id, id));
     const [row] = await db.select().from(schema.media).where(eq(schema.media.id, id));
     if (!row) return c.json({ error: "not found" }, 404);

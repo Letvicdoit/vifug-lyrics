@@ -4,6 +4,83 @@
  * A string missing here shows in English. `{name}` places are kept as they are.
  */
 const ROWS: Record<string, [fr: string, es: string, pt: string, de: string, sw: string]> = {
+  "Flyers": [
+    "Affiches",
+    "Carteles",
+    "Cartazes",
+    "Plakate",
+    "Matangazo",
+  ],
+  "Flyer": [
+    "Affiche",
+    "Cartel",
+    "Cartaz",
+    "Plakat",
+    "Tangazo",
+  ],
+  "Backgrounds": [
+    "Arrière-plans",
+    "Fondos",
+    "Fundos",
+    "Hintergründe",
+    "Mandharinyuma",
+  ],
+  "Add flyer": [
+    "Ajouter une affiche",
+    "Añadir cartel",
+    "Adicionar cartaz",
+    "Plakat hinzufügen",
+    "Ongeza tangazo",
+  ],
+  "Add background": [
+    "Ajouter un arrière-plan",
+    "Añadir fondo",
+    "Adicionar fundo",
+    "Hintergrund hinzufügen",
+    "Ongeza mandharinyuma",
+  ],
+  "No flyers yet": [
+    "Pas encore d'affiches",
+    "Aún no hay carteles",
+    "Ainda não há cartazes",
+    "Noch keine Plakate",
+    "Bado hakuna matangazo",
+  ],
+  "No backgrounds yet": [
+    "Pas encore d'arrière-plans",
+    "Aún no hay fondos",
+    "Ainda não há fundos",
+    "Noch keine Hintergründe",
+    "Bado hakuna mandharinyuma",
+  ],
+  "Kept under": [
+    "Rangé dans",
+    "Guardado en",
+    "Guardado em",
+    "Abgelegt unter",
+    "Imewekwa kwenye",
+  ],
+  "Welcome, offering, event posters: pictures with words on them land here by themselves. Click one to preview it, double-click to put it on the screen.": [
+    "Bienvenue, offrande, affiches d'événements : les images avec du texte arrivent ici d'elles-mêmes. Cliquez pour l'aperçu, double-cliquez pour l'afficher à l'écran.",
+    "Bienvenida, ofrenda, carteles de eventos: las imágenes con texto llegan aquí solas. Clic para la vista previa, doble clic para ponerla en pantalla.",
+    "Boas-vindas, oferta, cartazes de eventos: imagens com texto chegam aqui sozinhas. Clique para pré-visualizar, clique duas vezes para pôr na tela.",
+    "Willkommen, Kollekte, Veranstaltungsplakate: Bilder mit Text landen von selbst hier. Klicken für die Vorschau, Doppelklick bringt es auf den Bildschirm.",
+    "Karibu, sadaka, matangazo ya matukio: picha zenye maneno huja hapa zenyewe. Bofya kwa onyesho la awali, bofya mara mbili kuiweka kwenye skrini.",
+  ],
+  "Plain pictures and moving clips to go behind lyrics and scripture land here.": [
+    "Les images sans texte et les clips animés qui vont derrière les paroles et les Écritures arrivent ici.",
+    "Aquí llegan las imágenes sin texto y los clips en movimiento que van detrás de las letras y las Escrituras.",
+    "Aqui chegam as imagens sem texto e os clipes em movimento que vão atrás das letras e das Escrituras.",
+    "Hier landen Bilder ohne Text und bewegte Clips für hinter Liedtexte und Bibelstellen.",
+    "Picha zisizo na maneno na klipu zinazosonga za kukaa nyuma ya maneno ya wimbo na maandiko huja hapa.",
+  ],
+  "Add media, then click one to preview it before sending it live.": [
+    "Ajoutez des médias, puis cliquez sur l'un d'eux pour le voir dans l'aperçu avant de l'envoyer à l'écran.",
+    "Añada medios y luego haga clic en uno para verlo en la vista previa antes de ponerlo en pantalla.",
+    "Adicione mídia e depois clique numa para vê-la na pré-visualização antes de pô-la na tela.",
+    "Fügen Sie Medien hinzu und klicken Sie eines an, um es in der Vorschau zu sehen, bevor es live geht.",
+    "Ongeza midia, kisha bofya moja kuiona kwenye onyesho la awali kabla ya kuiweka hewani.",
+  ],
   // Tabs and top bar
   Lyrics: ["Chants", "Letras", "Letras", "Liedtexte", "Nyimbo"],
   Bible: ["Bible", "Biblia", "Bíblia", "Bibel", "Biblia"],

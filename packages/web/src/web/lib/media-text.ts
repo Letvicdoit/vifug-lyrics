@@ -6,7 +6,13 @@
  * internet is needed.
  */
 
-const KEY = "vifug.mediaText.v1";
+import { isSessionMedia, sessionMediaUrl } from "./session-media";
+
+// v2: only words the reader is sure of are kept. v1 kept everything, and a
+// busy photo read as a page of made-up words, which looked like a flyer.
+const KEY = "vifug.mediaText.v2";
+/** A picture held in this browser has a marker for an address; this is one that loads. */
+const loadable = (url: string): string | null => (isSessionMedia(url) ? sessionMediaUrl(url) : url);
 
 type Cache = Record<string, string>;
 
@@ -79,13 +85,35 @@ export function bestByText<T>(items: { t: T; text: string }[], query: string): T
 }
 
 let running = false;
+/** Asked for while a reading pass was busy: read straight after it. */
+let queued: { images: { id: string; url: string }[]; opts: { max?: number; onDone?: (id: string) => void } } | null = null;
+const readListeners = new Set<() => void>();
+/** Called whenever a picture has been read, wherever the reading was asked for. */
+export function onMediaRead(fn: () => void): () => void {
+  readListeners.add(fn);
+  return () => readListeners.delete(fn);
+}
+
+/** The words the reader is sure of (confidence 75+), in reading order. */
+type OcrBlock = { paragraphs: { lines: { words: { text: string; confidence: number }[] }[] }[] };
+export function sureWords(blocks: OcrBlock[] | null | undefined, fallback: string): string {
+  if (!blocks) return fallback;
+  const out: string[] = [];
+  for (const b of blocks) for (const p of b.paragraphs) for (const l of p.lines) for (const w of l.words) {
+    if (w.confidence >= 75 && /[\p{L}\p{N}]{2,}/u.test(w.text)) out.push(w.text);
+  }
+  return out.join(" ");
+}
 
 /** Read the images that have not been read yet. Safe to call repeatedly. */
 export async function indexImages(
   images: { id: string; url: string }[],
   opts: { max?: number; onDone?: (id: string) => void } = {},
 ): Promise<void> {
-  if (running) return;
+  if (running) {
+    queued = { images: [...(queued?.images ?? []), ...images], opts };
+    return;
+  }
   const cache = load();
   const todo = images.filter((i) => cache[i.id] === undefined).slice(0, opts.max ?? 40);
   if (!todo.length) return;
@@ -102,13 +130,19 @@ export async function indexImages(
     try {
       for (const img of todo) {
         try {
-          const { data } = await worker.recognize(img.url);
-          cache[img.id] = data.text.replace(/\s+/g, " ").trim().slice(0, 2000);
+          // Loaded here rather than by the reader: a picture held in this
+          // browser has an address only this page can open.
+          const src = loadable(img.url);
+          if (!src) continue; // its bytes are not in this window yet: read it next time
+          const blob = await (await fetch(src)).blob();
+          const { data } = await worker.recognize(blob, {}, { text: true, blocks: true });
+          cache[img.id] = sureWords(data.blocks as OcrBlock[] | null, data.text).replace(/\s+/g, " ").trim().slice(0, 2000);
         } catch {
           cache[img.id] = "";
         }
         save(cache);
         opts.onDone?.(img.id);
+        for (const fn of readListeners) fn();
       }
     } finally {
       await worker.terminate();
@@ -117,6 +151,9 @@ export async function indexImages(
     // No network for the language data, or no worker support: filenames still work.
   } finally {
     running = false;
+    const next = queued;
+    queued = null;
+    if (next) void indexImages(next.images, next.opts);
   }
 }
 
@@ -124,7 +161,7 @@ export async function indexImages(
 async function smallJpeg(url: string): Promise<string> {
   const img = new Image();
   img.crossOrigin = "anonymous";
-  await new Promise<void>((ok, bad) => { img.onload = () => ok(); img.onerror = () => bad(new Error("load")); img.src = url; });
+  await new Promise<void>((ok, bad) => { img.onload = () => ok(); img.onerror = () => bad(new Error("load")); img.src = loadable(url) ?? url; });
   const scale = Math.min(1, 768 / Math.max(img.naturalWidth, img.naturalHeight));
   const c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(img.naturalWidth * scale));
