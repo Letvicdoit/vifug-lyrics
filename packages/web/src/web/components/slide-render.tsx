@@ -6,7 +6,7 @@ import { useAudioOutputMuted, useRoutedAudio } from "../hooks/use-audio-output";
 import { colorFilterCss } from "../lib/color-filters";
 import { useMediaUrl } from "../hooks/use-media-url";
 import { ThemeLayers } from "./theme-layers";
-import { textMotionKeyframes, barBackground, captionRatio } from "../lib/live-bus";
+import { textMotionKeyframes, barBackground, captionRatio, captionGapRatio } from "../lib/live-bus";
 import { LYRIC_MOTION_CSS, keyWordIndex, wordAnimation, wordStep } from "../lib/lyric-motion";
 import { VLyricsStage } from "./vlyrics-stage";
 
@@ -324,7 +324,7 @@ export function SlideRender({
   const heightAt = (f: number, boxW: number) => {
     const maxEm = boxW / f;
     let h = 0;
-    if (captionLines) h += f * captionRatio(t) * 1.2 + f * 0.45; // caption + its margin
+    if (captionLines) h += f * captionRatio(t) * 1.2 + f * (captionGapRatio(t) ?? 0.45); // caption + its margin
     srcM.forEach((m, i) => {
       h += wrappedLineCount(m, maxEm) * lineHeight * f;
       // A bigger key word makes its row taller than the line height allows.
@@ -923,7 +923,9 @@ export function SlideRender({
           {t.showCaption && state.sectionLabel && (
             <div
               style={{
-                marginBottom: "0.45em",
+                // The space the operator set under the reference, in verse
+                // sizes; otherwise the usual gap below the reference.
+                marginBottom: captionGapRatio(t) != null ? `calc(${fittedSize} * ${captionGapRatio(t)})` : "0.45em",
                 fontSize: `calc(${fittedSize} * ${captionRatio(t)})`,
                 fontWeight: 700,
                 letterSpacing: "0.02em",

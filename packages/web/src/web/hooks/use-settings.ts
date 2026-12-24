@@ -21,6 +21,8 @@ export type ThemeOverride = {
   referenceColor?: string | null;
   /** Bible only: the reference's size as a percentage of the verse text (55 = the usual). */
   referenceSize?: number | null;
+  /** Bible only: space between the reference and the verse, as a percentage of the verse text (null = the usual). */
+  referenceGap?: number | null;
   /**
    * A bar behind the words, in any display mode: colour, transparency
    * (opacity 0-100) and rounded corners (0-100). null = none, undefined =

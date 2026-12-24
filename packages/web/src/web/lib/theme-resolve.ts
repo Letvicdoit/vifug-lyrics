@@ -67,6 +67,7 @@ export function mergeOverride(base: LiveTheme, o: ThemeOverride | null | undefin
     verticalPos: o.verticalPos ?? base.verticalPos,
     captionColor: o.referenceColor ?? base.captionColor ?? null,
     captionSize: o.referenceSize ?? base.captionSize ?? null,
+    captionGap: o.referenceGap ?? base.captionGap ?? null,
     textBar: o.textBar === undefined ? base.textBar : o.textBar,
     translationColor: o.translationColor ?? base.translationColor ?? null,
     textShadow: o.textShadow === undefined ? base.textShadow : o.textShadow,

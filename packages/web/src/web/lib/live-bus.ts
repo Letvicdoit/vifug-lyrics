@@ -200,6 +200,8 @@ export type LiveTheme = {
   captionColor?: string | null;
   /** Caption (scripture reference) size as a percentage of the verse text; null = 55. */
   captionSize?: number | null;
+  /** Space between the caption and the verse, as a percentage of the verse text's size; null = the usual. */
+  captionGap?: number | null;
   /** Color of the secondary/translation line; null = textColor at reduced opacity. */
   translationColor?: string | null;
   /**
@@ -753,6 +755,15 @@ export function barBackground(bar: { color: string; opacity?: number }): string 
   const full = hex.length === 3 ? hex.split("").map((c) => c + c).join("") : hex;
   const n = parseInt(full, 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+/**
+ * Space under the scripture reference, as a fraction of the verse's font
+ * size, or null for the usual gap (0.45 of the reference's own size).
+ */
+export function captionGapRatio(t: { captionGap?: number | null }): number | null {
+  const v = t.captionGap;
+  return v != null && Number.isFinite(v) ? Math.max(0, Math.min(2, v / 100)) : null;
 }
 
 /** The scripture reference's size relative to the verse (0.55 unless set). */
