@@ -105,7 +105,7 @@ export const LYRIC_MOTION_CSS = `
 @keyframes vlm-pop { 0% { opacity: 0; transform: scale(0.3); } 65% { opacity: 1; transform: scale(1.14); } 100% { opacity: 1; transform: none; } }
 @keyframes vlm-rise { from { opacity: 0; transform: translateY(0.7em); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
 @keyframes vlm-type { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .vlm-w { animation: none !important; } }
+/* No prefers-reduced-motion rule: the words move because the operator chose lyric animation for the audience screen, not because of the operator computer's own setting. */
 `;
 
 /** The CSS animation for one word, by its place among the slide's words. */

@@ -528,7 +528,13 @@ export default function OperatorPage() {
     let base = activeTheme;
     if (song.themeId) {
       const t = themes.data?.find((x) => x.id === song.themeId);
-      if (t) base = mergeOverride(themeToLive(t as Record<string, unknown>), settings?.lyricTheme);
+      if (t) {
+        base = mergeOverride(themeToLive(t as Record<string, unknown>), settings?.lyricTheme);
+        // A VLyrics style picked for the main screen plays every song: a song
+        // whose own theme has no VLyrics look (most imported songs carry one)
+        // keeps its background and colours but plays in that style.
+        if (!base.vlyrics && activeTheme.vlyrics) base = { ...base, vlyrics: activeTheme.vlyrics };
+      }
     }
     let background = base.background;
     if (song.backgroundId) {
@@ -610,7 +616,7 @@ export default function OperatorPage() {
   // the same way - select it, don't broadcast it, so the operator still
   // confirms with GO LIVE before the congregation sees it.
   const [presentationCue, setPresentationCue] = useState<{ presentationId: string; nonce: number } | null>(null);
-  const [mediaCue, setMediaCue] = useState<{ mediaId: string; nonce: number } | null>(null);
+  const [mediaCue, setMediaCue] = useState<{ mediaId: string; nonce: number; live?: boolean } | null>(null);
 
   // Lyric slides come from the paginator (via the controller). We use it purely
   // as a slide *source* now; all live control flows through the shared stage.
@@ -902,10 +908,17 @@ export default function OperatorPage() {
   const previewState = useMemo<LiveState>(
     () => ({
       ...stageToState(stage.previewSlide, stage.previewSlide ? "live" : "idle", stageTheme),
+      // With VLyrics on, Preview plays the song slide in its style too, so it
+      // looks like what the screens will show: the piece that is on if it is
+      // the live slide, its first piece otherwise.
+      ...(vls.enabled && stage.previewSlide?.kind === "lyric"
+        ? { vlPiece: stage.status === "live" && stage.slides[stage.liveIndex]?.slideId === stage.previewSlide.slideId ? stage.piece : 0 }
+        : {}),
       capture: pendingCapture,
       rev: 0,
     }),
-    [stage.previewSlide, stageTheme, pendingCapture],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stage.previewSlide, stageTheme, pendingCapture, vls.enabled, stage.piece, stage.status, stage.liveIndex],
   );
 
   // A multiview window shows Preview too, so the cued slide is shared with
@@ -1380,6 +1393,20 @@ export default function OperatorPage() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visionOn, imageKey]);
+  // The pictures a presentation's slides are made of (imported decks are all
+  // pictures), read and described the same way, so "display welcome to church"
+  // finds the slide by the words on it.
+  const slidePics = presentationSlides.map((s) => (s.background?.type === "image" ? s.background.url : null));
+  const slidePicKey = slidePics.filter(Boolean).join(",");
+  useEffect(() => {
+    if (!voiceOn || !slidePicKey) return;
+    const pics = [...new Set(slidePics.filter((u): u is string => !!u))].map((url) => ({ id: `slide:${url}`, url }));
+    const t = setTimeout(() => {
+      void indexImages(pics, { max: 80 }).then(() => (visionOn ? describeImages(pics, { max: 80 }) : undefined));
+    }, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voiceOn, visionOn, slidePicKey]);
   const runAppCommand = (cmd: AppCommand): string | null => {
     if (cmd.kind === "tab") {
       if (!allowedTabs.includes(cmd.tab)) return null;
@@ -1387,8 +1414,23 @@ export default function OperatorPage() {
       setMode(cmd.tab);
       return `${tabLabel[cmd.tab]} tab`;
     }
+    // In an open presentation, a slide of it said by what it says (or what its picture shows) first.
+    if (mode === "presentation" && presentationSlides.length && (!cmd.hint || cmd.hint === "presentation" || cmd.hint === "media")) {
+      const i = bestByText(
+        presentationSlides.map((s, idx) => {
+          const pic = s.background?.type === "image" ? mediaTextOf(`slide:${s.background.url}`) : "";
+          return { t: idx, text: `${s.sourceLines.join(" ")} ${pic}` };
+        }),
+        cmd.query,
+      );
+      if (i != null) {
+        if (cmd.live) askBeforeCapture(() => stage.goLive(i));
+        else stage.preview(i);
+        return `Slide ${i + 1}${cmd.live ? " on screen" : ""}`;
+      }
+    }
     // Look for something: the tab it was named for (or the one open) first, then the rest.
-    // Everything lands in Preview / the editor - never live by itself.
+    // "Look for" lands in Preview; "display ..." / "... on the screen" goes live.
     const order: AppTab[] = [cmd.hint ?? mode, "lyrics", "presentation", "media", "bible"].filter(
       (t, i, a) => a.indexOf(t as AppTab) === i,
     ) as AppTab[];
@@ -1412,8 +1454,8 @@ export default function OperatorPage() {
           bestByText(pics.map((t) => ({ t, text: mediaTextOf(t.id) })), cmd.query);
         if (item) {
           setMode("media");
-          setMediaCue({ mediaId: item.id, nonce: Date.now() });
-          return `Media: ${fileWords(item.name ?? item.uri)}`;
+          setMediaCue({ mediaId: item.id, nonce: Date.now(), live: cmd.live });
+          return `Media: ${fileWords(item.name ?? item.uri)}${cmd.live ? " on screen" : ""}`;
         }
       } else if (tab === "bible") {
         // Only something that looks like a reference ("john 3 16"); the Bible tab says if it is not one.

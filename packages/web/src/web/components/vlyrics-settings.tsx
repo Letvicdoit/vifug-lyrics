@@ -42,10 +42,14 @@ export function VLyricsSettings({
       return sc?.themeIds?.lyric ?? sc?.themeId ?? null;
     })();
   const showsVl = (id: string) => looks.some((t) => t.id === lyricThemeOf(id));
+  // Picking a style is asking for VLyrics: it is switched on with it, or the
+  // screens would go on showing whole lines in plain text.
   const putOn = (screenId: string, themeId: string) => {
-    if (screenId === MAIN_SCREEN) patchSettings({ activeThemeId: themeId });
+    const on = { ...vs, enabled: true };
+    if (screenId === MAIN_SCREEN) patchSettings({ activeThemeId: themeId, vlyrics: on });
     else
       patchSettings({
+        vlyrics: on,
         screens: screens.map((s) => (s.id === screenId ? { ...s, follow: true, themeIds: { ...s.themeIds, lyric: themeId } } : s)),
       });
   };

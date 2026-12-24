@@ -49,3 +49,29 @@ describe("bestByName", () => {
     expect(bestByName(items, (x) => x, "holy holy")).toBe(null);
   });
 });
+
+describe("swift, forgiving voice commands", () => {
+  const k = (s: string, final = true) => parseAppCommands(s, { final }).map((c) => c.command);
+  it("a tab name with tab after it, no verb", () => {
+    expect(k("media tab", false)).toEqual([{ kind: "tab", tab: "media" }]);
+    expect(k("the presentation page", false)).toEqual([{ kind: "tab", tab: "presentation" }]);
+  });
+  it("misheard tab names", () => {
+    expect(k("go to the midia tab", false)).toEqual([{ kind: "tab", tab: "media" }]);
+    expect(k("medium tab", false)).toEqual([{ kind: "tab", tab: "media" }]);
+    expect(k("presentations tab", false)).toEqual([{ kind: "tab", tab: "presentation" }]);
+    expect(k("lyric tab", false)).toEqual([{ kind: "tab", tab: "lyrics" }]);
+  });
+  it("a short finished sentence that is only a tab name", () => {
+    expect(k("media")).toEqual([{ kind: "tab", tab: "media" }]);
+    expect(k("open presentations")).toEqual([{ kind: "tab", tab: "presentation" }]);
+    expect(k("media", false)).toEqual([]);
+    expect(k("bible says love one another")).toEqual([]);
+  });
+  it("display puts it on the screen", () => {
+    expect(k("display welcome to church")).toEqual([{ kind: "find", query: "welcome to church", hint: null, live: true }]);
+    expect(k("put the welcome picture on the screen")).toEqual([{ kind: "find", query: "welcome", hint: "media", live: true }]);
+    expect(k("show me the offering slide")).toEqual([{ kind: "find", query: "offering", hint: "presentation" }]);
+    expect(k("put your trust in god")).toEqual([]);
+  });
+});

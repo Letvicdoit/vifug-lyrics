@@ -3450,9 +3450,11 @@ function AiSection({
           <span>
             Voice commands for the app
             <span className="block text-[12px] text-[var(--v-text-faint)]">
-              Say &ldquo;go to the Bible tab&rdquo;, &ldquo;go to the media tab&rdquo; (lyrics, presentation, history
-              work too) and the app switches. Say &ldquo;look for Amazing Grace&rdquo; or &ldquo;open the welcome
-              flyer&rdquo; and it finds it by name and puts it in Preview. It never goes live by itself.
+              Say &ldquo;media tab&rdquo;, &ldquo;go to the Bible tab&rdquo; or just &ldquo;presentations&rdquo; and the
+              app switches at once, even when the name is a little misheard. Say &ldquo;look for Amazing Grace&rdquo; or
+              &ldquo;open the welcome flyer&rdquo; and it finds it and puts it in Preview. Say &ldquo;display welcome to
+              church&rdquo; or &ldquo;put the offering slide on the screen&rdquo; and it goes on the screen: a picture by its
+              name or the words on it, or a slide of the open presentation.
             </span>
           </span>
         </label>
