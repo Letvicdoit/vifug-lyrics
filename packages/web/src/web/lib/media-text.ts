@@ -31,15 +31,43 @@ export function fileWords(uriOrName: string): string {
   return base.replace(/[_\-.]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().trim();
 }
 
-/** Every spoken word is in the text; the unique best (most words in the fewest) wins, a tie is no match. */
+/** Small words a speaker adds that a picture's text or description may not have. */
+const FILLER = new Set(["to", "the", "a", "an", "of", "and", "in", "on", "at", "for", "our", "my", "your", "is", "with"]);
+
+/** A spoken word found in the text: as it is, as a near spelling (OCR slips), or with a plural/-ing ending. */
+function hasWord(textWords: string[], w: string): boolean {
+  const stem = (x: string) => x.replace(/(ings?|es|s)$/, "");
+  return textWords.some((t) => {
+    if (t === w || t.includes(w) && w.length >= 4) return true;
+    if (w.length >= 4 && stem(t) === stem(w)) return true;
+    if (w.length >= 5 && Math.abs(t.length - w.length) <= 1) {
+      let diff = 0;
+      for (let i = 0, j = 0; i < t.length && j < w.length; ) {
+        if (t[i] === w[j]) { i++; j++; continue; }
+        if (++diff > 1) return false;
+        if (t.length > w.length) i++; else if (w.length > t.length) j++; else { i++; j++; }
+      }
+      return true;
+    }
+    return false;
+  });
+}
+
+/**
+ * Every spoken word that matters is in the text (small words like "to" left
+ * out, near spellings allowed); the unique best (most words in the fewest)
+ * wins, a tie is no match.
+ */
 export function bestByText<T>(items: { t: T; text: string }[], query: string): T | null {
-  const q = query.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 1);
+  const all = query.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 1);
+  const q = all.filter((w) => !FILLER.has(w)).length ? all.filter((w) => !FILLER.has(w)) : all;
   if (!q.length) return null;
   let best: { t: T; score: number } | null = null;
   let tie = false;
   for (const { t, text } of items) {
     const lower = text.toLowerCase();
-    if (!q.every((w) => lower.includes(w))) continue;
+    const tw = lower.replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean);
+    if (!q.every((w) => hasWord(tw, w))) continue;
     const score = q.length / Math.max(8, lower.split(/\s+/).length);
     if (!best || score > best.score + 1e-9) { best = { t, score }; tie = false; }
     else if (Math.abs(score - best.score) <= 1e-9) tie = true;

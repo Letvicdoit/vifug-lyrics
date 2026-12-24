@@ -3105,10 +3105,11 @@
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Voice commands for the app</h3>
       <p>
-        Auto-follow also obeys the operator. Say <b>"go to the lyrics tab"</b>, <b>"go to the Bible tab"</b>, <b>"go to the presentation tab"</b>, <b>"go to the media tab"</b>, <b>"go to the plan tab"</b> or <b>"go to the history tab"</b>
-        and the app switches. The word <i>tab</i> (or page, section, screen) is needed, so a preacher saying "go to the Bible" does nothing.
-        Then ask for something by name: <b>"look for Amazing Grace"</b>, <b>"find the welcome flyer"</b>, <b>"open the Easter slide"</b>. Vifug searches songs, presentations and media files for that name (pictures are matched by filename, then by the words printed on them, which Vifug reads in the background, with no internet needed) and puts the match in Preview.
-        It never goes live on its own, and if two items match equally it does nothing rather than guess. In the Bible tab, <b>"look for John 3 16"</b> cues that verse.
+        Auto-follow also obeys the operator. Say <b>"media tab"</b>, <b>"go to the Bible tab"</b>, <b>"presentation page"</b>, <b>"lyrics tab"</b>, <b>"plan tab"</b> or <b>"history tab"</b>
+        and the app switches at once. A name that is a little misheard (<i>midia</i>, <i>medium</i>, <i>lyric</i>, <i>presentations</i>) still counts. Said with <i>tab</i> (or page, section, screen) it works mid-sentence; said on its own and then a pause (<b>"media"</b>, <b>"open presentations"</b>) it works too, so a preacher saying "go to the Bible and read" does nothing.
+        Then ask for something by name: <b>"look for Amazing Grace"</b>, <b>"find the welcome flyer"</b>, <b>"open the Easter slide"</b>. Vifug searches songs, presentations and media files for that name (pictures are matched by filename, then by the words printed on them, which Vifug reads in the background, with no internet needed) and puts the match in Preview. Small words such as "to" or "the" need not be on the picture.
+        To put it straight on the screen, say <b>"display welcome to church"</b>, <b>"project the welcome picture"</b> or <b>"put the offering slide on the screen"</b>. With a presentation open, this first looks through its slides, by their words or the words on their pictures (imported decks are all pictures), and puts that slide up.
+        If two items match equally it does nothing rather than guess. In the Bible tab, <b>"look for John 3 16"</b> cues that verse.
         For pictures with no words on them, an optional setting, <span class="inline-code">Find pictures by what they show</span>, has an AI describe each picture once ("a wooden cross at sunset") so
         "look for the cross" finds it. It is off by default, needs your own Anthropic key, and sends a small copy of each picture to Anthropic, so leave it off if pictures must stay on the computer.
         Switch it off under <span class="inline-code">Settings &rsaquo; AI auto-follow &rsaquo; Voice commands for the app</span>.
@@ -3295,10 +3296,12 @@
       <h2>What's new</h2>
       <p class="lead">Everything added in recent releases, newest first, with where to find it and how to use it.</p>
 
-      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.6: space between the reference and the verse</h3>
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.6: reference spacing, VLyrics in Preview, quicker voice commands</h3>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
         <li><b>Gap</b> on the Bible tab moves the verse closer to the reference or further from it, one click at a time, live on every screen.</li>
         <li>The same setting is a slider in Settings &rsaquo; Bible &rsaquo; Reference &amp; verse.</li>
+        <li>VLyrics: choosing a style switches VLyrics on, a song with a theme of its own still plays in the style, and Preview shows the style and motion the screens show. The motion now plays on computers with Windows animation effects turned off.</li>
+        <li>Voice commands: "media tab" or just "media" switches at once, even slightly misheard; "display welcome to church" puts a picture, or a slide of the open presentation, straight on the screen.</li>
       </ul>
       <p><a href="#bible-gap">Space between the reference and the verse →</a></p>
 
@@ -4440,7 +4443,7 @@
       <ol>
         <li><b>Find a song</b> in the list on the left and click it. Its lines appear in the middle, in the song's own order.</li>
         <li>Under <b>VLyrics</b>, switch on <b>Play songs a few words at a time</b>. Off, whole lines go to the screens, as in Vifug.</li>
-        <li>Under <b>Look on the main screen</b>, click one of the playing pictures to choose a style (five come with Vifug, see <a href="#vlyrics-styles">VLyrics styles</a> below, and <b>Make your own style</b> builds more). A screen without a VLyrics look keeps showing whole lines.</li>
+        <li>Under <b>Look on the main screen</b>, click one of the playing pictures to choose a style (five come with Vifug, see <a href="#vlyrics-styles">VLyrics styles</a> below, and <b>Make your own style</b> builds more). Choosing a style switches VLyrics on for you. A screen without a VLyrics look keeps showing whole lines. Preview shows the slide in the same style as the screens, with the same motion.</li>
         <li><b>Click a line</b> to put it on the screens. The picture at the top right is the main screen.</li>
         <li>Press <b>Tap / Next</b>, the space bar, Enter or the right arrow on each phrase. At the end of a line it goes on to the next one. <b>Back</b> or the left arrow goes back a piece; <span class="inline-code">B</span> blanks the screens and <span class="inline-code">Esc</span> clears them.</li>
         <li>Or choose <b>Tempo</b> and set <b>Beats a minute</b> and <b>Beats a piece</b>: the words move on by themselves while a line is live.</li>

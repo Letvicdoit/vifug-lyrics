@@ -618,7 +618,7 @@ export function useAutoFollow(opts: {
       if (!handler) return false;
       const now = Date.now();
       let acted = false;
-      for (const { id, command } of parseAppCommands(sentence)) {
+      for (const { id, command } of parseAppCommands(sentence, { final })) {
         // A search is only trusted on a finished sentence; the name may not all be in yet.
         if (command.kind === "find" && !final) continue;
         const seen = firedApp.current.get(id);

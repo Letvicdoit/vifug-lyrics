@@ -273,7 +273,7 @@ export default function VLyricsPage() {
             <LookGallery
               looks={looks}
               value={mainLookOn ? settings?.activeThemeId ?? null : null}
-              onPick={(id) => patch({ activeThemeId: id })}
+              onPick={(id) => patch({ activeThemeId: id, vlyrics: { ...vs, enabled: true } })}
               label="VLyrics look on the main screen"
               onMakeOwn={openLyricLooks}
             />

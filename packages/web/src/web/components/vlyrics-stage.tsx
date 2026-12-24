@@ -342,5 +342,5 @@ const VL_CSS = `
 .vl-m-soft .vl-hero:not(.vl-still), .vl-m-soft .vl-in { animation: vl-soft 900ms cubic-bezier(0.2,0.7,0.2,1) both !important; }
 .vl-m-none .vl-hero, .vl-m-none .vl-hero *, .vl-m-none .vl-in, .vl-m-none .vl-lead { animation: none !important; }
 .vl-instant *, .vl-instant { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .vl-root * { animation-duration: 1ms !important; animation-iteration-count: 1 !important; } }
+/* No prefers-reduced-motion rule: this is the audience screen, and the motion is the look the operator chose (Motion: None turns it off). Following the operator computer's "animation effects" setting left the screens still on many church PCs. */
 `;

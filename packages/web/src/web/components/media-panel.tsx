@@ -71,7 +71,7 @@ export function MediaPanel({
   /** null clears a cued-but-not-live capture, so preview can be emptied again. */
   onCueCapture: (capture: LiveCapture) => void;
   /** Externally chosen media item (e.g. the phone remote's upload) - switches tab and previews it. */
-  cue?: { mediaId: string; nonce: number } | null;
+  cue?: { mediaId: string; nonce: number; live?: boolean } | null;
   /** Output screens beyond the main one, for "Send to a screen". */
   screens?: { id: string; name: string }[];
   /** Put item `index` on one named screen, leaving every other screen alone. */
@@ -152,9 +152,11 @@ export function MediaPanel({
     if (!cue?.mediaId || appliedCueNonceRef.current === cue.nonce) return;
     const idx = items.findIndex((m) => m.id === cue.mediaId);
     if (idx < 0) return; // items hasn't caught up to the tab switch yet
-    onPreview(idx);
+    // "Display ..." by voice goes straight to the screen; "look for ..." only to Preview.
+    if (cue.live) onSendLive(idx);
+    else onPreview(idx);
     appliedCueNonceRef.current = cue.nonce;
-  }, [items, cue?.mediaId, cue?.nonce, onPreview]);
+  }, [items, cue?.mediaId, cue?.nonce, cue?.live, onPreview, onSendLive]);
 
   const slides = useMemo<StageSlide[]>(
     () =>
