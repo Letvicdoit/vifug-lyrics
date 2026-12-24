@@ -9,15 +9,13 @@ import { resolveFit } from "./media-fit";
  */
 
 /**
- * Lyrics are drawn a little under the size that would fill the screen.
+ * Lyrics are drawn at the full size that fills the screen.
  *
- * Auto-fit finds the largest type that fits, which for two short lines of a
- * chorus is enormous - it fills the screen because there is nothing else to
- * fill it with, not because the words want to be that big. Backing off leaves
- * the line breathing room and stops the size lurching between a short line and
- * a long one. Only lyrics: scripture and slides are already fighting for room.
+ * They used to be backed off to 90% for breathing room, but a congregation at
+ * the back of a hall reads the biggest words the line allows, and the screen's
+ * margins already give the line room. Kept as a hook so a trim can return.
  */
-const LYRIC_FONT_SCALE = 0.9;
+const LYRIC_FONT_SCALE = 1;
 
 function scaleFont(theme: LiveTheme, factor: number): LiveTheme {
   return { ...theme, fontScale: (theme.fontScale ?? 1) * factor };

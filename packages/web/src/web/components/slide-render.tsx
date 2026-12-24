@@ -397,8 +397,20 @@ export function SlideRender({
    * 68px on a 1080p screen - comfortably readable from the back of a room -
    * and every ordinary lyric line clears it.
    */
+  /*
+   * Lyrics and presentation slides keep the lines they were written with: a
+   * slide set to one line stays one line and a two-line slide stays two,
+   * filling the width as big as that allows. Only a line so long it would be
+   * unreadable on one row (a paragraph on a slide, about a twenty-second of the
+   * screen's height) is let wrap. Bible verses arrive as one long line, so they
+   * keep the readability rule below.
+   */
+  const keepLines = state.kind === "lyric" || state.kind === "presentation";
   const bestFit = (box: { w: number; h: number }) => {
     const unwrapped = largestUnwrapped(box);
+    if (keepLines && !band) {
+      return outerPx && unwrapped < outerPx.h / 22 ? largestThatFits(box) : unwrapped;
+    }
     if (band && outerPx && band.share > 0) {
       /*
        * In a lower third, measured against the screen: a short verse comes up
@@ -436,7 +448,26 @@ export function SlideRender({
      * bigger type than a 1920x1080 one. One rule for every surface makes the
      * Preview a true picture of the screen.
      */
-    const px = t.fontSize * (designK ?? 1);
+    let px = t.fontSize * (designK ?? 1);
+    /*
+     * Never smaller than readable on a full screen. A typed size is easy to
+     * set without meaning to (moving the designer's size slider sets one),
+     * and a size chosen on a two-line chorus is tiny for a verse or a slide:
+     * a whole verse came out as one thin strip a congregation could not read.
+     * So a full-screen slide is at least a tenth of the screen's height, or
+     * as big as fits when that is less; a typed size above that stays put.
+     * Lower thirds keep their own sizing.
+     */
+    if (!isLowerThird && measured && outerPx) {
+      const floor = Math.min(bestFit(measured), outerPx.h / 10);
+      if (px < floor) px = floor;
+      // A typed size too big for a lyric or slide line breaks it in two; keep
+      // the written lines instead, using the slimmer margins if that helps.
+      if (keepLines) {
+        const tight = roomInside(tightEdges) ?? measured;
+        px = Math.min(px, Math.max(bestFit(measured), bestFit(tight)));
+      }
+    }
     fontSize = designK
       ? `${px.toFixed(2)}px`
       : `${(t.fontSize / (DESIGN_WIDTH / 100)).toFixed(3)}${scale ? "cqw" : "vw"}`;
