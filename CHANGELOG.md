@@ -7,6 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.6] — 2026-12-24
+
+- Tablet 2.17.5: flyers on mention, quicker song follow, VLyrics in Preview, voice commands and the reference gap in the tablet and phone app.
+
 - NEW: **flyers come up when they are mentioned.** With auto-follow listening, "next week is our Night of Glory" puts the picture in Media that says NIGHT OF GLORY on the screen with no command, over whatever is live. When nothing about it has been said for about 20 seconds (and it has been up at least 12), the screen goes back to what it showed before; a button pressed meanwhile takes over. Pictures are matched by the words read off them and their file names, only when the words said are on that picture alone; everyday words like "welcome" or "church" need the speaker to say "flyer", "poster" or "picture". Not while a song is being followed. Settings › AI auto-follow › Show a flyer when it is mentioned (on by default). "Flyer", "poster" and "picture" in a spoken search ("display the welcome to church flyer") no longer have to be on the picture.
 
 - IMPROVED: **auto-follow keeps up with songs.** It lines the words heard up with the song word by word, so the next slide goes up as the last two or three words of a slide are sung, not after. The first two words of a coming slide are enough to move on, and four words in a row from anywhere in the song jump there: verse to chorus, back to verse one, a repeated chorus to its next appearance. A slide that sings the same words twice waits for the second time, and the screen is not pulled back to the slide it just left. Words are checked twice as often while someone sings.
