@@ -336,7 +336,27 @@ export function useStage(opts: { slides: StageSlide[]; theme: LiveTheme; followS
     publishLive(stageToState(null, st, themeRef.current), screenId);
   }, []);
 
+  /*
+   * Something put on the screens for a while without becoming the live slide:
+   * a flyer the announcer mentioned. The stage keeps its own live slide, so
+   * `republish` puts back exactly what was there, and any button the operator
+   * presses meanwhile simply takes over.
+   */
+  const showOver = useCallback((slide: StageSlide) => {
+    const state = stageToState(slide, "live", themeRef.current);
+    publishLive(state);
+    for (const sc of followRef.current) {
+      if (sc.id === MAIN_SCREEN) continue;
+      publishLive(screenShows(sc, slide.kind) ? state : stageToState(null, "clear", themeRef.current), sc.id);
+    }
+  }, []);
+  const republish = useCallback(() => {
+    const st = statusRef.current;
+    publishAt(st === "idle" || st === "clear" ? -1 : liveRef.current, st === "idle" ? "clear" : st);
+  }, [publishAt]);
+
   return {
+    showOver, republish,
     slides, previewIndex, liveIndex, status, previewSlide,
     preview, sendLive, goLive, next, prev, previewNext, previewPrev, blank, clear,
     sendToScreen, setScreenStatus, stepPiece, piece,

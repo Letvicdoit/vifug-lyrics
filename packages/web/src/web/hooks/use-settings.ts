@@ -86,6 +86,8 @@ export type AppSettings = {
   autoFollowSlides?: boolean;
   /** Obey spoken commands for the app ("go to the Bible tab", "look for Amazing Grace"). Default on. */
   autoFollowAppCommands?: boolean;
+  /** Put a flyer on the screen when it is mentioned, and take it off when the talk moves on. */
+  autoFollowFlyers?: boolean;
   /** Opt in: describe pictures with a vision AI so they can be found by what they show. Default off. */
   visionSearch?: boolean;
   anthropicApiKey?: string | null;
