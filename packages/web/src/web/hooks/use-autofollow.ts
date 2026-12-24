@@ -10,6 +10,7 @@ import { parseSpokenVersion } from "../lib/spoken-version";
 import { ParaphraseTracker } from "../lib/follow-detect";
 import type { VerseCandidate } from "../lib/verse-rank";
 import { api } from "../lib/api";
+import { decideLyricMove } from "../lib/lyric-follow";
 
 /** "john 3:16" is how the parser speaks; "John 3:16" is how a person reads. */
 function titleCase(ref: string): string {
@@ -303,6 +304,9 @@ export function useAutoFollow(opts: {
   const idxRef = useRef(currentIndex);
   const slidesRef = useRef(slides);
   const lastAdvanceRef = useRef(0);
+  const lastSeenIdxRef = useRef(currentIndex);
+  const cameFromRef = useRef(-1);
+  const wordsRef = useRef<string[][] & { src?: unknown }>([]);
   const tuningRef = useRef({ threshold, lookahead });
   // Read through a ref: start() is a stable callback, so changing the mic in
   // Settings must not tear down and restart a listening session mid-song.
@@ -328,6 +332,42 @@ export function useAutoFollow(opts: {
     const tokens = interimTokens.length ? [...transcriptRef.current, ...interimTokens] : transcriptRef.current;
     const cur = idxRef.current;
     const { threshold: thr, lookahead: look } = tuningRef.current;
+    // Moved by hand since we last looked: that counts as a move, so nothing
+    // pulls it straight back.
+    if (cur !== lastSeenIdxRef.current) {
+      cameFromRef.current = lastSeenIdxRef.current;
+      lastSeenIdxRef.current = cur;
+      lastAdvanceRef.current = Date.now();
+    }
+    // Word by word first: on the last words of this slide, the first words of
+    // a coming one, or a run from anywhere else in the song (verse to chorus).
+    const n = slidesRef.current.length;
+    if (wordsRef.current.length !== n || wordsRef.current.src !== slidesRef.current) {
+      const w = Object.assign(
+        slidesRef.current.map((_, i) => slideTokens(i)),
+        { src: slidesRef.current },
+      );
+      wordsRef.current = w;
+    }
+    const move = decideLyricMove({
+      slides: wordsRef.current,
+      current: cur,
+      heard: tokens,
+      lookahead: Math.max(look, 3),
+      aheadWords: (wordsRef.current[cur]?.length ?? 0) >= 9 ? 3 : 2,
+      sinceMove: Date.now() - lastAdvanceRef.current,
+      cameFrom: cameFromRef.current,
+    });
+    if (move) {
+      lastAdvanceRef.current = Date.now();
+      cameFromRef.current = cur;
+      lastSeenIdxRef.current = move.to;
+      const slide = slidesRef.current[move.to];
+      const first = slide?.sourceLines.find((l) => l.trim()) ?? `Slide ${move.to + 1}`;
+      note("slide", first.length > 42 ? `${first.slice(0, 42)}…` : first, "sung");
+      onAdvanceTo(move.to);
+      return;
+    }
     // Look at the next few slides; advance to the furthest confident match.
     let best = -1;
     let bestScore = thr; // threshold
@@ -340,6 +380,8 @@ export function useAutoFollow(opts: {
     }
     if (best >= 0 && Date.now() - lastAdvanceRef.current > 800) {
       lastAdvanceRef.current = Date.now();
+      cameFromRef.current = cur;
+      lastSeenIdxRef.current = best;
       const slide = slidesRef.current[best];
       const first = slide?.sourceLines.find((l) => l.trim()) ?? `Slide ${best + 1}`;
       note("slide", first.length > 42 ? `${first.slice(0, 42)}…` : first, "sung");
@@ -858,7 +900,7 @@ export function useAutoFollow(opts: {
             // Not with a deck up: the song matcher would move a presentation
             // on by words that only resemble a slide's, as finished speech
             // already does not.
-            if (!slideModeRef.current && now - interimEvalAt.current > 300) {
+            if (!slideModeRef.current && now - interimEvalAt.current > 150) {
               interimEvalAt.current = now;
               evaluate(tokenize(text));
             }
