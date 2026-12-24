@@ -7,6 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.5] — 2026-12-24
+
+- Tablet 2.17.4: the same bigger words and Live monitor fix in the tablet and phone app.
+
 - FIXED: **words big enough to read from the back again.** Lyrics and presentation slides keep exactly the lines they were written with (a one-line slide stays one line, a two-line slide stays two) and are drawn as big as that allows; only a line too long to read on one row still wraps. Lyrics are no longer drawn at 90% of that size. A fixed font size set on a theme or in Settings no longer leaves full-screen words tiny: they are at least a tenth of the screen's height, or as big as fits when that is less. Lower thirds keep their own sizing, and Bible verses are sized as before.
 
 - FIXED: **the Live monitor going black.** With the main screen set to show visuals behind the words but no clip playing, the Live monitor and the projector dropped the slide's background and showed words on black, and a picture sent live showed nothing. They now show the slide as it is until a clip plays.
