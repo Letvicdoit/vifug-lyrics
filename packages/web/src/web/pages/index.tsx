@@ -69,7 +69,9 @@ import { useSemanticIndex } from "../hooks/use-semantic-index";
 import { useVerseCorpus } from "../hooks/use-verse-corpus";
 import { useAutoFollow, type FollowEvent } from "../hooks/use-autofollow";
 import { bestByName, type AppCommand, type AppTab } from "../lib/app-commands";
-import { bestByText, describeImages, fileWords, indexImages, mediaTextOf } from "../lib/media-text";
+import { bestByText, describeImages, fileWords, indexImages, mediaTextOf, ocrTextOf } from "../lib/media-text";
+import { findMentioned, stillMentioned, timeToReturn } from "../lib/flyer-mention";
+import { resolveFit } from "../lib/media-fit";
 import { usePresentationList } from "../hooks/use-presentations";
 import { useMediaLevel } from "../hooks/use-media-level";
 import { useMicLevel, useMicMonitor } from "../hooks/use-mic-level";
@@ -1137,6 +1139,7 @@ export default function OperatorPage() {
 
   // Defined further down, where the library data it searches is loaded.
   const runAppCommandRef = useRef<(c: AppCommand) => string | null>(() => null);
+  const heardInPassingRef = useRef<(s: string) => string | null>(() => null);
   const autoFollow = useAutoFollow({
     usePhoneMic: settings?.autoFollowPhoneMic ?? false,
     phoneStream: phoneMic.stream,
@@ -1148,6 +1151,7 @@ export default function OperatorPage() {
     switchCare: settings?.autoFollowSwitchCare ?? "careful",
     liveChapter,
     onAppCommand: (settings?.autoFollowAppCommands ?? true) ? (c) => runAppCommandRef.current(c) : undefined,
+    onHeard: (settings?.autoFollowAppCommands ?? true) && (settings?.autoFollowFlyers ?? true) ? (s) => heardInPassingRef.current(s) : undefined,
     slideMode: (settings?.autoFollowSlides ?? true) && (stage.slides[stage.liveIndex]?.kind === "presentation" || (stage.liveIndex < 0 && mode === "presentation")),
     threshold: settings?.autoFollowThreshold ?? 0.34,
     lookahead: settings?.autoFollowLookahead ?? 3,
@@ -1468,6 +1472,64 @@ export default function OperatorPage() {
     return null;
   };
   runAppCommandRef.current = runAppCommand;
+
+  /*
+   * A flyer mentioned in passing ("next week is our Night of Glory") goes on
+   * the screens over whatever is live, and comes off by itself once nothing
+   * about it has been said for a while. The live slide underneath never
+   * changes, so taking it off puts back exactly what was there; a button the
+   * operator presses meanwhile takes over and the flyer is forgotten.
+   */
+  const flyerRef = useRef<{ id: string; run: string[]; shownAt: number; lastMention: number; live: string } | null>(null);
+  const liveKey = `${stage.status}:${stage.liveIndex}:${stage.status === "live" ? stage.slides[stage.liveIndex]?.slideId ?? "" : ""}`;
+  useEffect(() => {
+    const f = flyerRef.current;
+    if (f && f.live !== liveKey) flyerRef.current = null;
+  }, [liveKey]);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const f = flyerRef.current;
+      if (!f || !timeToReturn(Date.now(), f.shownAt, f.lastMention)) return;
+      flyerRef.current = null;
+      stage.republish();
+    }, 1000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  heardInPassingRef.current = (sentence: string): string | null => {
+    const now = Date.now();
+    const f = flyerRef.current;
+    if (f && stillMentioned(sentence, f.run)) f.lastMention = now;
+    const pics = (media.data ?? []).filter((x) => x.type === "image" || x.type === "video");
+    const hit = findMentioned(
+      sentence,
+      pics.map((t) => ({ t, text: `${ocrTextOf(t.id)} ${fileWords(t.name ?? t.uri)}` })),
+    );
+    if (!hit || hit.t.id === f?.id) return null;
+    // What the operator put up by hand stays: the same picture already live is not news.
+    if (stage.status === "live" && stage.slides[stage.liveIndex]?.slideId === hit.t.id) return null;
+    const m = hit.t;
+    stage.showOver({
+      kind: "media",
+      sourceLines: [],
+      translationLines: [],
+      caption: "",
+      title: "",
+      slideId: m.id,
+      slideIndex: 0,
+      slideCount: 1,
+      background: {
+        type: m.type === "video" ? "video" : "image",
+        url: m.url,
+        fit: resolveFit(m.fit, "slide"),
+        loop: !!m.loop,
+        muted: m.muted !== 0,
+        colorFilter: m.colorFilter,
+      },
+    });
+    flyerRef.current = { id: m.id, run: hit.run, shownAt: now, lastMention: now, live: liveKey };
+    return `${fileWords(m.name ?? m.uri)} on screen`;
+  };
 
   // --- Live history: every song / passage that reaches the live output ---
   const [history, setHistory] = useState<LiveHistoryEntry[]>(() => loadHistory());

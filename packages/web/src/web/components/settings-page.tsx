@@ -3458,6 +3458,23 @@ function AiSection({
             </span>
           </span>
         </label>
+        <label className="mt-3 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            disabled={!(settings?.autoFollowAppCommands ?? true)}
+            checked={settings?.autoFollowFlyers ?? true}
+            onChange={(e) => patchSettings({ autoFollowFlyers: e.target.checked })}
+          />
+          <span>
+            Show a flyer when it is mentioned
+            <span className="block text-[12px] text-[var(--v-text-faint)]">
+              When someone says &ldquo;next week is our Night of Glory&rdquo;, the picture in Media that says Night of Glory
+              goes on the screen by itself, and comes off once they stop talking about it, back to what was showing.
+              Not while a song is being followed.
+            </span>
+          </span>
+        </label>
 
         <label className="mt-4 flex items-start gap-2 text-sm">
           <input

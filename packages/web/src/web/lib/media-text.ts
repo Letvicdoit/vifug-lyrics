@@ -22,6 +22,9 @@ function loadVision(): Cache {
   try { return JSON.parse(localStorage.getItem(VKEY) ?? "{}") as Cache; } catch { return {}; }
 }
 
+/** Only the words read off the picture (no description): what a mention in passing is matched on. */
+export const ocrTextOf = (id: string): string => load()[id] ?? "";
+
 /** Words read off the picture plus, when switched on, a description of what it shows. */
 export const mediaTextOf = (id: string): string => `${load()[id] ?? ""} ${loadVision()[id] ?? ""}`.trim();
 
@@ -32,7 +35,7 @@ export function fileWords(uriOrName: string): string {
 }
 
 /** Small words a speaker adds that a picture's text or description may not have. */
-const FILLER = new Set(["to", "the", "a", "an", "of", "and", "in", "on", "at", "for", "our", "my", "your", "is", "with"]);
+const FILLER = new Set(["to", "the", "a", "an", "of", "and", "in", "on", "at", "for", "our", "my", "your", "is", "with", "flyer", "flier", "poster", "picture", "image", "photo", "banner", "graphic"]);
 
 /** A spoken word found in the text: as it is, as a near spelling (OCR slips), or with a plural/-ing ending. */
 function hasWord(textWords: string[], w: string): boolean {

@@ -185,6 +185,12 @@ export function useAutoFollow(opts: {
    * what it did, or null when it could not (nothing matched, tab not allowed).
    */
   onAppCommand?: (command: AppCommand, final: boolean) => string | null;
+  /**
+   * Every finished sentence that was not a command, for things said in
+   * passing ("next week is our Night of Glory"). Not while a song is being
+   * followed. Returns a description of what it did, or null.
+   */
+  onHeard?: (sentence: string) => string | null;
 }) {
   const {
     slides, currentIndex, onAdvanceTo, threshold = 0.34, lookahead = 3,
@@ -199,6 +205,7 @@ export function useAutoFollow(opts: {
     liveChapter = null,
     slideMode = false,
     onAppCommand,
+    onHeard,
   } = opts;
   const [status, setStatus] = useState<AutoFollowStatus>("off");
   const [heard, setHeard] = useState("");
@@ -276,6 +283,8 @@ export function useAutoFollow(opts: {
   const guardRef = useRef(new SwitchGuard());
   const appCmdRef = useRef(onAppCommand);
   appCmdRef.current = onAppCommand;
+  const heardRef = useRef(onHeard);
+  heardRef.current = onHeard;
   const slideModeRef = useRef(slideMode);
   slideModeRef.current = slideMode;
   const liveChapterRef = useRef(liveChapter);
@@ -676,6 +685,18 @@ export function useAutoFollow(opts: {
     },
     [note],
   );
+  /** Said in passing: only on a finished sentence, and not while a song is being followed. */
+  const listenInPassing = useCallback(
+    (sentence: string) => {
+      const h = heardRef.current;
+      if (!h) return;
+      const live = slidesRef.current[idxRef.current] as { kind?: string } | undefined;
+      if (live?.kind === "lyric" && Date.now() - lastAdvanceRef.current < 30_000) return;
+      const did = h(sentence);
+      if (did) note("app", did, "spoken");
+    },
+    [note],
+  );
   const spokenJump = useRef({ idx: -1, n: 0 });
   const listenForSlide = useCallback(
     (sentence: string, final: boolean): boolean => {
@@ -834,6 +855,7 @@ export function useAutoFollow(opts: {
           transcriptRef.current = [...transcriptRef.current, ...toks].slice(-40);
           setHeard(transcriptRef.current.slice(-10).join(" "));
           if (listenForApp(ev.text, true)) return;
+          listenInPassing(ev.text);
           if (listenForSlide(ev.text, true)) return;
           if (!listenForScripture(ev.text, true)) listenForParaphrase(ev.text, true);
           if (!slideModeRef.current) evaluate();
@@ -911,6 +933,7 @@ export function useAutoFollow(opts: {
               transcriptRef.current = [...transcriptRef.current, ...toks].slice(-40);
               setHeard(transcriptRef.current.slice(-10).join(" "));
               if (listenForApp(text, true)) return;
+              listenInPassing(text);
               if (listenForSlide(text, true)) return;
               if (!listenForScripture(text, true)) listenForParaphrase(text, true);
               if (!slideModeRef.current) evaluate();
