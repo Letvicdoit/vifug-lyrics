@@ -1283,7 +1283,7 @@
         <div class="mini-card">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
           <h3>Lines per slide</h3>
-          <p>Vifug re-paginates on the fly, so changing this from 2 to 4 lines reshuffles every slide in the song instantly - nothing to rebuild. Pick 1 for one line at a time, as a lyric video shows them.</p>
+          <p>Vifug re-paginates on the fly, so changing this from 2 to 4 lines reshuffles every slide in the song instantly - nothing to rebuild. Pick 1 for one line at a time, as a lyric video shows them. Each slide keeps exactly those lines on the screen, one line stays one line and two stay two, drawn as big as the width allows.</p>
         </div>
         <div class="mini-card">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg></div>
@@ -1323,7 +1323,7 @@
         <li><b>Effects</b> go on one layer (its <b>FX</b> button) or on the whole mix (<b>Master &rsaquo; Effects</b>): zoom, flash, strobe, colour shift, colour boost, black and white, blur, contrast, invert, spin, shake, glitch, mirror and kaleidoscope. With <b>Beat</b> on, an effect hits on every beat and dies away before the next.</li>
         <li><b>The beat</b> comes from <b>Tap</b> (tap along four times), from the BPM box, or from <b>Follow the music</b>, which listens to the microphone chosen in Settings &rsaquo; Audio and follows the kick drum. <b>Beat 1 now</b> moves the downbeat to this moment.</li>
       </ul>
-      <p><b>What each screen shows</b> is set under <b>Screens</b> in the tab, or in <b>Settings &rsaquo; Visuals</b>: <b>Words only</b> (as before, and where every screen starts), <b>Visuals behind the words</b> (the visuals replace the background; lyrics, VLyrics, Scripture and slides stay on top), <b>Words as a layer</b> (the words are mixed in with a blend mode and take the master effects), or <b>Visuals only</b>. A screen can also show only some layers.</p>
+      <p><b>What each screen shows</b> is set under <b>Screens</b> in the tab, or in <b>Settings &rsaquo; Visuals</b>: <b>Words only</b> (as before, and where every screen starts), <b>Visuals behind the words</b> (the visuals replace the background; lyrics, VLyrics, Scripture and slides stay on top), <b>Words as a layer</b> (the words are mixed in with a blend mode and take the master effects), or <b>Visuals only</b>. A screen can also show only some layers. While no clip is playing, a screen set to visuals behind the words shows the slide as it is, its own background included, so the Live monitor never shows words on black.</p>
       <p><b>Mapping</b>, in Settings &rsaquo; Visuals: <b>Part of the picture</b> gives a screen one part of the mix (left half, right third and so on), so an LED wall driven by two or three outputs shows one picture across them. <b>Corners</b> lets you drag each corner of the picture to where it should land, for a projector that cannot hit its screen or wall square-on; the projector follows as you drag, and the arrow keys nudge a selected corner. Everything on that screen, words included, is mapped the same way.</p>
       <p><b>Every screen gets the visuals</b>, phones and tablets used as screens included: the mix and the beat go through Vifug's server, and each screen keeps time by the server's clock, so the beat lands together everywhere. The <b>Live</b> monitor on the operator screen shows them too. Autopilot, Follow the music and MIDI keep running while any Vifug window on this computer is open, so closing the main window does not stop them.</p>
       <p><b>MIDI controllers</b>: open <b>MIDI controller</b> at the bottom of the tab and click <b>Set up</b>. Choose what a control should do (play a clip or a column, stop everything, Tap, Beat 1, a layer's or the master's level, an effect's amount), click <b>Learn</b>, then press the pad or move the knob or fader. Pads and keys fire; knobs and faders set levels. A control can be linked again to something else, and the list unlinks any of them. MIDI works in the desktop app, Chrome and Edge. The Visuals tab is in every kind of Vifug, "Presentations only" included, and the voice command "go to the Visuals tab" opens it. Visuals is also an app of its own, <a href="#addon-vlume">Vlume</a>.</p>
@@ -3294,6 +3294,14 @@
       <h2>What's new</h2>
       <p class="lead">Everything added in recent releases, newest first, with where to find it and how to use it.</p>
 
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.5: words you can read from the back</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>Lyrics and presentation slides keep exactly their lines (one line stays one line) and are drawn as big as the width allows.</li>
+        <li>A fixed font size can no longer leave full-screen words tiny.</li>
+        <li>With visuals behind the words but no clip playing, the Live monitor shows the slide as it is instead of black.</li>
+      </ul>
+      <p><a href="#td-font">Font size in the theme designer →</a></p>
+
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.2 and 1.59.3: in your language</h3>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
         <li>The lower-third buttons read correctly in French, Spanish, Portuguese, German and Swahili.</li>
@@ -3561,15 +3569,15 @@
       </ul>
       <p style="margin-top:10px">The background picture or video is always at the very back, behind everything in the pile.</p>
 
-      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">3. Font, size, weight and alignment</h3>
+      <h3 id="td-font" style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">3. Font, size, weight and alignment</h3>
       <figure style="margin:22px 0">
         <img width="2880" height="1800" src="img/td-font.png" alt="The Font section of the designer: a font picker, a font size slider with an Auto-fit tick box, weight and left, centre, right alignment" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12))">
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">Untick Auto-fit to set a fixed size with the slider.</figcaption>
       </figure>
 <ul style="margin:8px 0 0 20px;color:var(--dim);font-size:14.5px;line-height:1.7">
         <li><b>Font:</b> choose the typeface: one of the app's, one installed on your computer, or a font file of your own (see "Your own fonts" below).</li>
-        <li><b>Font size - Auto-fit (ticked):</b> the words are sized to fill the text box, so two lines come out large and six lines smaller. This is the right choice for most themes.</li>
-        <li><b>Font size - fixed (unticked):</b> drag the slider, or type a number in the box beside it. Every slide then uses that size, whatever its length. Use this when the size must match across slides, such as a lower third on a stream. If long slides overflow the box, make the box bigger or the size smaller.</li>
+        <li><b>Font size - Auto-fit (ticked):</b> the words are sized to fill the text box, so two lines come out large and six lines smaller. Lyrics and presentation slides keep the lines they were written with and grow until the longest line fills the width; only a line too long to read on one row wraps. A Bible verse wraps to fill the box. This is the right choice for most themes.</li>
+        <li><b>Font size - fixed (unticked):</b> drag the slider, or type a number in the box beside it. Every slide then uses that size, whatever its length. Use this when the size must match across slides, such as a lower third on a stream. If long slides overflow the box, make the box bigger or the size smaller. On a full screen a fixed size is never drawn smaller than a tenth of the screen's height (or the largest that fits, if that is less), so a small number cannot leave the words unreadable; a lower third uses the size exactly.</li>
         <li><b>Weight:</b> how heavy the letters are, from 300 (light) to 900 (black). 600 to 700 reads well from the back of a room.</li>
         <li><b>Left / Center / Right:</b> how the lines are aligned inside the box.</li>
       </ul>
@@ -3698,7 +3706,7 @@
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:34px 0 10px">If something looks wrong</h3>
       <ul style="margin:8px 0 0 20px;color:var(--dim);font-size:14.5px;line-height:1.7">
-        <li><b>The words are tiny.</b> Auto-fit is off and the size is small, or the text box is very small. Tick Auto-fit, or enlarge the box.</li>
+        <li><b>The words are tiny.</b> The text box is very small, or a lyric or slide line is very long: it stays on one row, so it is only as big as the width allows. Enlarge the box, or split the line in the song or slide.</li>
         <li><b>The words run out of the box.</b> A fixed size is too large for long slides. Lower it, tick Auto-fit, or show fewer lines per slide (Settings → Lyrics → Slides).</li>
         <li><b>The picture behind the words did not change.</b> Bible or Presentations may have a background of their own. Check the Background section under Settings → Bible or Presentations.</li>
         <li><b>A screen is not showing its theme.</b> Check its row under Theme for each screen, and give it a few seconds: screens pick up theme changes within about four seconds.</li>
