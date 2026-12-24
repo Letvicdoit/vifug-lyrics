@@ -4,7 +4,9 @@ import { MediaImg, MediaVideo } from "./media-el";
 import { SendToScreen } from "./send-to-screen";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Upload, Loader2, Trash2, Image as ImageIcon, Film, Frame, Repeat, Volume2, VolumeX } from "lucide-react";
-import { useSessionMedia, useMedia, useUploadMedia, useDeleteMedia, useUpdateMedia, type MediaItem, type MediaKind } from "../hooks/use-media";
+import { useSessionMedia, useMedia, useUploadMedia, useDeleteMedia, useUpdateMedia, type MediaItem, type MediaShelf } from "../hooks/use-media";
+import { newestFirst, shelfOf } from "../lib/media-shelf";
+import { indexImages, ocrTextOf, onMediaRead } from "../lib/media-text";
 import { UploadError } from "./upload-error";
 import { BandLimit, BandPresets, CapturePicker, plainColour, snapshotSource } from "./capture";
 import { MyCaptures } from "./my-captures";
@@ -27,16 +29,19 @@ import { OverlaySlider, TextPlacementGrid } from "./overlay-controls";
 
 /** Audio has no screen representation, so this mode only offers what a
  * background can actually be - see LiveBackground's type union. */
-const MEDIA_TABS: { key: MediaKind | "all"; label: string; accept: string }[] = [
-  // "All" first and default: images and videos are the same thing to an
-  // operator looking for the clip they added last, and splitting them meant
-  // hunting through two tabs to find out which one it was in.
-  { key: "all", label: "All", accept: "image/*,video/*" },
-  { key: "image", label: "Images", accept: "image/*" },
-  { key: "video", label: "Videos", accept: "video/*" },
+/*
+ * Flyers (welcome, offering, event posters: anything shown on its own) and
+ * Backgrounds (what goes behind the words) are kept apart, so opening the tab
+ * does not mean scrolling past every background to find the flyer. Newest
+ * first in each.
+ */
+const MEDIA_TABS: { key: MediaShelf | "all"; label: string; accept: string; add: string; empty: string }[] = [
+  { key: "flyer", label: "Flyers", accept: "image/*,video/*", add: "Add flyer", empty: "No flyers yet" },
+  { key: "background", label: "Backgrounds", accept: "image/*,video/*", add: "Add background", empty: "No backgrounds yet" },
+  { key: "all", label: "All", accept: "image/*,video/*", add: "Add media", empty: "Nothing here yet" },
 ];
 
-type Tab = MediaKind | "all" | "capture";
+type Tab = MediaShelf | "all" | "capture";
 
 /**
  * Media tab: images, videos and live capture all preview -> live through the
@@ -83,7 +88,19 @@ export function MediaPanel({
   const upload = useUploadMedia();
   const del = useDeleteMedia();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [tab, setTab] = useState<Tab>("all");
+  const [tab, setTab] = useState<Tab>("flyer");
+  // Words are read off pictures in the background; each one read may move it to Flyers.
+  const [readSeq, setReadSeq] = useState(0);
+  useEffect(() => onMediaRead(() => setReadSeq((n) => n + 1)), []);
+  const imageIds = (media.data ?? []).filter((m) => m.type === "image").map((m) => m.id).join(",");
+  useEffect(() => {
+    if (!imageIds) return;
+    const t = setTimeout(() => {
+      void indexImages((media.data ?? []).filter((m) => m.type === "image").map((m) => ({ id: m.id, url: m.url })));
+    }, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [imageIds]);
   /** Which item the properties panel is describing. Separate from what is
    *  cued in Preview: an operator adjusts the next clip while the current one
    *  is still on the screen. */
@@ -102,7 +119,7 @@ export function MediaPanel({
   useEffect(() => {
     if (!cue?.mediaId) return;
     const item = (media.data ?? []).find((m) => m.id === cue.mediaId);
-    if (item) setTab(item.type === "video" ? "video" : "image");
+    if (item) setTab(shelfOf(item, ocrTextOf(item.id)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cue?.nonce]);
 
@@ -140,12 +157,15 @@ export function MediaPanel({
     () =>
       tab === "capture"
         ? []
-        : (media.data ?? []).filter((m) =>
-            // Audio has no picture to put on a screen, so it never belongs in
-            // this grid whichever filter is on.
-            tab === "all" ? m.type === "image" || m.type === "video" : m.type === tab,
+        : newestFirst(
+            (media.data ?? []).filter((m) =>
+              // Audio has no picture to put on a screen, so it never belongs in
+              // this grid whichever filter is on.
+              (m.type === "image" || m.type === "video") && (tab === "all" || shelfOf(m, ocrTextOf(m.id)) === tab),
+            ),
           ),
-    [media.data, tab],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [media.data, tab, readSeq],
   );
 
   useEffect(() => {
@@ -232,7 +252,7 @@ export function MediaPanel({
               className="ml-auto flex items-center gap-1.5 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2.5 py-1.5 text-xs hover:bg-[var(--v-surface)] disabled:opacity-50"
             >
               {upload.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-              {activeMedia.key === "all" ? "Add media" : `Add ${activeMedia.label.toLowerCase()}`}
+              {activeMedia.add}
             </button>
             <input
               ref={fileRef}
@@ -242,7 +262,8 @@ export function MediaPanel({
               className="hidden"
               onChange={(e) => {
                 upload.reset();
-                for (const f of Array.from(e.target.files ?? [])) upload.mutate(f);
+                const shelf = activeMedia.key === "all" ? undefined : activeMedia.key;
+                for (const f of Array.from(e.target.files ?? [])) upload.mutate({ file: f, shelf });
                 e.target.value = "";
               }}
             />
@@ -817,7 +838,7 @@ export function MediaPanel({
             {!media.isLoading && !items.length && activeMedia && (
               <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
                 <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--v-surface-2)]">
-                  {tab === "image" ? (
+                  {tab !== "background" ? (
                     <ImageIcon className="h-8 w-8 text-[var(--v-text-faint)]" />
                   ) : (
                     <Film className="h-8 w-8 text-[var(--v-text-faint)]" />
@@ -825,11 +846,14 @@ export function MediaPanel({
                 </div>
                 <div>
                   <p className="font-display text-lg font-semibold">
-                    {activeMedia.key === "all" ? "Nothing here yet" : `No ${activeMedia.label.toLowerCase()} yet`}
+                    {activeMedia.empty}
                   </p>
                   <p className="text-sm text-[var(--v-text-faint)]">
-                    {activeMedia.key === "all" ? "Add media" : `Add ${activeMedia.label.toLowerCase()}`}, then click one to
-                    preview it before sending it live.
+                    {activeMedia.key === "flyer"
+                      ? "Welcome, offering, event posters: pictures with words on them land here by themselves. Click one to preview it, double-click to put it on the screen."
+                      : activeMedia.key === "background"
+                        ? "Plain pictures and moving clips to go behind lyrics and scripture land here."
+                        : "Add media, then click one to preview it before sending it live."}
                   </p>
                 </div>
               </div>
@@ -997,6 +1021,8 @@ function MediaInspector({
           <MediaImg src={item.url} alt="" className="h-full w-full object-cover" />
         )}
       </div>
+
+      <ShelfSwitch item={item} onChange={(role) => update.mutate({ id: item.id, role })} />
 
       <div className="min-w-0">
         <p className="truncate text-sm font-medium" title={item.name ?? undefined}>
@@ -1237,5 +1263,27 @@ function LookSource({ own, designed, onTheme }: { own: boolean; designed: boolea
         ? "Using the design from the theme on screen. Change anything below to give this capture its own look."
         : "The theme on screen has no design for this yet (Settings, Themes). Change anything below to set this capture's own look."}
     </p>
+  );
+}
+
+/** Flyer or background: two small buttons, so a picture put in the wrong place moves with one click. */
+function ShelfSwitch({ item, onChange }: { item: MediaItem; onChange: (role: MediaShelf) => void }) {
+  const shelf = shelfOf(item, ocrTextOf(item.id));
+  return (
+    <div className="flex rounded-md border border-[var(--v-border)] p-0.5 text-xs" role="group" aria-label="Kept under">
+      {(["flyer", "background"] as const).map((k) => (
+        <button
+          key={k}
+          type="button"
+          aria-pressed={shelf === k}
+          onClick={() => shelf !== k && onChange(k)}
+          className={`flex-1 rounded px-2 py-1 transition-colors ${
+            shelf === k ? "bg-[var(--v-surface-3)] text-[var(--v-accent)]" : "text-[var(--v-text-faint)] hover:text-[var(--v-text)]"
+          }`}
+        >
+          {k === "flyer" ? "Flyer" : "Background"}
+        </button>
+      ))}
+    </div>
   );
 }
