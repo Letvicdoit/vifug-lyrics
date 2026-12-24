@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- IMPROVED: **auto-follow keeps up with songs.** It lines the words heard up with the song word by word, so the next slide goes up as the last two or three words of a slide are sung, not after. The first two words of a coming slide are enough to move on, and four words in a row from anywhere in the song jump there: verse to chorus, back to verse one, a repeated chorus to its next appearance. A slide that sings the same words twice waits for the second time, and the screen is not pulled back to the slide it just left. Words are checked twice as often while someone sings.
+
 - FIXED: **VLyrics styles on the screen and in Preview.** Choosing a style in Settings → VLyrics or in the VLyrics app now switches VLyrics on (before, the screens went on showing plain lines until the separate switch was ticked). A song with a theme of its own still plays in the style, keeping its background and colours. Preview shows the slide in the style, with the same piece and motion as Live. The motion of VLyrics and of lyric animation no longer stops on computers with Windows animation effects (reduced motion) turned off.
 
 - IMPROVED: **voice commands are quicker and more forgiving.** "Media tab", "presentation page" or a tab name said on its own switches at once, and a slightly misheard name (midia, medium, lyric) still counts. "Display welcome to church", "project …" or "put … on the screen" puts the match straight on the screen: a picture by its name or the words on it, or a slide of the open presentation by its words or the words on its picture (imported decks are pictures, now read too). Picture matching ignores small words like "to" and allows OCR slips.

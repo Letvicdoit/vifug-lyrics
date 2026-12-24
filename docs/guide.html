@@ -2950,6 +2950,15 @@
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">The set-up is real. This recording had no speech key or internet, so it shows the status 'No speech key set' and does not show the lyrics following.</figcaption>
       </figure>
 
+      <h3 id="follow-songs" style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">How it keeps up with a song</h3>
+      <p>
+        Vifug reads the song while it listens, word by word, so it knows not just which slide is being sung but how far into it the singer is.
+        As the last two or three words of a slide are sung, the next slide goes up, so it is already there when the singer reaches it.
+        If it missed that, the first two words of the next slide are enough to move on.
+        When the singer leaves the order, four words in a row from anywhere in the song take the screen there: straight to the chorus after a verse, back to verse one, or the bridge. A chorus that comes back after every verse goes to its next appearance.
+        A slide that sings the same words twice waits for the second time before it moves on, and the screen is never pulled back to the slide it just left while the singer finishes it.
+      </p>
+
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Choosing an engine</h3>
       <p>There are two recognisers, and the switch is at the top of the panel.</p>
       <ul>
@@ -3296,11 +3305,12 @@
       <h2>What's new</h2>
       <p class="lead">Everything added in recent releases, newest first, with where to find it and how to use it.</p>
 
-      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.6: reference spacing, VLyrics in Preview, quicker voice commands</h3>
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.6: quicker song follow, VLyrics in Preview, voice commands, reference spacing</h3>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
         <li><b>Gap</b> on the Bible tab moves the verse closer to the reference or further from it, one click at a time, live on every screen.</li>
         <li>The same setting is a slider in Settings &rsaquo; Bible &rsaquo; Reference &amp; verse.</li>
         <li>VLyrics: choosing a style switches VLyrics on, a song with a theme of its own still plays in the style, and Preview shows the style and motion the screens show. The motion now plays on computers with Windows animation effects turned off.</li>
+        <li>Auto-follow keeps up with songs better: the next slide goes up as the last words of a slide are sung, two words of a new slide are enough, and four words from anywhere in the song jump there, verse to chorus and back. See <a href="#follow-songs">How it keeps up with a song</a>.</li>
         <li>Voice commands: "media tab" or just "media" switches at once, even slightly misheard; "display welcome to church" puts a picture, or a slide of the open presentation, straight on the screen.</li>
       </ul>
       <p><a href="#bible-gap">Space between the reference and the verse →</a></p>
