@@ -3,7 +3,7 @@ import { CaptureStage } from "./capture-stage";
 import { VisualsStage } from "./visuals-stage";
 import { useSettings } from "../hooks/use-settings";
 import { useVisualsDeck } from "../lib/visuals-bus";
-import { outputFor } from "../lib/visuals";
+import { hasVisuals, outputFor } from "../lib/visuals";
 import type { LiveState } from "../lib/live-bus";
 
 /**
@@ -31,7 +31,13 @@ export function ScreenPicture({
   const settings = useSettings().data;
   const deck = useVisualsDeck(settings?.visuals);
   const vout = outputFor(deck, screenId);
-  const vmode = deck ? vout.mode : "words";
+  /*
+   * With nothing playing on the visuals, the screen shows the slide as it is,
+   * background and all. Otherwise "visuals behind the words" took the slide's
+   * own background away for visuals that were not there: words on black, and
+   * a picture sent live showed nothing at all.
+   */
+  const vmode = deck && hasVisuals(deck, vout) ? vout.mode : "words";
   const wordsState = useMemo(
     () => (vmode === "both" || vmode === "layer" ? { ...state, theme: { ...state.theme, wordsOnly: true } } : state),
     [state, vmode],
