@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAnnounceOutput } from "../lib/output-presence";
 import { LiveOutput } from "../components/live-output";
 import { useFullscreen } from "../hooks/use-fullscreen";
 import { getDesktopAPI } from "../lib/desktop";
@@ -60,5 +61,6 @@ export default function ProjectorPage() {
   // be heard when a capture carries audio.
   /* Only the main screen is audible: two screens both playing a capture's
      audio in the same building is feedback, not stereo. */
+  useAnnounceOutput(screenId === MAIN_SCREEN);
   return <LiveOutput playAudio={screenId === MAIN_SCREEN} screenId={screenId} />;
 }
