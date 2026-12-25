@@ -6,6 +6,7 @@ import { applyLutToImageData, cacheLut, getCachedLut, parseCubeFile, type Lut3D 
 import { fetchCubeText } from "../hooks/use-luts";
 import type { LiveCapture, CaptureLayout } from "../lib/live-bus";
 import { useRoutedAudio } from "../hooks/use-audio-output";
+import { useMeterElement, useMeterOwnWindow, useMeterStream } from "../hooks/use-media-meter";
 import { useDialog } from "../hooks/use-dialog";
 import { useThemeLooks } from "../hooks/use-theme-looks";
 import { SendToMultiview } from "./send-to-multiview";
@@ -230,25 +231,41 @@ export const SAMPLE_SOURCE = "sample:";
 
 export function CaptureView(props: Parameters<typeof StreamView>[0]) {
   if (props.sourceId.startsWith(SAMPLE_SOURCE)) return <SamplePicture />;
-  if (isWebSource(props.sourceId)) return <WebView sourceId={props.sourceId} />;
+  if (isWebSource(props.sourceId)) return <WebView sourceId={props.sourceId} volume={props.volume} audible={props.audible} />;
   if (isMediaSource(props.sourceId)) return <MediaFileView {...props} />;
   return <StreamView {...props} />;
 }
 
 /** A picture or video from the media library, filling its box like a camera would. */
-function MediaFileView({ sourceId, fit = "contain", muted = true, audioSource = "none", colorFilter }: Parameters<typeof StreamView>[0]) {
+function MediaFileView({ sourceId, fit = "contain", muted = true, audioSource = "none", colorFilter, volume }: Parameters<typeof StreamView>[0]) {
   const { url, kind } = parseMediaSource(sourceId);
   const src = useMediaUrl(url);
   const ref = useRef<HTMLVideoElement>(null);
+  const [el, setEl] = useState<HTMLVideoElement | null>(null);
   // Its sound plays only when the capture's sound is set to come from it.
   const silent = muted || audioSource !== "capture";
   useRoutedAudio(ref, src, silent);
+  useMeterElement(el, !silent);
+  useEffect(() => {
+    if (el && volume !== undefined) el.volume = Math.min(1, Math.max(0, volume / 100));
+  }, [el, volume]);
   const style: React.CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: fit, filter: colorFilterCss(colorFilter) || undefined };
   if (!src) return null;
   return kind === "image" ? (
     <img src={src} alt="" style={style} draggable={false} />
   ) : (
-    <video ref={ref} src={src} style={style} autoPlay loop playsInline muted={silent} />
+    <video
+      ref={(v) => {
+        ref.current = v;
+        if (v !== el) setEl(v);
+      }}
+      src={src}
+      style={style}
+      autoPlay
+      loop
+      playsInline
+      muted={silent}
+    />
   );
 }
 
@@ -266,14 +283,45 @@ function SamplePicture() {
 }
 
 /** A web page or YouTube/Vimeo service, filling its box. */
-function WebView({ sourceId }: { sourceId: string }) {
+function WebView({ sourceId, volume, audible = false }: { sourceId: string; volume?: number; audible?: boolean }) {
   const { url, muted } = parseWebSource(sourceId);
   const e = embedFor(url, muted);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const kind = "error" in e ? null : e.kind;
+  // The Audio Mixer's Media volume and mute, told to the player. A link added
+  // to start muted stays muted: only the level of a heard one follows the mixer.
+  const tellVolume = useCallback(() => {
+    const w = frameRef.current?.contentWindow;
+    if (!w || volume === undefined || muted) return;
+    if (kind === "youtube") {
+      w.postMessage(JSON.stringify({ event: "command", func: "setVolume", args: [volume] }), "*");
+      w.postMessage(JSON.stringify({ event: "command", func: volume === 0 ? "mute" : "unMute", args: [] }), "*");
+    } else if (kind === "vimeo") {
+      w.postMessage(JSON.stringify({ method: "setVolume", value: volume / 100 }), "*");
+    }
+  }, [kind, volume, muted]);
+  useEffect(() => {
+    tellVolume();
+    // A player only listens once it has loaded its own script: say it again shortly after.
+    const t = [setTimeout(tellVolume, 1500), setTimeout(tellVolume, 4000)];
+    return () => t.forEach(clearTimeout);
+  }, [tellVolume]);
+  // Any other page has no volume to set: in the desktop app the output window
+  // mutes its own sound instead while the mixer's Media is down to nothing.
+  useEffect(() => {
+    const api = getDesktopAPI();
+    if (!audible || !api?.setOwnAudioMuted) return;
+    void api.setOwnAudioMuted(volume === 0);
+    return () => void api.setOwnAudioMuted?.(false);
+  }, [audible, volume]);
+  useMeterOwnWindow(audible && !muted);
   if ("error" in e) {
     return <div className="grid h-full w-full place-items-center bg-black p-6 text-center text-sm text-white/70">{e.error}</div>;
   }
   return (
     <iframe
+      ref={frameRef}
+      onLoad={tellVolume}
       key={e.src}
       src={e.src}
       title="Web page"
@@ -294,6 +342,7 @@ function StreamView({
   audioSource = "none",
   micDeviceId,
   fit = "contain",
+  volume,
 }: {
   sourceId: string;
   /** How the picture fills its box. */
@@ -307,8 +356,13 @@ function StreamView({
   audioSource?: CaptureAudioSource;
   /** Which mic, when audioSource is "mic". null = system default. */
   micDeviceId?: string | null;
+  /** The Audio Mixer's Media level, 0-100. */
+  volume?: number;
+  /** This is the copy that is heard (the output window), so it is the one the mixer meters. */
+  audible?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [liveStream, setLiveStream] = useState<MediaStream | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Re-rendered once the video element exists so the chroma-key canvas (which
   // needs the actual DOM node, not just a ref) can mount against it.
@@ -338,6 +392,7 @@ function StreamView({
           return;
         }
         stream = s;
+        setLiveStream(s);
         if (videoRef.current) videoRef.current.srcObject = s;
       })
       .catch((e: unknown) => {
@@ -346,10 +401,15 @@ function StreamView({
 
     return () => {
       cancelled = true;
+      setLiveStream(null);
       closeCastStream(stream);
       stream?.getTracks().forEach((t) => t.stop());
     };
   }, [sourceId, audioSource, micDeviceId]);
+  useMeterStream(liveStream, !muted);
+  useEffect(() => {
+    if (videoEl && volume !== undefined) videoEl.volume = Math.min(1, Math.max(0, volume / 100));
+  }, [videoEl, volume]);
 
   if (error) {
     return (

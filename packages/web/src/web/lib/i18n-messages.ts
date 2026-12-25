@@ -4,6 +4,20 @@
  * A string missing here shows in English. `{name}` places are kept as they are.
  */
 const ROWS: Record<string, [fr: string, es: string, pt: string, de: string, sw: string]> = {
+  "{volume}% - playing": [
+    "{volume}% - en lecture",
+    "{volume}% - reproduciendo",
+    "{volume}% - tocando",
+    "{volume}% - läuft",
+    "{volume}% - inacheza",
+  ],
+  "Nothing with sound is playing.": [
+    "Rien de sonore ne joue.",
+    "No se reproduce nada con sonido.",
+    "Nada com som está tocando.",
+    "Nichts mit Ton läuft gerade.",
+    "Hakuna chenye sauti kinachocheza.",
+  ],
   "Stream": ["Diffuser", "Transmitir", "Transmitir", "Streamen", "Tangaza mubashara"],
   "New category": [
     "Nouvelle catégorie",

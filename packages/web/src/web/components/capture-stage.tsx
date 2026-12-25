@@ -298,6 +298,9 @@ function CaptureStageBody({
     audioSource,
     micDeviceId,
     muted: !playAudio || outputMuted || audioSource === "none",
+    // The mixer's Media fader and mute (themeToLive folds the mute in as 0).
+    volume: state.theme?.mediaVolume ?? 100,
+    audible: !!playAudio && !outputMuted,
   };
 
   if (layout === "full") {
