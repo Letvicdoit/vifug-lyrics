@@ -118,6 +118,7 @@ import { STAGE_PARTS, stageShows } from "../lib/stage-display";
 import { teleportToObs } from "../lib/obs";
 import { sendToVmix } from "../lib/vmix";
 import { useDialog } from "../hooks/use-dialog";
+import { SettingsHints } from "./settings-hints";
 
 /**
  * Full app settings - side-nav layout. All display configuration lives here:
@@ -163,6 +164,13 @@ const SECTIONS: { id: SectionId; label: string; icon: typeof Music4; hint: strin
   { id: "general", label: "General", icon: Settings2, hint: "Projector & live behavior" },
   { id: "about", label: "About", icon: Info, hint: "What Vifug is & who made it" },
 ];
+
+/** The guide chapter behind each section, for "More in the guide". */
+const SECTION_GUIDE: Record<SectionId, string> = {
+  lyrics: "look", vlyrics: "addon-vlyrics", vtheme: "designer", visuals: "visuals", bible: "bible",
+  presentations: "media", streaming: "streaming", timer: "overlays", ai: "autofollow",
+  shortcuts: "shortcuts", layout: "layout", addons: "addons", general: "projection", about: "support",
+};
 
 /** Heading shown above each section's panels. */
 const SECTION_TITLES: Record<SectionId, string> = {
@@ -283,6 +291,10 @@ export function SettingsPage({
   onStageNotes?: (v: string) => void;
 }) {
   const [section, setSection] = useState<SectionId>(initialSection ?? "lyrics");
+  const [bodyEl, setBodyEl] = useState<HTMLDivElement | null>(null);
+  const [showHelp, setShowHelp] = useState(() => {
+    try { return localStorage.getItem("vifug.settingsHelp") === "1"; } catch { return false; }
+  });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -345,12 +357,19 @@ export function SettingsPage({
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center justify-between border-b border-[var(--v-border)] px-6 py-3.5">
             <h2 className="font-display text-lg font-semibold">{tr(SECTION_TITLES[section])}</h2>
+            <span className="flex-1" />
+            {/* Explanations come up on hover over an option's name; this puts them all back on the page. */}
+            <label className="mr-3 flex items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
+              {tr("Show help text")}
+              <Toggle checked={showHelp} onChange={(v) => { setShowHelp(v); try { localStorage.setItem("vifug.settingsHelp", v ? "1" : "0"); } catch { /* private mode */ } }} />
+            </label>
             <button onClick={onClose} aria-label={tr("Close settings")} className="rounded-md p-1 text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-text)]">
               <X className="h-5 w-5" />
             </button>
           </div>
 
-          <div className="settings-body v-scroll min-h-0 flex-1 overflow-y-auto p-6">
+          <div ref={setBodyEl} className={`settings-body v-scroll min-h-0 flex-1 overflow-y-auto p-6${showHelp ? " show-help" : ""}`}>
+            <SettingsHints root={showHelp ? null : bodyEl} guideHref={`https://www.vifug.com/guide#${SECTION_GUIDE[section]}`} />
             {section === "lyrics" && (
               <LyricsSection
                 settings={settings}

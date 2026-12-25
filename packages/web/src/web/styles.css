@@ -321,3 +321,13 @@ body {
   .settings-body > div > :not(.settings-group), .settings-body > div > .settings-group.wide { column-span: all; }
   .settings-body > div:not(:has(> .settings-group ~ .settings-group)) { column-count: 1; }
 }
+
+/* Settings: an option's explanation is shown on hover over its name (see
+   settings-hints.tsx), unless "Show help text" is on. */
+.settings-body:not(.show-help) .v-hint { display: none !important; }
+.settings-body:not(.show-help) .v-hint-title {
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, var(--v-text-faint) 75%, transparent);
+  text-underline-offset: 3px;
+  cursor: help;
+}
