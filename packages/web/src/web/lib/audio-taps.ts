@@ -121,27 +121,50 @@ export function peakLevel(analyser: AnalyserNode, buf: Uint8Array<ArrayBuffer>):
  * captureStream hands over a copy of what the element is playing and leaves
  * its own output alone, so the worst this can do is read zeros.
  */
-const taps = new WeakMap<HTMLVideoElement, AnalyserNode | null>();
+type Tap = { stream: MediaStream; trackId: string | null; ctx: AudioContext | null; analyser: AnalyserNode | null };
+const taps = new WeakMap<HTMLVideoElement, Tap>();
 
+/**
+ * The analyser for what the element is playing now, or null while it has no
+ * sound yet. Safe to call every tick: it only builds a new analyser when the
+ * element's sound track changed.
+ *
+ * It used to be built once and kept, which went wrong twice over: asked
+ * before the video had loaded, there was no sound track yet, so "no sound"
+ * was remembered for good and the meter never moved; and when the element
+ * moved on to another clip, it kept listening to the old one's track.
+ */
 export function levelTap(el: HTMLVideoElement): AnalyserNode | null {
-  const existing = taps.get(el);
-  if (existing !== undefined) return existing;
-  let analyser: AnalyserNode | null = null;
-  try {
-    const capture = (el as HTMLVideoElement & { captureStream?: () => MediaStream }).captureStream;
-    const stream = capture ? capture.call(el) : null;
-    if (stream && stream.getAudioTracks().length) {
-      const ctx = new AudioContext();
-      void ctx.resume().catch(() => {});
-      analyser = ctx.createAnalyser();
-      analyser.fftSize = 512;
-      // Deliberately NOT connected to ctx.destination: this is a copy to
-      // look at, and sending it on would play the clip a second time.
-      ctx.createMediaStreamSource(stream).connect(analyser);
+  let tap = taps.get(el);
+  if (!tap) {
+    try {
+      const capture = (el as HTMLVideoElement & { captureStream?: () => MediaStream }).captureStream;
+      if (!capture) return null;
+      tap = { stream: capture.call(el), trackId: null, ctx: null, analyser: null };
+      taps.set(el, tap);
+    } catch {
+      return null;
     }
-  } catch {
-    analyser = null;
   }
-  taps.set(el, analyser);
-  return analyser;
+  const track = tap.stream.getAudioTracks().find((t) => t.readyState === "live");
+  if (!track) return null;
+  if (tap.trackId === track.id) return tap.analyser;
+  void tap.ctx?.close().catch(() => {});
+  tap.trackId = track.id;
+  tap.ctx = null;
+  tap.analyser = null;
+  try {
+    const ctx = new AudioContext();
+    void ctx.resume().catch(() => {});
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    // Deliberately NOT connected to ctx.destination: this is a copy to
+    // look at, and sending it on would play the clip a second time.
+    ctx.createMediaStreamSource(new MediaStream([track])).connect(analyser);
+    tap.ctx = ctx;
+    tap.analyser = analyser;
+  } catch {
+    /* no meter is better than no sound */
+  }
+  return tap.analyser;
 }
