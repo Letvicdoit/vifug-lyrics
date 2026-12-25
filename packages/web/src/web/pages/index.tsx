@@ -1,4 +1,5 @@
 import { SpeakerPicker } from "../components/speaker-picker";
+import { useOutputOpenElsewhere } from "../lib/output-presence";
 import { micCleanupKey } from "../lib/mic-input";
 import type { AudioOutputDevice } from "../lib/audio-output";
 import { isTabletShell } from "../lib/tablet-shell";
@@ -423,6 +424,8 @@ export default function OperatorPage() {
   const settingsQ = useSettings();
   const updateSettings = useUpdateSettings();
   const settings = settingsQ.data;
+  // An output window opened some other way (a bookmark, left over from before a reload) has the sound too.
+  const outputElsewhere = useOutputOpenElsewhere();
   const projector = useProjector(
     desktop,
     settings?.output.displayId,
@@ -976,7 +979,30 @@ export default function OperatorPage() {
     [captureAsk, mainLooks],
   );
 
+  /*
+   * A picture or video from Media replaces the camera or link on air.
+   *
+   * A capture sits on top of the slide, so a picture sent while a YouTube link
+   * filled the screen went out to nobody, and the link's sound played on.
+   * Taking the capture off makes the picture show and the sound stop; it stays
+   * in the Capture tab, and double-clicking it there puts it, and its sound,
+   * straight back.
+   */
+  const parkedCaptureRef = useRef<LiveCapture>(null);
+  const parkCapture = useCallback((): boolean => {
+    const c = liveBus().snapshot().capture;
+    if (!c) return false;
+    parkedCaptureRef.current = c;
+    liveBus().setCapture(null);
+    return true;
+  }, []);
+
   const sendLive = useCallback(() => {
+    if (!pendingCapture && stage.previewSlide?.kind === "media") {
+      parkCapture();
+      stage.sendLive();
+      return;
+    }
     if (pendingCapture) {
       liveBus().setCapture(pendingCapture);
       setPendingCapture(null);
@@ -987,7 +1013,7 @@ export default function OperatorPage() {
     // stage.sendLive() falls back to slide 0 of an empty deck, which publishes
     // a live state for a slide that does not exist.
     if (stage.previewSlide) askBeforeCapture(() => stage.sendLive());
-  }, [pendingCapture, stage, askBeforeCapture]);
+  }, [pendingCapture, stage, askBeforeCapture, parkCapture]);
 
   // The remote's command listener is registered once, so it reads the current
   // handler through a ref rather than capturing a stale closure.
@@ -1484,7 +1510,7 @@ export default function OperatorPage() {
    * changes, so taking it off puts back exactly what was there; a button the
    * operator presses meanwhile takes over and the flyer is forgotten.
    */
-  const flyerRef = useRef<{ id: string; run: string[]; shownAt: number; lastMention: number; live: string } | null>(null);
+  const flyerRef = useRef<{ id: string; run: string[]; shownAt: number; lastMention: number; live: string; capture?: boolean } | null>(null);
   const liveKey = `${stage.status}:${stage.liveIndex}:${stage.status === "live" ? stage.slides[stage.liveIndex]?.slideId ?? "" : ""}`;
   useEffect(() => {
     const f = flyerRef.current;
@@ -1496,6 +1522,8 @@ export default function OperatorPage() {
       if (!f || !timeToReturn(Date.now(), f.shownAt, f.lastMention)) return;
       flyerRef.current = null;
       stage.republish();
+      // The camera or link the flyer took off comes back with it.
+      if (f.capture && parkedCaptureRef.current && !liveBus().snapshot().capture) liveBus().setCapture(parkedCaptureRef.current);
     }, 1000);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1513,6 +1541,7 @@ export default function OperatorPage() {
     // What the operator put up by hand stays: the same picture already live is not news.
     if (stage.status === "live" && stage.slides[stage.liveIndex]?.slideId === hit.t.id) return null;
     const m = hit.t;
+    const tookCapture = f?.capture || parkCapture();
     stage.showOver({
       kind: "media",
       sourceLines: [],
@@ -1531,7 +1560,7 @@ export default function OperatorPage() {
         colorFilter: m.colorFilter,
       },
     });
-    flyerRef.current = { id: m.id, run: hit.run, shownAt: now, lastMention: now, live: liveKey };
+    flyerRef.current = { id: m.id, run: hit.run, shownAt: now, lastMention: now, live: liveKey, capture: tookCapture };
     return `${fileWords(m.name ?? m.uri)} on screen`;
   };
 
@@ -1757,7 +1786,10 @@ export default function OperatorPage() {
         <MediaPanel
           onSlidesChange={setMediaSlides}
           onPreview={(i) => stage.preview(i)}
-          onSendLive={(i) => stage.goLive(i)}
+          onSendLive={(i) => {
+            parkCapture();
+            stage.goLive(i);
+          }}
           previewId={stage.previewSlide?.slideId ?? null}
           liveId={stage.status === "live" && stage.liveIndex >= 0 ? stage.slides[stage.liveIndex]?.slideId ?? null : null}
           pendingCapture={pendingCapture}
@@ -1928,7 +1960,7 @@ export default function OperatorPage() {
             state={liveState}
             screenId={MAIN_SCREEN}
             scale
-            playAudio={!projector.open && !fullScreenOutput}
+            playAudio={!projector.open && !outputElsewhere && !fullScreenOutput}
           />
           {/* The timer as the projector draws it. Without this the
               operator ticks "Main screen" and nothing here changes,
@@ -2605,7 +2637,7 @@ export default function OperatorPage() {
         <LiveOutput
           // The desktop projector window is already the audible surface; two
           // of them playing the same capture is an echo in the room.
-          playAudio={!projector.open}
+          playAudio={!projector.open && !outputElsewhere}
           onExit={exitFullScreenOutput}
           exitLabel="Back to controls"
         />

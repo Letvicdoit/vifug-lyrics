@@ -287,21 +287,25 @@ function SamplePicture() {
 /** A web page or YouTube/Vimeo service, filling its box. */
 function WebView({ sourceId, volume, audible = false }: { sourceId: string; volume?: number; audible?: boolean }) {
   const { url, muted } = parseWebSource(sourceId);
-  const e = embedFor(url, muted);
+  // Only the copy that is heard (the output window) starts with sound. The
+  // operator's Preview, Live column and thumbnails show the same link, and
+  // each one playing its own sound a moment apart from the others was heard
+  // as a thin, echoing mix, and kept on sounding after a picture replaced it.
+  const e = embedFor(url, muted || !audible);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const kind = "error" in e ? null : e.kind;
   // The Audio Mixer's Media volume and mute, told to the player. A link added
   // to start muted stays muted: only the level of a heard one follows the mixer.
   const tellVolume = useCallback(() => {
     const w = frameRef.current?.contentWindow;
-    if (!w || volume === undefined || muted) return;
+    if (!w || volume === undefined || muted || !audible) return;
     if (kind === "youtube") {
       w.postMessage(JSON.stringify({ event: "command", func: "setVolume", args: [volume] }), "*");
       w.postMessage(JSON.stringify({ event: "command", func: volume === 0 ? "mute" : "unMute", args: [] }), "*");
     } else if (kind === "vimeo") {
       w.postMessage(JSON.stringify({ method: "setVolume", value: volume / 100 }), "*");
     }
-  }, [kind, volume, muted]);
+  }, [kind, volume, muted, audible]);
   useEffect(() => {
     tellVolume();
     // A player only listens once it has loaded its own script: say it again shortly after.

@@ -1970,6 +1970,14 @@
         A window that has been closed since you added it says <b>Not found</b>: open it again,
         then add it again.
       </p>
+      <p id="capture-switch">
+        <b>Switching between a capture and a picture.</b> With a camera or a YouTube link on the
+        screen, double-click a picture or video in the Media tab (or cue it and press GO LIVE): the
+        picture takes over the screen and the link's sound stops. To go back, open the Capture tab
+        and double-click the link; it comes back on the screen with its sound. A flyer that comes
+        up because someone mentioned it does the same, and puts the link back by itself when it
+        goes.
+      </p>
       <figure style="margin:22px 0">
         <img width="2880" height="1800" src="img/app-capture-tab.png" alt="The Capture section of the Media tab: a grid of saved captures, one marked Preview and one marked Live, with an Add capture tile and the settings panel on the right" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12))">
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">My captures: one camera in Preview (green), the pulpit camera on air (red), and the settings for the one on air on the right.</figcaption>
@@ -2352,7 +2360,7 @@
 
       <div class="callout">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-        <p>Only one screen makes the noise. The projector, a full-screen output and the operator's own live thumbnail all draw the same video, so Vifug gives the sound to whichever is the real output and keeps the rest silent - otherwise the same clip plays two or three times a few frames apart, which in a room is an echo.</p>
+        <p>Only one screen makes the noise. The projector, a full-screen output and the operator's own live thumbnail all draw the same video, so Vifug gives the sound to whichever is the real output and keeps the rest silent - otherwise the same clip plays two or three times a few frames apart, which in a room is an echo. The same goes for YouTube and other links: only the output window plays their sound, and the copies in the operator window stay silent. An output window opened some other way, from a bookmark or left open from before, counts too.</p>
       </div>
 
       <div class="callout tip">
@@ -3330,6 +3338,7 @@
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.7: RNNoise for the microphone, a mixer that moves for every source, media categories, calmer Settings</h3>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>Switch between a YouTube link and a picture without fuss: double-click the picture in Media and it shows, with the link's sound stopped; double-click the link in the Capture tab and it is back with its sound. A YouTube link no longer plays from several windows at once, which made it sound thin and echoey. See <a href="#capture-switch">My captures</a>.</li>
         <li>Microphone: <b>Noise reduction</b> now uses RNNoise, and <b>Echo cancellation</b> has its own switch. Both stay off until you turn them on. <b>Listen</b> plays the mic to your headset so you hear what the app hears.</li>
         <li>Settings show each option's name only; hold the pointer on it to read what it does (<b>Show help text</b> at the top brings all the explanations back).</li>
         <li>The mixer's Media strip now moves for camera and capture-card sound and for YouTube and Vimeo links too, its slider and mute reach them, and you can pick the speakers or headset right there. See <a href="#mixer-media">The Audio Mixer</a>.</li>
