@@ -4,6 +4,20 @@
  * A string missing here shows in English. `{name}` places are kept as they are.
  */
 const ROWS: Record<string, [fr: string, es: string, pt: string, de: string, sw: string]> = {
+  "Show help text": [
+    "Afficher l'aide",
+    "Mostrar ayuda",
+    "Mostrar ajuda",
+    "Hilfetext zeigen",
+    "Onyesha maelezo",
+  ],
+  "More in the guide": [
+    "Plus dans le guide",
+    "Más en la guía",
+    "Mais no guia",
+    "Mehr im Handbuch",
+    "Zaidi kwenye mwongozo",
+  ],
   "{volume}% - playing": [
     "{volume}% - en lecture",
     "{volume}% - reproduciendo",
