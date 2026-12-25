@@ -352,6 +352,7 @@
  "A Speaker name theme. The sample shows a name with a title under it.",
  "A TV that cannot be scanned",
  "A banner confirms what was just sent (\"Song sent to Preview…\") and returns you to Control, so you always know whether it landed.",
+ "A calmer control column: <0>Stream</0> and <1>Record</1> share one row, <2>Clear</2> turns red only while something is on the screen, and help lines for AI auto-follow and the timer show only once they are on.",
  "A camera in a theme is opened by every screen showing that theme, so it must be plugged into the computer that drives those screens. It will not appear on a phone or another computer.",
  "A camera picture with the designed blue name bar across the bottom reading Pastor Grace Okoro, Guest Speaker",
  "A camera set-up has several parts: which camera, the layout, the shape of the picture and the name bar. A <0>scene</0> saves all of them under a name, so “Interview” and “Wide shot” are one button each instead of a dozen settings changed in a hurry.",

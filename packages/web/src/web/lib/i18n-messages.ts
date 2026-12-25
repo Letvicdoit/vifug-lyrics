@@ -4,6 +4,7 @@
  * A string missing here shows in English. `{name}` places are kept as they are.
  */
 const ROWS: Record<string, [fr: string, es: string, pt: string, de: string, sw: string]> = {
+  "Stream": ["Diffuser", "Transmitir", "Transmitir", "Streamen", "Tangaza mubashara"],
   "New category": [
     "Nouvelle catégorie",
     "Nueva categoría",
