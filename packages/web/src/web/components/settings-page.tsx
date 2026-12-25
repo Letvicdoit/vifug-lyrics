@@ -297,7 +297,7 @@ export function SettingsPage({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 sm:p-8">
-      <div ref={dialog.ref} {...dialog.dialogProps} aria-label={`${tr("Settings")} - ${tr(SECTION_TITLES[section])}`} className={`focus:outline-none flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[var(--v-border)] bg-[var(--v-surface)] shadow-2xl sm:flex-row`}>
+      <div ref={dialog.ref} {...dialog.dialogProps} aria-label={`${tr("Settings")} - ${tr(SECTION_TITLES[section])}`} className={`focus:outline-none flex h-full w-full max-w-7xl flex-col overflow-hidden rounded-2xl border border-[var(--v-border)] bg-[var(--v-surface)] shadow-2xl sm:flex-row`}>
         {/* Section nav: a column beside the panel on a desktop, a scrolling
             strip above it on a phone, where 13rem of fixed side nav left the
             settings themselves about a thumb wide. */}
@@ -350,7 +350,7 @@ export function SettingsPage({
             </button>
           </div>
 
-          <div className="v-scroll min-h-0 flex-1 overflow-y-auto p-6">
+          <div className="settings-body v-scroll min-h-0 flex-1 overflow-y-auto p-6">
             {section === "lyrics" && (
               <LyricsSection
                 settings={settings}
@@ -583,9 +583,15 @@ function LayoutThumb({ mode }: { mode: LayoutMode }) {
   );
 }
 
-function Group({ title, icon: Icon, children }: { title: string; icon?: typeof Music4; children: React.ReactNode }) {
+/*
+ * Panels sit two side by side when the window is wide enough (see
+ * .settings-body in styles.css), so a section is half as long to scroll.
+ * `wide` keeps a panel across the whole width: previews, picture grids and
+ * forms that need the room.
+ */
+function Group({ title, icon: Icon, children, wide = false }: { title: string; icon?: typeof Music4; children: React.ReactNode; wide?: boolean }) {
   return (
-    <section className="mb-5 overflow-hidden rounded-xl border border-[var(--v-border)] bg-[var(--v-surface-2)] shadow-sm">
+    <section className={`settings-group${wide ? " wide" : ""} mb-5 overflow-hidden rounded-xl border border-[var(--v-border)] bg-[var(--v-surface-2)] shadow-sm`}>
       <div className="flex items-center gap-2 border-b border-[var(--v-border)] bg-[var(--v-surface-3)] px-4 py-2.5">
         {Icon && <Icon className="h-4 w-4 text-[var(--v-accent)]" />}
         <h3 className="text-sm font-semibold tracking-tight text-[var(--v-accent)]">{title}</h3>
@@ -3273,9 +3279,11 @@ function AiSection({
           </p>
         </div>
 
+      </Group>
+
         {appModeOf(settings).bible && (
-          <>
-        <label className="mt-3 flex items-center justify-between">
+      <Group title="Scripture by voice" icon={BookOpen}>
+        <label className="flex items-center justify-between">
           <span className="min-w-0">
             <span className="block text-sm">Follow spoken scripture references</span>
             <span className="block text-[12px] text-[var(--v-text-faint)]">
@@ -3376,10 +3384,11 @@ function AiSection({
           already on screen, without the book being named again. It acts while the sentence is
           still being spoken rather than waiting for the preacher to pause.
         </p>
-          </>
+      </Group>
         )}
 
-        <label className="mt-3 block">
+      <Group title="Speech service & language" icon={Languages}>
+        <label className="block">
           <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Deepgram API key</span>
           <input
             type="password"
@@ -3422,8 +3431,10 @@ function AiSection({
             of languages, offered with it above.
           </span>
         </label>
+      </Group>
 
-        <label className="mt-4 flex items-start gap-2 text-sm">
+      <Group title="What else it listens for" icon={Sparkles}>
+        <label className="flex items-start gap-2 text-sm">
           <input
             type="checkbox"
             className="mt-1"
@@ -3504,7 +3515,10 @@ function AiSection({
             />
           </label>
         )}
-        <label className="mt-4 block">
+      </Group>
+
+      <Group title="How quickly it moves" icon={Ear}>
+        <label className="block">
           <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Changing to another passage</span>
           <select
             value={settings?.autoFollowSwitchCare ?? "careful"}

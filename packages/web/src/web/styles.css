@@ -309,3 +309,15 @@ body {
   .v-ticker-track { animation: none; }
   .v-ticker-item:nth-child(2) { display: none; }
 }
+
+/* Settings: panels in two balanced columns on a wide window (each panel
+   drops into the shorter column, like a newspaper), one column otherwise.
+   A preview, a note or a panel marked wide keeps the whole width; a section
+   with a single panel keeps it whole too. */
+.settings-body { container-type: inline-size; }
+.settings-body > div > * { break-inside: avoid; }
+@container (min-width: 880px) {
+  .settings-body > div { column-count: 2; column-gap: 1.25rem; }
+  .settings-body > div > :not(.settings-group), .settings-body > div > .settings-group.wide { column-span: all; }
+  .settings-body > div:not(:has(> .settings-group ~ .settings-group)) { column-count: 1; }
+}

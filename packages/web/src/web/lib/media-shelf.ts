@@ -15,10 +15,21 @@ export function hasWords(ocr: string): boolean {
   return words.filter((w) => /[aeiouy]/.test(w) && new Set(w).size >= 2).length >= 3;
 }
 
-export function shelfOf(m: Pick<MediaItem, "type" | "role">, ocr: string): MediaShelf {
+/**
+ * `categories` is the ids of the categories the operator made: a picture left
+ * in one that has since been deleted goes back to Flyers or Backgrounds.
+ */
+export function shelfOf(m: Pick<MediaItem, "type" | "role">, ocr: string, categories: readonly string[] = []): MediaShelf {
   if (m.role === "flyer" || m.role === "background") return m.role;
+  if (m.role?.startsWith("c:") && categories.includes(m.role.slice(2))) return m.role as MediaShelf;
   if (m.type === "video") return "background";
   return hasWords(ocr) ? "flyer" : "background";
+}
+
+/** A short id for a new category, from its name ("Sermon series" -> "sermon-series-k3f"). */
+export function categoryId(name: string): string {
+  const slug = name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30);
+  return `${slug || "category"}-${Math.random().toString(36).slice(2, 5)}`;
 }
 
 /** Newest first: the file added last is the one looked for. */

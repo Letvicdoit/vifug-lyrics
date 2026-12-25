@@ -7,6 +7,9 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- NEW: **media categories of your own.** Press + after the Media tab's last category to add one ("Announcements", "Sermon series"); rename or delete it from the pencil and bin while it is open. A picture is kept in one category (Kept under, in its properties panel) and shows only there and in All. Deleting a category deletes no pictures: they go back to Flyers or Backgrounds.
+- Settings are shorter to scroll: on a wide window each section's panels sit in two balanced columns, and AI auto-follow is split into smaller panels (Scripture by voice, Speech service & language, What else it listens for, How quickly it moves).
+
 - NEW: **flyers and backgrounds kept apart in the Media tab.** It opens on Flyers (welcome, offering, event posters: anything shown on its own); Backgrounds holds what goes behind the words, and All shows both. Newest first in each. A picture with words on it goes under Flyers by itself once it has been read; plain pictures and videos go under Backgrounds; Add flyer / Add background put a file where you want it, and Flyer / Background in the properties panel moves one. Pictures held in a browser are now read too, and only words the reader is sure of are kept, so a busy photo no longer reads as a page of made-up words.
 
 ## [1.59.6] — 2026-12-24
