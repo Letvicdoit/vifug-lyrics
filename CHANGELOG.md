@@ -7,6 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.8] — 2026-12-25
+
+- Tablet 2.17.7: the same changes in the tablet and phone apps.
+
 - A picture or video sent live from the Media tab (or by voice, or a mentioned flyer) now takes a camera or YouTube link off the screen, so the picture shows and the link's sound stops; double-clicking the link in the Capture tab puts it back with its sound, and a mentioned flyer puts it back by itself.
 - FIXED: poor YouTube sound. Every copy of a link (operator Preview and Live columns, thumbnails) played its own sound a moment apart from the output window; now only the output window plays it, including an output window the operator window did not open itself.
 ## [1.59.7] — 2026-12-25
