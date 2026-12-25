@@ -264,6 +264,7 @@ function CaptureStageBody({
   scale,
   playAudio = false,
   micDeviceId,
+  micCleanup,
 }: {
   state: LiveState;
   scale?: boolean;
@@ -280,6 +281,8 @@ function CaptureStageBody({
   playAudio?: boolean;
   /** Which mic to use when the capture's audioSource is "mic". */
   micDeviceId?: string | null;
+  /** Its clean-up (lib/mic-input.ts micCleanupKey). */
+  micCleanup?: string;
 }) {
   // Hooks before the early return: a slide with no capture is the common
   // case and still needs the same mute state.
@@ -297,6 +300,7 @@ function CaptureStageBody({
     chromaKey: capture.chromaKey,
     audioSource,
     micDeviceId,
+    micCleanup,
     muted: !playAudio || outputMuted || audioSource === "none",
     // The mixer's Media fader and mute (themeToLive folds the mute in as 0).
     volume: state.theme?.mediaVolume ?? 100,

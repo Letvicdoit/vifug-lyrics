@@ -3267,10 +3267,22 @@ function AiSection({
                   autoFollowPhoneMicRoom: settings?.autoFollowPhoneMicRoom ?? newPhoneMicRoom(),
                 }),
             }}
-            noiseSuppression={settings?.audio?.noiseSuppression ?? true}
+            noiseSuppression={settings?.audio?.noiseSuppression ?? false}
             onNoiseSuppressionChange={(v) =>
               patchSettings({
                 audio: { inputDeviceId: null, inputLabel: null, ...settings?.audio, noiseSuppression: v },
+              })
+            }
+            echoCancellation={settings?.audio?.echoCancellation ?? false}
+            onEchoCancellationChange={(v) =>
+              patchSettings({
+                audio: { inputDeviceId: null, inputLabel: null, ...settings?.audio, echoCancellation: v },
+              })
+            }
+            listenDeviceId={settings?.audio?.listenDeviceId ?? null}
+            onListenDeviceChange={(dev) =>
+              patchSettings({
+                audio: { inputDeviceId: null, inputLabel: null, ...settings?.audio, listenDeviceId: dev?.deviceId ?? null },
               })
             }
           />

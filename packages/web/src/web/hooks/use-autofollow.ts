@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { denoise, openMic as openCleanMic } from "../lib/mic-input";
 import { peakLevel, publishMicLevel } from "../lib/audio-taps";
 import { parseSpokenReference, spokenRefToQuery } from "../lib/spoken-ref";
 import { SwitchGuard, type SwitchCare } from "../lib/switch-guard";
@@ -101,7 +102,10 @@ export function useAutoFollow(opts: {
   /** Microphone to listen on; null/undefined = system default input. */
   inputDeviceId?: string | null;
   /** Browser-level noise suppression on the listening stream. Default on. */
+  /** RNNoise noise reduction on the mic (off unless chosen). */
   noiseSuppression?: boolean;
+  /** The browser's echo canceller on the mic (off unless chosen). */
+  echoCancellation?: boolean;
   /**
    * Lowercased canon book names. Given these, a scripture reference spoken
    * out loud is cued through `onScripture`; without them that is off.
@@ -194,7 +198,7 @@ export function useAutoFollow(opts: {
 }) {
   const {
     slides, currentIndex, onAdvanceTo, threshold = 0.34, lookahead = 3,
-    inputDeviceId, noiseSuppression = true, bookNames, onScripture,
+    inputDeviceId, noiseSuppression = false, echoCancellation = false, bookNames, onScripture,
     scriptureContext, engine = "deepgram", localModel, language,
     onVersion, versionIds, matchQuote, localModelHost, accentedEnglish = false,
     scriptureLive,
@@ -321,11 +325,13 @@ export function useAutoFollow(opts: {
   // Settings must not tear down and restart a listening session mid-song.
   const inputDeviceIdRef = useRef(inputDeviceId ?? null);
   const noiseSuppressionRef = useRef(noiseSuppression);
+  const echoCancellationRef = useRef(echoCancellation);
   idxRef.current = currentIndex;
   slidesRef.current = slides;
   tuningRef.current = { threshold, lookahead };
   inputDeviceIdRef.current = inputDeviceId ?? null;
   noiseSuppressionRef.current = noiseSuppression;
+  echoCancellationRef.current = echoCancellation;
 
   const slideTokens = useCallback((i: number) => {
     const s = slidesRef.current[i];
@@ -776,9 +782,11 @@ export function useAutoFollow(opts: {
       el.srcObject = stream;
       void el.play().catch(() => {});
       phoneElRef.current = el;
-      mediaRef.current = stream;
-      startMeter(stream);
-      return stream;
+      // The phone sends its mic as it is; noise reduction, when chosen, runs here.
+      const used = noiseSuppressionRef.current ? await denoise(stream).catch(() => stream) : stream;
+      mediaRef.current = used;
+      startMeter(used);
+      return used;
     }
     // Use the microphone chosen in Settings → AI. Without this the browser
     // picks the system default, which on Windows is often a webcam mic
@@ -786,11 +794,9 @@ export function useAutoFollow(opts: {
     // nothing. `ideal` (not `exact`) so a mic unplugged since it was chosen
     // falls back to the default instead of throwing mid-service.
     const deviceId = inputDeviceIdRef.current;
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        ...(deviceId ? { deviceId: { ideal: deviceId } } : {}),
-        noiseSuppression: noiseSuppressionRef.current,
-      },
+    const stream = await openCleanMic(deviceId, {
+      noiseReduction: noiseSuppressionRef.current,
+      echoCancellation: echoCancellationRef.current,
     });
     mediaRef.current = stream;
     // While Auto-Follow is listening it IS the microphone, so it reports the

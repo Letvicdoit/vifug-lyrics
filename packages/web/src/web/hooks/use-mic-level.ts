@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { openMic } from "../lib/mic-input";
 import {
   isMicLevelFresh, micHasPublisher, peakLevel, publishMicLevel, subscribeMicLevel,
 } from "../lib/audio-taps";
@@ -53,8 +54,9 @@ export function useMicMonitor(opts: {
   enabled: boolean;
   deviceId?: string | null;
   noiseSuppression?: boolean;
+  echoCancellation?: boolean;
 }) {
-  const { enabled, deviceId, noiseSuppression } = opts;
+  const { enabled, deviceId, noiseSuppression, echoCancellation } = opts;
   const mine = useRef(false);
 
   useEffect(() => {
@@ -68,9 +70,7 @@ export function useMicMonitor(opts: {
       // Somebody else is already on it - take their numbers, not the device.
       if (micHasPublisher()) return;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: { ...(deviceId ? { deviceId: { ideal: deviceId } } : {}), noiseSuppression: noiseSuppression ?? true },
-        });
+        stream = await openMic(deviceId, { noiseReduction: noiseSuppression === true, echoCancellation: echoCancellation === true });
         if (stopped) {
           stream.getTracks().forEach((t) => t.stop());
           return;
@@ -101,5 +101,5 @@ export function useMicMonitor(opts: {
         publishMicLevel(null);
       }
     };
-  }, [enabled, deviceId, noiseSuppression]);
+  }, [enabled, deviceId, noiseSuppression, echoCancellation]);
 }
