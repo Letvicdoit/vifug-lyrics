@@ -19,9 +19,12 @@ import {
 export function SpeakerPicker({
   deviceId,
   onChange,
+  compact = false,
 }: {
   deviceId: string | null;
   onChange: (device: AudioOutputDevice | null) => void;
+  /** The mixer strip: just the list and Test, in the width of half a column. */
+  compact?: boolean;
 }) {
   const supported = audioOutputSupported();
   const [devices, setDevices] = useState<AudioOutputDevice[] | null>(null);
@@ -79,7 +82,8 @@ export function SpeakerPicker({
             const dev = devices?.find((d) => d.deviceId === id);
             onChange(id ? { deviceId: id, label: dev?.label ?? "Speakers" } : null);
           }}
-          className="h-8 min-w-[11rem] flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 text-xs outline-none focus:border-[var(--v-accent)]"
+          aria-label="Sound output"
+          className={`h-8 ${compact ? "min-w-0" : "min-w-[11rem]"} flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 text-xs outline-none focus:border-[var(--v-accent)]`}
         >
           <option value="">System default output</option>
           {devices?.map((d) => (
@@ -111,17 +115,17 @@ export function SpeakerPicker({
           {testing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Volume2 className="h-3.5 w-3.5" />}
           {testing ? "Playing" : "Test"}
         </button>
-        <button
+        {!compact && <button
           onClick={() => void load(true)}
           disabled={loading}
           title="Re-read the sound devices, and ask for permission so they can be named"
           className="flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--v-border)] px-2 py-1.5 text-[12px] hover:bg-[var(--v-surface)] disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-        </button>
+        </button>}
       </div>
 
-      {unnamed && (
+      {unnamed && !compact && (
         <p className="mt-1.5 text-[12px] text-[var(--v-text-faint)]">
           Devices are unnamed until this app has been allowed audio access once - press the refresh
           button and accept the prompt to see their real names.

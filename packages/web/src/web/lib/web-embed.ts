@@ -47,7 +47,8 @@ export function embedFor(raw: string, muted: boolean): Embed | { error: string }
     if (host === "youtu.be") id = parts[0] ?? "";
     else if (u.pathname === "/watch") id = u.searchParams.get("v") ?? "";
     else if (["live", "embed", "shorts", "v"].includes(parts[0] ?? "")) id = parts[1] ?? "";
-    const common = `autoplay=1&mute=${mute}&playsinline=1&rel=0&modestbranding=1&controls=1`;
+    // enablejsapi: the Audio Mixer's Media volume and mute reach the player.
+    const common = `autoplay=1&mute=${mute}&playsinline=1&rel=0&modestbranding=1&controls=1&enablejsapi=1`;
     if (YT_ID.test(id)) {
       // A shared link can say where to start ("&t=90", "?t=1m30s"): keep it.
       const start = youtubeStart(u.searchParams.get("t") ?? u.searchParams.get("start"));

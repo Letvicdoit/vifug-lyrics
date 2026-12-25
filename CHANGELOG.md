@@ -7,6 +7,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- The Audio Mixer's Media strip moves for more than background videos: a camera or capture card with its sound on, a clip shown as a capture, and (in the desktop app) a YouTube or Vimeo link. Its slider and mute now reach captures and YouTube/Vimeo links too; in the desktop app the mute silences any other linked page as well. Pick the speakers or headset media plays through right on the strip, with Test.
 - A calmer control column beside the screens: Stream and Record share one row, Clear turns red only while something is on the screen, and the help lines under AI auto-follow and the timer show only once they are switched on.
 - NEW: **media categories of your own.** Press + after the Media tab's last category to add one ("Announcements", "Sermon series"); rename or delete it from the pencil and bin while it is open. A picture is kept in one category (Kept under, in its properties panel) and shows only there and in All. Deleting a category deletes no pictures: they go back to Flyers or Backgrounds.
 - Settings are shorter to scroll: on a wide window each section's panels sit in two balanced columns, and AI auto-follow is split into smaller panels (Scripture by voice, Speech service & language, What else it listens for, How quickly it moves).
