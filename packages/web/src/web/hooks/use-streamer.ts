@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { openMic, parseMicCleanup } from "../lib/mic-input";
 import { getDesktopAPI } from "../lib/desktop";
 import { findOutputSource } from "../lib/output-source";
 import {
@@ -37,7 +38,7 @@ export function useStreamConfig(): StreamConfig {
   return config;
 }
 
-export function useStreamer(micDeviceId?: string | null, onlineLowerThird = false) {
+export function useStreamer(micDeviceId?: string | null, onlineLowerThird = false, micCleanup = "") {
   const [status, setStatus] = useState<StreamerStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
@@ -152,10 +153,8 @@ export function useStreamer(micDeviceId?: string | null, onlineLowerThird = fals
       let hasAudio = false;
       if (config.microphone) {
         try {
-          const mic = await navigator.mediaDevices.getUserMedia({
-            audio: micDeviceId ? { deviceId: { exact: micDeviceId } } : true,
-            video: false,
-          });
+          // Only the clean-up chosen in Settings (lib/mic-input.ts).
+          const mic = await openMic(micDeviceId, parseMicCleanup(micCleanup));
           streamsRef.current.push(mic);
           tracks.push(...mic.getAudioTracks());
           hasAudio = mic.getAudioTracks().length > 0;
@@ -208,7 +207,7 @@ export function useStreamer(micDeviceId?: string | null, onlineLowerThird = fals
       setStatus("error");
       setError(e instanceof Error ? e.message : "Could not start the stream.");
     }
-  }, [cleanup, micDeviceId, onlineLowerThird]);
+  }, [cleanup, micDeviceId, onlineLowerThird, micCleanup]);
 
   const stop = useCallback(() => {
     cleanup();

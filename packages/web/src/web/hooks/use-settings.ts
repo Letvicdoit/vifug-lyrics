@@ -343,12 +343,14 @@ export type AppSettings = {
     /** Mixer mute - also pauses AI auto-follow listening while set. */
     muted?: boolean;
     /**
-     * Browser/OS-level noise suppression (WebRTC's built-in denoiser) applied
-     * to the mic before Auto-Follow listens. undefined = on (the sane default
-     * for speech recognition - off is for the rare case it's making a
-     * deliberately quiet/close mic sound worse).
+     * RNNoise noise reduction on the mic (lib/mic-input.ts). undefined = off:
+     * nothing touches the mic's sound until the operator turns it on.
      */
     noiseSuppression?: boolean;
+    /** The browser's echo canceller on the mic. undefined = off. */
+    echoCancellation?: boolean;
+    /** Where the mic's Listen button plays (a headset). null = system default. */
+    listenDeviceId?: string | null;
   } | null;
   /** Stream/browser-source geometry + encoding hints (see Settings → Stream). */
   stream?: {

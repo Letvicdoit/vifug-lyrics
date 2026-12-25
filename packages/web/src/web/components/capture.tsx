@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { openMic, parseMicCleanup } from "../lib/mic-input";
 import { Loader2, Monitor, AppWindow, X, Video, Check, Plus, Film } from "lucide-react";
 import { getDesktopAPI, type CaptureSource } from "../lib/desktop";
 import { colorFilterCss } from "../lib/color-filters";
@@ -49,6 +50,7 @@ async function openSourceStream(
   sourceId: string,
   audioSource: CaptureAudioSource = "none",
   micDeviceId?: string | null,
+  micCleanup?: string,
 ): Promise<MediaStream> {
   // A phone camera or screen cast arrives over the network, not from a local
   // device: this screen connects to the sender itself. The stream is empty
@@ -106,9 +108,9 @@ async function openSourceStream(
 
   if (audioSource === "mic") {
     try {
-      const mic = await navigator.mediaDevices.getUserMedia({
-        audio: micDeviceId ? { deviceId: { ideal: micDeviceId } } : true,
-      });
+      // With only the clean-up chosen in Settings: the browser's own is
+      // switched off, since by default it would quietly apply its own.
+      const mic = await openMic(micDeviceId, parseMicCleanup(micCleanup));
       mic.getAudioTracks().forEach((t) => stream.addTrack(t));
     } catch {
       /* no mic available - keep the video rather than failing the capture */
@@ -341,9 +343,11 @@ function StreamView({
   chromaKey,
   audioSource = "none",
   micDeviceId,
+  micCleanup,
   fit = "contain",
   volume,
 }: {
+  micCleanup?: string;
   sourceId: string;
   /** How the picture fills its box. */
   fit?: "contain" | "cover";
@@ -382,7 +386,7 @@ function StreamView({
     // restarted, because nothing ever puts this back to null.
     setError(null);
 
-    openSourceStream(sourceId, audioSource, micDeviceId)
+    openSourceStream(sourceId, audioSource, micDeviceId, micCleanup)
       .then((s) => {
         // The effect can be torn down mid-request; stop the orphan stream so
         // the OS capture indicator doesn't stay on after switching sources.
@@ -405,7 +409,7 @@ function StreamView({
       closeCastStream(stream);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [sourceId, audioSource, micDeviceId]);
+  }, [sourceId, audioSource, micDeviceId, micCleanup]);
   useMeterStream(liveStream, !muted);
   useEffect(() => {
     if (videoEl && volume !== undefined) videoEl.volume = Math.min(1, Math.max(0, volume / 100));

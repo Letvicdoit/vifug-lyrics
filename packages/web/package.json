@@ -25,6 +25,7 @@
     "@libsql/client": "^0.17.2",
     "@radix-ui/react-slot": "^1.2.4",
     "@runablehq/website-runtime": "^0.10.0",
+    "@sapphi-red/web-noise-suppressor": "0.4.2",
     "@tanstack/react-query": "^5.100.6",
     "@tesseract.js-data/eng": "^1.0.0",
     "@types/sql.js": "^1.4.11",

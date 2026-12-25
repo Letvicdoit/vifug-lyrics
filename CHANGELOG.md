@@ -7,6 +7,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- Microphone noise reduction now uses RNNoise, with a separate Echo cancellation switch; both stay off until turned on, and the browser's own clean-up is switched off everywhere the app opens a mic (Auto-Follow, meters, streaming, captures with mic sound, the phone microphone). New Listen button plays the mic, after clean-up, to a chosen headset.
 - Settings are quieter: each option shows its name only, and its explanation comes up while the pointer is on the name (dotted underline), with a link to the guide. Show help text at the top puts them all back.
 - The Audio Mixer's Media strip moves for more than background videos: a camera or capture card with its sound on, a clip shown as a capture, and (in the desktop app) a YouTube or Vimeo link. Its slider and mute now reach captures and YouTube/Vimeo links too; in the desktop app the mute silences any other linked page as well. Pick the speakers or headset media plays through right on the strip, with Test.
 - A calmer control column beside the screens: Stream and Record share one row, Clear turns red only while something is on the screen, and the help lines under AI auto-follow and the timer show only once they are switched on.

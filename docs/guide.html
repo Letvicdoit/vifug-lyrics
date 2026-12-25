@@ -1680,10 +1680,15 @@
           and meter) - changing it here changes it there too, since it is the same physical mic
           either way. The <b>mute</b> button next to it does more than silence a meter: it pauses
           Auto-Follow's listening entirely, so muting is a genuine "stop listening to the room"
-          control, not cosmetic. The <b>Noise reduction</b> switch underneath applies the browser's
-          own built-in denoiser to the mic before Auto-Follow listens - worth leaving on for a room
-          with fans, AC hum or projector noise; only turn it off if it ever makes a deliberately
-          quiet, close mic sound worse.
+          control, not cosmetic. Underneath are two switches, both off until you turn them on, so
+          the mic is heard exactly as it sounds unless you choose otherwise. <b>Noise reduction</b>
+          runs RNNoise on the mic: it takes out fans, air conditioning, hum, crowd murmur and hiss
+          and keeps the voice, the same on every computer. <b>Echo cancellation</b> removes the
+          app's own sound coming back into the mic from the speakers. Whatever you choose applies
+          everywhere the app uses the mic: Auto-Follow, the meters, streaming, a capture with mic
+          sound and the phone microphone. <b>Listen</b> plays the mic to you, after the clean-up,
+          so you hear exactly what the app is getting; pick a headset under <b>Listen on</b>, because
+          through the room speakers the mic will howl.
         </li>
         <li>
           <b>Media channel</b> - a real level meter (not a fake animation) reads whatever background
@@ -2336,7 +2341,7 @@
         strips:
       </p>
       <ul style="margin:10px 0 0 18px;line-height:1.75">
-        <li><b>Microphone</b> - the mic AI auto-follow listens on, with a Test meter and its own mute. Muting it also pauses auto-follow, so it stops guessing while nobody is singing.</li>
+        <li id="mixer-mic"><b>Microphone</b> - the mic AI auto-follow listens on, with a Test meter and its own mute. Muting it also pauses auto-follow, so it stops guessing while nobody is singing. <b>Noise reduction</b> (RNNoise) and <b>Echo cancellation</b> are off until you turn them on. <b>Listen</b> lets you hear what the app is getting from the mic, on the headset you pick.</li>
         <li id="mixer-media"><b>Media</b> - a meter that moves green, yellow, red with whatever is playing: a video, a camera or capture card with its sound on, or a YouTube or Vimeo link (the meter for a link needs the desktop app). The slider turns it down and the speaker button mutes it. Underneath, choose where it plays: the PA, a sound card, a headset, with <b>Test</b> to hear a tone there first. That is the same choice as <b>Settings › General › Sound output</b>. A link from another site always plays through the computer's default sound device; YouTube and Vimeo follow the slider and mute, and in the desktop app any other page is muted with the mute button.</li>
         <li><b>Sound output</b> - one button that silences everything Vifug plays, on every screen at once, without changing any clip's own setting. This is the one to reach for when a video starts talking over the preacher; press it again to bring the sound back exactly as it was.</li>
       </ul>
@@ -3329,6 +3334,7 @@
         <li>The same setting is a slider in Settings &rsaquo; Bible &rsaquo; Reference &amp; verse.</li>
         <li>VLyrics: choosing a style switches VLyrics on, a song with a theme of its own still plays in the style, and Preview shows the style and motion the screens show. The motion now plays on computers with Windows animation effects turned off.</li>
         <li>Auto-follow keeps up with songs better: the next slide goes up as the last words of a slide are sung, two words of a new slide are enough, and four words from anywhere in the song jump there, verse to chorus and back. See <a href="#follow-songs">How it keeps up with a song</a>.</li>
+        <li>Microphone: <b>Noise reduction</b> now uses RNNoise, and <b>Echo cancellation</b> has its own switch. Both stay off until you turn them on. <b>Listen</b> plays the mic to your headset so you hear what the app hears.</li>
         <li>Settings show each option's name only; hold the pointer on it to read what it does (<b>Show help text</b> at the top brings all the explanations back).</li>
         <li>The mixer's Media strip now moves for camera and capture-card sound and for YouTube and Vimeo links too, its slider and mute reach them, and you can pick the speakers or headset right there. See <a href="#mixer-media">The Audio Mixer</a>.</li>
         <li>A calmer control column: <b>Stream</b> and <b>Record</b> share one row, <b>Clear</b> turns red only while something is on the screen, and help lines for AI auto-follow and the timer show only once they are on.</li>

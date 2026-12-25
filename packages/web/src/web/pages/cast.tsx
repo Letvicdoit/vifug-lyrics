@@ -73,13 +73,14 @@ export default function CastPage() {
       const stream =
         what === "mic"
           ? await navigator.mediaDevices.getUserMedia({
-              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+              // Sent as it is: noise reduction is chosen, and run, on the computer.
+              audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true },
               video: false,
             })
           : what === "camera"
           ? await navigator.mediaDevices.getUserMedia({
               video: { facingMode: face, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
-              audio: mic ? { echoCancellation: true, noiseSuppression: true } : false,
+              audio: mic ? { echoCancellation: false, noiseSuppression: false } : false,
             })
           : await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: mic });
       (what === "mic" ? stream.getAudioTracks()[0] : stream.getVideoTracks()[0])?.addEventListener("ended", stop);

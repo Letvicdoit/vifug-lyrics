@@ -21,12 +21,15 @@ export function ScreenPicture({
   scale = false,
   playAudio = false,
   micDeviceId,
+  micCleanup,
 }: {
   state: LiveState;
   screenId: string;
   scale?: boolean;
   playAudio?: boolean;
   micDeviceId?: string | null;
+  /** The mic clean-up chosen in Settings (lib/mic-input.ts micCleanupKey). */
+  micCleanup?: string;
 }) {
   const settings = useSettings().data;
   const deck = useVisualsDeck(settings?.visuals);
@@ -44,7 +47,7 @@ export function ScreenPicture({
   );
   const words =
     vmode === "visuals" ? null : (
-      <CaptureStage state={wordsState} scale={scale} playAudio={playAudio} micDeviceId={micDeviceId ?? null} />
+      <CaptureStage state={wordsState} scale={scale} playAudio={playAudio} micDeviceId={micDeviceId ?? null} micCleanup={micCleanup} />
     );
   return (
     <>

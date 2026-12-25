@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Mic, MicOff, Loader2, Wind } from "lucide-react";
+import { Mic, MicOff, Loader2, Wind, Headphones, AudioLines } from "lucide-react";
+import { openMic } from "../lib/mic-input";
+import { SpeakerPicker } from "./speaker-picker";
+import type { AudioOutputDevice } from "../lib/audio-output";
 
 export type MicDevice = { deviceId: string; label: string };
 
@@ -19,21 +22,34 @@ const PHONE = "__vifug-phone__";
 export function MicPicker({
   deviceId,
   onChange,
-  noiseSuppression = true,
+  noiseSuppression = false,
   onNoiseSuppressionChange,
+  echoCancellation = false,
+  onEchoCancellationChange,
+  listenDeviceId = null,
+  onListenDeviceChange,
   phone,
 }: {
   deviceId: string | null;
   onChange: (device: MicDevice | null) => void;
-  /** Browser/OS-level noise suppression (WebRTC's built-in denoiser), applied
-   * to both the Test preview below and Auto-Follow's real listening stream. */
+  /** RNNoise noise reduction (lib/mic-input.ts), applied to the Test and
+   * Listen preview and to Auto-Follow's real listening stream. Off unless chosen. */
   noiseSuppression?: boolean;
   onNoiseSuppressionChange?: (v: boolean) => void;
+  /** The browser's echo canceller. Off unless chosen. */
+  echoCancellation?: boolean;
+  onEchoCancellationChange?: (v: boolean) => void;
+  /** Where Listen plays the mic: a headset, ideally. null = the system default output. */
+  listenDeviceId?: string | null;
+  /** Offer Listen (hear what the app hears). */
+  onListenDeviceChange?: (device: AudioOutputDevice | null) => void;
   /** Offer "My phone" in the list. Choosing any other mic turns the phone off (the caller does that in onChange). */
   phone?: PhoneMicChoice;
 }) {
   const [devices, setDevices] = useState<MicDevice[] | null>(null);
   const [testing, setTesting] = useState(false);
+  const [listening, setListening] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const [level, setLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,6 +78,12 @@ export function MicPicker({
   }, []);
 
   const stopTest = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.srcObject = null;
+      audioRef.current = null;
+    }
+    setListening(false);
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     rafRef.current = null;
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -72,16 +94,22 @@ export function MicPicker({
     setLevel(0);
   }, []);
 
-  const startTest = useCallback(async () => {
+  /** Open the mic as Auto-Follow does and meter it; with `listen`, also play it to the chosen headset. */
+  const startTest = useCallback(async (listen = false) => {
     setError(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          ...(deviceId ? { deviceId: { ideal: deviceId } } : {}),
-          noiseSuppression,
-        },
-      });
+      const stream = await openMic(deviceId, { noiseReduction: noiseSuppression, echoCancellation });
       streamRef.current = stream;
+      if (listen) {
+        // The same cleaned stream Auto-Follow gets: what you hear is what the app hears.
+        const el = new Audio();
+        el.srcObject = stream;
+        const sink = el as HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> };
+        if (listenDeviceId && sink.setSinkId) await sink.setSinkId(listenDeviceId).catch(() => {});
+        await el.play().catch(() => {});
+        audioRef.current = el;
+        setListening(true);
+      }
       const ctx = new AudioContext();
       ctxRef.current = ctx;
       const analyser = ctx.createAnalyser();
@@ -114,7 +142,15 @@ export function MicPicker({
       );
       setTesting(false);
     }
-  }, [deviceId, noiseSuppression]);
+  }, [deviceId, noiseSuppression, echoCancellation, listenDeviceId]);
+
+  /** A clean-up switch changed: reopen the preview so the change is heard at once. */
+  const reopen = () => {
+    if (!testing) return;
+    const listen = listening;
+    stopTest();
+    setTimeout(() => void startTest(listen), 50);
+  };
 
   // Never leave the mic hot - an abandoned stream keeps the OS recording
   // indicator lit and holds an exclusive handle some drivers won't share.
@@ -197,6 +233,7 @@ export function MicPicker({
         </select>
         <button
           onClick={() => (testing ? stopTest() : startTest())}
+          hidden={listening}
           disabled={phone?.selected}
           title={phone?.selected ? "The phone is tested on the phone: its page shows when it is sending" : undefined}
           className="flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--v-border)] px-2.5 py-1.5 text-[12px] hover:bg-[var(--v-surface)] disabled:opacity-40"
@@ -204,6 +241,18 @@ export function MicPicker({
           {testing ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
           {testing ? "Stop" : "Test"}
         </button>
+        {onListenDeviceChange && !phone?.selected && (
+          <button
+            onClick={() => (listening ? stopTest() : (testing && stopTest(), void startTest(true)))}
+            hidden={testing && !listening}
+            aria-pressed={listening}
+            title="Hear what the app is getting from this microphone, after noise reduction. Use headphones."
+            className={`flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[12px] ${listening ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface)]"}`}
+          >
+            <Headphones className="h-3.5 w-3.5" />
+            {listening ? "Stop listening" : "Listen"}
+          </button>
+        )}
         {devices === null && (
           <button
             onClick={loadDevices}
@@ -216,26 +265,59 @@ export function MicPicker({
         )}
       </div>
 
-      {onNoiseSuppressionChange && (
-        <button
-          onClick={() => {
-            onNoiseSuppressionChange(!noiseSuppression);
-            // Constraints only take effect on a new getUserMedia call - restart
-            // the preview so toggling it is heard immediately, not on next open.
-            if (testing) {
-              stopTest();
-              setTimeout(startTest, 50);
-            }
-          }}
-          title="Reduces steady background noise (fans, hum, hiss) before Auto-Follow listens"
-          className={`mt-2 flex items-center gap-1.5 rounded-md border px-2 py-1 text-[12px] transition-colors ${
-            noiseSuppression
-              ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
-              : "border-[var(--v-border)] text-[var(--v-text-faint)] hover:bg-[var(--v-surface)]"
-          }`}
-        >
-          <Wind className="h-3.5 w-3.5" /> Noise reduction {noiseSuppression ? "on" : "off"}
-        </button>
+      {/* Both off until somebody turns them on: a mic is left exactly as it
+          sounds unless the operator chooses otherwise. */}
+      {(onNoiseSuppressionChange || onEchoCancellationChange) && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {onNoiseSuppressionChange && (
+            <button
+              onClick={() => {
+                onNoiseSuppressionChange(!noiseSuppression);
+                reopen();
+              }}
+              aria-pressed={noiseSuppression}
+              title="RNNoise: removes fans, air conditioning, hum, crowd murmur and hiss and keeps the voice"
+              className={chip(noiseSuppression)}
+            >
+              <Wind className="h-3.5 w-3.5" /> Noise reduction {noiseSuppression ? "on" : "off"}
+            </button>
+          )}
+          {onEchoCancellationChange && (
+            <button
+              onClick={() => {
+                onEchoCancellationChange(!echoCancellation);
+                reopen();
+              }}
+              aria-pressed={echoCancellation}
+              title="Removes the app's own sound coming back into the mic from the speakers"
+              className={chip(echoCancellation)}
+            >
+              <AudioLines className="h-3.5 w-3.5" /> Echo cancellation {echoCancellation ? "on" : "off"}
+            </button>
+          )}
+        </div>
+      )}
+
+      {onListenDeviceChange && !phone?.selected && (listening || listenDeviceId) && (
+        <div className="mt-2 flex items-center gap-2">
+          <span className="shrink-0 text-[11px] text-[var(--v-text-faint)]">Listen on</span>
+          <div className="min-w-0 flex-1">
+            <SpeakerPicker
+              compact
+              deviceId={listenDeviceId}
+              onChange={(dev) => {
+                onListenDeviceChange(dev);
+                if (listening) {
+                  const sink = audioRef.current as (HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> }) | null;
+                  void sink?.setSinkId?.(dev?.deviceId ?? "").catch(() => {});
+                }
+              }}
+            />
+          </div>
+        </div>
+      )}
+      {listening && (
+        <p className="mt-1 text-[11px] text-amber-500">Use headphones: through the room speakers the mic will howl.</p>
       )}
 
       {testing && (
@@ -262,4 +344,13 @@ export function MicPicker({
       {error && <p className="mt-1.5 text-[12px] text-amber-500">{error}</p>}
     </div>
   );
+}
+
+/** An on/off chip for a mic clean-up switch. */
+function chip(on: boolean): string {
+  return `flex items-center gap-1.5 rounded-md border px-2 py-1 text-[12px] transition-colors ${
+    on
+      ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
+      : "border-[var(--v-border)] text-[var(--v-text-faint)] hover:bg-[var(--v-surface)]"
+  }`;
 }
