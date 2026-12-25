@@ -4,6 +4,76 @@
  * A string missing here shows in English. `{name}` places are kept as they are.
  */
 const ROWS: Record<string, [fr: string, es: string, pt: string, de: string, sw: string]> = {
+  "New category": [
+    "Nouvelle catégorie",
+    "Nueva categoría",
+    "Nova categoria",
+    "Neue Kategorie",
+    "Kundi jipya",
+  ],
+  "Rename category": [
+    "Renommer la catégorie",
+    "Cambiar nombre de la categoría",
+    "Renomear categoria",
+    "Kategorie umbenennen",
+    "Badilisha jina la kundi",
+  ],
+  "Delete category": [
+    "Supprimer la catégorie",
+    "Eliminar categoría",
+    "Excluir categoria",
+    "Kategorie löschen",
+    "Futa kundi",
+  ],
+  "Category name": [
+    "Nom de la catégorie",
+    "Nombre de la categoría",
+    "Nome da categoria",
+    "Name der Kategorie",
+    "Jina la kundi",
+  ],
+  "Nothing in this category yet": [
+    "Rien dans cette catégorie pour l'instant",
+    "Aún no hay nada en esta categoría",
+    "Ainda não há nada nesta categoria",
+    "Noch nichts in dieser Kategorie",
+    "Bado hakuna kitu kwenye kundi hili",
+  ],
+  "Delete this category? Its pictures go back to Flyers or Backgrounds.": [
+    "Supprimer cette catégorie ? Ses images retournent dans Affiches ou Arrière-plans.",
+    "¿Eliminar esta categoría? Sus imágenes vuelven a Carteles o Fondos.",
+    "Excluir esta categoria? As imagens dela voltam para Cartazes ou Fundos.",
+    "Diese Kategorie löschen? Ihre Bilder kommen zurück zu Plakate oder Hintergründe.",
+    "Futa kundi hili? Picha zake zinarudi kwenye Matangazo au Mandharinyuma.",
+  ],
+  "Scripture by voice": [
+    "Écritures à la voix",
+    "Escrituras por voz",
+    "Escrituras por voz",
+    "Bibelstellen per Stimme",
+    "Maandiko kwa sauti",
+  ],
+  "Speech service & language": [
+    "Service vocal et langue",
+    "Servicio de voz e idioma",
+    "Serviço de voz e idioma",
+    "Sprachdienst & Sprache",
+    "Huduma ya sauti na lugha",
+  ],
+  "What else it listens for": [
+    "Ce qu'il écoute aussi",
+    "Qué más escucha",
+    "O que mais ele escuta",
+    "Worauf es noch hört",
+    "Inachosikiliza pia",
+  ],
+  "How quickly it moves": [
+    "À quelle vitesse il avance",
+    "Qué tan rápido avanza",
+    "Com que rapidez avança",
+    "Wie schnell es weitergeht",
+    "Inavyosonga kwa haraka",
+  ],
   "Flyers": [
     "Affiches",
     "Carteles",

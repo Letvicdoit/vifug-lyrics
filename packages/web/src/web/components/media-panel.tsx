@@ -3,9 +3,9 @@ import { isTabletShell } from "../lib/tablet-shell";
 import { MediaImg, MediaVideo } from "./media-el";
 import { SendToScreen } from "./send-to-screen";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Upload, Loader2, Trash2, Image as ImageIcon, Film, Frame, Repeat, Volume2, VolumeX } from "lucide-react";
+import { Upload, Loader2, Trash2, Plus, Pencil, Check, X, Image as ImageIcon, Film, Frame, Repeat, Volume2, VolumeX } from "lucide-react";
 import { useSessionMedia, useMedia, useUploadMedia, useDeleteMedia, useUpdateMedia, type MediaItem, type MediaShelf } from "../hooks/use-media";
-import { newestFirst, shelfOf } from "../lib/media-shelf";
+import { categoryId, newestFirst, shelfOf } from "../lib/media-shelf";
 import { indexImages, ocrTextOf, onMediaRead } from "../lib/media-text";
 import { UploadError } from "./upload-error";
 import { BandLimit, BandPresets, CapturePicker, plainColour, snapshotSource } from "./capture";
@@ -35,11 +35,10 @@ import { OverlaySlider, TextPlacementGrid } from "./overlay-controls";
  * does not mean scrolling past every background to find the flyer. Newest
  * first in each.
  */
-const MEDIA_TABS: { key: MediaShelf | "all"; label: string; accept: string; add: string; empty: string }[] = [
-  { key: "flyer", label: "Flyers", accept: "image/*,video/*", add: "Add flyer", empty: "No flyers yet" },
-  { key: "background", label: "Backgrounds", accept: "image/*,video/*", add: "Add background", empty: "No backgrounds yet" },
-  { key: "all", label: "All", accept: "image/*,video/*", add: "Add media", empty: "Nothing here yet" },
-];
+type MediaTab = { key: MediaShelf | "all"; label: string; accept: string; add: string; empty: string };
+const FLYERS: MediaTab = { key: "flyer", label: "Flyers", accept: "image/*,video/*", add: "Add flyer", empty: "No flyers yet" };
+const BACKGROUNDS: MediaTab = { key: "background", label: "Backgrounds", accept: "image/*,video/*", add: "Add background", empty: "No backgrounds yet" };
+const ALL_MEDIA: MediaTab = { key: "all", label: "All", accept: "image/*,video/*", add: "Add media", empty: "Nothing here yet" };
 
 type Tab = MediaShelf | "all" | "capture";
 
@@ -89,6 +88,47 @@ export function MediaPanel({
   const del = useDeleteMedia();
   const fileRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<Tab>("flyer");
+  // Categories the operator made sit between Backgrounds and All.
+  const settings = useSettings().data;
+  const updateSettings = useUpdateSettings();
+  const update = useUpdateMedia();
+  const categories = settings?.mediaCategories ?? [];
+  const catIds = categories.map((c) => c.id);
+  const mediaTabs: MediaTab[] = [
+    FLYERS,
+    BACKGROUNDS,
+    ...categories.map((c) => ({
+      key: `c:${c.id}` as MediaShelf, label: c.name, accept: "image/*,video/*", add: "Add media",
+      empty: "Nothing in this category yet",
+    })),
+    ALL_MEDIA,
+  ];
+  const saveCategories = (next: { id: string; name: string }[]) => {
+    if (settings) updateSettings.mutate({ ...settings, mediaCategories: next });
+  };
+  /** The name box: a new category, or renaming the open one. */
+  const [naming, setNaming] = useState<{ id: string | null; name: string } | null>(null);
+  const [confirmDeleteCat, setConfirmDeleteCat] = useState(false);
+  const openCat = tab.startsWith("c:") ? categories.find((c) => `c:${c.id}` === tab) ?? null : null;
+  const finishNaming = () => {
+    const name = naming?.name.trim();
+    if (naming && name) {
+      if (naming.id) saveCategories(categories.map((c) => (c.id === naming.id ? { ...c, name } : c)));
+      else {
+        const id = categoryId(name);
+        saveCategories([...categories, { id, name }]);
+        setTab(`c:${id}` as MediaShelf);
+      }
+    }
+    setNaming(null);
+  };
+  /** Its pictures go back to Flyers or Backgrounds; nothing is deleted from the library. */
+  const deleteCategory = (id: string) => {
+    for (const m of media.data ?? []) if (m.role === `c:${id}`) update.mutate({ id: m.id, role: null });
+    saveCategories(categories.filter((c) => c.id !== id));
+    setConfirmDeleteCat(false);
+    setTab("flyer");
+  };
   // Words are read off pictures in the background; each one read may move it to Flyers.
   const [readSeq, setReadSeq] = useState(0);
   useEffect(() => onMediaRead(() => setReadSeq((n) => n + 1)), []);
@@ -119,7 +159,7 @@ export function MediaPanel({
   useEffect(() => {
     if (!cue?.mediaId) return;
     const item = (media.data ?? []).find((m) => m.id === cue.mediaId);
-    if (item) setTab(shelfOf(item, ocrTextOf(item.id)));
+    if (item) setTab(shelfOf(item, ocrTextOf(item.id), catIds));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cue?.nonce]);
 
@@ -161,11 +201,11 @@ export function MediaPanel({
             (media.data ?? []).filter((m) =>
               // Audio has no picture to put on a screen, so it never belongs in
               // this grid whichever filter is on.
-              (m.type === "image" || m.type === "video") && (tab === "all" || shelfOf(m, ocrTextOf(m.id)) === tab),
+              (m.type === "image" || m.type === "video") && (tab === "all" || shelfOf(m, ocrTextOf(m.id), catIds) === tab),
             ),
           ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [media.data, tab, readSeq],
+    [media.data, tab, readSeq, catIds.join(",")],
   );
 
   useEffect(() => {
@@ -210,7 +250,7 @@ export function MediaPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slides]);
 
-  const activeMedia = MEDIA_TABS.find((t) => t.key === tab);
+  const activeMedia = mediaTabs.find((t) => t.key === tab);
   // The selected row, re-read from the query rather than held in state, so a
   // change made in the properties panel is reflected the moment it lands.
   const selected = useMemo(
@@ -220,8 +260,8 @@ export function MediaPanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-1.5 border-b border-[var(--v-border)] px-3 py-2">
-        {MEDIA_TABS.map((t) => (
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--v-border)] px-3 py-2">
+        {mediaTabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
@@ -234,6 +274,18 @@ export function MediaPanel({
             {t.label}
           </button>
         ))}
+        {naming && !naming.id ? (
+          <CategoryName value={naming.name} onChange={(name) => setNaming({ ...naming, name })} onDone={finishNaming} onCancel={() => setNaming(null)} />
+        ) : (
+          <button
+            onClick={() => setNaming({ id: null, name: "" })}
+            title="New category"
+            aria-label="New category"
+            className="rounded-md p-1.5 text-[var(--v-text-faint)] transition-colors hover:bg-[var(--v-surface-3)] hover:text-[var(--v-text)]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </button>
+        )}
         <button
           onClick={() => setTab("capture")}
           className={`rounded-md px-3 py-1.5 text-xs transition-colors ${
@@ -244,12 +296,34 @@ export function MediaPanel({
         >
           Capture
         </button>
+        {openCat && (
+          <span className="ml-auto flex items-center gap-1">
+            {naming?.id === openCat.id ? (
+              <CategoryName value={naming.name} onChange={(name) => setNaming({ ...naming, name })} onDone={finishNaming} onCancel={() => setNaming(null)} />
+            ) : confirmDeleteCat ? (
+              <>
+                <span className="text-xs text-[var(--v-text-faint)]">Delete this category? Its pictures go back to Flyers or Backgrounds.</span>
+                <button onClick={() => deleteCategory(openCat.id)} className="rounded-md bg-[var(--v-danger,#dc2626)] px-2 py-1 text-xs text-white">Delete</button>
+                <button onClick={() => setConfirmDeleteCat(false)} className="rounded-md px-2 py-1 text-xs text-[var(--v-text-faint)] hover:text-[var(--v-text)]">Cancel</button>
+              </>
+            ) : (
+              <>
+                <button onClick={() => setNaming({ id: openCat.id, name: openCat.name })} title="Rename category" aria-label="Rename category" className="rounded-md p-1.5 text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-text)]">
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button onClick={() => setConfirmDeleteCat(true)} title="Delete category" aria-label="Delete category" className="rounded-md p-1.5 text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-red-400">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
+          </span>
+        )}
         {activeMedia && (
           <>
             <button
               onClick={() => fileRef.current?.click()}
               disabled={upload.isPending}
-              className="ml-auto flex items-center gap-1.5 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2.5 py-1.5 text-xs hover:bg-[var(--v-surface)] disabled:opacity-50"
+              className={`${openCat ? "" : "ml-auto "}flex items-center gap-1.5 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2.5 py-1.5 text-xs hover:bg-[var(--v-surface)] disabled:opacity-50`}
             >
               {upload.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
               {activeMedia.add}
@@ -1022,7 +1096,7 @@ function MediaInspector({
         )}
       </div>
 
-      <ShelfSwitch item={item} onChange={(role) => update.mutate({ id: item.id, role })} />
+      <ShelfSwitch item={item} categories={settings?.mediaCategories ?? []} onChange={(role) => update.mutate({ id: item.id, role })} />
 
       <div className="min-w-0">
         <p className="truncate text-sm font-medium" title={item.name ?? undefined}>
@@ -1266,12 +1340,38 @@ function LookSource({ own, designed, onTheme }: { own: boolean; designed: boolea
   );
 }
 
-/** Flyer or background: two small buttons, so a picture put in the wrong place moves with one click. */
-function ShelfSwitch({ item, onChange }: { item: MediaItem; onChange: (role: MediaShelf) => void }) {
-  const shelf = shelfOf(item, ocrTextOf(item.id));
+/**
+ * Where a picture is kept: Flyers, Backgrounds or a category the operator
+ * made. One click moves it; it is only ever in one.
+ */
+function ShelfSwitch({
+  item, categories, onChange,
+}: { item: MediaItem; categories: { id: string; name: string }[]; onChange: (role: MediaShelf) => void }) {
+  const shelf = shelfOf(item, ocrTextOf(item.id), categories.map((c) => c.id));
+  const options: [MediaShelf, string][] = [
+    ["flyer", "Flyer"],
+    ["background", "Background"],
+    ...categories.map((c) => [`c:${c.id}` as MediaShelf, c.name] as [MediaShelf, string]),
+  ];
+  // With categories of its own the list gets long: a dropdown keeps every name whole.
+  if (categories.length)
+    return (
+      <label className="block">
+        <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Kept under</span>
+        <select
+          value={shelf}
+          onChange={(e) => onChange(e.target.value as MediaShelf)}
+          className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2.5 py-1.5 text-sm outline-none focus:border-[var(--v-accent)]"
+        >
+          {options.map(([k, label]) => (
+            <option key={k} value={k}>{label}</option>
+          ))}
+        </select>
+      </label>
+    );
   return (
-    <div className="flex rounded-md border border-[var(--v-border)] p-0.5 text-xs" role="group" aria-label="Kept under">
-      {(["flyer", "background"] as const).map((k) => (
+    <div className="flex gap-0.5 rounded-md border border-[var(--v-border)] p-0.5 text-xs" role="group" aria-label="Kept under">
+      {options.map(([k, label]) => (
         <button
           key={k}
           type="button"
@@ -1281,9 +1381,33 @@ function ShelfSwitch({ item, onChange }: { item: MediaItem; onChange: (role: Med
             shelf === k ? "bg-[var(--v-surface-3)] text-[var(--v-accent)]" : "text-[var(--v-text-faint)] hover:text-[var(--v-text)]"
           }`}
         >
-          {k === "flyer" ? "Flyer" : "Background"}
+          {label}
         </button>
       ))}
     </div>
+  );
+}
+
+/** A small name box in the tab row: Enter keeps it, Esc lets it go. */
+function CategoryName({
+  value, onChange, onDone, onCancel,
+}: { value: string; onChange: (v: string) => void; onDone: () => void; onCancel: () => void }) {
+  return (
+    <span className="flex items-center gap-1">
+      <input
+        autoFocus
+        value={value}
+        maxLength={40}
+        placeholder="Category name"
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") onDone();
+          if (e.key === "Escape") onCancel();
+        }}
+        className="w-36 rounded-md border border-[var(--v-accent)] bg-[var(--v-surface-3)] px-2 py-1 text-xs outline-none"
+      />
+      <button onClick={onDone} aria-label="Save" className="rounded-md p-1 text-[var(--v-accent)] hover:bg-[var(--v-surface-3)]"><Check className="h-3.5 w-3.5" /></button>
+      <button onClick={onCancel} aria-label="Cancel" className="rounded-md p-1 text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)]"><X className="h-3.5 w-3.5" /></button>
+    </span>
   );
 }

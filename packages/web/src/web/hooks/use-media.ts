@@ -30,7 +30,8 @@ export type MediaItem = {
 };
 
 /** Which part of the Media tab a file is in. */
-export type MediaShelf = "flyer" | "background";
+/** Flyers, Backgrounds, or a category the operator made ("c:" + its id). */
+export type MediaShelf = "flyer" | "background" | `c:${string}`;
 
 export function useMedia() {
   const stored = useQuery({

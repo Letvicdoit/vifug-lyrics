@@ -313,7 +313,7 @@ export function VLyricsLooks({ toolbar }: { toolbar?: (theme: ThemeRow) => React
 
 function Card({ title, icon: Icon, children }: { title: string; icon: typeof Sparkles; children: React.ReactNode }) {
   return (
-    <section className="mb-5 overflow-hidden rounded-xl border border-[var(--v-border)] bg-[var(--v-surface-2)] shadow-sm">
+    <section className="settings-group mb-5 overflow-hidden rounded-xl border border-[var(--v-border)] bg-[var(--v-surface-2)] shadow-sm">
       <div className="flex items-center gap-2 border-b border-[var(--v-border)] bg-[var(--v-surface-3)] px-4 py-2.5">
         <Icon className="h-4 w-4 text-[var(--v-accent)]" />
         <h3 className="text-sm font-semibold tracking-tight text-[var(--v-accent)]">{title}</h3>

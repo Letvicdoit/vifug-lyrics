@@ -1521,11 +1521,12 @@ const app = new Hono()
     const body = await c.req.json<{
       loop?: boolean; fit?: "cover" | "contain" | "fill"; muted?: boolean;
       colorFilter?: string | null;
-      /** "flyer" or "background": which part of the Media tab it sits in. null = decided by what is on it. */
-      role?: "flyer" | "background" | null;
+      /** Which part of the Media tab it sits in: "flyer", "background" or a made category ("c:" + id). null = decided by what is on it. */
+      role?: string | null;
     }>();
     const patch: Partial<typeof schema.media.$inferInsert> = {};
     if (body.role === "flyer" || body.role === "background" || body.role === null) patch.role = body.role;
+    else if (typeof body.role === "string" && /^c:[a-z0-9-]{1,40}$/.test(body.role)) patch.role = body.role;
     if (body.loop !== undefined) patch.loop = body.loop ? 1 : 0;
     if (body.fit !== undefined) patch.fit = body.fit;
     if (body.muted !== undefined) patch.muted = body.muted ? 1 : 0;
