@@ -7,6 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- A Bible verse fills the screen: a short verse wraps onto more lines and comes up big instead of sitting in one thin line across the middle. With Bible set to a lower third, the words fill the bottom or top third of the screen, or the whole screen when set to the middle.
+- Videos in the Media tab show a picture (a frame one second in) instead of a blank tile.
+- FIXED: the mixer's Media meter stayed still while a video from the Media tab played. It now moves with the sound, also after one video is swapped for another.
+
 ## [1.59.8] — 2026-12-25
 
 - Tablet 2.17.7: the same changes in the tablet and phone apps.

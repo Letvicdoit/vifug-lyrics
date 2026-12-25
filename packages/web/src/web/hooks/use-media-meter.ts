@@ -19,21 +19,18 @@ function meter(analyser: AnalyserNode): () => void {
   };
 }
 
-/** A video element playing a file: measured once it is playing, when its sound exists. */
+/** A video element playing a file: its sound read once it exists, and again whenever the clip changes. */
 export function useMeterElement(el: HTMLVideoElement | null, audible: boolean) {
   useEffect(() => {
     if (!el || !audible) return;
-    let stop: (() => void) | null = null;
-    const start = () => {
-      if (stop) return;
+    const buf = new Uint8Array(256);
+    const timer = setInterval(() => {
       const analyser = levelTap(el);
-      if (analyser) stop = meter(analyser);
-    };
-    if (!el.paused && el.readyState >= 2) start();
-    el.addEventListener("playing", start);
+      publishMediaLevel(analyser ? peakLevel(analyser, buf) : el.paused ? null : 0);
+    }, 80);
     return () => {
-      el.removeEventListener("playing", start);
-      stop?.();
+      clearInterval(timer);
+      publishMediaLevel(null);
     };
   }, [el, audible]);
 }

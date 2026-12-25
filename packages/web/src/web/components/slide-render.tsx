@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { LiveState, LiveTheme } from "../lib/live-bus";
 import { runStyle } from "../lib/rich-text";
-import { levelTap, publishMediaLevel } from "../lib/audio-taps";
+import { levelTap, peakLevel, publishMediaLevel } from "../lib/audio-taps";
 import { useAudioOutputMuted, useRoutedAudio } from "../hooks/use-audio-output";
 import { colorFilterCss } from "../lib/color-filters";
 import { useMediaUrl } from "../hooks/use-media-url";
@@ -422,7 +422,16 @@ export function SlideRender({
       const size = unwrapped >= screenH / 14 ? unwrapped : largestThatFits(box);
       return Math.min(size, screenH / 10);
     }
-    return outerPx && unwrapped >= outerPx.h / 16 ? unwrapped : largestThatFits(box);
+    /*
+     * Scripture fills the room. Kept on one line whenever that was readable,
+     * a short verse ("Do all things without murmurings and disputings:") came
+     * out as one thin strip across the middle of the screen with most of it
+     * empty. It now wraps onto more lines to come up as big as fits, up to a
+     * seventh of the screen's height, past which a two-word verse would stop
+     * looking like a verse and start looking like a poster.
+     */
+    if (!outerPx) return unwrapped;
+    return Math.max(Math.min(largestThatFits(box), outerPx.h / 7), Math.min(unwrapped, outerPx.h / 7));
   };
 
   // Use container-query units (cqw/cqh) when rendered as a scaled preview so
@@ -526,6 +535,23 @@ export function SlideRender({
         ? `clamp(0.6rem, min(${best.fillW.toFixed(2)}cqw, ${best.fillH.toFixed(2)}cqh), 90cqh)`
         : `clamp(1.4rem, min(${best.fillW.toFixed(2)}vw, ${best.fillH.toFixed(2)}vh), 55vh)`;
     }
+  } else if (measured && outerPx && !band) {
+    /*
+     * A lower third sized to its room, not by a fixed rule of thumb.
+     *
+     * The old rule worked from the number of characters alone, so a short
+     * verse came out as one thin line of small type across the middle of the
+     * screen. Now the words fill the room they have: set to the middle, that
+     * is the whole screen, which is what "in the middle" means to whoever
+     * picked it; at the top or bottom it is a band a third of the screen tall,
+     * and type no bigger than a tenth of the screen, so it still reads as a
+     * caption and leaves the camera or the room in view. All of its margin
+     * stays: the safe area around a broadcast graphic is not ours to spend.
+     */
+    const middle = t.verticalPos === "center";
+    const room = middle ? measured : { w: measured.w, h: Math.min(measured.h, outerPx.h / 3) };
+    const fit = bestFit(room);
+    fontSize = `${(middle ? fit : Math.min(fit, outerPx.h / 10)).toFixed(2)}px`;
   } else {
     // Lower thirds keep the conservative broadcast sizing, and all of their
     // margin: a band is sized by the operator in the first place, and the
@@ -667,16 +693,15 @@ export function SlideRender({
   useEffect(() => {
     const el = videoRef.current;
     if (!audible || !el) return;
-    const analyser = levelTap(el);
-    if (!analyser) return;
-    const buf = new Uint8Array(analyser.frequencyBinCount);
     // Every 80ms rather than every frame: a level meter reads the same to
-    // the eye at 12 a second, and this crosses to another window.
+    // the eye at 12 a second, and this crosses to another window. The tap is
+    // asked each time because the sound only exists once the clip has
+    // loaded, and changes when the clip does.
+    const buf = new Uint8Array(256);
     const timer = setInterval(() => {
-      analyser.getByteTimeDomainData(buf);
-      let peak = 0;
-      for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
-      publishMediaLevel(Math.min(1, peak / 96));
+      const analyser = levelTap(el);
+      if (!analyser) return publishMediaLevel(el.paused ? null : 0);
+      publishMediaLevel(peakLevel(analyser, buf));
     }, 80);
     return () => {
       clearInterval(timer);
