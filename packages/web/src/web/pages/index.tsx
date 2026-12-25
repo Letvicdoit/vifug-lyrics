@@ -2071,10 +2071,14 @@ export default function OperatorPage() {
     {/* Stream the live output to YouTube, Facebook, Twitch or any RTMP
         server. Same surface the recorder captures, so the two can run
         together. With nothing set up yet, the button is the way in. */}
-    <div className="mt-2 border-t border-[var(--v-border)] pt-2">
+    {/* Stream and Record share one row: both act on the live output, and two
+        full-width bars stacked looked like two separate jobs. */}
+    <div className="mt-2 grid grid-cols-2 gap-2 border-t border-[var(--v-border)] pt-2">
+      <div className="min-w-0">
       <VButton
         variant={streamer.status === "live" ? "danger" : "subtle"}
         className="w-full"
+        title={tr("Stream to YouTube, Facebook…")}
         disabled={streamer.status === "starting"}
         onClick={() => {
           if (streamer.status === "live") return streamer.stop();
@@ -2100,17 +2104,15 @@ export default function OperatorPage() {
           </>
         ) : (
           <>
-            <Radio className="h-4 w-4" /> {streamTargets > 0 ? (streamTargets === 1 ? tr("Go live to 1 platform") : tr("Go live to {n} platforms", { n: streamTargets })) : tr("Stream to YouTube, Facebook…")}
+            <Radio className="h-4 w-4" /> {streamTargets > 0 ? (streamTargets === 1 ? tr("Go live to 1 platform") : tr("Go live to {n} platforms", { n: streamTargets })) : tr("Stream")}
           </>
         )}
       </VButton>
       {streamer.error && <p className="mt-1 text-[12px] text-amber-500">{streamer.error}</p>}
-    </div>
+      </div>
 
-    {/* Record the live output. Sits directly under the live preview
-        because that is the thing being recorded - and what it saves
-        is that exact surface, not the operator's screen. */}
-    <div className="mt-2 border-t border-[var(--v-border)] pt-2">
+    {/* Record the live output - that exact surface, not the operator's screen. */}
+      <div className="min-w-0">
       <VButton
         variant={recorder.status === "recording" ? "danger" : "subtle"}
         className="w-full"
@@ -2146,6 +2148,7 @@ export default function OperatorPage() {
           Saved {recorder.savedTo.name} to {recorder.savedTo.folder}
         </p>
       )}
+      </div>
     </div>
     </>
   );
@@ -2179,7 +2182,13 @@ export default function OperatorPage() {
         <VButton size="lg" variant={liveState.status === "blank" ? "primary" : "subtle"} onClick={stage.blank}>
           <Square className="h-5 w-5" /> {tr("Blank")}
         </VButton>
-        <VButton size="lg" variant="danger" onClick={stage.clear}>
+        {/* Red only while there is something on the screen to clear: an idle
+            rail with a glowing red button looks like something is wrong. */}
+        <VButton
+          size="lg"
+          variant={liveState.status === "idle" && !liveState.capture ? "subtle" : "danger"}
+          onClick={stage.clear}
+        >
           <Ban className="h-5 w-5" /> {tr("Clear")}
         </VButton>
       </div>
@@ -3786,7 +3795,7 @@ function AutoFollowPanel({
         </ul>
       )}
 
-      <p className="mt-1.5 text-[11px] text-[var(--v-text-faint)]">{tr("Manual next/prev always overrides.")}</p>
+      {enabled && <p className="mt-1.5 text-[11px] text-[var(--v-text-faint)]">{tr("Manual next/prev always overrides.")}</p>}
     </div>
   );
 }
@@ -3998,11 +4007,7 @@ function TimerPanel({
             More timer settings: schedule, screens, size, background...
           </button>
         </>
-      ) : (
-        <p className="text-[12px] text-[var(--v-text-faint)]">
-          {tr("A countdown or count-up. Turn it on, set how long, and choose whether the main screen, the stage display, the stream, or any combination of them shows it.")}
-        </p>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -7,6 +7,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- A calmer control column beside the screens: Stream and Record share one row, Clear turns red only while something is on the screen, and the help lines under AI auto-follow and the timer show only once they are switched on.
 - NEW: **media categories of your own.** Press + after the Media tab's last category to add one ("Announcements", "Sermon series"); rename or delete it from the pencil and bin while it is open. A picture is kept in one category (Kept under, in its properties panel) and shows only there and in All. Deleting a category deletes no pictures: they go back to Flyers or Backgrounds.
 - Settings are shorter to scroll: on a wide window each section's panels sit in two balanced columns, and AI auto-follow is split into smaller panels (Scripture by voice, Speech service & language, What else it listens for, How quickly it moves).
 
