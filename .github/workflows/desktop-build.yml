@@ -233,6 +233,11 @@ jobs:
           pattern: vifug-lyrics-*
           merge-multiple: true
 
+      # What changed, from CHANGELOG.md: shown on the release page and in the
+      # app's "update available" box.
+      - name: Release notes
+        run: node tools/release-notes.cjs "${{ steps.tag.outputs.name }}" > release-notes.md; cat release-notes.md
+
       - name: Show what will be attached
         run: |
           echo "Installers found:"
@@ -252,6 +257,7 @@ jobs:
           # rather than by hand afterwards.
           tag_name: ${{ steps.tag.outputs.name }}
           target_commitish: ${{ github.sha }}
+          body_path: release-notes.md
           fail_on_unmatched_files: true
           files: |
             installers/**/*-Setup.exe

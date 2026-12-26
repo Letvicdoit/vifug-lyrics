@@ -206,12 +206,15 @@ jobs:
           VERSION=$(node -p "require('./packages/tablet/package.json').version")
           TAG="tablet-v${VERSION}"
           ls -l files
+          # What changed (from CHANGELOG.md), then how to install.
+          { node tools/release-notes.cjs --tablet "$VERSION"; echo; echo "Android (.apk) installs as it is. The iPad files (unsigned .ipa and Simulator build), when attached, must be signed first; see the README in packages/tablet."; } > notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" files/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
           else
             gh release create "$TAG" files/* --target "$GITHUB_SHA" --latest=false \
               --title "Vifug for tablets ${VERSION}" \
-              --notes "Vifug tablet app. Android (.apk) installs as it is. The iPad files (unsigned .ipa and Simulator build), when attached, must be signed first; see the README in packages/tablet."
+              --notes-file notes.md
           fi
 
           # A permanent address for each file, so the download page can link

@@ -86,6 +86,10 @@ export type AppSettings = {
   autoFollowSlides?: boolean;
   /** Obey spoken commands for the app ("go to the Bible tab", "look for Amazing Grace"). Default on. */
   autoFollowAppCommands?: boolean;
+  /** Find the song being sung and put it on the screen (hooks/use-song-finder). Default on. */
+  autoFollowFindSongs?: boolean;
+  /** Not in the library: look it up online and ask before importing. Default on. */
+  autoFollowFindOnline?: boolean;
   /**
    * Media categories the operator made, beside Flyers and Backgrounds
    * ("Announcements", "Sermon series"). A picture is kept in one category:

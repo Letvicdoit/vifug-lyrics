@@ -22,7 +22,7 @@ import { useDialog } from "../hooks/use-dialog";
  * HTML. Release notes come off the network, so treating them as markup would
  * mean injecting a third party's HTML into the app.
  */
-function ReleaseNotes({ markdown }: { markdown: string }) {
+export function ReleaseNotes({ markdown }: { markdown: string }) {
   const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
 
   const inline = (text: string) =>

@@ -11,6 +11,7 @@ import react from "@vitejs/plugin-react";
 import tailwind from "@tailwindcss/vite";
 import path from "path";
 import { readFileSync } from "fs";
+import { recentChanges } from "./vite/recent-changes";
 
 const tabletVersion: string = JSON.parse(
 	readFileSync(path.resolve(__dirname, "../tablet/package.json"), "utf8"),
@@ -32,6 +33,7 @@ export default defineConfig({
 		],
 	},
 	define: {
+		__RECENT_CHANGES__: JSON.stringify(recentChanges()),
 		"import.meta.env.VITE_EMBEDDED": JSON.stringify("1"),
 		// The version the update check compares against the newest published tablet release.
 		"import.meta.env.VITE_TABLET_VERSION": JSON.stringify(tabletVersion),

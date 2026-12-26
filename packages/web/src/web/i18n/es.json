@@ -2728,5 +2728,21 @@
 "Use headphones: through the room speakers the mic will howl.": "Use auriculares: por los altavoces de la sala el micrófono acoplará.",
 "My phone": "Mi teléfono",
 "The phone has not connected yet. Open the link on the phone and press Send my microphone.": "El teléfono aún no se ha conectado. Abre el enlace en el teléfono y pulsa Enviar mi micrófono.",
-"Waiting for the phone: open the link on the phone and press Send my microphone": "Esperando el teléfono: abre el enlace en el teléfono y pulsa Enviar mi micrófono"
+"Waiting for the phone: open the link on the phone and press Send my microphone": "Esperando el teléfono: abre el enlace en el teléfono y pulsa Enviar mi micrófono",
+"Vifug is updated": "Vifug se ha actualizado",
+"Here is what is new. Your songs, media and settings are as you left them.": "Esto es lo nuevo. Tus cantos, medios y ajustes están como los dejaste.",
+"Got it": "Entendido",
+"Song found": "Canto encontrado",
+"Heard a song that is not in your library": "Se oyó un canto que no está en tu biblioteca",
+"Not now": "Ahora no",
+"Import and show": "Importar y mostrar",
+"Lyrics from": "Letra de",
+"Could not import it. Try Import song in the Lyrics tab.": "No se pudo importar. Prueba Importar canto en la pestaña Letras.",
+"import failed": "falló la importación",
+"Find the song being sung": "Encontrar el canto que se canta",
+"Look online for songs not in the library": "Buscar en línea los cantos que no están en la biblioteca",
+"When a song starts with nothing up, or a new one starts after another, it finds the song in your library by the words being sung and puts it on the screen at the line the singers have reached. It waits for a few words in a row that only one song has, so a word shared by many songs does not change the screen.": "Cuando un canto empieza sin nada en pantalla, o uno nuevo empieza después de otro, encuentra el canto en tu biblioteca por las palabras que se cantan y lo pone en pantalla en la línea a la que han llegado los cantantes. Espera unas cuantas palabras seguidas que solo tiene un canto, así que una palabra que comparten muchos cantos no cambia la pantalla.",
+"When the song is not in your library, it is looked up in the free LRCLIB lyrics database. If one is found whose words match what is being sung, a box on this screen asks whether to import it; say yes and it is saved to your library and goes on the screen. Nothing is imported without a yes. Needs the internet.": "Cuando el canto no está en tu biblioteca, se busca en la base de letras gratuita LRCLIB. Si se encuentra uno cuyas palabras coinciden con lo que se canta, un cuadro en esta pantalla pregunta si importarlo; di que sí y se guarda en tu biblioteca y sale en pantalla. No se importa nada sin un sí. Necesita internet.",
+"Find the song being sung<0>When a song starts with nothing up, or a new one starts after another, it finds the song in your library by the words being sung and puts it on the screen at the line the singers have reached. It waits for a few words in a row that only one song has, so a word shared by many songs does not change the screen.</0>": "Encontrar el canto que se canta<0>Cuando un canto empieza sin nada en pantalla, o uno nuevo empieza después de otro, encuentra el canto en tu biblioteca por las palabras que se cantan y lo pone en pantalla en la línea a la que han llegado los cantantes. Espera unas cuantas palabras seguidas que solo tiene un canto, así que una palabra que comparten muchos cantos no cambia la pantalla.</0>",
+"Look online for songs not in the library<0>When the song is not in your library, it is looked up in the free LRCLIB lyrics database. If one is found whose words match what is being sung, a box on this screen asks whether to import it; say yes and it is saved to your library and goes on the screen. Nothing is imported without a yes. Needs the internet.</0>": "Buscar en línea los cantos que no están en la biblioteca<0>Cuando el canto no está en tu biblioteca, se busca en la base de letras gratuita LRCLIB. Si se encuentra uno cuyas palabras coinciden con lo que se canta, un cuadro en esta pantalla pregunta si importarlo; di que sí y se guarda en tu biblioteca y sale en pantalla. No se importa nada sin un sí. Necesita internet.</0>"
 }
