@@ -7,6 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.10] — 2026-12-26
+
+- Tablet 2.17.9: the same changes in the tablet and phone apps.
+
 - FIXED: with a phone as the microphone, the mixer's Microphone meter showed the computer's own mic under the phone's name, and Test and Listen were switched off. The strip now says My phone, its meter moves with what the phone sends, and Test and Listen play the phone (after noise reduction when it is on).
 
 ## [1.59.9] — 2026-12-25
