@@ -2645,5 +2645,8 @@
 "RNNoise: removes fans, air conditioning, hum, crowd murmur and hiss and keeps the voice": "RNNoise : retire ventilateurs, climatisation, ronflement, murmure et souffle, et garde la voix",
 "Removes the app's own sound coming back into the mic from the speakers": "Retire le son de l'application qui revient dans le micro depuis les haut-parleurs",
 "Stop listening": "Arrêter l'écoute",
-"Use headphones: through the room speakers the mic will howl.": "Utilisez un casque : par les haut-parleurs de la salle, le micro va siffler."
+"Use headphones: through the room speakers the mic will howl.": "Utilisez un casque : par les haut-parleurs de la salle, le micro va siffler.",
+"My phone": "Mon téléphone",
+"The phone has not connected yet. Open the link on the phone and press Send my microphone.": "Le téléphone n'est pas encore connecté. Ouvrez le lien sur le téléphone et appuyez sur Envoyer mon micro.",
+"Waiting for the phone: open the link on the phone and press Send my microphone": "En attente du téléphone : ouvrez le lien sur le téléphone et appuyez sur Envoyer mon micro"
 }

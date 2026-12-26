@@ -2608,5 +2608,8 @@
 "RNNoise: removes fans, air conditioning, hum, crowd murmur and hiss and keeps the voice": "RNNoise: huondoa feni, kiyoyozi, mvumo, minong'ono na mzomeo, na kubaki na sauti",
 "Removes the app's own sound coming back into the mic from the speakers": "Huondoa sauti ya programu inayorudi kwenye maikrofoni kutoka kwa spika",
 "Stop listening": "Acha kusikiliza",
-"Use headphones: through the room speakers the mic will howl.": "Tumia vipokea sauti: kupitia spika za ukumbi maikrofoni italia."
+"Use headphones: through the room speakers the mic will howl.": "Tumia vipokea sauti: kupitia spika za ukumbi maikrofoni italia.",
+"My phone": "Simu yangu",
+"The phone has not connected yet. Open the link on the phone and press Send my microphone.": "Simu bado haijaunganishwa. Fungua kiungo kwenye simu na ubonyeze Tuma maikrofoni yangu.",
+"Waiting for the phone: open the link on the phone and press Send my microphone": "Inasubiri simu: fungua kiungo kwenye simu na ubonyeze Tuma maikrofoni yangu"
 }

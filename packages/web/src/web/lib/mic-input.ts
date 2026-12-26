@@ -24,6 +24,7 @@ import wasmUrl from "@sapphi-red/web-noise-suppressor/rnnoise.wasm?url";
 import simdUrl from "@sapphi-red/web-noise-suppressor/rnnoise_simd.wasm?url";
 
 import { micConstraints, type MicCleanup } from "./mic-cleanup";
+import { PHONE_MIC_WAITING, audioTrackKey, liveAudioTrack } from "./phone-mic";
 export { micCleanupKey, micCleanupOf, micConstraints, parseMicCleanup, type MicCleanup } from "./mic-cleanup";
 
 let wasm: Promise<ArrayBuffer> | null = null;
@@ -70,4 +71,64 @@ export async function denoise(raw: MediaStream): Promise<MediaStream> {
     void ctx.close().catch(() => {});
     throw e;
   }
+}
+
+/*
+ * The phone microphone, for whatever needs it.
+ *
+ * The page that pairs with the phone (pages/index.tsx) puts the received
+ * stream here, so the mixer's meter, its Test and Listen buttons and
+ * Auto-Follow all hear the phone when it is the chosen microphone. Before,
+ * only Auto-Follow did: the meter opened the computer's own mic and showed
+ * its level under the phone's name, and Test and Listen were switched off.
+ */
+let phoneStream: MediaStream | null = null;
+const phoneSubs = new Set<() => void>();
+
+/** Set by the page that holds the phone pairing; null when the phone is not the microphone. */
+export function setPhoneMicStream(stream: MediaStream | null): void {
+  if (phoneStream === stream) return;
+  phoneStream = stream;
+  phoneSubs.forEach((f) => f());
+}
+
+/** Changes when the phone's audio connects, drops or comes back. */
+export const phoneTrackKey = (): string => audioTrackKey(phoneStream);
+
+/** Told when the phone stream is set or cleared. Returns an unsubscribe. */
+export function onPhoneMicStream(f: () => void): () => void {
+  phoneSubs.add(f);
+  return () => phoneSubs.delete(f);
+}
+
+/**
+ * Open the phone's microphone the way openMic opens a local one.
+ *
+ * A copy of the phone's track, so stopping it never ends the phone's own; and
+ * a muted element playing it, because Chromium only feeds a received audio
+ * stream into Web Audio (meters, the denoiser, the on-device engine) while an
+ * element is playing it. The phone sends its mic as it is, so noise reduction
+ * runs here; echo cancellation cannot be added to a stream after the fact.
+ * Throws PHONE_MIC_WAITING while the phone has not connected.
+ */
+export async function openPhoneMic(
+  cleanup: Pick<MicCleanup, "noiseReduction">,
+  from: MediaStream | null = phoneStream,
+): Promise<MediaStream> {
+  const track = liveAudioTrack(from);
+  if (!track) throw new Error(PHONE_MIC_WAITING);
+  const copy = track.clone();
+  const raw = new MediaStream([copy]);
+  const el = new Audio();
+  el.muted = true;
+  el.srcObject = new MediaStream([track]);
+  void el.play().catch(() => {});
+  const stopCopy = copy.stop.bind(copy);
+  copy.stop = () => {
+    stopCopy();
+    el.pause();
+    el.srcObject = null;
+  };
+  if (!cleanup.noiseReduction) return raw;
+  return denoise(raw).catch(() => raw);
 }

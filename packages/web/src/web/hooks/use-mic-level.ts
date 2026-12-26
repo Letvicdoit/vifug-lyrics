@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { openMic } from "../lib/mic-input";
+import { onPhoneMicStream, openMic, openPhoneMic, phoneTrackKey } from "../lib/mic-input";
 import {
   isMicLevelFresh, micHasPublisher, peakLevel, publishMicLevel, subscribeMicLevel,
 } from "../lib/audio-taps";
@@ -55,9 +55,26 @@ export function useMicMonitor(opts: {
   deviceId?: string | null;
   noiseSuppression?: boolean;
   echoCancellation?: boolean;
+  /** The phone is the microphone: meter what it sends, never the computer's own mic. */
+  phone?: boolean;
 }) {
-  const { enabled, deviceId, noiseSuppression, echoCancellation } = opts;
+  const { enabled, deviceId, noiseSuppression, echoCancellation, phone = false } = opts;
   const mine = useRef(false);
+  // Reopen when the phone connects, drops or comes back.
+  const [phoneRev, setPhoneRev] = useState(0);
+  useEffect(() => (phone ? onPhoneMicStream(() => setPhoneRev((n) => n + 1)) : undefined), [phone]);
+  useEffect(() => {
+    if (!phone || !enabled) return;
+    let last = "";
+    const t = setInterval(() => {
+      const key = phoneTrackKey();
+      if (key !== last) {
+        last = key;
+        setPhoneRev((n) => n + 1);
+      }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [phone, enabled]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -70,7 +87,9 @@ export function useMicMonitor(opts: {
       // Somebody else is already on it - take their numbers, not the device.
       if (micHasPublisher()) return;
       try {
-        stream = await openMic(deviceId, { noiseReduction: noiseSuppression === true, echoCancellation: echoCancellation === true });
+        stream = phone
+          ? await openPhoneMic({ noiseReduction: noiseSuppression === true })
+          : await openMic(deviceId, { noiseReduction: noiseSuppression === true, echoCancellation: echoCancellation === true });
         if (stopped) {
           stream.getTracks().forEach((t) => t.stop());
           return;
@@ -101,5 +120,5 @@ export function useMicMonitor(opts: {
         publishMicLevel(null);
       }
     };
-  }, [enabled, deviceId, noiseSuppression, echoCancellation]);
+  }, [enabled, deviceId, noiseSuppression, echoCancellation, phone, phoneRev]);
 }

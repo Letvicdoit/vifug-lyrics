@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, MicOff, Loader2, Wind, Headphones, AudioLines } from "lucide-react";
-import { openMic } from "../lib/mic-input";
+import { openMic, openPhoneMic } from "../lib/mic-input";
+import { PHONE_MIC_WAITING } from "../lib/phone-mic";
 import { SpeakerPicker } from "./speaker-picker";
 import type { AudioOutputDevice } from "../lib/audio-output";
 
@@ -98,7 +99,10 @@ export function MicPicker({
   const startTest = useCallback(async (listen = false) => {
     setError(null);
     try {
-      const stream = await openMic(deviceId, { noiseReduction: noiseSuppression, echoCancellation });
+      // The phone, when it is the microphone: what it sends, cleaned here as Auto-Follow cleans it.
+      const stream = phone?.selected
+        ? await openPhoneMic({ noiseReduction: noiseSuppression })
+        : await openMic(deviceId, { noiseReduction: noiseSuppression, echoCancellation });
       streamRef.current = stream;
       if (listen) {
         // The same cleaned stream Auto-Follow gets: what you hear is what the app hears.
@@ -134,7 +138,9 @@ export function MicPicker({
       // when the real answer is a blocked permission prompt.
       const name = e instanceof DOMException ? e.name : "";
       setError(
-        name === "NotAllowedError" || name === "SecurityError"
+        e instanceof Error && e.message === PHONE_MIC_WAITING
+          ? "The phone has not connected yet. Open the link on the phone and press Send my microphone."
+          : name === "NotAllowedError" || name === "SecurityError"
           ? "Microphone access was blocked. Allow it for this app, then try again."
           : name === "NotFoundError"
             ? "No microphone found. Check it’s plugged in and enabled in system settings."
@@ -142,7 +148,7 @@ export function MicPicker({
       );
       setTesting(false);
     }
-  }, [deviceId, noiseSuppression, echoCancellation, listenDeviceId]);
+  }, [deviceId, noiseSuppression, echoCancellation, listenDeviceId, phone?.selected]);
 
   /** A clean-up switch changed: reopen the preview so the change is heard at once. */
   const reopen = () => {
@@ -234,14 +240,14 @@ export function MicPicker({
         <button
           onClick={() => (testing ? stopTest() : startTest())}
           hidden={listening}
-          disabled={phone?.selected}
-          title={phone?.selected ? "The phone is tested on the phone: its page shows when it is sending" : undefined}
+          disabled={phone?.selected && !phone.connected}
+          title={phone?.selected && !phone.connected ? "Waiting for the phone: open the link on the phone and press Send my microphone" : undefined}
           className="flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--v-border)] px-2.5 py-1.5 text-[12px] hover:bg-[var(--v-surface)] disabled:opacity-40"
         >
           {testing ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
           {testing ? "Stop" : "Test"}
         </button>
-        {onListenDeviceChange && !phone?.selected && (
+        {onListenDeviceChange && (!phone?.selected || phone.connected) && (
           <button
             onClick={() => (listening ? stopTest() : (testing && stopTest(), void startTest(true)))}
             hidden={testing && !listening}
@@ -282,7 +288,7 @@ export function MicPicker({
               <Wind className="h-3.5 w-3.5" /> Noise reduction {noiseSuppression ? "on" : "off"}
             </button>
           )}
-          {onEchoCancellationChange && (
+          {onEchoCancellationChange && !phone?.selected && (
             <button
               onClick={() => {
                 onEchoCancellationChange(!echoCancellation);
@@ -298,7 +304,7 @@ export function MicPicker({
         </div>
       )}
 
-      {onListenDeviceChange && !phone?.selected && (listening || listenDeviceId) && (
+      {onListenDeviceChange && (listening || listenDeviceId) && (
         <div className="mt-2 flex items-center gap-2">
           <span className="shrink-0 text-[11px] text-[var(--v-text-faint)]">Listen on</span>
           <div className="min-w-0 flex-1">

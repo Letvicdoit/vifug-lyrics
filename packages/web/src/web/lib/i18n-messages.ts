@@ -4,6 +4,9 @@
  * A string missing here shows in English. `{name}` places are kept as they are.
  */
 const ROWS: Record<string, [fr: string, es: string, pt: string, de: string, sw: string]> = {
+  "My phone": ["Mon téléphone", "Mi teléfono", "Meu telefone", "Mein Handy", "Simu yangu"],
+  "The phone has not connected yet. Open the link on the phone and press Send my microphone.": ["Le téléphone n'est pas encore connecté. Ouvrez le lien sur le téléphone et appuyez sur Envoyer mon micro.", "El teléfono aún no se ha conectado. Abre el enlace en el teléfono y pulsa Enviar mi micrófono.", "O telefone ainda não se conectou. Abra o link no telefone e toque em Enviar meu microfone.", "Das Handy ist noch nicht verbunden. Öffnen Sie den Link auf dem Handy und tippen Sie auf Mein Mikrofon senden.", "Simu bado haijaunganishwa. Fungua kiungo kwenye simu na ubonyeze Tuma maikrofoni yangu."],
+  "Waiting for the phone: open the link on the phone and press Send my microphone": ["En attente du téléphone : ouvrez le lien sur le téléphone et appuyez sur Envoyer mon micro", "Esperando el teléfono: abre el enlace en el teléfono y pulsa Enviar mi micrófono", "Aguardando o telefone: abra o link no telefone e toque em Enviar meu microfone", "Warten auf das Handy: Öffnen Sie den Link auf dem Handy und tippen Sie auf Mein Mikrofon senden", "Inasubiri simu: fungua kiungo kwenye simu na ubonyeze Tuma maikrofoni yangu"],
   "Show help text": [
     "Afficher l'aide",
     "Mostrar ayuda",

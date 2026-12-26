@@ -2352,7 +2352,7 @@
         strips:
       </p>
       <ul style="margin:10px 0 0 18px;line-height:1.75">
-        <li id="mixer-mic"><b>Microphone</b> - the mic AI auto-follow listens on, with a Test meter and its own mute. Muting it also pauses auto-follow, so it stops guessing while nobody is singing. <b>Noise reduction</b> (RNNoise) and <b>Echo cancellation</b> are off until you turn them on. <b>Listen</b> lets you hear what the app is getting from the mic, on the headset you pick.</li>
+        <li id="mixer-mic"><b>Microphone</b> - the mic AI auto-follow listens on, with a Test meter and its own mute. Muting it also pauses auto-follow, so it stops guessing while nobody is singing. <b>Noise reduction</b> (RNNoise) and <b>Echo cancellation</b> are off until you turn them on. <b>Listen</b> lets you hear what the app is getting from the mic, on the headset you pick. Pick <b>My phone</b> in the list to use your phone as the microphone; the strip then meters and plays the phone (<a href="#phone-mic-check">more</a>).</li>
         <li id="mixer-media"><b>Media</b> - a meter that moves green, yellow, red with whatever is playing: a video, a camera or capture card with its sound on, or a YouTube or Vimeo link (the meter for a link needs the desktop app). The slider turns it down and the speaker button mutes it. Underneath, choose where it plays: the PA, a sound card, a headset, with <b>Test</b> to hear a tone there first. That is the same choice as <b>Settings › General › Sound output</b>. A link from another site always plays through the computer's default sound device; YouTube and Vimeo follow the slider and mute, and in the desktop app any other page is muted with the mute button.</li>
         <li><b>Sound output</b> - one button that silences everything Vifug plays, on every screen at once, without changing any clip's own setting. This is the one to reach for when a video starts talking over the preacher; press it again to bring the sound back exactly as it was.</li>
       </ul>
@@ -3066,6 +3066,13 @@
         On the phone remote there is also a <b>Mic</b> tab, behind the same PIN as the rest of the remote, with a button
         that opens the same page, so the phone that is already your remote can be the microphone too.
       </p>
+      <p id="phone-mic-check">
+        <b>Check the phone from the computer.</b> You can also pick <b>My phone</b> in the microphone list of the
+        <b>Audio Mixer</b>. Once the phone is sending, the Microphone strip is named <b>My phone</b> and its meter moves with
+        what the phone hears. <b>Test</b> shows the level, and <b>Listen</b> plays the phone to the headset you choose, after
+        noise reduction if that is on, so you hear exactly what auto-follow gets. Echo cancellation is not offered for the
+        phone: it can only be done where the sound is recorded.
+      </p>
       <p>
         Two things to know. A phone only lets a page use its microphone over a secure (https) address, so the pairing goes
         through <span class="inline-code">app.vifug.com</span> and the phone needs the internet to pair; the sound itself travels
@@ -3338,6 +3345,12 @@
       <div class="chapter-head"><span class="chapter-num">CHAPTER 22</span></div>
       <h2>What's new</h2>
       <p class="lead">Everything added in recent releases, newest first, with where to find it and how to use it.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Coming next: check the phone microphone from the computer</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>With your phone as the microphone, the mixer's meter now moves with what the phone hears (before, it showed the computer's own mic), and <b>Test</b> and <b>Listen</b> work for the phone.</li>
+      </ul>
+      <p><a href="#phone-mic-check">Check the phone from the computer →</a></p>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.9: Bible verses fill the screen, video thumbnails</h3>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">

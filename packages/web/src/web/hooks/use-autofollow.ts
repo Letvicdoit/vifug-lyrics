@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { denoise, openMic as openCleanMic } from "../lib/mic-input";
+import { openMic as openCleanMic, openPhoneMic } from "../lib/mic-input";
 import { peakLevel, publishMicLevel } from "../lib/audio-taps";
 import { parseSpokenReference, spokenRefToQuery } from "../lib/spoken-ref";
 import { SwitchGuard, type SwitchCare } from "../lib/switch-guard";
 import { parseAppCommands, type AppCommand } from "../lib/app-commands";
 import { commandTarget, findSpokenSlide, parseSlideCommands, tokens as slideTokensOf } from "../lib/slide-follow";
-import { PHONE_MIC_WAITING, liveAudioTrack } from "../lib/phone-mic";
+import { PHONE_MIC_WAITING } from "../lib/phone-mic";
 import { LocalRecogniser, effectiveModel, pcmFromStream, DEFAULT_WHISPER_MODEL } from "../lib/local-stt";
 import { parseSpokenVersion } from "../lib/spoken-version";
 import { ParaphraseTracker } from "../lib/follow-detect";
@@ -459,11 +459,6 @@ export function useAutoFollow(opts: {
     stopMeter();
     mediaRef.current?.getTracks().forEach((t) => t.stop());
     mediaRef.current = null;
-    if (phoneElRef.current) {
-      phoneElRef.current.pause();
-      phoneElRef.current.srcObject = null;
-      phoneElRef.current = null;
-    }
     transcriptRef.current = [];
     trackerRef.current.reset();
     guardRef.current.reset();
@@ -766,24 +761,11 @@ export function useAutoFollow(opts: {
   /** The one place the room mic is opened, whichever engine is listening. */
   const phoneRef = useRef({ on: usePhoneMic, stream: phoneStream });
   phoneRef.current = { on: usePhoneMic, stream: phoneStream };
-  const phoneElRef = useRef<HTMLAudioElement | null>(null);
 
   const openMic = useCallback(async () => {
     if (phoneRef.current.on) {
-      const track = liveAudioTrack(phoneRef.current.stream);
-      if (!track) throw new Error(PHONE_MIC_WAITING);
-      // A copy, so stopping a session never ends the phone's own track.
-      const stream = new MediaStream([track.clone()]);
-      // Chromium only feeds a received audio stream into Web Audio (the meter
-      // and the on-device engine) once an element is playing it. Muted, so
-      // the room is not played back into the room.
-      const el = new Audio();
-      el.muted = true;
-      el.srcObject = stream;
-      void el.play().catch(() => {});
-      phoneElRef.current = el;
-      // The phone sends its mic as it is; noise reduction, when chosen, runs here.
-      const used = noiseSuppressionRef.current ? await denoise(stream).catch(() => stream) : stream;
+      // Throws PHONE_MIC_WAITING until the phone connects. Noise reduction, when chosen, runs here.
+      const used = await openPhoneMic({ noiseReduction: noiseSuppressionRef.current }, phoneRef.current.stream);
       mediaRef.current = used;
       startMeter(used);
       return used;
