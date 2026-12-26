@@ -56,6 +56,7 @@ import { readyDestinations } from "../lib/stream-destinations";
 import { useDesktop } from "../hooks/use-desktop";
 import { useUpdateCheck, DOWNLOAD_PAGE } from "../hooks/use-update-check";
 import { UpdateDialog } from "../components/update-dialog";
+import { useWhatsNew, WhatsNewDialog } from "../components/whats-new-dialog";
 import { UpdateBanner } from "../components/update-banner";
 import { VisualsPanel } from "../components/visuals-panel";
 import { ScreenPicture } from "../components/screen-picture";
@@ -72,6 +73,8 @@ import { mergeCandidates } from "../lib/semantic-verse";
 import { useSemanticIndex } from "../hooks/use-semantic-index";
 import { useVerseCorpus } from "../hooks/use-verse-corpus";
 import { useAutoFollow, type FollowEvent } from "../hooks/use-autofollow";
+import { useSongFinder, type FoundSong } from "../hooks/use-song-finder";
+import { SongFoundPrompt } from "../components/song-found-prompt";
 import { bestByName, type AppCommand, type AppTab } from "../lib/app-commands";
 import { bestByText, describeImages, fileWords, indexImages, mediaTextOf, ocrTextOf } from "../lib/media-text";
 import { findMentioned, stillMentioned, timeToReturn } from "../lib/flyer-mention";
@@ -451,6 +454,7 @@ export default function OperatorPage() {
       }
     : undefined;
   const update = useUpdateCheck(desktop);
+  const whatsNew = useWhatsNew(desktop);
   // The menu listener is registered once against `desktop`, so it reads the
   // current handler through a ref rather than capturing a stale closure -
   // the same pattern the remote's command listener uses below.
@@ -783,10 +787,24 @@ export default function OperatorPage() {
   // A capture carries the main theme's lower-third and side-by-side design,
   // so it wears it even when no song or verse is on screen to bring a theme.
   const mainLooks = activeTheme.captureLooks ?? null;
+  /*
+   * Stamped on a capture that has no look yet, and again when THIS screen's
+   * theme changes - never just because the capture arrived wearing another
+   * look. Two operator screens (a laptop and the tablet it is paired with)
+   * whose themes differ used to correct each other forever: each re-sent the
+   * capture in its own look the moment it saw the other's. On the tablet,
+   * whose server runs in the same page, the echo came back at once and the
+   * screen stopped with "Vifug could not draw this screen" (React #185).
+   */
+  const stampedLooks = useRef<string | null>(null);
   useEffect(() => {
-    const same = (c: NonNullable<LiveCapture>) => JSON.stringify(c.themeLooks ?? null) === JSON.stringify(mainLooks);
-    if (liveState.capture && !same(liveState.capture)) liveBus().setCapture({ ...liveState.capture, themeLooks: mainLooks });
-    if (pendingCapture && !same(pendingCapture)) setPendingCapture({ ...pendingCapture, themeLooks: mainLooks });
+    const key = JSON.stringify(mainLooks);
+    const themeChanged = stampedLooks.current !== null && stampedLooks.current !== key;
+    stampedLooks.current = key;
+    const needs = (c: NonNullable<LiveCapture>) =>
+      c.themeLooks === undefined || (themeChanged && JSON.stringify(c.themeLooks ?? null) !== key);
+    if (liveState.capture && needs(liveState.capture)) liveBus().setCapture({ ...liveState.capture, themeLooks: mainLooks });
+    if (pendingCapture && needs(pendingCapture)) setPendingCapture({ ...pendingCapture, themeLooks: mainLooks });
   }, [mainLooks, liveState.capture, pendingCapture]);
 
   /**
@@ -1174,14 +1192,21 @@ export default function OperatorPage() {
   // Defined further down, where the library data it searches is loaded.
   const runAppCommandRef = useRef<(c: AppCommand) => string | null>(() => null);
   const heardInPassingRef = useRef<(s: string) => string | null>(() => null);
+  const stageStatusRef = useRef(stage.status);
+  stageStatusRef.current = stage.status;
+  // Finding the song being sung (defined below, where the song cue is).
+  const songFeedRef = useRef<(t: string) => void>(() => {});
   const autoFollow = useAutoFollow({
+    onSung: (t) => songFeedRef.current(t),
     usePhoneMic: settings?.autoFollowPhoneMic ?? false,
     phoneStream: phoneMic.stream,
     slides: stage.slides,
     currentIndex: stage.liveIndex,
     // Through the camera question too: a line auto-follow sends while a
     // camera fills the screen would otherwise go out hidden behind it.
-    onAdvanceTo: (i) => askBeforeCaptureRef.current(() => stage.goLive(i)),
+    // Only while something is live: with nothing up, auto-follow may still be
+    // listening for the song finder, and must not put slides up by itself.
+    onAdvanceTo: (i) => { if (stageStatusRef.current === "live") askBeforeCaptureRef.current(() => stage.goLive(i)); },
     switchCare: settings?.autoFollowSwitchCare ?? "careful",
     liveChapter,
     onAppCommand: (settings?.autoFollowAppCommands ?? true) ? (c) => runAppCommandRef.current(c) : undefined,
@@ -1222,6 +1247,41 @@ export default function OperatorPage() {
   });
   const autoFollowOn = settings?.autoFollow ?? false;
   const micMuted = settings?.audio?.muted ?? false;
+
+  /*
+   * The song being sung, found by ear. A library song goes on the screen at
+   * the line the singing has reached; one only found online waits for the
+   * operator to say yes (SongFoundPrompt). Lyrics only: not while a deck,
+   * a picture or a passage is up.
+   */
+  const findSongsOn = autoFollowOn && (settings?.autoFollowFindSongs ?? true) && allowedTabs.includes("lyrics");
+  const liveKind = stage.status === "live" ? stage.slides[stage.liveIndex]?.kind : undefined;
+  const liveSongId = liveKind === "lyric" ? selectedId : null;
+  const [songFoundCue, setSongFoundCue] = useState<{ id: string; line: string } | null>(null);
+  const songFinder = useSongFinder({
+    enabled: findSongsOn && (liveKind === undefined || liveKind === "lyric"),
+    online: settings?.autoFollowFindOnline ?? true,
+    liveSongId,
+    onFound: (f: FoundSong) => {
+      setSongFoundCue({ id: f.id, line: f.line });
+      setSelectedId(f.id);
+      setMode("lyrics");
+    },
+  });
+  songFeedRef.current = songFinder.feed;
+  // Once the found song's slides are loaded, put the line being sung live.
+  useEffect(() => {
+    if (!songFoundCue || mode !== "lyrics" || selectedId !== songFoundCue.id) return;
+    if (full.data?.song.id !== songFoundCue.id || !lyricStageSlides.length) return;
+    const norm = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    const want = norm(songFoundCue.line);
+    let i = lyricStageSlides.findIndex((sl) => sl.sourceLines.some((l) => norm(l) === want));
+    if (i < 0) i = lyricStageSlides.findIndex((sl) => norm(sl.sourceLines.join(" ")).includes(want));
+    if (i < 0) i = 0;
+    setSongFoundCue(null);
+    stage.goLive(i, lyricStageSlides[i]?.slideId ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [songFoundCue, mode, selectedId, full.data, lyricStageSlides]);
   // Which recogniser is wanted. start() reads these when it runs, so a change
   // here has to restart a session that is already listening - otherwise
   // switching Deepgram -> Whisper in Settings leaves the old engine running
@@ -1238,9 +1298,12 @@ export default function OperatorPage() {
   useEffect(() => {
     // stop() first: start() on a running session would open a second one.
     autoFollow.stop();
-    if (autoFollowOn && stage.status === "live" && !micMuted) autoFollow.start();
+    // Listening with nothing up too when the song finder is on, so a song can
+    // be found as it starts. Never on a blanked screen: the operator hid it.
+    const listen = stage.status === "live" || (findSongsOn && (stage.status === "idle" || stage.status === "clear"));
+    if (autoFollowOn && listen && !micMuted) autoFollow.start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoFollowOn, stage.status, micMuted, recogniserKey]);
+  }, [autoFollowOn, stage.status === "live" || (findSongsOn && stage.status !== "blank"), micMuted, recogniserKey]);
 
   // Recording the live output. Read through a ref in the key handler so the
   // shortcut always calls the current toggle without re-registering the
@@ -2546,6 +2609,19 @@ export default function OperatorPage() {
           }}
         />
       )}
+      {songFinder.offer && (
+        <SongFoundPrompt
+          song={songFinder.offer}
+          onDismiss={songFinder.dismiss}
+          onImported={(id) => {
+            const line = songFinder.offer?.line ?? "";
+            songFinder.accepted();
+            setSongFoundCue({ id, line });
+            setSelectedId(id);
+            setMode("lyrics");
+          }}
+        />
+      )}
       {importOpen && (
         <ImportModal
           onClose={(savedId) => {
@@ -2602,6 +2678,9 @@ export default function OperatorPage() {
             patchSettings({ firstRun: false, linesPerSlide, appMode: chosenMode, addons });
           }}
         />
+      )}
+      {whatsNew.shown && !update.dialogOpen && (
+        <WhatsNewDialog version={whatsNew.shown.version} sections={whatsNew.shown.sections} onClose={whatsNew.close} />
       )}
       {update.dialogOpen && (
         <UpdateDialog status={update.status} onDismiss={update.dismiss} onSkip={update.skip} onClose={update.close} update={update} />

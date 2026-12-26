@@ -3482,6 +3482,40 @@ function AiSection({
           </span>
         </label>
 
+        <label id="find-songs" className="mt-4 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={settings?.autoFollowFindSongs ?? true}
+            onChange={(e) => patchSettings({ autoFollowFindSongs: e.target.checked })}
+          />
+          <span>
+            Find the song being sung
+            <span className="block text-[12px] text-[var(--v-text-faint)]">
+              When a song starts with nothing up, or a new one starts after another, it finds the song in your library by
+              the words being sung and puts it on the screen at the line the singers have reached. It waits for a few
+              words in a row that only one song has, so a word shared by many songs does not change the screen.
+            </span>
+          </span>
+        </label>
+        <label className="mt-3 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            disabled={!(settings?.autoFollowFindSongs ?? true)}
+            checked={settings?.autoFollowFindOnline ?? true}
+            onChange={(e) => patchSettings({ autoFollowFindOnline: e.target.checked })}
+          />
+          <span>
+            Look online for songs not in the library
+            <span className="block text-[12px] text-[var(--v-text-faint)]">
+              When the song is not in your library, it is looked up in the free LRCLIB lyrics database. If one is found
+              whose words match what is being sung, a box on this screen asks whether to import it; say yes and it is
+              saved to your library and goes on the screen. Nothing is imported without a yes. Needs the internet.
+            </span>
+          </span>
+        </label>
+
         <label className="mt-4 flex items-start gap-2 text-sm">
           <input
             type="checkbox"

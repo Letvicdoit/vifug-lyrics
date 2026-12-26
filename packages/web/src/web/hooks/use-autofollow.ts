@@ -195,6 +195,8 @@ export function useAutoFollow(opts: {
    * followed. Returns a description of what it did, or null.
    */
   onHeard?: (sentence: string) => string | null;
+  /** Every finished line heard, sung or said, for finding the song being sung (hooks/use-song-finder). */
+  onSung?: (text: string) => void;
 }) {
   const {
     slides, currentIndex, onAdvanceTo, threshold = 0.34, lookahead = 3,
@@ -210,6 +212,7 @@ export function useAutoFollow(opts: {
     slideMode = false,
     onAppCommand,
     onHeard,
+    onSung,
   } = opts;
   const [status, setStatus] = useState<AutoFollowStatus>("off");
   const [heard, setHeard] = useState("");
@@ -289,6 +292,8 @@ export function useAutoFollow(opts: {
   appCmdRef.current = onAppCommand;
   const heardRef = useRef(onHeard);
   heardRef.current = onHeard;
+  const sungRef = useRef(onSung);
+  sungRef.current = onSung;
   const slideModeRef = useRef(slideMode);
   slideModeRef.current = slideMode;
   const liveChapterRef = useRef(liveChapter);
@@ -842,6 +847,7 @@ export function useAutoFollow(opts: {
           if (!toks.length) return;
           transcriptRef.current = [...transcriptRef.current, ...toks].slice(-40);
           setHeard(transcriptRef.current.slice(-10).join(" "));
+          sungRef.current?.(ev.text);
           if (listenForApp(ev.text, true)) return;
           listenInPassing(ev.text);
           if (listenForSlide(ev.text, true)) return;
@@ -920,6 +926,7 @@ export function useAutoFollow(opts: {
             if (toks.length) {
               transcriptRef.current = [...transcriptRef.current, ...toks].slice(-40);
               setHeard(transcriptRef.current.slice(-10).join(" "));
+              sungRef.current?.(text);
               if (listenForApp(text, true)) return;
               listenInPassing(text);
               if (listenForSlide(text, true)) return;

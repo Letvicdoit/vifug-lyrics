@@ -27,6 +27,7 @@ import { parseProPresenter } from "./lib/propresenter";
 import { publicDomainSongs } from "./seed-data/public-domain";
 import { htmlToLyrics, extractSongMeta, decodeEntities } from "./lib/html-to-lyrics";
 import { vetLyrics, parseSongSearch } from "./lib/lyrics-vet";
+import { commonWords, identifySong, indexSong, pickOnline, titleQueries, withoutSong, type IndexedSong } from "./lib/song-finder";
 import { castPut, castGet, castList, ROOM_RE, KEY_RE } from "./lib/cast-store";
 import { insertThemeIfMissing, ensureMediaRow, findRedundantThemes } from "./lib/theme-seed";
 import { loadPolicy, savePolicy, sanitisePolicy, publicPolicy, verifyLicence, isAdmin } from "./lib/entitlement";
@@ -454,6 +455,35 @@ async function newVideoMuted(): Promise<0 | 1> {
 }
 
 
+/*
+ * Every library song's words, for finding the one being sung. Rebuilt when a
+ * song is added, removed or edited (the newest updatedAt and the count
+ * change), and at most once every few seconds otherwise.
+ */
+let songIndex: { key: string; at: number; songs: IndexedSong[]; common: Set<string> } | null = null;
+async function librarySongIndex(): Promise<{ songs: IndexedSong[]; common: Set<string> }> {
+  if (songIndex && Date.now() - songIndex.at < 5000) return songIndex;
+  const rows = await db.select({ id: schema.songs.id, title: schema.songs.title, updatedAt: schema.songs.updatedAt }).from(schema.songs);
+  const key = `${rows.length}|${rows.reduce((m, r) => (r.updatedAt > m ? r.updatedAt : m), "")}`;
+  if (songIndex && songIndex.key === key) {
+    songIndex.at = Date.now();
+    return songIndex;
+  }
+  const secs = await db
+    .select({ songId: schema.sections.songId, lyrics: schema.sections.lyrics, orderIndex: schema.sections.orderIndex })
+    .from(schema.sections)
+    .orderBy(asc(schema.sections.orderIndex));
+  const text = new Map<string, string[]>();
+  for (const s of secs) {
+    const list = text.get(s.songId) ?? [];
+    list.push(s.lyrics);
+    text.set(s.songId, list);
+  }
+  const songs = rows.map((r) => indexSong({ id: r.id, title: r.title, text: (text.get(r.id) ?? []).join("\n") }));
+  songIndex = { key, at: Date.now(), songs, common: commonWords(songs) };
+  return songIndex;
+}
+
 const app = new Hono()
   .basePath("api")
   .use(cors({ origin: (origin) => origin ?? "*", credentials: true, exposeHeaders: ["set-auth-token"] }))
@@ -795,6 +825,47 @@ const app = new Hono()
       { text: vet.text, title, authors: meta.artists, vet: { verdict: vet.verdict, changes: vet.changes, warnings: vet.warnings } },
       200,
     );
+  })
+
+  // Which library song is being sung, from the words auto-follow heard.
+  .post("/songs/identify", async (c) => {
+    const body = await c.req.json<{ heard?: string }>().catch(() => ({}) as { heard?: string });
+    const heard = (body.heard ?? "").slice(-600);
+    const lib = await librarySongIndex();
+    const found = identifySong(heard, lib.songs, lib.common);
+    return c.json({ found }, 200);
+  })
+
+  // Not in the library: look the song up by name in the open lyrics database,
+  // using phrases from what was sung, and offer only a result whose lyrics
+  // hold the sung words. Nothing is saved here; the operator is asked first.
+  .post("/songs/identify-online", async (c) => {
+    type Body = { heard?: string; tried?: string[]; liveSongId?: string | null };
+    const body = await c.req.json<Body>().catch(() => ({}) as Body);
+    const live = body.liveSongId ? (await librarySongIndex()).songs.find((s) => s.id === body.liveSongId) : undefined;
+    const heard = withoutSong((body.heard ?? "").slice(-600), live);
+    const queries = titleQueries(heard, body.tried ?? [], 3);
+    for (const q of queries) {
+      let json: unknown;
+      try {
+        const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`, {
+          headers: { "user-agent": "Vifug (https://vifug.com)" },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!res.ok) continue;
+        json = await res.json();
+      } catch {
+        return c.json({ found: null, tried: queries, offline: true }, 200);
+      }
+      const hit = pickOnline(heard, parseSongSearch(json, 12));
+      if (hit) {
+        return c.json(
+          { found: { title: hit.title, artist: hit.artist, text: hit.text, line: hit.line, source: "LRCLIB (lrclib.net)" }, tried: queries },
+          200,
+        );
+      }
+    }
+    return c.json({ found: null, tried: queries }, 200);
   })
 
   // Search for a song by name and get back candidate lyrics from an open

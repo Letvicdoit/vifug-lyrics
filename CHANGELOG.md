@@ -7,6 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- Vifug finds the song being sung. With AI auto-follow on, start singing with nothing on the screen (or start a new song after another) and the song is found in your library by its words and goes on the screen at the line being sung; auto-follow follows it from there. It waits for a few words in a row that only one song has, so words shared by many songs never change the screen. A song that is not in your library is looked up in the free LRCLIB lyrics database, and a box on the operator screen asks whether to import it: Import and show saves it and puts it on the screen, Not now leaves everything as it was. Settings → AI auto-follow: Find the song being sung, Look online for songs not in the library (both on).
+- After an update, a "What's new" box shows what the new version changed, once, with every version skipped since the last one used. The release pages carry the same notes.
+- FIXED: the tablet's operator screen could stop with "Vifug could not draw this screen" (React error 185) when two screens kept sending the camera picture to each other in their own theme's look. A screen now only gives a camera its look when it has none or when that screen's theme changes, and the live channel ignores a picture sent again unchanged, so it can no longer loop.
+
 ## [1.59.10] — 2026-12-26
 
 - Tablet 2.17.9: the same changes in the tablet and phone apps.

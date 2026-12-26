@@ -683,10 +683,29 @@ class LiveBus {
    * including `capture: null`, which setCapture(null) does to stop a capture -
    * still wins.
    */
+  /*
+   * Two guards against a screen that re-sends in answer to its own sending.
+   * Every publish sets React state in this window (the listeners below), so
+   * a component that publishes from an effect whenever the live state
+   * changes, and never settles, renders and publishes without end - on the
+   * tablet that stopped the operator screen with "Vifug could not draw this
+   * screen" (React #185).
+   * - The same picture again within a second tells nobody: nothing changed.
+   * - Past 30 sends in half a second the window's own listeners hear the
+   *   latest one a moment later instead of at once, which breaks the cycle
+   *   and still leaves the right picture on screen.
+   */
+  private last: { key: string; at: number; full: LiveState } | null = null;
+  private burst = { start: 0, count: 0, timer: null as ReturnType<typeof setTimeout> | null, pending: null as LiveState | null };
+
   publish(state: Omit<LiveState, "rev">) {
-    this.rev += 1;
     const capture = "capture" in state ? state.capture : this.snapshot().capture;
+    const now = Date.now();
+    const key = JSON.stringify({ ...state, capture });
+    if (this.last && this.last.key === key && now - this.last.at < 1000) return this.last.full;
+    this.rev += 1;
     const full: LiveState = { ...state, capture, rev: this.rev, origin: LIVE_ORIGIN };
+    this.last = { key, at: now, full };
     try {
       localStorage.setItem(this.key, JSON.stringify(full));
     } catch { /* ignore */ }
@@ -694,6 +713,22 @@ class LiveBus {
     // Notify listeners in THIS window too - BroadcastChannel and storage events
     // never fire in the originating window, so the operator's own live preview
     // would otherwise never update.
+    const b = this.burst;
+    if (now - b.start > 500) {
+      b.start = now;
+      b.count = 0;
+    }
+    b.count += 1;
+    if (b.count > 30) {
+      b.pending = full;
+      b.timer ??= setTimeout(() => {
+        b.timer = null;
+        const latest = b.pending;
+        b.pending = null;
+        if (latest) this.listeners.forEach((l) => l(latest));
+      }, 250);
+      return full;
+    }
     this.listeners.forEach((l) => l(full));
     return full;
   }
