@@ -28,7 +28,8 @@ import { publicDomainSongs } from "./seed-data/public-domain";
 import { htmlToLyrics, extractSongMeta, decodeEntities } from "./lib/html-to-lyrics";
 import { vetLyrics, parseSongSearch } from "./lib/lyrics-vet";
 import { addBundledSongsOnce } from "./lib/bundled-songs";
-import { commonWords, identifySong, indexSong, pickOnline, titleQueries, withoutSong, titleHeardTimes, lyricsSearchUrl, type IndexedSong } from "./lib/song-finder";
+import { identifyOnline } from "./lib/identify-online";
+import { commonWords, identifySong, indexSong, withoutSong, type IndexedSong } from "./lib/song-finder";
 import { castPut, castGet, castList, ROOM_RE, KEY_RE } from "./lib/cast-store";
 import { insertThemeIfMissing, ensureMediaRow, findRedundantThemes } from "./lib/theme-seed";
 import { loadPolicy, savePolicy, sanitisePolicy, publicPolicy, verifyLicence, isAdmin } from "./lib/entitlement";
@@ -489,14 +490,14 @@ async function librarySongIndex(): Promise<{ songs: IndexedSong[]; common: Set<s
 // seconds after start, when the schema is surely in place (lib/bundled-songs.ts).
 if (process.env.NODE_ENV !== "test") setTimeout(() => void addBundledSongsOnce(), 3000);
 
-/** The Genius access token saved in Settings → AI auto-follow, if any. */
-async function geniusToken(): Promise<string | null> {
+/** The Genius token and Musixmatch key saved in Settings → AI auto-follow, if any. */
+async function onlineKeys(): Promise<{ genius: string | null; musixmatch: string | null }> {
   const [row] = await db.select().from(schema.settings).where(eq(schema.settings.id, "app"));
-  if (!row) return null;
   try {
-    return (JSON.parse(row.config) as { geniusToken?: string | null }).geniusToken?.trim() || null;
+    const cfg = row ? (JSON.parse(row.config) as { geniusToken?: string | null; musixmatchKey?: string | null }) : {};
+    return { genius: cfg.geniusToken?.trim() || null, musixmatch: cfg.musixmatchKey?.trim() || null };
   } catch {
-    return null;
+    return { genius: null, musixmatch: null };
   }
 }
 
@@ -860,85 +861,14 @@ const app = new Hono()
     const body = await c.req.json<Body>().catch(() => ({}) as Body);
     const live = body.liveSongId ? (await librarySongIndex()).songs.find((s) => s.id === body.liveSongId) : undefined;
     const heard = withoutSong((body.heard ?? "").slice(-600), live);
-    const queries = titleQueries(heard, body.tried ?? [], 3);
-    for (const q of queries) {
-      let json: unknown;
-      try {
-        const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`, {
-          headers: { "user-agent": "Vifug (https://vifug.com)" },
-          signal: AbortSignal.timeout(8000),
-        });
-        if (!res.ok) continue;
-        json = await res.json();
-      } catch {
-        return c.json({ found: null, tried: queries, offline: true }, 200);
-      }
-      const hit = pickOnline(heard, parseSongSearch(json, 12));
-      if (hit) {
-        return c.json(
-          { found: { title: hit.title, artist: hit.artist, text: hit.text, line: hit.line, source: "LRCLIB (lrclib.net)" }, tried: queries },
-          200,
-        );
-      }
-    }
-
-    // Not found by name. With a Genius access token, ask Genius which song
-    // has these words - its search reads lyrics, LRCLIB's does not - and
-    // fetch that song's words from LRCLIB by its name. Genius gives names
-    // only: its API does not hand out lyrics, and its pages are not read.
-    const token = process.env.GENIUS_ACCESS_TOKEN?.trim() || (await geniusToken());
-    if (!token) return c.json({ found: null, tried: queries }, 200);
-    const words = heard.split(" ").slice(-16).join(" ");
-    let named: { title: string; artist: string; url: string }[] = [];
-    try {
-      const res = await fetch(`https://api.genius.com/search?q=${encodeURIComponent(words)}`, {
-        headers: { authorization: `Bearer ${token}` },
-        signal: AbortSignal.timeout(8000),
-      });
-      if (res.ok) {
-        const d = (await res.json()) as { response?: { hits?: { type?: string; result?: { title?: string; url?: string; primary_artist?: { name?: string } } }[] } };
-        named = (d.response?.hits ?? [])
-          .filter((h) => h.type === "song" && h.result?.title)
-          .slice(0, 5)
-          .map((h) => ({ title: h.result!.title!, artist: h.result!.primary_artist?.name ?? "", url: h.result!.url ?? "" }))
-          // Believed only when the song's name was sung.
-          .filter((n) => titleHeardTimes(n.title, heard) > 0);
-      }
-    } catch {
-      /* Genius unreachable: nothing more to try */
-    }
-    for (const n of named) {
-      try {
-        const res = await fetch(
-          `https://lrclib.net/api/search?track_name=${encodeURIComponent(n.title.replace(/\(.*?\)|\[.*?\]/g, "").trim())}&artist_name=${encodeURIComponent(n.artist)}`,
-          { headers: { "user-agent": "Vifug (https://vifug.com)" }, signal: AbortSignal.timeout(8000) },
-        );
-        if (!res.ok) continue;
-        const hit = pickOnline(heard, parseSongSearch(await res.json(), 12));
-        if (hit) {
-          return c.json(
-            {
-              found: { title: hit.title, artist: hit.artist || n.artist, text: hit.text, line: hit.line, source: "LRCLIB (lrclib.net), named by Genius" },
-              tried: queries,
-            },
-            200,
-          );
-        }
-      } catch {
-        /* try the next name */
-      }
-    }
-    // Named, but no free lyrics to import. Only offered when the name came
-    // round twice, as a chorus does: a preacher saying "Abba Father" once is
-    // not a song starting.
-    const sure = named.find((n) => titleHeardTimes(n.title, heard) >= 2);
-    if (sure) {
-      return c.json(
-        { found: null, identified: { title: sure.title, artist: sure.artist, genius: sure.url, search: lyricsSearchUrl(sure.title, sure.artist) }, tried: queries },
-        200,
-      );
-    }
-    return c.json({ found: null, tried: queries }, 200);
+    const keys = await onlineKeys();
+    const result = await identifyOnline({
+      heard,
+      tried: body.tried ?? [],
+      geniusToken: process.env.GENIUS_ACCESS_TOKEN?.trim() || keys.genius,
+      musixmatchKey: process.env.MUSIXMATCH_API_KEY?.trim() || keys.musixmatch,
+    });
+    return c.json(result, 200);
   })
 
   // Search for a song by name and get back candidate lyrics from an open
@@ -2425,6 +2355,7 @@ function defaultSettings() {
     autoFollow: false,
     deepgramApiKey: null as string | null,
     geniusToken: null as string | null,
+    musixmatchKey: null as string | null,
     autoFollowLang: "en" as string | null,
     autoFollowThreshold: 0.34,
     autoFollowLookahead: 3,

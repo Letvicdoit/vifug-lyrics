@@ -3008,6 +3008,10 @@
         Many songs are not in the free database under a title Vifug can find, which is true of a lot of African gospel and worship. For those, paste a free <b>Genius access token</b> into the same settings (get one at <a href="https://genius.com/api-clients">genius.com/api-clients</a>). Genius can tell which song has the words being sung; Vifug then fetches that song's lyrics from LRCLIB by its name. Genius gives the song's name only, never its words.
         When a song is named but no free lyrics exist, the box says so and offers <b>Find the lyrics on the web</b>, which opens a search in your browser, and a place to paste the link of a lyrics page you trust: <b>Import</b> reads that page, saves the song and puts it on the screen. Show lyrics only where your church has the right to, for example through a CCLI licence.
       </p>
+      <p id="find-songs-musixmatch">
+        A <b>Musixmatch API key</b> (from <a href="https://developer.musixmatch.com">developer.musixmatch.com</a>) works the same way and searches the sung words more directly. On Musixmatch's free plan only part of each song comes back, so Vifug never puts it on the screen: it uses the song's name to fetch the free lyrics, or names the song and offers the web search. A key with a full-lyrics licence from Musixmatch brings the whole song straight in.
+        A song none of them finds, such as one you know is on a gospel lyrics site, can still be brought in: <b>Song not found? Paste a link to its lyrics</b> under AI auto-follow opens Import song with the link box ready.
+      </p>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Choosing an engine</h3>
       <p>There are two recognisers, and the switch is at the top of the panel.</p>
@@ -3365,9 +3369,10 @@
       <h2>What's new</h2>
       <p class="lead">Everything added in recent releases, newest first, with where to find it and how to use it.</p>
 
-      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Coming next: the song finder names more songs with Genius, and ten more hymns and carols</h3>
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Coming next: the song finder names more songs with Genius and Musixmatch, and ten more hymns and carols</h3>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
         <li>Ten more public-domain hymns and carols in the library, among them Silent Night, O Come, All Ye Faithful, Hark! The Herald Angels Sing, Be Thou My Vision and Come, Thou Fount of Every Blessing. A library you already have gets them once after the update, without doubling a song you have.</li>
+        <li>An optional Musixmatch API key searches the sung words too; with a full-lyrics licence it brings the whole song, and the free plan's partial lyrics are never shown. <b>Song not found? Paste a link to its lyrics</b> under AI auto-follow imports a song from a page you choose.</li>
         <li>With a free Genius access token in Settings, songs the free lyrics database cannot find by title, such as many African gospel songs, are named from the words being sung. When no free lyrics exist, the box offers a web search and a place to paste a link to the lyrics.</li>
       </ul>
       <p><a href="#find-songs-genius">Songs with no free lyrics →</a></p>
