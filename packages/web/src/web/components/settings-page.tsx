@@ -3516,6 +3516,25 @@ function AiSection({
           </span>
         </label>
         <label className="mt-3 block pl-6">
+          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Musixmatch API key (optional)</span>
+          <input
+            type="password"
+            disabled={!(settings?.autoFollowFindSongs ?? true) || !(settings?.autoFollowFindOnline ?? true)}
+            value={settings?.musixmatchKey ?? ""}
+            onChange={(e) => patchSettings({ musixmatchKey: e.target.value || null })}
+            className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm outline-none focus:border-[var(--v-accent)] disabled:opacity-50"
+          />
+          <span className="mt-1 block text-[12px] text-[var(--v-text-faint)]">
+            Musixmatch searches by the words being sung. A free key names the song and its words are fetched from the
+            free database; its free plan gives only part of each song, which is never put on the screen. A key with a
+            full-lyrics licence from Musixmatch brings the whole song. Keys come from{" "}
+            <a href="https://developer.musixmatch.com" target="_blank" rel="noreferrer" className="text-[var(--v-accent)] hover:underline">
+              developer.musixmatch.com
+            </a>
+            .
+          </span>
+        </label>
+        <label className="mt-3 block pl-6">
           <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Genius access token (optional)</span>
           <input
             type="password"

@@ -144,7 +144,7 @@ export function SongFoundPrompt({
               {tr("Import")}
             </button>
           </form>
-          <p className="text-[10px] text-[var(--v-text-faint)]">{tr("Named by Genius. Use lyrics only where your church has the right to show them.")}</p>
+          <p className="text-[10px] text-[var(--v-text-faint)]">{tr("Named by {0}. Use lyrics only where your church has the right to show them.", { 0: song.source })}</p>
         </div>
       ) : (
       <>

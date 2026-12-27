@@ -2349,6 +2349,7 @@ export default function OperatorPage() {
       live={ctrl.status === "live"}
       phoneWaiting={(settings?.autoFollowPhoneMic ?? false) && !phoneMic.connected}
       onToggle={(v) => patchSettings({ autoFollow: v })}
+      onPasteLink={findSongsOn ? () => setImportOpen(true) : undefined}
       // No Bible outside church: the saved switches are left alone (so going
       // back to Church finds them as they were) but nothing here acts on or
       // shows them.
@@ -3746,6 +3747,7 @@ function AutoFollowPanel({
   live,
   phoneWaiting = false,
   onToggle,
+  onPasteLink,
   scriptureOn,
   quotesOn,
   referenceLive,
@@ -3762,6 +3764,11 @@ function AutoFollowPanel({
   /** The phone is the microphone and has not connected yet. */
   phoneWaiting?: boolean;
   onToggle: (v: boolean) => void;
+  /**
+   * The song finder is on: a song it cannot find (a lyrics blog's song, say)
+   * can still be brought in from a page the operator picks, by its link.
+   */
+  onPasteLink?: () => void;
   /** Following spoken Scripture is on - otherwise there is nothing to place. */
   scriptureOn: boolean;
   quotesOn: boolean;
@@ -3916,6 +3923,11 @@ function AutoFollowPanel({
       )}
 
       {enabled && <p className="mt-1.5 text-[11px] text-[var(--v-text-faint)]">{tr("Manual next/prev always overrides.")}</p>}
+      {enabled && onPasteLink && (
+        <button onClick={onPasteLink} className="mt-1 text-[11px] text-[var(--v-accent)] hover:underline">
+          {tr("Song not found? Paste a link to its lyrics")}
+        </button>
+      )}
     </div>
   );
 }

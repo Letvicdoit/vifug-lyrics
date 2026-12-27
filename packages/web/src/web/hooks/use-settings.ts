@@ -61,6 +61,8 @@ export type AppSettings = {
   deepgramApiKey?: string | null;
   /** Optional: lets the song finder name songs by their words through Genius (names only, never lyrics). */
   geniusToken?: string | null;
+  /** Optional: Musixmatch searches by the sung words; full lyrics only with a licensed key. */
+  musixmatchKey?: string | null;
   /**
    * Language the room is sung/spoken in, for AI auto-follow transcription.
    * A Deepgram language code (e.g. "en", "es", "fr") or "multi" to

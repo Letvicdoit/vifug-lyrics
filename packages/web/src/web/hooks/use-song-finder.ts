@@ -83,14 +83,14 @@ export function useSongFinder(opts: {
       });
       const d = (await res.json()) as {
         found: OnlineSong | null;
-        identified?: { title: string; artist: string; search: string };
+        identified?: { title: string; artist: string; search: string; by?: string };
         tried?: string[];
       };
       tried.current = [...tried.current, ...(d.tried ?? [])].slice(-40);
       const song: OnlineSong | null =
         d.found ??
         (d.identified
-          ? { title: d.identified.title, artist: d.identified.artist, text: "", line: "", source: "Genius", search: d.identified.search }
+          ? { title: d.identified.title, artist: d.identified.artist, text: "", line: "", source: d.identified.by ?? "Genius", search: d.identified.search }
           : null);
       if (!song) return;
       const key = `${song.title}|${song.artist}`.toLowerCase();
