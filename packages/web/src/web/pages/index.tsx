@@ -3,6 +3,7 @@ import { useOutputOpenElsewhere } from "../lib/output-presence";
 import { micCleanupKey, setPhoneMicStream } from "../lib/mic-input";
 import type { AudioOutputDevice } from "../lib/audio-output";
 import { isTabletShell } from "../lib/tablet-shell";
+import { LiveShapeSwitch, LiveShapeView, useLiveShape } from "../components/live-shape";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -410,6 +411,8 @@ export default function OperatorPage() {
   const [captureOpen, setCaptureOpen] = useState(false);
   const [translateOpen, setTranslateOpen] = useState(false);
   const [screenMenu, setScreenMenu] = useState<{ x: number; y: number } | null>(null);
+  // The Live view: the wide picture, the upright one (Instagram, TikTok), or both.
+  const liveShape = useLiveShape();
   /**
    * Live output covering the operator UI on this device. The answer to "send
    * it to that screen" when the only screen is the one in your hands - a
@@ -1308,8 +1311,13 @@ export default function OperatorPage() {
   // Recording the live output. Read through a ref in the key handler so the
   // shortcut always calls the current toggle without re-registering the
   // listener every tick of the elapsed-time counter.
-  const recorder = useRecorder();
+  const recorder = useRecorder(settings?.audio?.inputDeviceId ?? null, micCleanupKey(settings?.audio));
   const streamer = useStreamer(settings?.audio?.inputDeviceId ?? null, settings?.online?.mode === "lower_third", micCleanupKey(settings?.audio));
+  // Going live to Instagram or TikTok: the Live view shows the upright picture too.
+  const showUpright = liveShape.showUpright;
+  useEffect(() => {
+    if (streamer.status === "live" && streamer.upright) showUpright();
+  }, [streamer.status, streamer.upright, showUpright]);
   const streamConfig = useStreamConfig();
   const streamTargets = readyDestinations(streamConfig).length;
   const recorderRef = useRef(recorder);
@@ -2004,10 +2012,18 @@ export default function OperatorPage() {
               Idle are worth a pill because the label cannot say them:
               grey "Live" does not distinguish "nothing cued" from
               "deliberately blanked mid-sermon". */}
-          {liveState.status !== "live" && <StatusPill status={liveState.status} />}
+          <span className="flex items-center gap-1.5">
+            <LiveShapeSwitch shape={liveShape.shape} onPick={liveShape.pick} />
+            {liveState.status !== "live" && <StatusPill status={liveState.status} />}
+          </span>
         </div>
         <div
-          className={`relative aspect-video w-full overflow-hidden rounded-b-lg border-2 ${
+          className={`relative overflow-hidden rounded-b-lg border-2 ${
+            // The box takes the shape of the picture it shows: upright for 9:16.
+            liveShape.shape === "tall" || (liveShape.shape === "both" && liveShape.swapped)
+              ? "mx-auto aspect-[9/16] w-[56%] max-w-full"
+              : "aspect-video w-full"
+          } ${
             liveState.status === "live"
               ? "v-live-pulse border-[var(--v-live)]"
               : "border-[var(--v-border)]"
@@ -2023,20 +2039,29 @@ export default function OperatorPage() {
             * surface has the sound and this one stays quiet - the same
             * clip out of two windows a few frames apart is an echo.
             */}
-          {/* With the main screen's visuals, as the projector draws them. */}
-          <ScreenPicture
-            state={liveState}
-            screenId={MAIN_SCREEN}
-            scale
-            playAudio={!projector.open && !outputElsewhere && !fullScreenOutput}
+          <LiveShapeView
+            shape={liveShape.shape}
+            swapped={liveShape.swapped}
+            onSwap={liveShape.swap}
+            wide={
+              <>
+                {/* With the main screen's visuals, as the projector draws them. */}
+                <ScreenPicture
+                  state={liveState}
+                  screenId={MAIN_SCREEN}
+                  scale
+                  playAudio={!projector.open && !outputElsewhere && !fullScreenOutput}
+                />
+                {/* The timer as the projector draws it. Without this the
+                    operator ticks "Main screen" and nothing here changes,
+                    which reads as a setting that did not take - and the only
+                    way to check was to walk round to the projector. */}
+                <div style={{ position: "absolute", inset: 0, containerType: "size", pointerEvents: "none" }}>
+                  <TimerOverlay timer={settings?.timer} screen="live" scale />
+                </div>
+              </>
+            }
           />
-          {/* The timer as the projector draws it. Without this the
-              operator ticks "Main screen" and nothing here changes,
-              which reads as a setting that did not take - and the only
-              way to check was to walk round to the projector. */}
-          <div style={{ position: "absolute", inset: 0, containerType: "size", pointerEvents: "none" }}>
-            <TimerOverlay timer={settings?.timer} screen="live" scale />
-          </div>
           {liveState.capture && (
             /* Same reasoning on air, where it matters more: Clear and
                Blank deliberately leave a capture running - a slide

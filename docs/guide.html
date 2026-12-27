@@ -1646,7 +1646,7 @@
 
       <div class="callout">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-        <p><b>A note on TikTok and Instagram.</b> TikTok only issues stream keys to accounts approved for live streaming, so OBS may not be an option on your account. Instagram has no official desktop streaming - tools claiming otherwise are unofficial and can put the account at risk. Streaming to Facebook and having people watch there is the dependable route.</p>
+        <p><b>A note on TikTok and Instagram.</b> TikTok only issues stream keys to accounts approved for live streaming with software, so check LIVE Studio or tiktok.com/live/producer first. Instagram gives a stream URL and key on instagram.com (Create, then Live video) and a new key for each live. Vifug's own streaming sends both of them an upright 9:16 picture: see <a href="#go-live-upright">Instagram and TikTok, upright</a> below.</p>
       </div>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Record the service</h3>
@@ -1665,6 +1665,7 @@
         What to know before you rely on it:
       </p>
       <ul style="margin:10px 0 0 18px;line-height:1.75">
+        <li><b>It records the sound too.</b> The microphone chosen in the mixer goes into the file, with the noise reduction and echo cancellation chosen there, at full quality. Recordings made before this release had no sound.</li>
         <li><b>It records the picture, not your screen.</b> The file is the projector picture at its real size, up to 1920 &times; 1080, with none of the operator controls in it. If no projector is open, Vifug makes a hidden full-size copy of the output just for the recording, so recording does not need a second screen.</li>
         <li><b>There is no sound in the file.</b> It is a silent video. If you need the room's audio, record that separately or stream through OBS.</li>
         <li><b>Where it goes.</b> Files are saved in a <span class="inline-code">Recordings</span> folder next to your Media folder (under Documents &rsaquo; Vifug), named like <span class="inline-code">Vifug_2026-11-22_10-31-05.webm</span>. It is a WebM file, which plays in a browser or in VLC.</li>
@@ -1786,7 +1787,7 @@
         </li>
         <li>
           <h3>Side by side</h3>
-          <p>Video and words each get their own half, so neither covers the other. This is the one to use when the camera feed is portrait - a phone or a vertical stage camera - and the scripture is landscape. The video keeps its own shape rather than being stretched, so a portrait feed sits upright in its half with black either side.</p>
+          <p>Video and words each get their own half, so neither covers the other. A camera fills its half and follows the person: Vifug finds whoever is on camera and glides the picture to keep them in the middle, and back to the centre when nobody is there. Other videos keep their own shape rather than being stretched.</p>
         </li>
       </ol>
       <h3 id="camera-lower-third" style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Verses and slides over the camera <span style="font-family:inherit;font-weight:500;font-size:12px;color:var(--accent, #2fd9c4)">New in 1.59</span></h3>
@@ -3429,8 +3430,12 @@
       <h2>What's new</h2>
       <p class="lead">Everything added in recent releases, newest first, with where to find it and how to use it.</p>
 
-      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Coming next: Instagram and TikTok videos and live streams</h3>
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Coming next: Instagram and TikTok, upright live streaming, a camera that follows the person, and better sound</h3>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>Stream to Instagram and TikTok from Vifug. They get an upright 9:16 picture made for them, with the camera filling it and lyrics, verses, slides and lower thirds laid out for a narrow screen, while YouTube and Facebook get the wide one at the same time. See <a href="#go-live-upright">Instagram and TikTok, upright</a>.</li>
+        <li>The Live screen shows 16:9, 9:16 or both, with one floating over the other. In 9:16, <b>Camera box</b> sizes and places the camera by its corners and edges.</li>
+        <li>In Side by side, and in the upright picture, the camera follows the person and keeps them in the middle.</li>
+        <li>Recordings have sound: the microphone goes into the file. A microphone, mixer or capture card is no longer evened out by the browser's automatic volume, a capture card's own sound is used instead of the computer's microphone, the phone microphone comes through at music quality, and streams carry 192 kbps sound.</li>
         <li>Instagram reels and posts and TikTok videos play from a link in the site's own player. Instagram and TikTok live streams play in the desktop app: they open in Vifug's own browser view, because the sites do not let their pages be shown inside another, and the live video fills the screen once it plays. See <a href="#video">the link picker</a>.</li>
         <li>In the desktop app, any web page that used to stay blank because the site refuses to be shown inside another page now opens in the same browser view.</li>
       </ul>
@@ -3665,11 +3670,16 @@
         </li>
         <li>
           <h3>Paste each stream key</h3>
-          <p>Copy the stream key from the platform (the line under each row says where to find it) and paste it in. The row turns to <b>Ready</b>. For TikTok, Instagram, Kick or a restream service, choose Other and paste the server URL and key they give you.</p>
+          <p>Copy the stream key from the platform (the line under each row says where to find it) and paste it in. The row turns to <b>Ready</b>. <b>Instagram</b> and <b>TikTok</b> have buttons of their own: paste the server URL and the key they give you for that live. For Kick, X, Vimeo or a restream service, choose Other and paste the server URL and key they give you.</p>
+        </li>
+        <li id="go-live-upright">
+          <h3>Instagram and TikTok, upright</h3>
+          <p>Instagram and TikTok show a live stream upright, so they get an upright 9:16 picture of their own, made for a phone held upright, and not the wide picture squeezed into a stripe. The camera fills it and keeps the person in the middle. Lyrics, verses, slides and lower thirds are laid out and sized for the narrow screen: below the camera when it leaves room, or as a lower third over it. Each destination has a <b>Shape</b> switch, <b>Wide 16:9</b> or <b>Upright 9:16</b>: Instagram and TikTok start upright, and any other destination can be switched too. Wide and upright destinations stream together, each with its own picture.</p>
+          <p>To see it, use the switch on the <b>Live</b> header: <b>16:9</b> shows the wide picture the room sees, <b>9:16</b> turns the Live screen upright to show the upright picture, and <b>Both</b> shows one with the other floating over it (drag it anywhere, and swap them with its arrow button). When a stream to Instagram or TikTok starts, the Live view shows both by itself. In 9:16, press <b>Camera box</b> to size the camera: drag inside the box to move it, a corner or an edge to resize it, <b>Fill</b> to fill the picture again, and <b>Follow person</b> to turn following on or off. The words move to make room.</p>
         </li>
         <li>
           <h3>Choose quality and sound</h3>
-          <p>Pick a quality from 720p up to 2K, 4K or 8K to suit your computer and upload speed, and leave <b>Send the microphone</b> on to send the microphone chosen under AI auto-follow. For 2K and above, choose a graphics-card <b>Encoder</b> if one is listed. Facebook and Twitch accept up to 1080p; YouTube accepts 4K.</p>
+          <p>Pick a quality from 720p up to 2K, 4K or 8K to suit your computer and upload speed, and leave <b>Send the microphone</b> on to send the microphone chosen under AI auto-follow. For 2K and above, choose a graphics-card <b>Encoder</b> if one is listed. Facebook and Twitch accept up to 1080p; YouTube accepts 4K. The sound goes out as 192 kbps AAC.</p>
         </li>
         <li>
           <h3>Go live</h3>

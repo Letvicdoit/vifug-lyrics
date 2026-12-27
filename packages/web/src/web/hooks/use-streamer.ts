@@ -7,6 +7,7 @@ import {
   destinationUrl,
   loadStreamConfig,
   readyDestinations,
+  isPortrait,
   type StreamConfig,
 } from "../lib/stream-destinations";
 
@@ -18,6 +19,11 @@ import {
  * goes to YouTube is exactly what the room sees, with no operator screens in
  * frame. Chunks go to the desktop app's main process, where ffmpeg encodes
  * them and pushes to every destination (see desktop/electron/stream.ts).
+ *
+ * Destinations that want the picture upright (Instagram, TikTok) get a second
+ * stream of their own: the upright picture (/portrait) in an off-screen
+ * window, recorded the same way and sent to a second ffmpeg, the "portrait"
+ * channel. Both carry the same microphone.
  */
 
 export type StreamerStatus = "idle" | "starting" | "live" | "error";
@@ -43,29 +49,37 @@ export function useStreamer(micDeviceId?: string | null, onlineLowerThird = fals
   const [error, setError] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [count, setCount] = useState(0);
+  /** This stream sends the upright picture (Instagram, TikTok). */
+  const [upright, setUpright] = useState(false);
 
-  const recRef = useRef<MediaRecorder | null>(null);
+  const recsRef = useRef<MediaRecorder[]>([]);
+  /** This stream also captures the upright surface. */
+  const portraitRef = useRef(false);
   const streamsRef = useRef<MediaStream[]>([]);
   const timerRef = useRef<number | null>(null);
   const temporarySurfaceRef = useRef(false);
   /** This stream is capturing the broadcast surface, not the room's picture. */
   const broadcastRef = useRef(false);
-  /** Chunks must reach ffmpeg in the order they were recorded. */
-  const queueRef = useRef<Promise<void>>(Promise.resolve());
+  /** Chunks must reach ffmpeg in the order they were recorded, one queue per channel. */
+  const queuesRef = useRef<Record<"main" | "portrait", Promise<void>>>({ main: Promise.resolve(), portrait: Promise.resolve() });
 
   const supported = !!getDesktopAPI()?.streamStart;
 
   const cleanup = useCallback(() => {
     if (timerRef.current !== null) clearInterval(timerRef.current);
     timerRef.current = null;
-    const rec = recRef.current;
-    recRef.current = null;
-    if (rec && rec.state !== "inactive") {
+    for (const rec of recsRef.current) {
+      if (rec.state === "inactive") continue;
       try {
         rec.stop();
       } catch {
         /* already stopped */
       }
+    }
+    recsRef.current = [];
+    if (portraitRef.current) {
+      void getDesktopAPI()?.portraitRelease?.();
+      portraitRef.current = false;
     }
     streamsRef.current.forEach((s) => s.getTracks().forEach((t) => t.stop()));
     streamsRef.current = [];
@@ -102,69 +116,36 @@ export function useStreamer(micDeviceId?: string | null, onlineLowerThird = fals
       return;
     }
     const config = loadStreamConfig();
-    const urls = readyDestinations(config)
-      .map(destinationUrl)
-      .filter((u): u is string => !!u);
-    if (!urls.length) {
+    const ready = readyDestinations(config);
+    // Instagram and TikTok (or any destination set to it) get the upright picture.
+    const urls = ready.filter((d) => !isPortrait(d)).map(destinationUrl).filter((u): u is string => !!u);
+    const portraitUrls = ready.filter(isPortrait).map(destinationUrl).filter((u): u is string => !!u);
+    if (!urls.length && !portraitUrls.length) {
       setStatus("error");
       setError("Add a destination and its stream key in Settings → Streaming & output.");
       return;
     }
     const quality = STREAM_QUALITIES.find((q) => q.id === config.quality) ?? STREAM_QUALITIES[0]!;
     setStatus("starting");
-    try {
-      // The online audience's own picture (camera + lower third) when that is
-      // what Settings asks for; otherwise the room's picture, as recording uses.
-      const useBroadcast = onlineLowerThird && !!desktop.broadcastSurface;
-      broadcastRef.current = useBroadcast;
-      const size = { width: quality.width, height: quality.height };
-      const surface = useBroadcast
-        ? await desktop.broadcastSurface!(size)
-        : desktop.recorderSurface
-          ? await desktop.recorderSurface(size)
-          : { title: PROJECTOR_WINDOW_TITLE, temporary: false };
-      temporarySurfaceRef.current = surface.temporary;
-      // The broadcast picture has its own window; the room's picture is looked
-      // for, and if it cannot be found a surface of its own is made for it.
-      const found = useBroadcast ? null : await findOutputSource(desktop, surface, size);
-      const target = useBroadcast
-        ? (await desktop.listCaptureSources()).find((x) => x.kind === "window" && (x.name === surface.title || x.name.includes(surface.title)))
-        : found?.source;
-      if (found) temporarySurfaceRef.current = found.surface.temporary;
-      if (!target) throw new Error("Could not find the live output to stream.");
 
+    const grab = async (sourceId: string, maxWidth: number, maxHeight: number) => {
       const video = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: {
-          mandatory: {
-            chromeMediaSource: "desktop",
-            chromeMediaSourceId: target.id,
-            maxWidth: Math.max(1920, quality.width),
-            maxHeight: Math.max(1080, quality.height),
-            maxFrameRate: quality.fps,
-          },
+          mandatory: { chromeMediaSource: "desktop", chromeMediaSourceId: sourceId, maxWidth, maxHeight, maxFrameRate: quality.fps },
         } as unknown as MediaTrackConstraints,
       });
-      streamsRef.current = [video];
-      const tracks = [...video.getVideoTracks()];
+      streamsRef.current.push(video);
+      return video.getVideoTracks();
+    };
+    const byTitle = async (title: string) =>
+      (await desktop.listCaptureSources!()).find((x) => x.kind === "window" && (x.name === title || x.name.includes(title)));
 
-      // The microphone is optional: no device, or permission refused, still
-      // streams - with silence, which ffmpeg adds so the platforms accept it.
-      let hasAudio = false;
-      if (config.microphone) {
-        try {
-          // Only the clean-up chosen in Settings (lib/mic-input.ts).
-          const mic = await openMic(micDeviceId, parseMicCleanup(micCleanup));
-          streamsRef.current.push(mic);
-          tracks.push(...mic.getAudioTracks());
-          hasAudio = mic.getAudioTracks().length > 0;
-        } catch {
-          hasAudio = false;
-        }
-      }
-
-      const res = await desktop.streamStart({
-        urls,
+    // Records `tracks` and feeds them to ffmpeg on `channel`.
+    const launch = async (channel: "main" | "portrait", tracks: MediaStreamTrack[], targetUrls: string[], hasAudio: boolean) => {
+      const res = await desktop.streamStart!({
+        urls: targetUrls,
+        channel,
         height: quality.height,
         fps: quality.fps,
         videoKbps: quality.videoKbps,
@@ -172,7 +153,6 @@ export function useStreamer(micDeviceId?: string | null, onlineLowerThird = fals
         encoder: config.encoder,
       });
       if (!res.ok) throw new Error(res.error || "Could not start the stream.");
-
       // VP8: cheap to encode in real time, and ffmpeg re-encodes it anyway.
       // Above 1080p, H.264 where the browser offers it: it is usually done by
       // the graphics chip, which VP8 at 4K is not.
@@ -185,19 +165,76 @@ export function useStreamer(micDeviceId?: string | null, onlineLowerThird = fals
       const rec = new MediaRecorder(new MediaStream(tracks), {
         mimeType,
         videoBitsPerSecond: Math.max(6_000_000, quality.videoKbps * 1500),
-        audioBitsPerSecond: 160_000,
+        // Above what ffmpeg then encodes, so its AAC starts from a clean copy.
+        audioBitsPerSecond: 256_000,
       });
-      recRef.current = rec;
-      queueRef.current = Promise.resolve();
+      recsRef.current.push(rec);
+      queuesRef.current[channel] = Promise.resolve();
       rec.ondataavailable = (e) => {
         if (!e.data.size) return;
-        queueRef.current = queueRef.current
+        queuesRef.current[channel] = queuesRef.current[channel]
           .then(() => e.data.arrayBuffer())
-          .then((buf) => getDesktopAPI()?.streamChunk?.(buf))
+          .then((buf) => getDesktopAPI()?.streamChunk?.(buf, channel))
           .catch(() => {});
       };
       rec.start(250);
-      setCount(urls.length);
+    };
+
+    try {
+      // The microphone is optional: no device, or permission refused, still
+      // streams - with silence, which ffmpeg adds so the platforms accept it.
+      let mic: MediaStreamTrack | null = null;
+      if (config.microphone) {
+        try {
+          // Only the clean-up chosen in Settings (lib/mic-input.ts).
+          const m = await openMic(micDeviceId, parseMicCleanup(micCleanup));
+          streamsRef.current.push(m);
+          mic = m.getAudioTracks()[0] ?? null;
+        } catch {
+          mic = null;
+        }
+      }
+
+      if (urls.length) {
+        // The online audience's own picture (camera + lower third) when that is
+        // what Settings asks for; otherwise the room's picture, as recording uses.
+        const useBroadcast = onlineLowerThird && !!desktop.broadcastSurface;
+        broadcastRef.current = useBroadcast;
+        const size = { width: quality.width, height: quality.height };
+        const surface = useBroadcast
+          ? await desktop.broadcastSurface!(size)
+          : desktop.recorderSurface
+            ? await desktop.recorderSurface(size)
+            : { title: PROJECTOR_WINDOW_TITLE, temporary: false };
+        temporarySurfaceRef.current = surface.temporary;
+        // The broadcast picture has its own window; the room's picture is looked
+        // for, and if it cannot be found a surface of its own is made for it.
+        const found = useBroadcast ? null : await findOutputSource(desktop, surface, size);
+        const target = useBroadcast ? await byTitle(surface.title) : found?.source;
+        if (found) temporarySurfaceRef.current = found.surface.temporary;
+        if (!target) throw new Error("Could not find the live output to stream.");
+        const video = await grab(target.id, Math.max(1920, quality.width), Math.max(1080, quality.height));
+        await launch("main", [...video, ...(mic ? [mic] : [])], urls, !!mic);
+      }
+
+      if (portraitUrls.length) {
+        if (!desktop.portraitSurface) throw new Error("Streaming upright to Instagram and TikTok needs a newer desktop app.");
+        // Upright: as wide as the wide picture is tall (720p -> 720x1280).
+        const pw = quality.height;
+        const ph = Math.round((quality.height * 16) / 9 / 2) * 2;
+        const surface = await desktop.portraitSurface({ width: pw, height: ph });
+        portraitRef.current = true;
+        const target = await byTitle(surface.title);
+        if (!target) throw new Error("Could not find the upright picture to stream.");
+        const video = await grab(target.id, Math.max(1080, pw), Math.max(1920, ph));
+        // Its own copy of the microphone: each recorder owns its tracks.
+        const micCopy = mic && urls.length ? mic.clone() : mic;
+        if (micCopy && micCopy !== mic) streamsRef.current.push(new MediaStream([micCopy]));
+        await launch("portrait", [...video, ...(micCopy ? [micCopy] : [])], portraitUrls, !!micCopy);
+      }
+
+      setCount(urls.length + portraitUrls.length);
+      setUpright(portraitUrls.length > 0);
       setSeconds(0);
       setStatus("live");
       timerRef.current = window.setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -212,7 +249,9 @@ export function useStreamer(micDeviceId?: string | null, onlineLowerThird = fals
   const stop = useCallback(() => {
     cleanup();
     // After the last chunk has been handed over, so the ending is not cut off.
-    void queueRef.current.then(() => getDesktopAPI()?.streamStop?.());
+    const q = queuesRef.current;
+    void q.main.then(() => getDesktopAPI()?.streamStop?.("main"));
+    void q.portrait.then(() => getDesktopAPI()?.streamStop?.("portrait"));
     setStatus("idle");
   }, [cleanup]);
 
@@ -229,5 +268,5 @@ export function useStreamer(micDeviceId?: string | null, onlineLowerThird = fals
     [cleanup],
   );
 
-  return { supported, status, error, seconds, count, start, stop, toggle, clearError: () => setError(null) };
+  return { supported, status, error, seconds, count, upright, start, stop, toggle, clearError: () => setError(null) };
 }

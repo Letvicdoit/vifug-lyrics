@@ -23,6 +23,7 @@
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
     "@libsql/client": "^0.17.2",
+    "@mediapipe/tasks-vision": "^1.5.0",
     "@radix-ui/react-slot": "^1.2.4",
     "@runablehq/website-runtime": "^0.10.0",
     "@sapphi-red/web-noise-suppressor": "0.4.2",

@@ -78,13 +78,15 @@ contextBridge.exposeInMainWorld("electronAPI", {
   recorderRelease: () => ipcRenderer.invoke("recorder:release"),
   broadcastSurface: (size?: { width?: number; height?: number }) => ipcRenderer.invoke("broadcast:surface", size),
   broadcastRelease: () => ipcRenderer.invoke("broadcast:release"),
+  portraitSurface: (size?: { width?: number; height?: number }) => ipcRenderer.invoke("portrait:surface", size),
+  portraitRelease: () => ipcRenderer.invoke("portrait:release"),
 
   // Live streaming to RTMP servers (YouTube, Facebook, Twitch ...)
   streamStatus: () => ipcRenderer.invoke("stream:status"),
-  streamStart: (opts: { urls: string[]; height: number; fps: number; videoKbps: number; hasAudio: boolean; encoder?: string }) =>
+  streamStart: (opts: { urls: string[]; channel?: "main" | "portrait"; height: number; fps: number; videoKbps: number; hasAudio: boolean; encoder?: string }) =>
     ipcRenderer.invoke("stream:start", opts),
-  streamStop: () => ipcRenderer.invoke("stream:stop"),
-  streamChunk: (data: ArrayBuffer) => ipcRenderer.send("stream:chunk", data),
+  streamStop: (channel?: "main" | "portrait") => ipcRenderer.invoke("stream:stop", channel),
+  streamChunk: (data: ArrayBuffer, channel?: "main" | "portrait") => ipcRenderer.send("stream:chunk", data, channel),
   onStreamState: (cb: (state: { running: boolean; error: string | null }) => void) => {
     const listener = (_: unknown, state: { running: boolean; error: string | null }) => cb(state);
     ipcRenderer.on("stream:state", listener);

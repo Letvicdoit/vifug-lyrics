@@ -246,6 +246,16 @@ export type AppSettings = {
     words?: "outline" | "bar";
   } | null;
   /**
+   * The upright 9:16 picture streamed to Instagram and TikTok (/portrait).
+   * cameraBox: where the camera sits, in percent of the frame; absent = the
+   * whole frame (or the top part when the room shows Side by side).
+   * follow: the camera keeps the person in the middle (absent = on).
+   */
+  portrait?: {
+    cameraBox?: { x: number; y: number; w: number; h: number } | null;
+    follow?: boolean;
+  } | null;
+  /**
    * Scripture-only background. undefined = same background as lyrics,
    * null = explicitly plain (theme color only), string = a media id.
    */

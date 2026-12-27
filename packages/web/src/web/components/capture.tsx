@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openMic, parseMicCleanup } from "../lib/mic-input";
+import { cleanAudio } from "../lib/mic-cleanup";
 import { Loader2, Monitor, AppWindow, X, Video, Check, Plus, Film } from "lucide-react";
 import { getDesktopAPI, isDesktop, type CaptureSource } from "../lib/desktop";
 import { t as tr } from "../lib/i18n";
@@ -23,6 +24,7 @@ import { useMediaUrl } from "../hooks/use-media-url";
 import { checkUrl, loadLinks, openUrlStream, saveLinks, isUrlSource, urlOfSource, urlSourceId, type SavedLink } from "../lib/url-stream";
 import { youtubeThumb } from "../lib/capture-list";
 import { applyFacebookSound, loadFacebookSdk, type FacebookPlayer } from "../lib/facebook-player";
+import { followSubject } from "../lib/subject-tracker";
 import { castPageUrl, newRoomCode, senderPresent, isCastSource, castRoomOf, openCastStream, closeCastStream } from "../lib/cast";
 
 /**
@@ -35,6 +37,27 @@ import { castPageUrl, newRoomCode, senderPresent, isCastSource, castRoomOf, open
  */
 /** Prefix marking a video-input device rather than a desktop source. */
 export const CAMERA_PREFIX = "camera:";
+
+/**
+ * The sound input that belongs to a camera or capture card: the one the
+ * system groups with it, or failing that one named like it. A video device's
+ * id is never an audio device's, and asking for it made the browser fall back
+ * to the default mic instead of the card's sound. Null = the default input.
+ */
+async function soundOfVideoDevice(videoId: string): Promise<string | null> {
+  try {
+    const all = await navigator.mediaDevices.enumerateDevices();
+    const cam = all.find((d) => d.kind === "videoinput" && d.deviceId === videoId);
+    if (!cam) return null;
+    const inputs = all.filter((d) => d.kind === "audioinput" && d.deviceId !== "default" && d.deviceId !== "communications");
+    const grouped = cam.groupId ? inputs.find((d) => d.groupId === cam.groupId) : undefined;
+    if (grouped) return grouped.deviceId;
+    const word = cam.label.toLowerCase().replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).join(" ");
+    return (word && inputs.find((d) => d.label.toLowerCase().includes(word))?.deviceId) || null;
+  } catch {
+    return null;
+  }
+}
 
 export type CaptureAudioSource = "none" | "capture" | "mic";
 
@@ -72,7 +95,8 @@ async function openSourceStream(
     const deviceId = sourceId.slice(CAMERA_PREFIX.length);
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        audio: wantsCaptureAudio ? { deviceId: { ideal: deviceId } } : false,
+        // The card's own sound input, untouched (see cleanAudio).
+        audio: wantsCaptureAudio ? cleanAudio(await soundOfVideoDevice(deviceId)) : false,
         video: { deviceId: { ideal: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } },
       });
     } catch {
@@ -523,6 +547,7 @@ function StreamView({
   micCleanup,
   fit = "contain",
   volume,
+  track = false,
 }: {
   micCleanup?: string;
   sourceId: string;
@@ -541,6 +566,8 @@ function StreamView({
   volume?: number;
   /** This is the copy that is heard (the output window), so it is the one the mixer meters. */
   audible?: boolean;
+  /** With fit "cover": keep the person on camera in the middle of the box (lib/subject-tracker.ts). */
+  track?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [liveStream, setLiveStream] = useState<MediaStream | null>(null);
@@ -591,6 +618,24 @@ function StreamView({
   useEffect(() => {
     if (videoEl && volume !== undefined) videoEl.volume = Math.min(1, Math.max(0, volume / 100));
   }, [videoEl, volume]);
+
+  // Follow the person: the crop of a cover-fitted camera glides to keep them
+  // centred. Set on the element directly, as it changes every frame.
+  const tracking = track && fit === "cover" && !chromaKey?.enabled && !lutId;
+  useEffect(() => {
+    if (!tracking || !videoEl) return;
+    const stop = followSubject(
+      videoEl,
+      () => (videoEl.clientHeight ? videoEl.clientWidth / videoEl.clientHeight : 16 / 9),
+      ({ x, y }) => {
+        videoEl.style.objectPosition = `${x}% ${y}%`;
+      },
+    );
+    return () => {
+      stop();
+      videoEl.style.objectPosition = "";
+    };
+  }, [tracking, videoEl]);
 
   if (error) {
     return (

@@ -3,6 +3,7 @@ import Index from "./pages/index";
 import ProjectorPage from "./pages/projector";
 import StreamPage from "./pages/stream";
 import BroadcastPage from "./pages/broadcast";
+import PortraitPage from "./pages/portrait";
 import StagePage from "./pages/stage";
 import RemotePage from "./pages/remote";
 import CastPage from "./pages/cast";
@@ -34,6 +35,7 @@ function App() {
         <Route path="/projector" component={ProjectorPage} />
         <Route path="/stream" component={StreamPage} />
         <Route path="/broadcast" component={BroadcastPage} />
+        <Route path="/portrait" component={PortraitPage} />
         <Route path="/stage" component={StagePage} />
         <Route path="/remote" component={RemotePage} />
         <Route path="/cast" component={CastPage} />
