@@ -7,12 +7,15 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.14] — 2026-12-27
+
 - Streaming to Instagram and TikTok: destinations of their own, sent an upright 9:16 picture made for them (/portrait, in an off-screen window, streamed by a second ffmpeg alongside the wide one). The camera fills it and follows the person; lyrics, verses, slides and lower thirds are fitted to the narrow screen, below the camera or as a lower third over it. Every destination has a Wide 16:9 / Upright 9:16 switch.
 - The Live screen shows 16:9, 9:16 (an upright Live screen) or both, one floating over the other, movable and swappable; it shows both by itself when a stream to Instagram or TikTok starts. In 9:16, Camera box sizes and places the camera by dragging its corners and edges.
 - Side by side: a camera fills its half and follows the person (MediaPipe person detection, on the computer), gliding back to the middle when nobody is there.
 - Sound: recordings now include the microphone (they had no sound). Microphones and capture cards are opened with the browser's automatic gain control off (it was left on, which made music and mixer feeds rise and fall), in stereo at 48 kHz where the device has it. A capture card's sound comes from its own audio input rather than whatever the default microphone was. The phone microphone and phone camera sound are sent as 128 kbps stereo Opus instead of about 32 kbps mono. Streams carry 192 kbps AAC (48 kHz wide, 44.1 kHz upright), recorded at 256 kbps first.
 
 - Instagram and TikTok links: a reel, post or TikTok video plays in the site's own embeddable player, and an Instagram or TikTok live stream (a link ending in /live) plays in the desktop app, which opens it in a browser view of its own (an Electron webview, with no preload, Node or app access, its own sandbox, and sign-ins kept in one store) and makes the live video fill the screen once it plays. A web browser shows a message instead, since the sites refuse to be shown inside a page. The desktop app also uses that browser view for any other web page, so a site that refuses frames no longer stays blank.
+- Tablet 2.17.13: the same changes in the tablet and phone apps.
 
 ## [1.59.13] — 2026-12-27
 
