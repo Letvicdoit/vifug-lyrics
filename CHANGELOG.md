@@ -7,6 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- Lower third templates: twelve ready-made bands (Blue, Sand, Slate, Paper, Coral, Mint, Candy, Navy fade, Crimson, Brackets, Teal, Charcoal gold), each a shaped panel drawn by the app (rounded, slanted, faded or bracketed) with a tag on its edge, "Bible reading" on a verse unless another is typed. Under Ready-made looks, Templates.
+- Side by side has a Frames style: ten picture-in-picture frames, a coloured backdrop with the camera in a small rounded box or circle and the words in a large bordered box showing the slide's own look. Video left/right mirrors the frame.
+- The timer has ready-made countdown screens (Settings, Timer, Look): Stay tuned, Starting soon and Right back, with the label in tall capitals over large digits and a coloured line under them over a full-screen background.
+
 ## [1.59.15] — 2026-12-27
 
 - Autopilot: the service runs itself from the operator's own rules and order of service. A rule is When (a phrase is said, a Bible passage goes up, the reading is finished, a song starts or ends, nobody speaks for a while, a time of day on chosen days) and Then (a picture or flyer, for some seconds or to stay; a song; a verse; a presentation at a slide; the next slide; a camera full screen or with the words; camera off; clear; blank; a countdown; start or stop the stream or the recording). The schedule is the order of service, each step starting at a time, a while after the step before, when something happens, or on Next. Ask first waits a few seconds (with Cancel and Do it now), Full acts at once, Rehearse only writes to the log. Try it runs a typed sentence through the rules; Activity lists what was done and why. Rules can be made from a sentence with the operator's Claude key (only the sentence and the names of pictures, songs and presentations are sent).

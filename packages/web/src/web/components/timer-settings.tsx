@@ -1,5 +1,6 @@
 import { MediaPicker } from "./media-picker";
-import { DEFAULT_TIMER, DEFAULT_TIMER_BG, type ServiceTimer } from "../lib/timer";
+import { t as tr } from "../lib/i18n";
+import { DEFAULT_TIMER, DEFAULT_TIMER_BG, TIMER_TEMPLATES, type ServiceTimer } from "../lib/timer";
 import type { AppSettings } from "../hooks/use-settings";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { clockText, newItem, scheduleOf, scheduleTimes, totalSec } from "../lib/timer-schedule";
@@ -182,6 +183,53 @@ export function TimerSettings({
       </p>
 
       <section className={card}>
+        <span className={label}>Look</span>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <button
+            type="button"
+            aria-pressed={t.look !== "broadcast"}
+            onClick={() => set({ look: "plain" })}
+            className={`rounded-md border p-1.5 text-left text-[12px] transition-colors ${t.look !== "broadcast" ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"}`}
+          >
+            <span className="grid aspect-video place-items-center rounded-sm bg-[#101018] font-mono text-[15px] font-bold text-white" aria-hidden="true">04:58</span>
+            <span className="mt-1 block font-medium">Plain digits</span>
+          </button>
+          {TIMER_TEMPLATES.map((tp) => {
+            const words = { label: tr(tp.patch.label ?? ""), subLabel: tr(tp.patch.subLabel ?? "") };
+            const on = t.look === "broadcast" && t.label === words.label && t.subLabel === words.subLabel;
+            return (
+              <button
+                key={tp.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => set({ ...tp.patch, ...words })}
+                className={`rounded-md border p-1.5 text-left text-[12px] transition-colors ${on ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"}`}
+              >
+                <span className="flex aspect-video flex-col items-center justify-center rounded-sm leading-none" style={{ background: tp.patch.bg?.color }} aria-hidden="true">
+                  <span className="text-[6px] font-bold uppercase text-white">{words.label}</span>
+                  <span className="my-[2px] text-[15px] font-extrabold text-white" style={{ fontFamily: "Impact, Archivo, sans-serif" }}>04:58</span>
+                  <span className="text-[5px] font-bold uppercase" style={{ color: tp.patch.subColor }}>{words.subLabel}</span>
+                </span>
+                <span className="mt-1 block font-medium">{tp.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        {t.look === "broadcast" && (
+          <label className="mt-3 block">
+            <span className={label}>Line under the digits</span>
+            <div className="flex items-center gap-2">
+              <input placeholder="e.g. Viewing will continue shortly" value={t.subLabel ?? ""} onChange={(e) => set({ subLabel: e.target.value })} className={field} />
+              <input type="color" aria-label="Colour of the line under the digits" value={/^#[0-9a-f]{6}$/i.test(t.subColor ?? "") ? t.subColor : "#f6d43c"} onChange={(e) => set({ subColor: e.target.value })} className="h-9 w-11 shrink-0 cursor-pointer rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)]" />
+            </div>
+          </label>
+        )}
+        <p className="mt-2 text-[12px] text-[var(--v-text-faint)]">
+          A ready-made screen fills the whole screen with its background; pick a picture or video under Background to use your own.
+        </p>
+      </section>
+
+      <section className={card}>
         <span className={label}>Show it on</span>
         <div className="flex gap-2">
           {([
@@ -310,7 +358,7 @@ export function TimerSettings({
           <input
             type="color"
             aria-label="Timer background colour"
-            value={bg.color}
+            value={/^#[0-9a-f]{6}$/i.test(bg.color) ? bg.color : "#101018"}
             onChange={(e) => setBg({ color: e.target.value })}
             className="mt-3 h-10 w-full cursor-pointer rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)]"
           />

@@ -117,7 +117,68 @@ export type ServiceTimer = {
   warnAtSec: number;
   /** A schedule of items to run on the timer. Absent on older timers. */
   schedule?: TimerSchedule;
+  /**
+   * "broadcast": a holding screen - the label in tall capitals, the digits
+   * large, a line of colour under them, over a darkened background.
+   * Absent = the plain digits.
+   */
+  look?: "plain" | "broadcast";
+  /** Broadcast look: the line under the digits, e.g. "Viewing will continue shortly". */
+  subLabel?: string;
+  /** Broadcast look: the colour of that line. */
+  subColor?: string;
 };
+
+/** Ready-made countdown screens: one click sets the words, colours, background and the centre position. */
+export const TIMER_TEMPLATES: { id: string; label: string; patch: Partial<ServiceTimer> }[] = [
+  {
+    id: "stay-tuned",
+    label: "Stay tuned",
+    patch: {
+      look: "broadcast",
+      position: "center",
+      label: "Stay tuned in",
+      subLabel: "Viewing will continue shortly",
+      color: "#ffffff",
+      subColor: "#f6d43c",
+      fillPct: 46,
+      bg: {
+        kind: "color",
+        mediaId: null,
+        color:
+          "radial-gradient(38% 50% at 50% 26%, rgba(255,220,96,0.95), rgba(240,120,32,0.7) 38%, transparent 72%), linear-gradient(180deg, #c0521c 0%, #6a2c1a 38%, #231a22 66%, #0e0d14 100%)",
+      },
+    },
+  },
+  {
+    id: "starting-soon",
+    label: "Starting soon",
+    patch: {
+      look: "broadcast",
+      position: "center",
+      label: "Service starts in",
+      subLabel: "Welcome, please take your seats",
+      color: "#ffffff",
+      subColor: "#7dd3fc",
+      fillPct: 46,
+      bg: { kind: "color", mediaId: null, color: "radial-gradient(60% 70% at 50% 35%, #1d4ed8, transparent 75%), linear-gradient(180deg, #0b1a4a 0%, #050814 100%)" },
+    },
+  },
+  {
+    id: "right-back",
+    label: "Right back",
+    patch: {
+      look: "broadcast",
+      position: "center",
+      label: "We'll be right back",
+      subLabel: "Stay with us",
+      color: "#ffffff",
+      subColor: "#fca5a5",
+      fillPct: 46,
+      bg: { kind: "color", mediaId: null, color: "radial-gradient(60% 70% at 50% 35%, #9f1239, transparent 75%), linear-gradient(180deg, #3b0716 0%, #0c0306 100%)" },
+    },
+  },
+];
 
 export const DEFAULT_TIMER: ServiceTimer = {
   enabled: false,

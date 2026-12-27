@@ -506,7 +506,7 @@ export function MediaPanel({
                               <input
                                 type="color"
                                 value={plainColour(currentCapture.overlayBgColor)}
-                                onChange={(e) => updateCapture({ overlayBgColor: e.target.value, overlayBgImage: null })}
+                                onChange={(e) => updateCapture({ overlayBgColor: e.target.value, overlayBgImage: null, overlayBandStyle: null })}
                                 className="h-6 w-8 cursor-pointer rounded border border-[var(--v-border)] bg-transparent p-0"
                               />
                             </label>
