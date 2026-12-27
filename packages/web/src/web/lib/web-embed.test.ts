@@ -37,4 +37,20 @@ describe("web embed", () => {
     expect(src("nonsense")).toMatch(/web address/);
     expect(src("ftp://x.com/a")).toMatch(/https/);
   });
+  it("turns Facebook video and live links into Facebook's player", () => {
+    const fb = (u: string, m = false) => embedFor(u, m);
+    const a = fb("https://www.facebook.com/SomeChurch/videos/1234567890/");
+    expect("error" in a ? a.error : a.kind).toBe("facebook");
+    expect("error" in a ? "" : a.href).toBe("https://www.facebook.com/SomeChurch/videos/1234567890/");
+    expect(src("https://www.facebook.com/SomeChurch/videos/1234567890/")).toBe(
+      "https://www.facebook.com/plugins/video.php?href=" + encodeURIComponent("https://www.facebook.com/SomeChurch/videos/1234567890/") + "&show_text=false&autoplay=true&mute=0&allowfullscreen=true",
+    );
+    expect(src("https://m.facebook.com/watch/?v=987", true)).toContain(encodeURIComponent("https://www.facebook.com/watch/?v=987") + "&show_text=false&autoplay=true&mute=1");
+    expect(src("https://web.facebook.com/watch/live/?v=55")).toContain("plugins/video.php");
+    expect(src("https://fb.watch/abcDEF/")).toContain(encodeURIComponent("https://fb.watch/abcDEF/"));
+    expect(src("https://www.facebook.com/share/v/1AbCd/")).toContain("plugins/video.php");
+    expect(src("https://www.facebook.com/reel/42")).toContain("plugins/video.php");
+    expect(src("https://www.facebook.com/SomeChurch/live")).toContain("plugins/video.php");
+    expect(src("https://www.facebook.com/SomeChurch")).toMatch(/Facebook video/);
+  });
 });

@@ -2,7 +2,7 @@
  * A web page or a live video service shown full screen from a link.
  *
  * YouTube (a watch, live, short or share link, or a channel's /live page),
- * and Vimeo links are turned into their embeddable player; any other
+ * Vimeo and Facebook video links are turned into their embeddable player; any other
  * address is shown as a page. A page can refuse to be shown inside another
  * (many do) - that cannot be detected from here, so the card says so.
  */
@@ -19,8 +19,9 @@ export function parseWebSource(id: string): { url: string; muted: boolean } {
   return { muted: rest.startsWith("m:"), url: decodeURIComponent(rest.slice(2)) };
 }
 
-export type EmbedKind = "youtube" | "vimeo" | "page";
-export type Embed = { kind: EmbedKind; src: string };
+export type EmbedKind = "youtube" | "vimeo" | "facebook" | "page";
+/** href: for Facebook, the video's own address, which its SDK player wants. */
+export type Embed = { kind: EmbedKind; src: string; href?: string };
 
 const YT_ID = /^[\w-]{11}$/;
 
@@ -69,6 +70,29 @@ export function embedFor(raw: string, muted: boolean): Embed | { error: string }
   if (host === "vimeo.com" || host === "player.vimeo.com") {
     const id = u.pathname.split("/").filter(Boolean).find((p) => /^\d+$/.test(p));
     if (id) return { kind: "vimeo", src: `https://player.vimeo.com/video/${id}?autoplay=1&muted=${mute}` };
+  }
+
+  // Facebook will not show its own pages inside another program, so a video or
+  // live link goes to Facebook's embeddable video player instead.
+  if (host === "facebook.com" || host === "web.facebook.com" || host === "fb.watch" || host === "fb.com") {
+    const parts = u.pathname.split("/").filter(Boolean);
+    const isVideo =
+      host === "fb.watch" ||
+      parts.includes("videos") ||
+      parts[0] === "watch" ||
+      parts[0] === "reel" ||
+      (parts[0] === "share" && ["v", "r"].includes(parts[1] ?? "")) ||
+      parts[parts.length - 1] === "live";
+    if (!isVideo) {
+      return { error: "Could not find a Facebook video in that link. Open the video or live stream on Facebook, copy its address (or use Share, then Copy link), and paste that." };
+    }
+    // The player wants the full www address of the video.
+    const href = host === "fb.watch" ? u.toString() : `https://www.facebook.com${u.pathname}${u.search}`;
+    return {
+      kind: "facebook",
+      href,
+      src: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(href)}&show_text=false&autoplay=true&mute=${mute}&allowfullscreen=true`,
+    };
   }
 
   return { kind: "page", src: u.toString() };

@@ -1,13 +1,18 @@
 /**
  * The Audio Mixer's Media meter for sound that is not a background video:
- * a camera or capture card with its own sound, a clip shown as a capture, and
- * a YouTube or Vimeo link. Only the copy that is actually heard measures
+ * a camera or capture card with its own sound, and a clip shown as a capture.
+ *
+ * A YouTube, Vimeo, Facebook or other link plays in a frame from another site,
+ * which a page cannot listen to, so its meter stays still. The desktop app
+ * once measured it by capturing the output window's own sound, but capturing
+ * a window reroutes everything it plays through a second audio path, and
+ * churches heard the stream distorted next to the same stream in a browser.
+ * Clean sound matters more than a moving meter. Only the copy that is actually heard measures
  * (see lib/audio-taps.ts): the operator's previews are muted and would read
  * silence.
  */
 import { useEffect } from "react";
 import { levelTap, peakLevel, publishMediaLevel } from "../lib/audio-taps";
-import { getDesktopAPI } from "../lib/desktop";
 
 function meter(analyser: AnalyserNode): () => void {
   const buf = new Uint8Array(analyser.frequencyBinCount);
@@ -57,45 +62,4 @@ export function useMeterStream(stream: MediaStream | null, audible: boolean) {
       void ctx?.close().catch(() => {});
     };
   }, [stream, audible]);
-}
-
-/**
- * A link from another site plays in a frame the page cannot listen to. The
- * desktop app lets a window hear its own sound, frames included, so the
- * output window measures itself. In a browser there is no such way, and the
- * meter stays still.
- */
-export function useMeterOwnWindow(on: boolean) {
-  useEffect(() => {
-    const api = getDesktopAPI();
-    if (!on || !api?.armOwnAudioTap || !navigator.mediaDevices?.getDisplayMedia) return;
-    let cancelled = false;
-    let stream: MediaStream | null = null;
-    let ctx: AudioContext | null = null;
-    let stop: (() => void) | null = null;
-    void (async () => {
-      await api.armOwnAudioTap!();
-      const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-      if (cancelled) {
-        s.getTracks().forEach((t) => t.stop());
-        return;
-      }
-      stream = s;
-      // Only the sound is wanted; the picture of itself is let go at once.
-      s.getVideoTracks().forEach((t) => t.stop());
-      if (!s.getAudioTracks().length) return;
-      ctx = new AudioContext();
-      void ctx.resume().catch(() => {});
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 512;
-      ctx.createMediaStreamSource(s).connect(analyser);
-      stop = meter(analyser);
-    })().catch(() => {});
-    return () => {
-      cancelled = true;
-      stop?.();
-      stream?.getTracks().forEach((t) => t.stop());
-      void ctx?.close().catch(() => {});
-    };
-  }, [on]);
 }

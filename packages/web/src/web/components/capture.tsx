@@ -7,7 +7,7 @@ import { applyLutToImageData, cacheLut, getCachedLut, parseCubeFile, type Lut3D 
 import { fetchCubeText } from "../hooks/use-luts";
 import type { LiveCapture, CaptureLayout } from "../lib/live-bus";
 import { useRoutedAudio } from "../hooks/use-audio-output";
-import { useMeterElement, useMeterOwnWindow, useMeterStream } from "../hooks/use-media-meter";
+import { useMeterElement, useMeterStream } from "../hooks/use-media-meter";
 import { useDialog } from "../hooks/use-dialog";
 import { useThemeLooks } from "../hooks/use-theme-looks";
 import { SendToMultiview } from "./send-to-multiview";
@@ -21,6 +21,7 @@ import { nameOf } from "./media-library";
 import { useMediaUrl } from "../hooks/use-media-url";
 import { checkUrl, loadLinks, openUrlStream, saveLinks, isUrlSource, urlOfSource, urlSourceId, type SavedLink } from "../lib/url-stream";
 import { youtubeThumb } from "../lib/capture-list";
+import { applyFacebookSound, loadFacebookSdk, type FacebookPlayer } from "../lib/facebook-player";
 import { castPageUrl, newRoomCode, senderPresent, isCastSource, castRoomOf, openCastStream, closeCastStream } from "../lib/cast";
 
 /**
@@ -320,9 +321,11 @@ function WebView({ sourceId, volume, audible = false }: { sourceId: string; volu
     void api.setOwnAudioMuted(volume === 0);
     return () => void api.setOwnAudioMuted?.(false);
   }, [audible, volume]);
-  useMeterOwnWindow(audible && !muted);
   if ("error" in e) {
     return <div className="grid h-full w-full place-items-center bg-black p-6 text-center text-sm text-white/70">{e.error}</div>;
+  }
+  if (e.kind === "facebook" && e.href) {
+    return <FacebookView href={e.href} fallbackSrc={e.src} heard={audible && !muted} volume={volume} />;
   }
   return (
     <iframe
@@ -337,6 +340,86 @@ function WebView({ sourceId, volume, audible = false }: { sourceId: string; volu
       referrerPolicy="strict-origin-when-cross-origin"
     />
   );
+}
+
+/**
+ * A Facebook video or live stream in Facebook's SDK player, which can be told
+ * to play with its sound (see lib/facebook-player.ts). If the SDK cannot load,
+ * the plain plugin frame is shown instead: it plays when clicked.
+ */
+function FacebookView({ href, fallbackSrc, heard, volume }: { href: string; fallbackSrc: string; heard: boolean; volume?: number }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<FacebookPlayer | null>(null);
+  const [failed, setFailed] = useState(false);
+  const sound = useRef({ heard, volume });
+  sound.current = { heard, volume };
+
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    let gone = false;
+    const id = `fbv-${Math.random().toString(36).slice(2)}`;
+    // Facebook's player takes a width and keeps the video's shape: fit it in the box.
+    const width = Math.max(320, Math.floor(Math.min(box.clientWidth, (box.clientHeight * 16) / 9)));
+    const el = document.createElement("div");
+    el.className = "fb-video";
+    el.id = id;
+    el.setAttribute("data-href", href);
+    el.setAttribute("data-width", String(width));
+    el.setAttribute("data-autoplay", "true");
+    el.setAttribute("data-allowfullscreen", "true");
+    el.setAttribute("data-show-text", "false");
+    el.setAttribute("data-show-captions", "false");
+    box.appendChild(el);
+    let fb: Awaited<ReturnType<typeof loadFacebookSdk>> | null = null;
+    const onReady = (msg: { type: string; id: string; instance: FacebookPlayer }) => {
+      if (gone || msg.type !== "video" || msg.id !== id) return;
+      playerRef.current = msg.instance;
+      applyFacebookSound(msg.instance, sound.current.heard, sound.current.volume);
+      try {
+        msg.instance.play();
+      } catch {
+        /* it shows its own Play button */
+      }
+    };
+    loadFacebookSdk()
+      .then((FB) => {
+        if (gone) return;
+        fb = FB;
+        FB.Event.subscribe("xfbml.ready", onReady);
+        FB.XFBML.parse(box);
+      })
+      .catch(() => !gone && setFailed(true));
+    return () => {
+      gone = true;
+      fb?.Event.unsubscribe("xfbml.ready", onReady);
+      try {
+        playerRef.current?.pause();
+      } catch {
+        /* already gone */
+      }
+      playerRef.current = null;
+      el.remove();
+    };
+  }, [href]);
+
+  // The mixer's Media slider and mute, told to the player.
+  useEffect(() => {
+    if (playerRef.current) applyFacebookSound(playerRef.current, heard, volume);
+  }, [heard, volume]);
+
+  if (failed) {
+    return (
+      <iframe
+        src={fallbackSrc}
+        title="Facebook video"
+        className="h-full w-full border-0 bg-black"
+        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+        allowFullScreen
+      />
+    );
+  }
+  return <div ref={boxRef} className="flex h-full w-full items-center justify-center overflow-hidden bg-black" />;
 }
 
 function StreamView({
@@ -1408,7 +1491,7 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
     const e = embedFor(trimmed, muted);
     if ("error" in e) return setProblem(e.error);
     setProblem(null);
-    const link: WebLink = { url: trimmed, muted, name: name.trim() || (e.kind === "youtube" ? "YouTube" : e.kind === "vimeo" ? "Vimeo" : (() => { try { return new URL(trimmed).host; } catch { return trimmed; } })()) };
+    const link: WebLink = { url: trimmed, muted, name: name.trim() || (e.kind === "youtube" ? "YouTube" : e.kind === "vimeo" ? "Vimeo" : e.kind === "facebook" ? "Facebook" : (() => { try { return new URL(trimmed).host; } catch { return trimmed; } })()) };
     keep([link, ...links.filter((l) => l.url !== link.url)]);
     setUrl("");
     setName("");
@@ -1427,7 +1510,7 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
       {open && (
         <div className="mt-3 text-[12px] text-[var(--v-text-faint)]">
           <p>
-            Copy the link of any YouTube video or live stream (from the browser bar, or YouTube&rsquo;s Share button), a Vimeo video, or any web page,
+            Copy the link of any YouTube video or live stream (from the browser bar, or YouTube&rsquo;s Share button), a Facebook video or live stream, a Vimeo video, or any web page,
             paste it here, and it fills the screen. It starts by itself, from the start time in the link if it has one.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
