@@ -106,6 +106,7 @@
     "Bible verses and sermon points as a lower third over the live camera",
     "Cameras, capture cards, phone camera and screen share",
     "Live streaming to YouTube, Facebook, Twitch, Instagram, TikTok and RTMP, up to 4K, upright 9:16 for Instagram and TikTok",
+    "Autopilot: runs the service from your rules and order of service, with no media team",
     "Full-screen words in the room with a lower third over the camera online",
     "OBS and vMix overlay and native NDI output",
     "AI auto-follow for lyrics and Scripture",
@@ -164,6 +165,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Yes. Settings, Layout offers two shapes for the operator's own screen. Vifug, the original, puts the words in the middle with preview and live in a rail down the right. Broadcast puts preview and live across the top at full size and turns the list, the slides and the controls into docks underneath, the way OBS and other streaming desks are laid out. Nothing is missing from either one and the screen changes as you click, with no restart. The choice is remembered per device, so the laptop at the desk and a phone at the back can differ. This is about the operator's screen only - it changes nothing the congregation or the stream sees."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can Vifug run a service with nobody at the desk?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, with autopilot. You set rules and an order of service once: when someone says the offering, show this flyer; when the Bible reading is finished, show the sermon slides; at 9:55, show the welcome loop and start the stream. Vifug hears the room through AI auto-follow, knows when a reading or a song has finished, and does the next thing. Ask first gives you a few seconds to cancel each action, Full does it at once, and Rehearse only lists what it would do. The phone remote can stop it at any time."
       }
     },
     {
@@ -1074,6 +1083,7 @@
       <p data-aos="fade-up" data-aos-delay="120">Vifug renders slides on the fly, so changing lines-per-slide, theme or language never means rebuilding a deck, and every slide keeps its lines at the biggest size the screen allows.</p>
     </div>
     <div class="features collapsed" id="feature-grid">
+      <div class="feat" data-aos="fade-up"><div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 14h.01M15 14h.01M2 13v3M22 13v3"/></svg></div><h3>Autopilot: no media team needed</h3><p>Give Vifug your rules and order of service, and it runs the screen by itself: when the Bible reading is finished it moves on, when the offering is mentioned the flyer comes up, when a song ends or at a set time it does the next thing. Ask first, Full or Rehearse, with Stop on your phone.</p></div>
       <div class="feat" data-aos="fade-up"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/></svg></div><h3>Go live from the app</h3><p>Stream the live output to YouTube, Facebook, Twitch, Instagram, TikTok or any RTMP server - several at once - with one button. Instagram and TikTok get an upright 9:16 picture of their own, with the camera following the person and the words laid out for a phone. No OBS needed. Desktop app.</p></div>
       <div class="feat" data-aos="fade-up"><div class="ic"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><h3>Preview → Live stage</h3><p>Cue the next slide privately, then send it live with Enter. Arrows to move, Space to blank, Esc to clear.</p></div>
       <div class="feat" data-aos="fade-up" data-aos-delay="70"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/></svg></div><h3>Two operator layouts</h3><p>Arrange your own screen the way you work. <b>Vifug</b> puts the words in the middle with preview and live down the side; <b>Broadcast</b> puts preview and live across the top at full size, the way a streaming desk is laid out, with the list, the slides and the controls as docks below. Switch in Settings, no restart, and it is remembered on that device.</p></div>
@@ -1239,6 +1249,7 @@
       <details><summary>How do I get lyrics into OBS or NDI?</summary><div class="a">Enable native NDI in Settings → Streaming &amp; output, or add the stream URL as a Browser source in OBS (1920×1080, transparent). Full walkthrough in the <a href="/guide#streaming">streaming chapter of the guide</a>.</div></details>
       <details><summary>The stage display or phone remote will not load on my phone</summary><div class="a">Windows blocks incoming connections to new programs by default, silently - the page just times out. Open <b>Settings → Streaming &amp; output</b> in the app and press <b>Allow through the firewall</b>. Full walkthrough in the <a href="/guide#firewall">guide chapter on letting phones connect</a>.</div></details>
       <details><summary>Can I import my ProPresenter library?</summary><div class="a">Yes - .pro6 files import directly (plus best-effort .pro), and plain .txt / .docx lyrics are auto-detected into verses and choruses.</div></details>
+      <details><summary>Can Vifug run a service with nobody at the desk?</summary><div class="a">Yes, with autopilot. You set rules and an order of service once: when someone says the offering, show this flyer; when the Bible reading is finished, show the sermon slides; at 9:55, show the welcome loop and start the stream. Vifug hears the room through AI auto-follow, knows when a reading or a song has finished, and does the next thing. Ask first gives you a few seconds to cancel each action, Full does it at once, and Rehearse only lists what it would do. The phone remote can stop it at any time. <a href="/guide#autopilot">How to set it up</a>.</div></details>
       <details><summary>Can I live stream to YouTube and Facebook from Vifug?</summary><div class="a">Yes, in the desktop app. Add YouTube, Facebook, Twitch, Instagram, TikTok or any RTMP server under Settings, Streaming and output, paste each stream key, and press Go live. It streams to several platforms at once, from 720p up to 4K, without needing OBS. Instagram and TikTok get an upright 9:16 picture made for them, at the same time as the wide one. If you already use OBS or vMix, Vifug also gives them a transparent lyrics overlay and a native NDI source.</div></details>
       <details><summary>Can online viewers see a lower third while the room sees full-screen lyrics?</summary><div class="a">Yes. Under Settings, Streaming and output, choose Lower third over the camera for the online audience. The screens in the room keep the full display, while the stream shows your camera with the same words along the bottom.</div></details>
       <details><summary>Is Vifug an alternative to ProPresenter or EasyWorship?</summary><div class="a">It does the same core job - projecting lyrics, Scripture, slides and media with a preview and a live output - and it is free, with no subscription or licence fee. It can import songs from ProPresenter (.pro6 and .pro files) and a whole EasyWorship 6 or 7 library, so you do not have to retype anything.</div></details>

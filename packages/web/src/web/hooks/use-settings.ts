@@ -310,6 +310,8 @@ export type AppSettings = {
    * ticking value: see lib/timer.ts.
    */
   timer?: ServiceTimer | null;
+  /** Autopilot: rules and a schedule that run the service by themselves (lib/autopilot.ts). */
+  autopilot?: import("../lib/autopilot").AutopilotConfig;
   /**
    * Output screens beyond the built-in main one. The main screen is implicit
    * and always exists; only the extras are stored.

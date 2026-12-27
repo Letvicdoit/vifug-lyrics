@@ -787,7 +787,7 @@
       <a href="#video" data-id="video"><span class="drawer-num">12</span><span class="drawer-t">Live video &amp; cameras</span></a>
       <a href="#media" data-id="media"><span class="drawer-num">13</span><span class="drawer-t">Media</span></a>
       <a href="#sound" data-id="sound"><span class="drawer-num">14</span><span class="drawer-t">Sound</span></a>
-      <a href="#autofollow" data-id="autofollow"><span class="drawer-num">20</span><span class="drawer-t">AI auto-follow</span></a>
+      <a href="#autofollow" data-id="autofollow"><span class="drawer-num">20</span><span class="drawer-t">AI auto-follow &amp; autopilot</span></a>
       <a href="#overlays" data-id="overlays"><span class="drawer-num">21</span><span class="drawer-t">Timer &amp; schedule, announcement &amp; logo</span></a>
       <a href="#designer" data-id="designer"><span class="drawer-num">23</span><span class="drawer-t">Studio &amp; the theme designer</span></a>
     </div>
@@ -879,7 +879,7 @@
         <a href="#video"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="m10 9 5 3-5 3V9Z"/></svg></span><b>12</b><span class="toc-t">Live video</span></a>
         <a href="#media"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span><b>13</b><span class="toc-t">Media</span></a>
         <a href="#sound"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span><b>14</b><span class="toc-t">Sound</span></a>
-        <a href="#autofollow"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg></span><b>20</b><span class="toc-t">AI auto-follow</span></a>
+        <a href="#autofollow"><span class="toc-ic"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg></span><b>20</b><span class="toc-t">AI auto-follow &amp; autopilot</span></a>
         <a href="#overlays"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M6 7h4M18 13h-3"/><path d="M8 21h8"/></svg></span><b>21</b><span class="toc-t">Timer &amp; schedule, announcement &amp; logo</span></a>
         <a href="#designer"><span class="toc-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="12" width="10" height="5" rx="1"/></svg></span><b>23</b><span class="toc-t">Studio &amp; the theme designer</span></a>
       </div>
@@ -3273,6 +3273,81 @@
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">The microphone</h3>
       <p>Auto-follow is only as good as what it can hear. Pick the mic that hears the room in this same panel - or in the <b>Audio Mixer</b> on the operator screen, which has the same picker and names the device it is metering - and press <b>Test</b> before the service. The mixer's mute pauses auto-follow listening entirely, so muting is a genuine &ldquo;stop listening to the room&rdquo;.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px" id="autopilot">Autopilot: the service runs itself</h3>
+      <p>
+        With no one at the desk, autopilot does what you would do, from rules and an order of service you set up beforehand.
+        It hears the room through auto-follow and watches what is on the screen, so it knows when someone mentions the offering,
+        when the Bible reading has finished and when a song is over.
+      </p>
+      <p>Switch it on in the <b>Autopilot</b> panel on the right of the operator screen, under auto-follow, and press <b>Rules and schedule</b>.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px" id="autopilot-rules">Rules: when this happens, do that</h3>
+      <p>A rule has a <b>When</b> and a <b>Then</b>. When can be:</p>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li><b>Someone says…</b> words you type, separated by commas, such as <i>offering, tithes</i>. One extra word in between is forgiven, so &ldquo;the building fund&rdquo; still matches <i>building fund</i>.</li>
+        <li><b>The Bible reading is finished</b>: the last words of the passage on screen were read, then the reader paused or moved on to talk about it.</li>
+        <li><b>A Bible passage goes on screen</b>, <b>A song starts</b>, <b>A song ends</b> (its last slide was sung and the singing stopped, or it was taken off).</li>
+        <li><b>Nobody speaks for a while</b>, or <b>At a time of day</b>, on the days you pick.</li>
+      </ul>
+      <p>
+        Then can be one thing or several: show a picture or flyer (for a number of seconds, then back to what was there, or to stay),
+        a song, a Bible verse, a presentation at a given slide, the next slide, a camera full screen or with the words,
+        take the camera off, clear or blank the screen, start a countdown, and start or stop the live stream or the recording.
+      </p>
+      <figure style="margin:22px 0">
+        <img src="img/app-autopilot-rule.png" alt="The Autopilot window: a rule named Offering, When someone says offering or tithes, Then show the picture deep-sea for 6 seconds" loading="lazy" style="width:100%;max-width:768px;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12))" width="1536" height="1520">
+        <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">A rule: when someone says <i>offering</i> or <i>tithes</i>, the flyer shows for 6 seconds and then what was on the screen comes back.</figcaption>
+      </figure>
+
+      <p>
+        <b>Say it in your own words</b> makes a rule from a sentence, such as <i>when the pastor says building fund, show the building flyer for 30 seconds</i>.
+        It uses your Claude key from <span class="inline-code">Settings &rsaquo; AI auto-follow</span>, and sends only the sentence and the names of your pictures, songs and presentations.
+        Check the rule it makes before the service.
+      </p>
+      <p>A rule that listens for words waits 60 seconds before it can act again, so a flyer does not come back every time the word is said. Tick <b>Only once per service</b> for things that should happen once.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px" id="autopilot-schedule">Schedule: the order of service</h3>
+      <p>
+        The <b>Schedule</b> tab is the service, one step after another. Each step starts <b>at a time of day</b>, <b>a while after the step before</b>,
+        <b>when something happens</b> (the reading is finished, a song ends, a phrase is said, nobody speaks for a while), or <b>when Next is pressed</b>, and then puts things on the screen.
+        A step only listens once the step before it has started, so the word that starts the sermon slides cannot set them off during the notices.
+      </p>
+      <figure style="margin:22px 0">
+        <img src="img/app-autopilot-schedule.png" alt="The Schedule tab: step 1 Reading starts when Next is pressed and shows John 3:16; step 2 Sermon starts when the Bible reading is finished and clears the screen" loading="lazy" style="width:100%;max-width:768px;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12))" width="1536" height="1520">
+        <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">Two steps: the reading goes up when Next is pressed, and the screen clears by itself once it has been read.</figcaption>
+      </figure>
+
+      <p>The panel shows the step running now and the one coming next, with <b>Next step</b> to move on by hand and a button to start again from the first step.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px" id="autopilot-modes">Ask first, Full, or Rehearse</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li><b>Ask first</b>: each action waits a few seconds in the panel, with <b>Cancel</b> and <b>Do it now</b>. Set how long at the bottom of the Autopilot window. This is the way to start.</li>
+        <li><b>Full</b>: everything is done at once, for a service with nobody at the desk.</li>
+        <li><b>Rehearse</b>: nothing goes on screen; the <b>Activity</b> tab lists what autopilot would have done. Use it during a practice.</li>
+      </ul>
+      <figure style="margin:22px 0">
+        <img src="img/app-autopilot-ask.png" alt="The Autopilot panel in Ask first mode: Show John 3:16 waits with a 3 second countdown, a Cancel button and a Do it now button" loading="lazy" style="width:100%;max-width:640px;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12))" width="1280" height="804">
+        <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">Ask first: the next action waits, with time to cancel it.</figcaption>
+      </figure>
+
+      <p>
+        <b>Try it</b> takes a sentence you type and shows which rules would act on it, without putting anything on screen.
+        <b>Activity</b> lists everything autopilot did, why, and whether it was done, cancelled or failed.
+      </p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px" id="autopilot-phone">From your phone, and unattended</h3>
+      <p>
+        The phone remote (<a href="#remote">chapter 16</a>) has an Autopilot row: <b>Stop</b> pauses it and cancels anything waiting, <b>Go on</b> lets it carry on, and <b>Step</b> moves the schedule on.
+        Pressing a button on the operator screen always works too, at any time.
+      </p>
+      <p>
+        In the desktop app, <b>Open Vifug when this computer starts</b> (at the bottom of the Autopilot window) opens Vifug at log-in.
+        Autopilot stays on between sessions, so a computer set to start before the service picks up the rules and schedule by itself, and a schedule step can start the live stream and the recording.
+      </p>
+      <p>
+        Autopilot needs auto-follow on and the microphone not muted to hear words. Time, song and schedule steps work without it, and the panel says when it cannot hear.
+      </p>
     </section>
 
     <!-- 21 TIMER, ANNOUNCEMENT, LOGO -->
@@ -3429,6 +3504,15 @@
       <div class="chapter-head"><span class="chapter-num">CHAPTER 22</span></div>
       <h2>What's new</h2>
       <p class="lead">Everything added in recent releases, newest first, with where to find it and how to use it.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Coming next: autopilot runs the service by itself</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>Autopilot does the media desk's work from your own rules and order of service: when the Bible reading is finished, when someone mentions the offering, when a song ends, after a quiet spell or at a time of day, it puts up a flyer, song, verse, presentation or camera, clears the screen, starts a countdown, or starts the stream and the recording. See <a href="#autopilot">Autopilot</a>.</li>
+        <li>Vifug knows when a Bible reading is finished: the last words of the passage were read, then the reader paused or moved on.</li>
+        <li>Make a rule by saying it in your own words, try a sentence to see which rules would act, and see everything it did in the Activity list.</li>
+        <li>Ask first waits a few seconds so you can cancel; Full does it at once; Rehearse only lists what it would do. The phone remote can stop it, let it go on, or move the schedule on.</li>
+        <li>The desktop app can open when the computer starts, so autopilot can run a service from start to finish.</li>
+      </ul>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.14: Instagram and TikTok, upright live streaming, a camera that follows the person, and better sound</h3>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">

@@ -3,6 +3,8 @@ export interface ElectronAPI {
   platform: string;
   /** Installed app version, e.g. "1.3.1". Optional: older installs lack it. */
   getAppVersion?: () => Promise<string>;
+  /** Open Vifug when the computer starts. With a value sets it; returns whether it is on. */
+  openAtLogin?: (on?: boolean) => Promise<boolean>;
   /** Let the next getDisplayMedia from this window hear its own sound. */
   /** Mute or unmute everything this window plays. */
   setOwnAudioMuted?: (muted: boolean) => Promise<boolean>;

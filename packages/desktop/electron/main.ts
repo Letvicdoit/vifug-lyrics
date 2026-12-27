@@ -1417,6 +1417,11 @@ ipcMain.handle("notification:show", (_, title: string, body: string) => {
 // App version - the renderer's update check compares this to the newest
 // GitHub release tag.
 ipcMain.handle("app:version", () => app.getVersion());
+// Open with the computer: for a church that leaves it on a timer and lets autopilot run the service.
+ipcMain.handle("app:login-item", (_e, on?: boolean) => {
+  if (typeof on === "boolean") app.setLoginItemSettings({ openAtLogin: on });
+  return app.getLoginItemSettings().openAtLogin;
+});
 
 // Updating from inside the app: download the new installer, then close,
 // install and reopen. See updater.ts.

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ChevronLeft, ChevronRight, Square, Ban, SendHorizontal, Wifi, WifiOff,
   Music, BookOpen, MonitorPlay, Camera, SlidersHorizontal, Loader2, Film, Check, Upload, Mic,
+  Bot, Pause, Play, SkipForward,
 } from "lucide-react";
 import type { LiveState } from "../lib/live-bus";
 import { IDLE_STATE, DEFAULT_THEME } from "../lib/live-bus";
@@ -688,6 +689,19 @@ export default function RemotePage() {
             <Btn onClick={() => send("clear")} className="bg-gradient-to-b from-red-500 to-red-700 py-6 text-xl shadow-[0_4px_16px_rgba(239,68,68,0.3)]">
               <Ban className="h-6 w-6" /> Clear
             </Btn>
+            {/* Autopilot: stop it at once, let it go on, or move its schedule on. */}
+            <div className="col-span-2 grid grid-cols-3 gap-2 rounded-xl border border-white/10 p-2">
+              <div className="col-span-3 flex items-center gap-1.5 text-xs uppercase tracking-wide text-white/50"><Bot className="h-3.5 w-3.5" /> Autopilot</div>
+              <Btn onClick={() => { send("autopilotPause"); flashSent("Autopilot paused"); }} className="bg-amber-600/80 py-3 text-base">
+                <Pause className="h-5 w-5" /> Stop
+              </Btn>
+              <Btn onClick={() => { send("autopilotResume"); flashSent("Autopilot on"); }} className="bg-white/10 py-3 text-base">
+                <Play className="h-5 w-5" /> Go on
+              </Btn>
+              <Btn onClick={() => { send("autopilotNext"); flashSent("Next step"); }} className="bg-white/10 py-3 text-base">
+                <SkipForward className="h-5 w-5" /> Step
+              </Btn>
+            </div>
           </div>
         ) : tab === "songs" ? (
           <SongsTab
