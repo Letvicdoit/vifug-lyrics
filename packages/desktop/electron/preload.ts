@@ -4,7 +4,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
   platform: process.platform,
   getAppVersion: () => ipcRenderer.invoke("app:version"),
   /** Let the next getDisplayMedia from this window hear its own sound (Audio Mixer meter). */
-  armOwnAudioTap: () => ipcRenderer.invoke("audio:arm-own-tap"),
   /** Mute or unmute everything this window plays. */
   setOwnAudioMuted: (muted: boolean) => ipcRenderer.invoke("audio:own-muted", muted),
   updateSupport: () => ipcRenderer.invoke("update:support"),

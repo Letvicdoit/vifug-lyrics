@@ -21,8 +21,9 @@ export async function addBundledSongs(songs: BundledSong[] = openHymnalSongs): P
   let added = 0;
   for (const s of songs) {
     const sections = parseStructure(s.raw, s.title);
-    if (!sections.length) continue;
-    if (keys.has(songKey(s.title)) || keys.has(songKey(sections[0].lyrics))) continue;
+    const first = sections[0];
+    if (!first) continue;
+    if (keys.has(songKey(s.title)) || keys.has(songKey(first.lyrics))) continue;
     await createSongWithSections({
       title: s.title,
       authors: s.authors,

@@ -651,39 +651,16 @@ ipcMain.handle("displays:list", () => serializeDisplays());
 // Live display detection - a monitor plugged/unplugged mid-service should
 // show up (or drop out) in the Projector picker without an app restart.
 /*
- * The Audio Mixer's Media meter for sound the page cannot reach itself: a
- * YouTube or Vimeo link plays in a frame from another site, and a page is
- * given no way to listen to that. A window may ask to hear its OWN sound
- * (everything it plays, frames included) by arming first and then calling
- * getDisplayMedia; it gets its own frame's audio, and the sound keeps playing
- * as before (enableLocalEcho). Nothing else is ever granted this way: an
- * unarmed request is refused, as it was before there was a handler.
+ * A window is never granted a capture of its own sound. The Media meter once
+ * did that for links, but a captured window's audio is rerouted through a
+ * second path to the speakers, and YouTube and Facebook streams came out
+ * distorted. With no handler, getDisplayMedia is simply refused.
  */
-const ownAudioArmed = new Map<number, number>();
-ipcMain.handle("audio:arm-own-tap", (e) => {
-  ownAudioArmed.set(e.sender.id, Date.now());
-  return true;
-});
 // Mute a window's own sound - the mixer's Media mute for a link whose player cannot be told.
 ipcMain.handle("audio:own-muted", (e, muted: boolean) => {
   e.sender.setAudioMuted(!!muted);
   return true;
 });
-function allowOwnAudioTap() {
-  session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
-    const frame = request.frame;
-    const wc = frame
-      ? webContents.getAllWebContents().find((w) => w.mainFrame.processId === frame.processId && w.mainFrame.routingId === frame.routingId)
-      : undefined;
-    const armedAt = wc ? ownAudioArmed.get(wc.id) : undefined;
-    if (wc) ownAudioArmed.delete(wc.id);
-    if (!frame || !wc || !armedAt || Date.now() - armedAt > 5000) {
-      callback({});
-      return;
-    }
-    callback({ video: frame, audio: frame, enableLocalEcho: true });
-  });
-}
 
 // Registered from app.whenReady() below: the `screen` module throws if
 // touched before Electron's 'ready' event fires.
@@ -1614,7 +1591,6 @@ function addStudioShortcuts() {
 app.whenReady().then(async () => {
   if (!gotTheLock) return;
   beginStartupLog();
-  allowOwnAudioTap();
   try {
     logStartup(`userData ${app.getPath("userData")}`);
     await clearCacheOnUpgrade();

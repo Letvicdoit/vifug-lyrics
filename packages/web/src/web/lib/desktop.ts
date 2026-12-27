@@ -4,7 +4,6 @@ export interface ElectronAPI {
   /** Installed app version, e.g. "1.3.1". Optional: older installs lack it. */
   getAppVersion?: () => Promise<string>;
   /** Let the next getDisplayMedia from this window hear its own sound. */
-  armOwnAudioTap?: () => Promise<boolean>;
   /** Mute or unmute everything this window plays. */
   setOwnAudioMuted?: (muted: boolean) => Promise<boolean>;
   /** Updating from inside the app (newer desktop builds only). */
