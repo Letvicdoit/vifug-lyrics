@@ -13,6 +13,7 @@ import { useMeterElement, useMeterStream } from "../hooks/use-media-meter";
 import { useDialog } from "../hooks/use-dialog";
 import { useThemeLooks } from "../hooks/use-theme-looks";
 import { SendToMultiview } from "./send-to-multiview";
+import { BAND_TEMPLATES } from "../lib/capture-templates";
 import { BackgroundPicture, BandBible, LogoAndTag, PipMock, SideBySideStyle, type PipLook } from "./side-by-side-style";
 import { OverlaySlider, TextPlacementGrid } from "./overlay-controls";
 import QRCode from "qrcode";
@@ -677,7 +678,7 @@ function StreamView({
 export type LowerThirdLook = Pick<
   NonNullable<LiveCapture>,
   | "overlayMode" | "overlayHeightPct" | "overlayMaxHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayBgVideo" | "overlayBgTheme" | "overlayTextVerticalPos" | "overlayTextAlign"
-  | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
+  | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "overlayBandStyle" | "overlayBandLabel" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
 >;
 const DEFAULT_LOOK: LowerThirdLook = {
   overlayMode: "lower_third",
@@ -1210,7 +1211,7 @@ export const BAND_PRESETS: { id: string; label: string; hint: string; look: Part
     id: "clear",
     label: "Clear words",
     hint: "No bar, white words with a black outline",
-    look: { overlayMode: "lower_third", overlayBgEnabled: false, overlayBgTheme: false, overlayTextAlign: "center", overlayTextVerticalPos: "bottom", overlayRefPos: null, overlayHeightPct: 32 },
+    look: { overlayMode: "lower_third", overlayBandStyle: null, overlayBgEnabled: false, overlayBgTheme: false, overlayTextAlign: "center", overlayTextVerticalPos: "bottom", overlayRefPos: null, overlayHeightPct: 32 },
   },
   {
     id: "scripture",
@@ -1218,6 +1219,7 @@ export const BAND_PRESETS: { id: string; label: string; hint: string; look: Part
     hint: "Blue band, reference top left, verse left-aligned",
     look: {
       overlayMode: "lower_third",
+      overlayBandStyle: null,
       overlayBgEnabled: true,
       overlayBgTheme: false,
       overlayBgImage: null,
@@ -1237,6 +1239,7 @@ export const BAND_PRESETS: { id: string; label: string; hint: string; look: Part
     hint: "Dark band, gold heading over the points, centred",
     look: {
       overlayMode: "lower_third",
+      overlayBandStyle: null,
       overlayBgEnabled: true,
       overlayBgTheme: false,
       overlayBgImage: null,
@@ -1253,7 +1256,7 @@ export const BAND_PRESETS: { id: string; label: string; hint: string; look: Part
     id: "theme",
     label: "Theme background",
     hint: "The band wears the background on screen",
-    look: { overlayMode: "lower_third", overlayBgEnabled: true, overlayBgTheme: true, overlayTextAlign: "center", overlayTextVerticalPos: "center", overlayRefPos: null },
+    look: { overlayMode: "lower_third", overlayBandStyle: null, overlayBgEnabled: true, overlayBgTheme: true, overlayTextAlign: "center", overlayTextVerticalPos: "center", overlayRefPos: null },
   },
 ];
 
@@ -1282,6 +1285,79 @@ export function BandPresets({ look, onChange }: { look: Partial<LowerThirdLook>;
           <span className="block text-[11px] text-[var(--v-text-faint)]">{p.hint}</span>
         </button>
       ))}
+      <div className="col-span-2">
+        <BandTemplates look={look} onChange={onChange} />
+      </div>
+    </div>
+  );
+}
+
+/** What a band template button sets: the template, and a band laid out to suit it. */
+export function bandTemplatePatch(id: string): Partial<LowerThirdLook> {
+  return {
+    overlayMode: "lower_third",
+    overlayBandStyle: id,
+    overlayBgEnabled: true,
+    overlayBgTheme: false,
+    overlayBgImage: null,
+    overlayBgVideo: false,
+    overlayTextAlign: "center",
+    overlayTextVerticalPos: "center",
+    overlayRefPos: "bottom",
+    overlayRefAlign: "right",
+    overlayHeightPct: 30,
+    overlayWidthPct: 94,
+  };
+}
+
+/** The ready-made bands as small pictures, and the tag's text for the one in use. */
+export function BandTemplates({ look, onChange }: { look: Partial<LowerThirdLook>; onChange: (patch: Partial<LowerThirdLook>) => void }) {
+  const on = look.overlayBgEnabled !== false && !look.overlayBgTheme && !look.overlayBgImage ? look.overlayBandStyle : null;
+  return (
+    <div className="space-y-1.5 pt-1">
+      <p className="text-[11px] text-[var(--v-text-faint)]">Templates</p>
+      <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+        {BAND_TEMPLATES.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            title={t.label}
+            aria-pressed={on === t.id}
+            onClick={() => onChange(bandTemplatePatch(t.id))}
+            className={`rounded-md border p-1 text-left text-[11px] transition-colors ${
+              on === t.id ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
+            }`}
+          >
+            <span className="relative block h-9 overflow-hidden rounded-sm bg-[#2a2440]" aria-hidden="true">
+              <span
+                className="absolute inset-x-[8%] bottom-[14%] top-[34%]"
+                style={{
+                  background: t.fill,
+                  borderRadius: t.radius ? 4 : 0,
+                  transform: t.skew ? `skewX(${t.skew}deg)` : undefined,
+                  boxShadow: t.border ? `inset 0 0 0 1px ${t.border}` : t.brackets ? `-2px -2px 0 0 ${t.brackets}, 2px 2px 0 0 ${t.brackets}` : t.underline ? `0 2px 0 0 ${t.underline.color}` : undefined,
+                  WebkitMaskImage: t.fade ? "linear-gradient(90deg, #000 60%, transparent)" : undefined,
+                }}
+              />
+              <span className="absolute left-[14%] top-[22%] h-[22%] w-[26%] rounded-[2px]" style={{ background: t.tagBg }} />
+              <span className="absolute inset-x-[22%] top-[58%] h-[2px] rounded" style={{ background: t.text }} />
+            </span>
+            <span className="mt-0.5 block truncate">{t.label}</span>
+          </button>
+        ))}
+      </div>
+      {on && (
+        <label className="flex items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
+          <span className="shrink-0">Tag</span>
+          <input
+            value={look.overlayBandLabel ?? (look.overlayBandLabel === null ? "" : tr("Bible reading"))}
+            onChange={(e) => onChange({ overlayBandLabel: e.target.value })}
+            placeholder="No tag"
+            aria-label="Tag on the band"
+            className="min-w-0 flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1 text-[12px] text-[var(--v-text)] outline-none focus:border-[var(--v-accent)]"
+          />
+        </label>
+      )}
     </div>
   );
 }
@@ -1356,7 +1432,7 @@ export function LowerThirdStyle({ look, onChange, hint, bare }: { look: LowerThi
                   type="color"
                   aria-label="Band colour"
                   value={plainColour(look.overlayBgColor)}
-                  onChange={(e) => onChange({ overlayBgColor: e.target.value, overlayBgImage: null })}
+                  onChange={(e) => onChange({ overlayBgColor: e.target.value, overlayBgImage: null, overlayBandStyle: null })}
                   className="h-7 w-10 cursor-pointer rounded border border-[var(--v-border)] bg-transparent p-0"
                 />
               </label>

@@ -107,6 +107,30 @@ export function TimerOverlay({
     size = `min(calc(${share}${w} / ${(text.length * 0.625).toFixed(2)}), ${timer.label ? 70 : 90}${h})`;
   }
 
+  // A holding screen: tall capitals, the digits large, a coloured line under them.
+  if (centred && timer.look === "broadcast") {
+    const w = scale ? "cqw" : "vw";
+    const h = scale ? "cqh" : "vh";
+    const share = Math.min(100, Math.max(20, timer.fillPct ?? 46));
+    const big = `min(calc(${share}${w} / ${(text.length * 0.5).toFixed(2)}), 46${h})`;
+    const tall = '"Oswald", "Bebas Neue", Impact, Haettenschweiler, "Arial Narrow Bold", "Archivo", sans-serif';
+    const line = (txt: string, c: string, k: number, gap: string) => (
+      <div style={{ fontFamily: tall, fontSize: `calc(${big} * ${k})`, fontWeight: 700, color: c, textTransform: "uppercase", letterSpacing: "0.02em", margin: gap }}>{txt}</div>
+    );
+    return (
+      <div style={{ position: "absolute", inset: 0, zIndex: 40, pointerEvents: "none", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", overflow: "hidden", lineHeight: 1 }}>
+        <TimerBackdrop timer={timer} />
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: "radial-gradient(80% 70% at 50% 50%, rgba(0,0,0,0.15), rgba(0,0,0,0.5))" }} />
+        <div style={{ position: "relative", textShadow: "0 0.04em 0.25em rgba(0,0,0,.55)" }}>
+          {timer.label ? line(timer.label, timer.color, 0.2, "0 0 0.35em") : null}
+          <div style={{ fontFamily: tall, fontSize: big, fontWeight: 800, color, fontVariantNumeric: "tabular-nums", letterSpacing: "0.01em" }}>{text}</div>
+          {timer.subLabel ? line(timer.subLabel, timer.subColor || "#f6d43c", 0.13, "0.7em 0 0") : null}
+          {upcoming ? line(`Next: ${upcoming}`, timer.color, 0.1, "0.6em 0 0") : null}
+        </div>
+      </div>
+    );
+  }
+
   const digits = (
     <>
       {timer.label ? (

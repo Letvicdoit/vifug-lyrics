@@ -230,11 +230,11 @@ export type BibleRef = { versionId: string; code: string; chapter: number; verse
 export type CaptureLooks = {
   overlay?: Pick<
     NonNullable<LiveCapture>,
-    "overlayMode" | "overlayHeightPct" | "overlayMaxHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayBgVideo" | "overlayBgTheme" | "overlayTextVerticalPos" | "overlayTextAlign" | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
+    "overlayMode" | "overlayHeightPct" | "overlayMaxHeightPct" | "overlayWidthPct" | "overlayBgEnabled" | "overlayBgColor" | "overlayBgImage" | "overlayBgVideo" | "overlayBgTheme" | "overlayTextVerticalPos" | "overlayTextAlign" | "overlayBandPos" | "overlayBibleVersion" | "overlayRefPos" | "overlayRefAlign" | "overlayBandStyle" | "overlayBandLabel" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
   >;
   pip?: Pick<
     NonNullable<LiveCapture>,
-    "pipVideoSide" | "pipVideoWidth" | "pipClean" | "pipBroadcast" | "pipAccent" | "pipTopText" | "pipBottomText" | "pipRefAlign" | "pipRefPos" | "pipBgColor" | "pipBgImage" | "pipVideoBox" | "pipTextBox" | "pipCorner" | "pipCornerSize" | "pipCornerShape" | "pipFrame" | "pipCornerBox" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
+    "pipVideoSide" | "pipVideoWidth" | "pipClean" | "pipBroadcast" | "pipAccent" | "pipTopText" | "pipBottomText" | "pipRefAlign" | "pipRefPos" | "pipBgColor" | "pipBgImage" | "pipVideoBox" | "pipTextBox" | "pipCorner" | "pipCornerSize" | "pipCornerShape" | "pipFrame" | "pipCornerBox" | "pipTemplate" | "brandLogo" | "brandLogoBox" | "brandLogo2" | "brandLogo2Box" | "brandTag" | "brandTagColor" | "brandTagBox"
   >;
 };
 
@@ -345,6 +345,12 @@ export type LiveCapture = {
    */
   pipCards?: boolean;
   /**
+   * pip "Frames" style: a ready-made frame (lib/capture-templates.ts) - a
+   * coloured backdrop, the camera in a small box or circle and the words in
+   * a large bordered box. Set = the Frames style, ahead of the others but Corner.
+   */
+  pipTemplate?: string | null;
+  /**
    * Slide cards: the second card. A Bible version id shows the verse in that
    * translation (a song shows its own translation lines); absent = one card.
    */
@@ -423,6 +429,14 @@ export type LiveCapture = {
   overlayRefPos?: "top" | "bottom" | "hide" | null;
   /** overlay + lower_third: the reference's alignment when overlayRefPos places it. */
   overlayRefAlign?: "left" | "center" | "right";
+  /**
+   * overlay + lower_third: a ready-made band (lib/capture-templates.ts) - a
+   * shaped panel with a tag on its edge - drawn instead of the flat colour.
+   * A picture or the theme's background set for the band still wins.
+   */
+  overlayBandStyle?: string | null;
+  /** overlay + lower_third with a band template: the tag's text. Absent = "Bible reading" on a verse; empty hides it. */
+  overlayBandLabel?: string | null;
   /** Preacher/speaker nameplate shown over the capture, any layout. null/absent = hidden. */
   nameplate?: {
     name: string;

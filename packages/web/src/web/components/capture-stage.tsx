@@ -1,4 +1,6 @@
 import { useId } from "react";
+import { t } from "../lib/i18n";
+import { bandTagText, bandTemplateOf, frameBoxes, frameTemplateOf, type BandTemplate } from "../lib/capture-templates";
 import { cardBoxes, cornerLayout, cornerVideoShape, isLight, logo2BoxOf, logoBoxOf, pipBoxesOf, pipIsFree, tagBoxOf } from "./side-by-side-style";
 import { SlideRender } from "./slide-render";
 import { CaptureView } from "./capture";
@@ -387,6 +389,36 @@ function CaptureStageBody({
     );
   }
 
+  // A ready-made frame: a coloured backdrop, the camera in a small box or
+  // circle, the words in a large bordered box showing the slide's own look.
+  const frame = frameTemplateOf(capture.pipTemplate);
+  if (frame) {
+    const { cam, text } = frameBoxes(frame, capture.pipVideoSide);
+    const at = (b: { x: number; y: number; w: number; h: number }): React.CSSProperties => ({ position: "absolute", left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` });
+    const edge = `0.45cqh solid ${frame.border}`;
+    const camRight = cam.x > text.x;
+    const midY = cam.y + cam.h / 2;
+    return (
+      <div style={{ position: "absolute", inset: 0, containerType: "size", background: frame.bg, overflow: "hidden" }}>
+        <PipBackdrop url={capture.pipBgImage} />
+        {frame.link && (
+          <div style={{ position: "absolute", top: `${midY}%`, height: "0.3cqh", left: `${camRight ? text.x + text.w : cam.x + cam.w}%`, width: `${Math.abs(camRight ? cam.x - (text.x + text.w) : text.x - (cam.x + cam.w))}%`, background: frame.border, opacity: 0.8 }} />
+        )}
+        <div style={{ ...at(text), border: edge, borderRadius: "3.2cqh", overflow: "hidden", background: "#0b0d1a", boxShadow: "0 1.5cqh 4cqh rgba(0,0,0,0.35)" }}>
+          <div style={{ position: "absolute", inset: 0, containerType: "size" }}>
+            <SlideRender state={{ ...state, theme: { ...cornerWordsTheme(state.theme, text.w), safeMargin: 5 } }} scale playAudio={playAudio} />
+          </div>
+        </div>
+        <div style={{ ...at(cam), border: edge, borderRadius: frame.circle ? "50%" : "2.6cqh", overflow: "hidden", background: "#000", boxShadow: "0 1.5cqh 4cqh rgba(0,0,0,0.4)" }}>
+          <div style={{ position: "absolute", inset: 0, containerType: "size" }}>
+            <ShapedVideo capture={{ ...pipCap, shape: { ...(pipCap.shape ?? {}), fit: "cover" } }} av={pav} />
+          </div>
+        </div>
+        {nameplate}
+      </div>
+    );
+  }
+
   // Slide cards: the video beside the slide as the main screen shows it, and
   // optionally a second card under it in another translation.
   if (capture.pipCards) {
@@ -767,7 +799,10 @@ export function bandHeading(state: LiveState): LiveState {
 }
 
 function BandWords({ capture, state: given, playAudio }: { capture: NonNullable<LiveCapture>; state: LiveState; playAudio?: boolean }) {
-  const state = bandHeading(useBandTranslation(given, capture.overlayBibleVersion));
+  const tpl = activeBandTemplate(capture);
+  const translated = bandHeading(useBandTranslation(given, capture.overlayBibleVersion));
+  // A ready-made band sets the words' and the reference's colours for its panel.
+  const state = tpl ? { ...translated, theme: { ...translated.theme, textColor: tpl.text, captionColor: tpl.ref, textOutline: null } } : translated;
   const noBar = capture.overlayBgEnabled === false;
   // No backdrop bar behind the words - so they need a heavy black shadow/
   // outline of their own to read over live video, regardless of whatever
@@ -777,10 +812,13 @@ function BandWords({ capture, state: given, playAudio }: { capture: NonNullable<
         textShadow: { color: "rgba(0,0,0,0.85)", blur: 14, x: 0, y: 3 },
         textOutline: { color: "rgba(0,0,0,0.8)", width: 3 },
       }
-    : {
-        // On a bar too: a soft shadow lifts the words off a picture or gradient.
-        textShadow: { color: "rgba(0,0,0,0.6)", blur: 8, x: 0, y: 3 },
-      };
+    : tpl
+      ? // Flat panels: a faint shadow on light words, none on dark ones.
+        { textShadow: isLight(tpl.text) ? { color: "rgba(0,0,0,0.35)", blur: 4, x: 0, y: 1 } : null }
+      : {
+          // On a bar too: a soft shadow lifts the words off a picture or gradient.
+          textShadow: { color: "rgba(0,0,0,0.6)", blur: 8, x: 0, y: 3 },
+        };
   const refPos = state.kind === "bible" && state.sectionLabel ? capture.overlayRefPos ?? null : null;
   const reference =
     state.songTitle && !state.sectionLabel.includes(state.songTitle) ? `${state.sectionLabel} (${state.songTitle})` : state.sectionLabel;
@@ -904,6 +942,7 @@ function LowerThirdBand({
   const bgEnabled = capture.overlayBgEnabled ?? true;
   // The theme on screen dresses the band: its colour, picture or video.
   const themeBg = bgEnabled && !!capture.overlayBgTheme;
+  const tpl = activeBandTemplate(capture);
 
   // Dragged somewhere in the theme designer, or centred along the bottom.
   const pos = capture.overlayBandPos;
@@ -918,7 +957,7 @@ function LowerThirdBand({
         width: `${widthPct}%`,
         height: `${heightPct}%`,
         overflow: "hidden",
-        background: !bgEnabled || themeBg
+        background: !bgEnabled || themeBg || tpl
           ? "transparent"
           : bgImage && bandColour(bgImage)
             ? bgImage
@@ -943,8 +982,82 @@ function LowerThirdBand({
           <SlideRender state={{ ...state, sourceLines: [], sourceRuns: undefined, translationLines: [], sectionLabel: "" }} scale />
         </div>
       )}
-      {children}
+      {tpl ? <TemplatePanel tpl={tpl} tag={capture.overlayBandLabel === undefined ? t(bandTagText(undefined, state.kind === "bible")) : bandTagText(capture.overlayBandLabel, false)}>{children}</TemplatePanel> : children}
     </div>
+  );
+}
+
+/** The ready-made band in use, when nothing set for the band (a picture, the theme's background, no bar) overrides it. */
+export function activeBandTemplate(capture: NonNullable<LiveCapture>): BandTemplate | null {
+  if (capture.overlayBgEnabled === false || capture.overlayBgTheme || capture.overlayBgImage) return null;
+  return bandTemplateOf(capture.overlayBandStyle);
+}
+
+/**
+ * A ready-made band: the shaped panel, its tag on the top edge, and the
+ * words inside the panel. The band's own box is the container, so cqh is a
+ * share of the band's height and the panel keeps its proportions as the
+ * band grows for a long verse.
+ */
+function TemplatePanel({ tpl, tag, children }: { tpl: BandTemplate; tag: string; children: React.ReactNode }) {
+  const top = tag ? 14 : 6;
+  const side = tpl.skew ? 4.5 : 2.5;
+  const panel: React.CSSProperties = { position: "absolute", top: `${top}%`, bottom: "7%", left: `${side}%`, right: `${side}%` };
+  const radius = `${tpl.radius}cqh`;
+  const skew = tpl.skew ? `skewX(${tpl.skew}deg)` : undefined;
+  return (
+    <>
+      {tpl.underline?.behind && (
+        <div style={{ ...panel, top: `calc(${top}% + 6cqh)`, bottom: "2%", left: `calc(${side}% + 2cqw)`, right: `calc(${side}% - 1cqw)`, background: tpl.underline.color, borderRadius: radius }} />
+      )}
+      {tpl.shadow && <div style={{ ...panel, transform: `${skew ?? ""} translate(1.2cqw, 5cqh)`, background: tpl.shadow }} />}
+      <div
+        style={{
+          ...panel,
+          background: tpl.fill,
+          borderRadius: radius,
+          transform: skew,
+          boxShadow: tpl.border ? `inset 0 0 0 0.35cqh ${tpl.border}` : undefined,
+          ...(tpl.fade ? { WebkitMaskImage: "linear-gradient(90deg, #000 70%, transparent)", maskImage: "linear-gradient(90deg, #000 70%, transparent)" } : {}),
+        }}
+      >
+        {tpl.underline && !tpl.underline.behind && <div style={{ position: "absolute", left: 0, right: "12%", bottom: 0, height: "6cqh", background: tpl.underline.color }} />}
+        {tpl.corner && <div style={{ position: "absolute", left: "2%", bottom: "-4cqh", width: "7%", height: "8cqh", background: tpl.corner, borderRadius: "2cqh" }} />}
+        {tpl.brackets && (
+          <>
+            <div style={{ position: "absolute", left: "-1%", top: "-6cqh", width: "16%", height: "40%", borderTop: `1.6cqh solid ${tpl.brackets}`, borderLeft: `1.6cqh solid ${tpl.brackets}` }} />
+            <div style={{ position: "absolute", right: "-1%", bottom: "-6cqh", width: "16%", height: "40%", borderBottom: `1.6cqh solid ${tpl.brackets}`, borderRight: `1.6cqh solid ${tpl.brackets}` }} />
+          </>
+        )}
+      </div>
+      <div style={{ ...panel, left: `${side + (tpl.skew ? 3 : 1)}%`, right: `${side + (tpl.skew ? 3 : 1)}%`, containerType: "size" }}>{children}</div>
+      {tag && (
+        <div
+          style={{
+            position: "absolute",
+            top: `${top - 8}%`,
+            left: `${side + 2.5}%`,
+            height: "15cqh",
+            padding: "0 2cqh",
+            display: "flex",
+            alignItems: "center",
+            background: tpl.tagBg,
+            color: tpl.tagFg,
+            borderRadius: tpl.radius ? "3cqh" : 0,
+            transform: skew,
+            fontFamily: 'var(--font-lyric), "Archivo", system-ui, sans-serif',
+            fontWeight: 800,
+            fontSize: "8.5cqh",
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            whiteSpace: "nowrap",
+            boxShadow: "0 0.5cqh 1.5cqh rgba(0,0,0,0.25)",
+          }}
+        >
+          {tag}
+        </div>
+      )}
+    </>
   );
 }
 

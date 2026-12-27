@@ -6,6 +6,7 @@ import { useMedia, useUploadMedia } from "../hooks/use-media";
 import { useMediaUrl } from "../hooks/use-media-url";
 import { useBibleManifest, versionAbbr } from "../hooks/use-bible";
 import { OverlaySlider } from "./overlay-controls";
+import { FRAME_TEMPLATES, frameBoxes, frameTemplateOf } from "../lib/capture-templates";
 
 /*
  * How "Side by side" looks: which style, which side the video sits on, how
@@ -36,6 +37,7 @@ export type PipLook = Pick<
   | "pipFrame"
   | "pipCornerBox"
   | "pipCards"
+  | "pipTemplate"
   | "pipSecondVersion"
   | "brandLogo"
   | "brandLogoBox"
@@ -46,16 +48,17 @@ export type PipLook = Pick<
   | "brandTagBox"
 >;
 
-export type PipStyle = "split" | "clean" | "broadcast" | "corner" | "cards";
+export type PipStyle = "split" | "clean" | "broadcast" | "corner" | "cards" | "frames";
 
 export const pipStyleOf = (l: PipLook): PipStyle =>
-  l.pipCorner ? "corner" : l.pipCards ? "cards" : l.pipBroadcast ? "broadcast" : l.pipClean ? "clean" : "split";
+  l.pipCorner ? "corner" : frameTemplateOf(l.pipTemplate) ? "frames" : l.pipCards ? "cards" : l.pipBroadcast ? "broadcast" : l.pipClean ? "clean" : "split";
 /** What a style button sets: that style on, every other off. */
 export const pipStylePatch = (id: PipStyle, l: PipLook): Partial<PipLook> => ({
   pipBroadcast: id === "broadcast",
   pipClean: id === "clean",
   pipCards: id === "cards",
   pipCorner: id === "corner" ? (l.pipCorner ?? "br") : null,
+  pipTemplate: id === "frames" ? (frameTemplateOf(l.pipTemplate)?.id ?? FRAME_TEMPLATES[0]!.id) : null,
 });
 /** The defaults capture-stage.tsx uses, so the controls show what is on screen. */
 export const pipSideOf = (l: PipLook) => l.pipVideoSide ?? (pipStyleOf(l) === "clean" ? "right" : "left");
@@ -185,6 +188,7 @@ const STYLES: { id: PipStyle; label: string; hint: string }[] = [
   { id: "split", label: "Split", hint: "Video and words share the screen, edge to edge" },
   { id: "clean", label: "Clean card", hint: "Words on a card, video inset beside them, Bible reference under the verse" },
   { id: "broadcast", label: "Broadcast", hint: "Framed video with coloured bars and your text at top and bottom" },
+  { id: "frames", label: "Frames", hint: "Ready-made frames: a coloured backdrop, the camera in a small box or circle, the words in a large bordered box" },
   { id: "cards", label: "Slide cards", hint: "The video beside the slide as the main screen shows it, or two slides stacked: the verse in two translations" },
 ];
 
@@ -239,6 +243,31 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
         <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">{STYLES.find((s) => s.id === style)?.hint}.</p>
       </fieldset>
 
+      {style === "frames" && (
+        <fieldset>
+          <legend className={`${heading} mb-1.5`}>Frame</legend>
+          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+            {FRAME_TEMPLATES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={look.pipTemplate === t.id}
+                title={t.label}
+                onClick={() => onChange({ pipTemplate: t.id })}
+                className={`rounded-md border p-1 text-left text-[11px] transition-colors ${
+                  look.pipTemplate === t.id ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:bg-[var(--v-surface-3)]"
+                }`}
+              >
+                <span className="relative block aspect-video overflow-hidden rounded-sm" aria-hidden="true">
+                  <PipMock look={{ ...look, pipTemplate: t.id }} tiny />
+                </span>
+                <span className="mt-0.5 block truncate">{t.label}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
       <Rule title="Video" />
       {style === "corner" && <CornerControls look={look} onChange={onChange} />}
 
@@ -255,12 +284,12 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
         </div>
       </fieldset>
 
-      <OverlaySlider label="Video width" min={20} max={80} value={width} onChange={(v) => onChange({ pipVideoWidth: v / 100 })} />
+      {style !== "frames" && <OverlaySlider label="Video width" min={20} max={80} value={width} onChange={(v) => onChange({ pipVideoWidth: v / 100 })} />}
       </>
       )}
 
       <Rule title="Background" />
-      {style !== "corner" && style !== "broadcast" && (
+      {style !== "corner" && style !== "broadcast" && style !== "frames" && (
         <Swatches
           label={style === "split" ? "Behind the words" : style === "cards" ? "Background colour" : "Card colour"}
           value={look.pipBgColor ?? null}
@@ -275,8 +304,8 @@ export function SideBySideStyle({ look, onChange }: { look: PipLook; onChange: (
       <Rule title="Logo and tag" />
       <LogoAndTag look={look} onChange={onChange} />
 
-      {style !== "corner" && <Rule title="Words" />}
-      {style !== "corner" && (
+      {style !== "corner" && style !== "frames" && <Rule title="Words" />}
+      {style !== "corner" && style !== "frames" && (
       <div>
         <p className={heading}>Placement</p>
         {pipIsFree(look) ? (
@@ -812,6 +841,20 @@ function PipMockBody({ look, video, tiny }: { look: PipLook; video?: ReactNode; 
       </span>
     );
   const textOn = (bg: string) => (isLight(bg) ? "#111" : "#fff");
+
+  if (style === "frames") {
+    const t = frameTemplateOf(look.pipTemplate)!;
+    const { cam, text } = frameBoxes(t, look.pipVideoSide);
+    const at = (b: PipBox) => ({ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` });
+    const edge = `${tiny ? 1 : 2}px solid ${t.border}`;
+    return (
+      <div className="absolute inset-0" style={{ background: t.bg, containerType: "size" }}>
+        {backdrop}
+        <div className="absolute overflow-hidden bg-[#0b0d1a]" style={{ ...at(text), border: edge, borderRadius: tiny ? 3 : 8 }}>{words(3.2, "#fff")}</div>
+        <div className="absolute overflow-hidden bg-black" style={{ ...at(cam), border: edge, borderRadius: t.circle ? "50%" : tiny ? 2 : 6 }}>{pic}</div>
+      </div>
+    );
+  }
 
   if (style === "corner") {
     const { video: vb, text: tb } = cornerLayout(look);

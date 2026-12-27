@@ -4,6 +4,13 @@
  * A string missing here shows in English. `{name}` places are kept as they are.
  */
 const ROWS: Record<string, [fr: string, es: string, pt: string, de: string, sw: string]> = {
+  "Bible reading": ["Lecture biblique", "Lectura bíblica", "Leitura bíblica", "Bibellesung", "Usomaji wa Biblia"],
+  "Stay tuned in": ["Restez connectés", "No se vayan", "Fiquem ligados", "Bleiben Sie dran", "Endeleeni kufuatilia"],
+  "Viewing will continue shortly": ["La diffusion reprend dans un instant", "La transmisión continuará en breve", "A transmissão continua em instantes", "Die Übertragung geht gleich weiter", "Matangazo yataendelea punde"],
+  "Service starts in": ["Le culte commence dans", "El culto empieza en", "O culto começa em", "Der Gottesdienst beginnt in", "Ibada inaanza baada ya"],
+  "Welcome, please take your seats": ["Bienvenue, veuillez prendre place", "Bienvenidos, por favor tomen asiento", "Bem-vindos, por favor sentem-se", "Willkommen, bitte nehmen Sie Platz", "Karibuni, tafadhali ketini"],
+  "We'll be right back": ["Nous revenons tout de suite", "Volvemos enseguida", "Voltamos já", "Wir sind gleich zurück", "Tutarudi punde"],
+  "Stay with us": ["Restez avec nous", "Quédense con nosotros", "Fiquem conosco", "Bleiben Sie bei uns", "Kaeni nasi"],
   "Autopilot": ["Pilote automatique", "Piloto automático", "Piloto automático", "Autopilot", "Rubani otomatiki"],
   "How autopilot acts": ["Comment agit le pilote automatique", "Cómo actúa el piloto automático", "Como o piloto automático age", "Wie der Autopilot handelt", "Jinsi rubani otomatiki anavyofanya kazi"],
   "Each action waits a few seconds so you can stop it": ["Chaque action attend quelques secondes pour que vous puissiez l'arrêter", "Cada acción espera unos segundos para que puedas detenerla", "Cada ação espera alguns segundos para você poder pará-la", "Jede Aktion wartet ein paar Sekunden, damit Sie sie stoppen können", "Kila kitendo husubiri sekunde chache ili uweze kukisimamisha"],
