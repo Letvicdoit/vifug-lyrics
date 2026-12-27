@@ -7,9 +7,12 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.15] — 2026-12-27
+
 - Autopilot: the service runs itself from the operator's own rules and order of service. A rule is When (a phrase is said, a Bible passage goes up, the reading is finished, a song starts or ends, nobody speaks for a while, a time of day on chosen days) and Then (a picture or flyer, for some seconds or to stay; a song; a verse; a presentation at a slide; the next slide; a camera full screen or with the words; camera off; clear; blank; a countdown; start or stop the stream or the recording). The schedule is the order of service, each step starting at a time, a while after the step before, when something happens, or on Next. Ask first waits a few seconds (with Cancel and Do it now), Full acts at once, Rehearse only writes to the log. Try it runs a typed sentence through the rules; Activity lists what was done and why. Rules can be made from a sentence with the operator's Claude key (only the sentence and the names of pictures, songs and presentations are sent).
 - Vifug knows when a Bible reading is finished: the words heard are lined up with the passage on screen, and the reading ends when its last words were read and the reader paused or moved on.
 - The phone remote has Stop, Go on and Step for autopilot. The desktop app can open when the computer starts, and autopilot stays on between sessions, so an unattended computer runs the service.
+- Tablet 2.17.14: the same changes in the tablet and phone apps.
 
 ## [1.59.14] — 2026-12-27
 
