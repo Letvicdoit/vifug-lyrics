@@ -22,7 +22,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
  */
 
 export type FoundSong = { id: string; title: string; line: string; run: number };
-export type OnlineSong = { title: string; artist: string; text: string; line: string; source: string };
+export type OnlineSong = {
+  title: string;
+  artist: string;
+  /** Empty when the song was only named (by Genius) and no free lyrics were found. */
+  text: string;
+  line: string;
+  source: string;
+  /** For a named song without lyrics: a web search for its words, opened in the operator's browser. */
+  search?: string;
+};
 
 const LIB_EVERY_MS = 2500;
 const ONLINE_EVERY_MS = 12_000;
@@ -72,13 +81,22 @@ export function useSongFinder(opts: {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ heard, tried: tried.current, liveSongId: liveRef.current }),
       });
-      const d = (await res.json()) as { found: OnlineSong | null; tried?: string[] };
+      const d = (await res.json()) as {
+        found: OnlineSong | null;
+        identified?: { title: string; artist: string; search: string };
+        tried?: string[];
+      };
       tried.current = [...tried.current, ...(d.tried ?? [])].slice(-40);
-      if (!d.found) return;
-      const key = `${d.found.title}|${d.found.artist}`.toLowerCase();
+      const song: OnlineSong | null =
+        d.found ??
+        (d.identified
+          ? { title: d.identified.title, artist: d.identified.artist, text: "", line: "", source: "Genius", search: d.identified.search }
+          : null);
+      if (!song) return;
+      const key = `${song.title}|${song.artist}`.toLowerCase();
       if (offered.current.has(key) || offerRef.current) return;
       offered.current.add(key);
-      setOffer(d.found);
+      setOffer(song);
     } catch {
       /* offline: the library still works */
     }

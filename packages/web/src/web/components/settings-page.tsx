@@ -3515,6 +3515,25 @@ function AiSection({
             </span>
           </span>
         </label>
+        <label className="mt-3 block pl-6">
+          <span className="mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]">Genius access token (optional)</span>
+          <input
+            type="password"
+            disabled={!(settings?.autoFollowFindSongs ?? true) || !(settings?.autoFollowFindOnline ?? true)}
+            value={settings?.geniusToken ?? ""}
+            onChange={(e) => patchSettings({ geniusToken: e.target.value || null })}
+            className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-sm outline-none focus:border-[var(--v-accent)] disabled:opacity-50"
+          />
+          <span className="mt-1 block text-[12px] text-[var(--v-text-faint)]">
+            Helps name songs the free database cannot find by title, such as many African gospel songs: Genius searches
+            by the words being sung. Genius gives the song's name only, never its words; when no free lyrics exist, the
+            box offers a web search and a place to paste a link to the lyrics. A free token comes from{" "}
+            <a href="https://genius.com/api-clients" target="_blank" rel="noreferrer" className="text-[var(--v-accent)] hover:underline">
+              genius.com/api-clients
+            </a>
+            .
+          </span>
+        </label>
 
         <label className="mt-4 flex items-start gap-2 text-sm">
           <input

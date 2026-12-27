@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { identifySong, indexSong, longestRun, pickOnline, songTokens, titleQueries, withoutSong } from "./song-finder";
+import { identifySong, indexSong, longestRun, lyricsSearchUrl, pickOnline, songTokens, titleHeardTimes, titleQueries, withoutSong } from "./song-finder";
 
 const AMAZING = `Amazing grace! How sweet the sound
 That saved a wretch like me!
@@ -94,5 +94,17 @@ describe("leaving out the song already up", () => {
   });
   test("nothing up: words are kept", () => {
     expect(withoutSong("come thou fount", undefined)).toBe("come thou fount");
+  });
+});
+
+describe("names from a search by the sung words", () => {
+  test("a name counts only when its words were sung in a row", () => {
+    expect(titleHeardTimes("Jesus Iye", "jesus iye jesus iye you are worthy")).toBe(2);
+    expect(titleHeardTimes("Daddy Igwe", "igwe you are the alpha and omega")).toBe(0);
+    expect(titleHeardTimes("Nara Ekele (Live) [feat. Choir]", "nara ekele nara ekele")).toBe(2);
+    expect(titleHeardTimes("The", "the the the")).toBe(0);
+  });
+  test("the web search names the song and its singer", () => {
+    expect(lyricsSearchUrl("Igwe", "Moses Bliss")).toContain(encodeURIComponent('"Igwe" Moses Bliss lyrics'));
   });
 });

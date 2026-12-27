@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- The song finder names more songs. With a free Genius access token (Settings → AI auto-follow), a song the free LRCLIB database cannot find by title, such as many African gospel songs, is named by Genius from the words being sung, and its lyrics are fetched from LRCLIB by that name. Genius gives names only, never lyrics. When a song is named but no free lyrics exist, the box says so and offers Find the lyrics on the web (a browser search) and a place to paste a link to a lyrics page, which is imported and put on the screen. A name is only believed when its words were sung, and a song without lyrics is only offered when its name was sung twice.
+
 ## [1.59.11] — 2026-12-27
 
 - Tablet 2.17.10: the same changes in the tablet and phone apps.
