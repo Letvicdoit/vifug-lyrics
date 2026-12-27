@@ -28,7 +28,7 @@ Allow: /
 # FreeShow, and can import songs from ProPresenter and EasyWorship.
 
 # -- WHAT IT DOES ----------------------------------
-# - Song lyrics library (325 songs included) with a Preview -> Live workflow
+# - Song lyrics library (335 songs included) with a Preview -> Live workflow
 # - Two layouts for the operator's own screen: the classic three-column one, and a
 #   Broadcast one with preview and live across the top at full size and the list,
 #   slides and controls as docks below, the way a streaming desk is laid out, with the
