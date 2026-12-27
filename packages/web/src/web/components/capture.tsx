@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openMic, parseMicCleanup } from "../lib/mic-input";
 import { Loader2, Monitor, AppWindow, X, Video, Check, Plus, Film } from "lucide-react";
-import { getDesktopAPI, type CaptureSource } from "../lib/desktop";
+import { getDesktopAPI, isDesktop, type CaptureSource } from "../lib/desktop";
+import { t as tr } from "../lib/i18n";
 import { colorFilterCss } from "../lib/color-filters";
 import { applyLutToImageData, cacheLut, getCachedLut, parseCubeFile, type Lut3D } from "../lib/lut";
 import { fetchCubeText } from "../hooks/use-luts";
@@ -14,7 +15,7 @@ import { SendToMultiview } from "./send-to-multiview";
 import { BackgroundPicture, BandBible, LogoAndTag, PipMock, SideBySideStyle, type PipLook } from "./side-by-side-style";
 import { OverlaySlider, TextPlacementGrid } from "./overlay-controls";
 import QRCode from "qrcode";
-import { embedFor, isWebSource, parseWebSource, webSourceId } from "../lib/web-embed";
+import { embedFor, isWebSource, needsDesktop, parseWebSource, webSourceId } from "../lib/web-embed";
 import { isMediaSource, mediaSourceId, parseMediaSource } from "../lib/media-source";
 import { useMedia } from "../hooks/use-media";
 import { nameOf } from "./media-library";
@@ -305,6 +306,8 @@ function WebView({ sourceId, volume, audible = false }: { sourceId: string; volu
       w.postMessage(JSON.stringify({ event: "command", func: volume === 0 ? "mute" : "unMute", args: [] }), "*");
     } else if (kind === "vimeo") {
       w.postMessage(JSON.stringify({ method: "setVolume", value: volume / 100 }), "*");
+    } else if (kind === "tiktok") {
+      w.postMessage({ "x-tiktok-player": true, type: volume === 0 ? "mute" : "unMute" }, "*");
     }
   }, [kind, volume, muted, audible]);
   useEffect(() => {
@@ -327,6 +330,19 @@ function WebView({ sourceId, volume, audible = false }: { sourceId: string; volu
   if (e.kind === "facebook" && e.href) {
     return <FacebookView href={e.href} fallbackSrc={e.src} heard={audible && !muted} volume={volume} />;
   }
+  // The desktop app shows a page in a browser view of its own, which a site
+  // cannot refuse the way it refuses a frame: Instagram and TikTok live streams
+  // and any page that would otherwise stay blank.
+  if ((e.kind === "page" || e.kind === "live") && isDesktop()) {
+    return <PageView src={e.src} heard={audible && !muted && volume !== 0} videoOnly={e.kind === "live"} />;
+  }
+  if (needsDesktop(e)) {
+    return (
+      <div className="grid h-full w-full place-items-center bg-black p-6 text-center text-sm text-white/70">
+        {tr("{site} live streams can only be shown in the Vifug desktop app: {site} does not let its pages be shown inside a web page.", { site: e.site ?? "" })}
+      </div>
+    );
+  }
   return (
     <iframe
       ref={frameRef}
@@ -338,6 +354,80 @@ function WebView({ sourceId, volume, audible = false }: { sourceId: string; volu
       allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
       allowFullScreen
       referrerPolicy="strict-origin-when-cross-origin"
+    />
+  );
+}
+
+/** Electron's own <webview>: a page shown like a browser tab, not a frame. */
+type WebviewEl = HTMLElement & { setAudioMuted(m: boolean): void; getURL(): string; executeJavaScript(code: string): Promise<unknown> };
+
+/**
+ * Run inside a live page: once it plays a video, that video fills the view on
+ * black, over the site's menus and chat, as a projector wants it. Until then
+ * (a sign-in page, "live has ended") the page shows as it is. Checked again
+ * every few seconds, since a live page swaps its player as the stream changes.
+ */
+const VIDEO_ONLY = `(() => {
+  if (window.__vifugVideoOnly) return; window.__vifugVideoOnly = true;
+  const fit = () => {
+    let best = null, area = 0;
+    for (const v of document.querySelectorAll("video")) {
+      const r = v.getBoundingClientRect(); const a = r.width * r.height;
+      if (v.readyState > 0 && a >= area) { best = v; area = a; }
+    }
+    if (!best) return;
+    const s = best.style;
+    if (s.position !== "fixed") {
+      s.setProperty("position", "fixed", "important"); s.setProperty("inset", "0", "important");
+      s.setProperty("width", "100vw", "important"); s.setProperty("height", "100vh", "important");
+      s.setProperty("max-width", "none", "important"); s.setProperty("max-height", "none", "important");
+      s.setProperty("object-fit", "contain", "important"); s.setProperty("background", "#000", "important");
+      s.setProperty("z-index", "2147483647", "important"); s.setProperty("transform", "none", "important");
+      document.documentElement.style.setProperty("overflow", "hidden", "important");
+    }
+    if (best.paused) best.play().catch(() => {});
+  };
+  fit(); setInterval(fit, 2500);
+})();`;
+
+/**
+ * A page in the desktop app's browser view. Sign-ins (an Instagram account for
+ * its live streams) are kept between services in one shared store. Only the
+ * copy that is heard has sound; its sound goes straight to the speakers.
+ */
+function PageView({ src, heard, videoOnly = false }: { src: string; heard: boolean; videoOnly?: boolean }) {
+  const ref = useRef<WebviewEl | null>(null);
+  const [ready, setReady] = useState(false);
+  // Sites hand a different, sometimes unsupported page to an app that names
+  // itself: show the page as the Chrome inside Electron is.
+  const ua = typeof navigator === "undefined" ? undefined : navigator.userAgent.replace(/ Electron\/\S+/, "").replace(/ vifug[^ ]*\/\S+/i, "");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onReady = () => {
+      setReady(true);
+      if (videoOnly) void el.executeJavaScript(VIDEO_ONLY).catch(() => {});
+    };
+    el.addEventListener("dom-ready", onReady);
+    return () => el.removeEventListener("dom-ready", onReady);
+  }, [src, videoOnly]);
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      ref.current?.setAudioMuted(!heard);
+    } catch {
+      /* not attached yet */
+    }
+  }, [ready, heard]);
+  return (
+    <webview
+      ref={ref as never}
+      key={src}
+      src={src}
+      partition="persist:vifug-web"
+      useragent={ua}
+      className="h-full w-full bg-black"
+      style={{ display: "flex" }}
     />
   );
 }
@@ -1490,8 +1580,11 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
     const trimmed = url.trim();
     const e = embedFor(trimmed, muted);
     if ("error" in e) return setProblem(e.error);
+    if (needsDesktop(e) && !isDesktop()) {
+      return setProblem(tr("{site} live streams can only be shown in the Vifug desktop app: {site} does not let its pages be shown inside a web page.", { site: e.site ?? "" }));
+    }
     setProblem(null);
-    const link: WebLink = { url: trimmed, muted, name: name.trim() || (e.kind === "youtube" ? "YouTube" : e.kind === "vimeo" ? "Vimeo" : e.kind === "facebook" ? "Facebook" : (() => { try { return new URL(trimmed).host; } catch { return trimmed; } })()) };
+    const link: WebLink = { url: trimmed, muted, name: name.trim() || (e.kind === "youtube" ? "YouTube" : e.kind === "vimeo" ? "Vimeo" : e.kind === "facebook" ? "Facebook" : e.kind === "instagram" ? "Instagram" : e.kind === "tiktok" ? "TikTok" : e.kind === "live" ? `${e.site} live` : (() => { try { return new URL(trimmed).host; } catch { return trimmed; } })()) };
     keep([link, ...links.filter((l) => l.url !== link.url)]);
     setUrl("");
     setName("");
@@ -1510,7 +1603,7 @@ function WebLinkCard({ selected, onChoose }: { selected: string | null; onChoose
       {open && (
         <div className="mt-3 text-[12px] text-[var(--v-text-faint)]">
           <p>
-            Copy the link of any YouTube video or live stream (from the browser bar, or YouTube&rsquo;s Share button), a Facebook video or live stream, a Vimeo video, or any web page,
+            Copy the link of any YouTube video or live stream (from the browser bar, or YouTube&rsquo;s Share button), a Facebook, Instagram or TikTok video or live stream, a Vimeo video, or any web page,
             paste it here, and it fills the screen. It starts by itself, from the start time in the link if it has one.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">

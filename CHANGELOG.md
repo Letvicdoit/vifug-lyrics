@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- Instagram and TikTok links: a reel, post or TikTok video plays in the site's own embeddable player, and an Instagram or TikTok live stream (a link ending in /live) plays in the desktop app, which opens it in a browser view of its own (an Electron webview, with no preload, Node or app access, its own sandbox, and sign-ins kept in one store) and makes the live video fill the screen once it plays. A web browser shows a message instead, since the sites refuse to be shown inside a page. The desktop app also uses that browser view for any other web page, so a site that refuses frames no longer stays blank.
+
 ## [1.59.13] — 2026-12-27
 
 - A YouTube, Facebook or other link shown on screen sounds the same as in a web browser. Since 1.59.7 the desktop app captured the output window's own sound to move the mixer's Media meter for links, and a captured window's audio is rerouted through a second path to the speakers, which churches heard as distorted sound. That capture is gone (the desktop app no longer grants it at all); the Media meter stays still for links, as it always did in a browser.

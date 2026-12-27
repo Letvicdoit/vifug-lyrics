@@ -2683,5 +2683,11 @@
 "Could not find a Facebook video in that link. Open the video or live stream on Facebook, copy its address (or use Share, then Copy link), and paste that.": "Aucune vidéo Facebook trouvée dans ce lien. Ouvrez la vidéo ou le direct sur Facebook, copiez son adresse (ou utilisez Partager, puis Copier le lien), et collez-la.",
 "Facebook": "Facebook",
 "Facebook video": "Vidéo Facebook",
-"Facebook's player did not load": "Le lecteur de Facebook ne s'est pas chargé"
+"Facebook's player did not load": "Le lecteur de Facebook ne s'est pas chargé",
+"Copy the link of any YouTube video or live stream (from the browser bar, or YouTube’s Share button), a Facebook, Instagram or TikTok video or live stream, a Vimeo video, or any web page, paste it here, and it fills the screen. It starts by itself, from the start time in the link if it has one.": "Copiez le lien de n'importe quelle vidéo ou diffusion en direct YouTube (depuis la barre du navigateur, ou le bouton Partager de YouTube), d'une vidéo ou d'un direct Facebook, Instagram ou TikTok, d'une vidéo Vimeo ou de n'importe quelle page web, collez-le ici, et il remplit l'écran. Il démarre tout seul, à partir du moment indiqué dans le lien s'il y en a un.",
+"Could not find a TikTok video or live stream in that link. Copy the address of the video's own page, or of the live stream (it ends in /live).": "Aucune vidéo ni aucun direct TikTok trouvé dans ce lien. Copiez l'adresse de la page de la vidéo, ou du direct (elle se termine par /live).",
+"Could not find an Instagram video or live stream in that link. Open the reel, post or live stream on Instagram, use Share, then Copy link, and paste that.": "Aucune vidéo ni aucun direct Instagram trouvé dans ce lien. Ouvrez le reel, la publication ou le direct sur Instagram, utilisez Partager, puis Copier le lien, et collez-le.",
+"Short TikTok links cannot be opened here. Open the video or live stream in a web browser and copy the full tiktok.com address from the address bar.": "Les liens TikTok courts ne peuvent pas être ouverts ici. Ouvrez la vidéo ou le direct dans un navigateur et copiez l'adresse tiktok.com complète depuis la barre d'adresse.",
+"{site} live streams can only be shown in the Vifug desktop app: {site} does not let its pages be shown inside a web page.": "Les directs {site} ne peuvent être affichés que dans l'application de bureau Vifug : {site} ne laisse pas ses pages s'afficher dans une page web.",
+"{0} live": "{0} en direct"
 }

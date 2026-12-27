@@ -2,8 +2,10 @@
  * A web page or a live video service shown full screen from a link.
  *
  * YouTube (a watch, live, short or share link, or a channel's /live page),
- * Vimeo and Facebook video links are turned into their embeddable player; any other
- * address is shown as a page. A page can refuse to be shown inside another
+ * Vimeo, Facebook, Instagram and TikTok video links are turned into their
+ * embeddable player. Instagram and TikTok live streams have no such player and
+ * refuse to be shown inside a page, so they are "live" pages the desktop app
+ * opens in a browser view of its own. Any other address is shown as a page. A page can refuse to be shown inside another
  * (many do) - that cannot be detected from here, so the card says so.
  */
 
@@ -19,9 +21,9 @@ export function parseWebSource(id: string): { url: string; muted: boolean } {
   return { muted: rest.startsWith("m:"), url: decodeURIComponent(rest.slice(2)) };
 }
 
-export type EmbedKind = "youtube" | "vimeo" | "facebook" | "page";
+export type EmbedKind = "youtube" | "vimeo" | "facebook" | "instagram" | "tiktok" | "live" | "page";
 /** href: for Facebook, the video's own address, which its SDK player wants. */
-export type Embed = { kind: EmbedKind; src: string; href?: string };
+export type Embed = { kind: EmbedKind; src: string; href?: string; site?: string };
 
 const YT_ID = /^[\w-]{11}$/;
 
@@ -95,5 +97,34 @@ export function embedFor(raw: string, muted: boolean): Embed | { error: string }
     };
   }
 
+  if (host === "instagram.com") {
+    const parts = u.pathname.split("/").filter(Boolean);
+    if (parts[1] === "live" || parts[0] === "live") return { kind: "live", site: "Instagram", src: `https://www.instagram.com${u.pathname}` };
+    const code = ["p", "reel", "reels", "tv"].includes(parts[0] ?? "") ? parts[1] : "";
+    if (code && /^[\w-]+$/.test(code)) {
+      const type = parts[0] === "p" || parts[0] === "tv" ? "p" : "reel";
+      return { kind: "instagram", src: `https://www.instagram.com/${type}/${code}/embed/` };
+    }
+    return { error: "Could not find an Instagram video or live stream in that link. Open the reel, post or live stream on Instagram, use Share, then Copy link, and paste that." };
+  }
+
+  if (host === "tiktok.com" || host === "vm.tiktok.com" || host === "vt.tiktok.com") {
+    const parts = u.pathname.split("/").filter(Boolean);
+    if (host !== "tiktok.com") {
+      return { error: "Short TikTok links cannot be opened here. Open the video or live stream in a web browser and copy the full tiktok.com address from the address bar." };
+    }
+    if (parts[0]?.startsWith("@") && parts[1] === "live") return { kind: "live", site: "TikTok", src: `https://www.tiktok.com/${parts[0]}/live` };
+    const id = parts.find((p) => /^\d{8,}$/.test(p));
+    if (id) {
+      return { kind: "tiktok", src: `https://www.tiktok.com/player/v1/${id}?autoplay=1&muted=${mute}&controls=1&rel=0&description=0&music_info=0&progress_bar=1&play_button=1&volume_control=1&fullscreen_button=1` };
+    }
+    return { error: "Could not find a TikTok video or live stream in that link. Copy the address of the video's own page, or of the live stream (it ends in /live)." };
+  }
+
   return { kind: "page", src: u.toString() };
+}
+
+/** Whether a link can only be shown by the desktop app (Instagram and TikTok live streams). */
+export function needsDesktop(e: Embed): boolean {
+  return e.kind === "live";
 }
