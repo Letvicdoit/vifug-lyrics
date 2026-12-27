@@ -2742,5 +2742,7 @@
 "Bible reference or words to search": "Referência bíblica ou palavras para pesquisar",
 "Copy the link of any YouTube video or live stream (from the browser bar, or YouTube’s Share button), a Facebook video or live stream, a Vimeo video, or any web page, paste it here, and it fills the screen. It starts by itself, from the start time in the link if it has one.": "Copie o link de qualquer vídeo ou transmissão ao vivo do YouTube (da barra do navegador, ou do botão Compartilhar do YouTube), de um vídeo ou live do Facebook, de um vídeo do Vimeo ou de qualquer página web, cole aqui e ele ocupa a tela. Começa sozinho, a partir do momento indicado no link, se houver.",
 "Could not find a Facebook video in that link. Open the video or live stream on Facebook, copy its address (or use Share, then Copy link), and paste that.": "Não foi encontrado um vídeo do Facebook nesse link. Abra o vídeo ou a live no Facebook, copie o endereço (ou use Compartilhar e depois Copiar link) e cole.",
-"Facebook": "Facebook"
+"Facebook": "Facebook",
+"Facebook video": "Vídeo do Facebook",
+"Facebook's player did not load": "O player do Facebook não carregou"
 }
