@@ -59,6 +59,8 @@ export type AppSettings = {
   autoFollow: boolean;
   /** Deepgram API key for AI auto-follow (falls back to server env). */
   deepgramApiKey?: string | null;
+  /** Optional: lets the song finder name songs by their words through Genius (names only, never lyrics). */
+  geniusToken?: string | null;
   /**
    * Language the room is sung/spoken in, for AI auto-follow transcription.
    * A Deepgram language code (e.g. "en", "es", "fr") or "multi" to

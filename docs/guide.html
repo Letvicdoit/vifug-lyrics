@@ -3004,6 +3004,10 @@
         When the song is not in your library, Vifug looks it up in the free <b>LRCLIB</b> lyrics database. If it finds one whose words match what is being sung, a box appears on your screen (never on the projector) with the song's name and the line it heard: <b>Import and show</b> saves it to your library and puts it on the screen, <b>Not now</b> leaves everything as it was. Nothing is imported without your yes.
         Both are on by default and are in <span class="kbd">Settings</span> &rsaquo; AI auto-follow: <b>Find the song being sung</b> and <b>Look online for songs not in the library</b> (the online part needs the internet).
       </p>
+      <p id="find-songs-genius">
+        Many songs are not in the free database under a title Vifug can find, which is true of a lot of African gospel and worship. For those, paste a free <b>Genius access token</b> into the same settings (get one at <a href="https://genius.com/api-clients">genius.com/api-clients</a>). Genius can tell which song has the words being sung; Vifug then fetches that song's lyrics from LRCLIB by its name. Genius gives the song's name only, never its words.
+        When a song is named but no free lyrics exist, the box says so and offers <b>Find the lyrics on the web</b>, which opens a search in your browser, and a place to paste the link of a lyrics page you trust: <b>Import</b> reads that page, saves the song and puts it on the screen. Show lyrics only where your church has the right to, for example through a CCLI licence.
+      </p>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Choosing an engine</h3>
       <p>There are two recognisers, and the switch is at the top of the panel.</p>
@@ -3360,6 +3364,12 @@
       <div class="chapter-head"><span class="chapter-num">CHAPTER 22</span></div>
       <h2>What's new</h2>
       <p class="lead">Everything added in recent releases, newest first, with where to find it and how to use it.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Coming next: the song finder names more songs with Genius</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>With a free Genius access token in Settings, songs the free lyrics database cannot find by title, such as many African gospel songs, are named from the words being sung. When no free lyrics exist, the box offers a web search and a place to paste a link to the lyrics.</li>
+      </ul>
+      <p><a href="#find-songs-genius">Songs with no free lyrics →</a></p>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.11: Vifug finds the song being sung, and shows what's new after an update</h3>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">

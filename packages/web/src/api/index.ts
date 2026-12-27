@@ -27,7 +27,7 @@ import { parseProPresenter } from "./lib/propresenter";
 import { publicDomainSongs } from "./seed-data/public-domain";
 import { htmlToLyrics, extractSongMeta, decodeEntities } from "./lib/html-to-lyrics";
 import { vetLyrics, parseSongSearch } from "./lib/lyrics-vet";
-import { commonWords, identifySong, indexSong, pickOnline, titleQueries, withoutSong, type IndexedSong } from "./lib/song-finder";
+import { commonWords, identifySong, indexSong, pickOnline, titleQueries, withoutSong, titleHeardTimes, lyricsSearchUrl, type IndexedSong } from "./lib/song-finder";
 import { castPut, castGet, castList, ROOM_RE, KEY_RE } from "./lib/cast-store";
 import { insertThemeIfMissing, ensureMediaRow, findRedundantThemes } from "./lib/theme-seed";
 import { loadPolicy, savePolicy, sanitisePolicy, publicPolicy, verifyLicence, isAdmin } from "./lib/entitlement";
@@ -484,6 +484,17 @@ async function librarySongIndex(): Promise<{ songs: IndexedSong[]; common: Set<s
   return songIndex;
 }
 
+/** The Genius access token saved in Settings → AI auto-follow, if any. */
+async function geniusToken(): Promise<string | null> {
+  const [row] = await db.select().from(schema.settings).where(eq(schema.settings.id, "app"));
+  if (!row) return null;
+  try {
+    return (JSON.parse(row.config) as { geniusToken?: string | null }).geniusToken?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 const app = new Hono()
   .basePath("api")
   .use(cors({ origin: (origin) => origin ?? "*", credentials: true, exposeHeaders: ["set-auth-token"] }))
@@ -864,6 +875,63 @@ const app = new Hono()
           200,
         );
       }
+    }
+
+    // Not found by name. With a Genius access token, ask Genius which song
+    // has these words - its search reads lyrics, LRCLIB's does not - and
+    // fetch that song's words from LRCLIB by its name. Genius gives names
+    // only: its API does not hand out lyrics, and its pages are not read.
+    const token = process.env.GENIUS_ACCESS_TOKEN?.trim() || (await geniusToken());
+    if (!token) return c.json({ found: null, tried: queries }, 200);
+    const words = heard.split(" ").slice(-16).join(" ");
+    let named: { title: string; artist: string; url: string }[] = [];
+    try {
+      const res = await fetch(`https://api.genius.com/search?q=${encodeURIComponent(words)}`, {
+        headers: { authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.ok) {
+        const d = (await res.json()) as { response?: { hits?: { type?: string; result?: { title?: string; url?: string; primary_artist?: { name?: string } } }[] } };
+        named = (d.response?.hits ?? [])
+          .filter((h) => h.type === "song" && h.result?.title)
+          .slice(0, 5)
+          .map((h) => ({ title: h.result!.title!, artist: h.result!.primary_artist?.name ?? "", url: h.result!.url ?? "" }))
+          // Believed only when the song's name was sung.
+          .filter((n) => titleHeardTimes(n.title, heard) > 0);
+      }
+    } catch {
+      /* Genius unreachable: nothing more to try */
+    }
+    for (const n of named) {
+      try {
+        const res = await fetch(
+          `https://lrclib.net/api/search?track_name=${encodeURIComponent(n.title.replace(/\(.*?\)|\[.*?\]/g, "").trim())}&artist_name=${encodeURIComponent(n.artist)}`,
+          { headers: { "user-agent": "Vifug (https://vifug.com)" }, signal: AbortSignal.timeout(8000) },
+        );
+        if (!res.ok) continue;
+        const hit = pickOnline(heard, parseSongSearch(await res.json(), 12));
+        if (hit) {
+          return c.json(
+            {
+              found: { title: hit.title, artist: hit.artist || n.artist, text: hit.text, line: hit.line, source: "LRCLIB (lrclib.net), named by Genius" },
+              tried: queries,
+            },
+            200,
+          );
+        }
+      } catch {
+        /* try the next name */
+      }
+    }
+    // Named, but no free lyrics to import. Only offered when the name came
+    // round twice, as a chorus does: a preacher saying "Abba Father" once is
+    // not a song starting.
+    const sure = named.find((n) => titleHeardTimes(n.title, heard) >= 2);
+    if (sure) {
+      return c.json(
+        { found: null, identified: { title: sure.title, artist: sure.artist, genius: sure.url, search: lyricsSearchUrl(sure.title, sure.artist) }, tried: queries },
+        200,
+      );
     }
     return c.json({ found: null, tried: queries }, 200);
   })
@@ -2351,6 +2419,7 @@ function defaultSettings() {
     secondaryLang: null as string | null,
     autoFollow: false,
     deepgramApiKey: null as string | null,
+    geniusToken: null as string | null,
     autoFollowLang: "en" as string | null,
     autoFollowThreshold: 0.34,
     autoFollowLookahead: 3,

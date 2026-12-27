@@ -222,3 +222,28 @@ export function withoutSong(heardText: string, song: IndexedSong | undefined): s
   }
   return heard.join(" ");
 }
+
+/**
+ * A song name from a search by the sung words (Genius), checked against what
+ * was sung. Genius matches loosely - "Daddy Igwe" for a song that says
+ * "Igwe" - and a name is only believed when its words were sung in a row.
+ * Returns how many times the name was heard; 0 when it was not.
+ */
+export function titleHeardTimes(title: string, heardText: string): number {
+  const clean = title
+    .replace(/\(.*?\)|\[.*?\]/g, " ")
+    .replace(/\b(feat|ft|featuring|live|official|video|audio|lyrics?)\b.*$/i, " ");
+  const t = songTokens(clean);
+  if (!t.length || !t.some((w) => !STOP.has(w) && w.length >= 3)) return 0;
+  const heard = songTokens(heardText);
+  let n = 0;
+  for (let i = 0; i + t.length <= heard.length; i++) {
+    if (t.every((w, k) => heard[i + k] === w)) n++;
+  }
+  return n;
+}
+
+/** A web search for a song's lyrics, for the operator to open: their browser, their choice of page. */
+export function lyricsSearchUrl(title: string, artist: string): string {
+  return `https://www.google.com/search?q=${encodeURIComponent(`"${title}" ${artist} lyrics`)}`;
+}
