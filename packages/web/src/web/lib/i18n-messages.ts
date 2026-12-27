@@ -4,6 +4,7 @@
  * A string missing here shows in English. `{name}` places are kept as they are.
  */
 const ROWS: Record<string, [fr: string, es: string, pt: string, de: string, sw: string]> = {
+  "Bible reference or words to search": ["Référence biblique ou mots à rechercher", "Referencia bíblica o palabras para buscar", "Referência bíblica ou palavras para pesquisar", "Bibelstelle oder Suchwörter", "Rejea ya Biblia au maneno ya kutafuta"],
   "Song not found? Paste a link to its lyrics": ["Chant introuvable ? Collez un lien vers ses paroles", "¿No se encontró el canto? Pega un enlace a su letra", "Cântico não encontrado? Cole um link para a letra", "Lied nicht gefunden? Fügen Sie einen Link zum Text ein", "Wimbo haukupatikana? Bandika kiungo cha maneno yake"],
   "Named by {0}. Use lyrics only where your church has the right to show them.": ["Nommé par {0}. N'utilisez des paroles que si votre église a le droit de les projeter.", "Nombrado por {0}. Usa letras solo donde tu iglesia tenga derecho a mostrarlas.", "Identificado pelo {0}. Use letras só quando sua igreja tiver o direito de exibi-las.", "Von {0} benannt. Verwenden Sie Liedtexte nur, wenn Ihre Gemeinde sie zeigen darf.", "Umetajwa na {0}. Tumia maneno pale tu kanisa lako lina haki ya kuyaonyesha."],
   "Musixmatch API key (optional)": ["Clé API Musixmatch (facultatif)", "Clave API de Musixmatch (opcional)", "Chave de API do Musixmatch (opcional)", "Musixmatch-API-Schlüssel (optional)", "Ufunguo wa API wa Musixmatch (si lazima)"],

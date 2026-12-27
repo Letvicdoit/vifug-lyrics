@@ -364,6 +364,11 @@ export function BiblePanel({
   // Enter in the search box drives Preview → Live for a typed reference:
   //   1st Enter → preview the referenced verse · 2nd Enter → send it live.
   const onSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // Escape leaves the box, so the arrow keys and Space work the stage again.
+    if (e.key === "Escape") {
+      e.currentTarget.blur();
+      return;
+    }
     if (e.key !== "Enter" || !version || !manifest.data) return;
     const ref = parseReference(query, manifest.data);
     if (!ref || !version.books.includes(ref.code) || hits) return;
@@ -470,6 +475,11 @@ export function BiblePanel({
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--v-text-faint)]" />
           {searching && <Spinner className="absolute right-2.5 top-1/2 -translate-y-1/2" />}
           <input
+            /* Opening the Bible tab is almost always to type a reference, so
+               the box is ready for it. Not on a touch screen, where focusing
+               it would pull up the on-screen keyboard over the verses. */
+            autoFocus={typeof window === "undefined" || !window.matchMedia?.("(pointer: coarse)").matches}
+            aria-label={t("Bible reference or words to search")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onSearchKeyDown}
