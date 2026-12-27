@@ -8,7 +8,14 @@ import { useDialog } from "../hooks/use-dialog";
 
 type Parsed = { type: string; label: string; number: number | null; lyrics: string };
 
-export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }) {
+export function ImportModal({
+  onClose,
+  startWith = null,
+}: {
+  onClose: (savedId?: string) => void;
+  /** Open with one way to import already chosen: the song finder's "paste a link" opens on "From a link". */
+  startWith?: "link" | null;
+}) {
   const qc = useQueryClient();
   const [text, setText] = useState("");
   const [title, setTitle] = useState("");
@@ -34,7 +41,7 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
   const ewFolderRef = useRef<HTMLInputElement>(null);
   const ewScheduleRef = useRef<HTMLInputElement>(null);
   /** Which way in is open at the top: nothing (just paste), or one of the tiles. */
-  const [source, setSource] = useState<"easyworship" | "link" | "search" | null>(null);
+  const [source, setSource] = useState<"easyworship" | "link" | "search" | null>(startWith);
   type EwLib = { dir: string; kind?: "6/7" | "2009"; profile: string; modified: number; size: number };
   /** Where the one-click EasyWorship import has got to. */
   const [ew, setEw] = useState<
@@ -630,6 +637,7 @@ export function ImportModal({ onClose }: { onClose: (savedId?: string) => void }
                   <div className="mb-3 flex flex-col gap-1.5 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-3">
                     <div className="flex items-center gap-2">
                       <input
+                        autoFocus={startWith === "link"}
                         value={link}
                         onChange={(e) => setLink(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && link.trim() && doFetchLink.mutate()}

@@ -109,20 +109,30 @@ export async function identifyOnline(opts: {
     }
   }
 
-  // 3. Genius by the sung words: names only, and only names that were sung.
+  // 3. Genius: names only, and only names that were sung. A long run of sung
+  // words often finds nothing on Genius, so the phrases sung more than once
+  // (usually the title) are searched too, until one names a song.
   const token = opts.geniusToken?.trim();
   if (token) {
-    try {
-      const d = (await json(`https://api.genius.com/search?q=${encodeURIComponent(words)}`, {
-        headers: { authorization: `Bearer ${token}` },
-      })) as { response?: { hits?: { type?: string; result?: { title?: string; primary_artist?: { name?: string } } }[] } } | null;
+    for (const q of [words, ...queries.slice(0, 2)]) {
+      let d: { response?: { hits?: { type?: string; result?: { title?: string; primary_artist?: { name?: string } } }[] } } | null;
+      try {
+        d = (await json(`https://api.genius.com/search?q=${encodeURIComponent(q)}`, {
+          headers: { authorization: `Bearer ${token}` },
+        })) as typeof d;
+      } catch {
+        break; /* Genius unreachable */
+      }
+      let any = false;
       for (const h of (d?.response?.hits ?? []).slice(0, 5)) {
         if (h.type !== "song" || !h.result?.title) continue;
         if (titleHeardTimes(h.result.title, heard) === 0) continue;
-        named.push({ title: h.result.title, artist: h.result.primary_artist?.name ?? "", by: "Genius" });
+        const artist = h.result.primary_artist?.name ?? "";
+        if (named.some((n) => n.title === h.result!.title && n.artist === artist)) continue;
+        named.push({ title: h.result.title, artist, by: "Genius" });
+        any = true;
       }
-    } catch {
-      /* Genius unreachable */
+      if (any) break;
     }
   }
 

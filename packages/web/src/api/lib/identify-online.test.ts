@@ -65,4 +65,13 @@ describe("finding a song online", () => {
     await identifyOnline({ heard: SUNG, fetch: f });
     expect(asked.every((u) => u.startsWith("https://lrclib.net/"))).toBe(true);
   });
+  test("Genius is also asked for the phrase sung over and over when the long words find nothing", async () => {
+    const heard = "daddy igwe daddy igwe you are the alpha omega daddy igwe daddy igwe we lift your holy name daddy igwe";
+    const hit = { response: { hits: [{ type: "song", result: { title: "Daddy Igwe", primary_artist: { name: "A Choir" } } }] } };
+    const { f, asked } = fakeFetch([["genius.com/search?q=daddy%20igwe", hit], ["genius.com", { response: { hits: [] } }]]);
+    const r = await identifyOnline({ heard, geniusToken: "t", fetch: f });
+    expect(asked.filter((u) => u.includes("genius.com")).length).toBe(2);
+    expect(r.identified?.title).toBe("Daddy Igwe");
+    expect(r.identified?.by).toBe("Genius");
+  });
 });

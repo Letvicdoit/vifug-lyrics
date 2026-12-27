@@ -7,6 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- The song finder names songs more often with a Genius token: when the long run of sung words finds nothing on Genius, the phrases sung over and over (usually the title) are searched too. A name is still offered only when its words were sung.
+- "Song not found? Paste a link to its lyrics" opens Import songs with From a link chosen and the cursor in the link box.
+- Guide: a full walkthrough of the song finder (setup, getting a Genius token or Musixmatch key, and each case during a service, with screenshots), a screenshot of typing a Bible reference, and a note on the included songs.
+
 ## [1.59.12] — 2026-12-27
 
 - Tablet 2.17.11: the same changes in the tablet and phone apps.
