@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- Opening the Bible tab puts the cursor in the reference box, so a reference can be typed straight away (Enter previews, Enter again goes live; Up and Down still step through verses). Esc leaves the box so the arrow keys and Space work the screen again. Not on touch screens, where it would raise the on-screen keyboard over the verses.
+
 - The song finder can also use a Musixmatch API key (Settings → AI auto-follow), which searches by the words being sung. A key with a Musixmatch full-lyrics licence brings the whole song; on the free plan, which returns only part of each song, that part is never shown: the song's name fetches its words from LRCLIB, or the song is named with a web search, as with Genius. A song none of them finds can be brought in from a page the operator chooses: "Song not found? Paste a link to its lyrics" under AI auto-follow opens Import song.
 
 - Ten more public-domain hymns and carols in the library, from the Open Hymnal Database: Silent Night, O Come, All Ye Faithful, Hark! The Herald Angels Sing, O Little Town of Bethlehem, Angels We Have Heard on High, Be Thou My Vision, Come, Thou Fount of Every Blessing, Crown Him with Many Crowns, O God, Our Help in Ages Past and Joyful, Joyful, We Adore Thee. A new install has 335 songs. A library already in use gets them once, at the first start after the update, and a song already in it (under any title starting with the same words) is not added again; a library started empty, or one not used for worship, is left alone. The song finder knows them straight away.
