@@ -981,6 +981,9 @@
       <div class="chapter-head"><span class="chapter-num">CHAPTER 02</span></div>
       <h2>The library - your songs, organized</h2>
       <p class="lead">Every song lives as structured text (verses, choruses, bridges), not a fixed slide deck - so changing your theme, font or lines-per-slide never means rebuilding anything.</p>
+      <p id="included-songs">
+        Vifug comes with 335 songs: hymns, Nigerian gospel songs and public-domain worship songs, among them Christmas carols such as Silent Night, O Come, All Ye Faithful and Hark! The Herald Angels Sing, and hymns such as Be Thou My Vision. When a new version adds songs, a library that already has the included songs gets the new ones once after the update, and a song you already have is not added twice. A library you started empty stays empty.
+      </p>
       <figure class="guide-video" style="margin:22px 0">
         <p style="font-family:var(--font-display);font-weight:600;font-size:15.5px;margin-bottom:8px">Watch: how to show songs and Scripture in two languages <span style="font-family:inherit;font-weight:400;font-size:13px;color:var(--faint)">· 69 seconds · with narration and captions on screen</span></p>
         <video controls preload="none" playsinline poster="video/translate-two-languages.jpg" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:#000">
@@ -1145,6 +1148,10 @@
       <p id="bible-type">
         The reference box is ready as soon as the tab opens: just type, for example <span class="kbd">john 3 16</span>, and press Enter to preview it, Enter again to put it live. Up and Down still step through the verses while you type, and Esc leaves the box so the arrow keys and Space work the screen again. On a touch screen the box waits for a tap, so the on-screen keyboard does not cover the verses.
       </p>
+      <figure style="margin:22px 0">
+        <img width="2880" height="1300" src="img/bible-type-reference.jpg" alt="The Bible tab with the cursor in the reference box, john 3 16 typed, and John 3:16 highlighted in the verse list" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12))">
+        <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">Open the Bible tab and type: the reference box already has the cursor.</figcaption>
+      </figure>
       <h3 id="language">Language and region</h3>
       <p>
         Vifug speaks English, French, Spanish, Portuguese, German and Swahili. It picks the language
@@ -3004,17 +3011,67 @@
         It waits for a few words in a row that only one song has, so a word that is in many songs (&ldquo;Lord&rdquo;, &ldquo;grace&rdquo;, &ldquo;hallelujah&rdquo;) never changes the screen, and the song on the screen is not swapped for one that only shares a line with it.
       </p>
       <p>
-        When the song is not in your library, Vifug looks it up in the free <b>LRCLIB</b> lyrics database. If it finds one whose words match what is being sung, a box appears on your screen (never on the projector) with the song's name and the line it heard: <b>Import and show</b> saves it to your library and puts it on the screen, <b>Not now</b> leaves everything as it was. Nothing is imported without your yes.
-        Both are on by default and are in <span class="kbd">Settings</span> &rsaquo; AI auto-follow: <b>Find the song being sung</b> and <b>Look online for songs not in the library</b> (the online part needs the internet).
+        When the song is not in your library, Vifug can look for it online. Nothing is ever imported or shown without your yes, and the boxes described below appear only on your screen, never on the projector.
       </p>
+
+      <h4 id="find-songs-setup" style="font-family:var(--font-display);font-size:15px;font-weight:600;margin:22px 0 8px">Set it up</h4>
+      <ol class="steps">
+        <li>
+          <h3>Turn on AI auto-follow</h3>
+          <p>The song finder listens through auto-follow, so it needs a working microphone and a speech engine: a free Deepgram key, or <b>On this machine</b>. The start of <a href="#autofollow">this chapter</a> shows how, if you have not done this yet.</p>
+        </li>
+        <li>
+          <h3>Tick the two song-finder boxes</h3>
+          <p>Open <span class="kbd">Settings</span> &rsaquo; AI auto-follow. Under <b>What else it listens for</b>, tick <b>Find the song being sung</b> (it searches your library) and <b>Look online for songs not in the library</b> (it searches the free LRCLIB lyrics database). Both are on by default. The online search needs the internet; the library search does not.</p>
+        </li>
+        <li>
+          <h3>Optional: add a Genius token or a Musixmatch key</h3>
+          <p>LRCLIB finds a song when the singers sing its title. Many songs, including a lot of African gospel and worship, are not in it under a title Vifug can find. A free key from Genius or Musixmatch lets Vifug find out which song has the words being sung. Paste it in the fields that appear under <b>Look online for songs not in the library</b>. You can use either one, both or neither.</p>
+        </li>
+      </ol>
+      <figure style="margin:22px 0">
+        <img width="2880" height="1800" src="img/song-finder-settings.jpg" alt="Settings, AI auto-follow page: under What else it listens for, the boxes Find the song being sung and Look online for songs not in the library are ticked, with the Musixmatch API key and Genius access token fields below them" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12))">
+        <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">The song finder's settings, with a Genius token filled in.</figcaption>
+      </figure>
+
       <p id="find-songs-genius">
-        Many songs are not in the free database under a title Vifug can find, which is true of a lot of African gospel and worship. For those, paste a free <b>Genius access token</b> into the same settings (get one at <a href="https://genius.com/api-clients">genius.com/api-clients</a>). Genius can tell which song has the words being sung; Vifug then fetches that song's lyrics from LRCLIB by its name. Genius gives the song's name only, never its words.
-        When a song is named but no free lyrics exist, the box says so and offers <b>Find the lyrics on the web</b>, which opens a search in your browser, and a place to paste the link of a lyrics page you trust: <b>Import</b> reads that page, saves the song and puts it on the screen. Show lyrics only where your church has the right to, for example through a CCLI licence.
+        <b>Getting a Genius access token.</b> Go to <a href="https://genius.com/api-clients">genius.com/api-clients</a> and sign in or create a free account. Choose <b>New API Client</b>, give it any name (your church's name is fine) and your church's website, and save. On the next page, press <b>Generate Access Token</b>, copy the token and paste it into <b>Genius access token (optional)</b>. Genius gives Vifug a song's name only, never its words: Vifug then fetches the lyrics from LRCLIB by that name.
       </p>
       <p id="find-songs-musixmatch">
-        A <b>Musixmatch API key</b> (from <a href="https://developer.musixmatch.com">developer.musixmatch.com</a>) works the same way and searches the sung words more directly. On Musixmatch's free plan only part of each song comes back, so Vifug never puts it on the screen: it uses the song's name to fetch the free lyrics, or names the song and offers the web search. A key with a full-lyrics licence from Musixmatch brings the whole song straight in.
-        A song none of them finds, such as one you know is on a gospel lyrics site, can still be brought in: <b>Song not found? Paste a link to its lyrics</b> under AI auto-follow opens Import song with the link box ready.
+        <b>Getting a Musixmatch API key.</b> Sign up at <a href="https://developer.musixmatch.com">developer.musixmatch.com</a>, then copy the API key from your account and paste it into <b>Musixmatch API key (optional)</b>. Musixmatch searches the sung words more directly than Genius. On its free plan only part of each song comes back, so Vifug never puts that part on the screen: it uses the song's name to fetch the free lyrics from LRCLIB instead. A key with a full-lyrics licence from Musixmatch brings the whole song straight in.
       </p>
+
+      <h4 id="find-songs-service" style="font-family:var(--font-display);font-size:15px;font-weight:600;margin:22px 0 8px">During the service</h4>
+      <p>What happens next depends on where the song is found.</p>
+      <ul>
+        <li><b>The song is in your library.</b> It goes on the screen at the line being sung, with no question asked, and auto-follow carries on from there.</li>
+        <li><b>The song is in the free lyrics database.</b> A box names the song and shows the line Vifug heard. <b>Import and show</b> saves it to your library and puts it on the screen; <b>Not now</b> leaves everything as it was. The next time it is sung, it is in your library.</li>
+      </ul>
+      <figure style="margin:22px 0">
+        <img width="1020" height="580" src="img/song-finder-found.jpg" alt="A box beside the AI auto-follow panel: Heard a song that is not in your library, Wade in the Water, with the heard line and the buttons Import and show and Not now" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));max-width:560px">
+        <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">A song found in the free LRCLIB database.</figcaption>
+      </figure>
+
+      <ul>
+        <li><b>The song is named, but no free lyrics exist.</b> This happens with Genius or Musixmatch. The box says <b>Heard a song with no free lyrics online</b> and gives the song's name. Press <b>Find the lyrics on the web</b> to search for it in your browser. When you find a lyrics page you trust, copy its address, paste it into <b>Paste the link to the lyrics</b> and press <b>Import</b>: Vifug reads the page, saves the song and puts it on the screen.</li>
+      </ul>
+      <figure style="margin:22px 0">
+        <img width="1020" height="550" src="img/song-finder-named.jpg" alt="The box says Heard a song with no free lyrics online, names Daddy Igwe by Izuorah Michael, and offers Find the lyrics on the web and a box to paste the link to the lyrics with an Import button" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));max-width:560px">
+        <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">A song named by Genius. Its lyrics are not free online, so you bring them in from a page you choose.</figcaption>
+      </figure>
+
+      <ul>
+        <li><b>Nothing is found.</b> If you know where the song's words are, for example on a gospel lyrics site, press <b>Song not found? Paste a link to its lyrics</b> under AI auto-follow. Import songs opens with <b>From a link</b> chosen and the cursor in the link box. Paste the address, press <b>Fetch</b>, check the words and import.</li>
+      </ul>
+      <figure style="margin:22px 0">
+        <img width="2880" height="1800" src="img/song-finder-paste-link.jpg" alt="The Import songs window opened from the song finder, with From a link selected and a lyrics page address typed in the link box, next to a Fetch button" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12))">
+        <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">Song not found? Paste a link to its lyrics opens Import songs ready for the link.</figcaption>
+      </figure>
+
+      <div class="callout tip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <p><b>Show lyrics only where your church has the right to.</b> Most current worship songs are copyrighted. A licence such as CCLI covers showing them in services. Vifug fetches the words for you, but whether they may go on the screen is up to your church.</p>
+      </div>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Choosing an engine</h3>
       <p>There are two recognisers, and the switch is at the top of the panel.</p>
@@ -3371,6 +3428,13 @@
       <div class="chapter-head"><span class="chapter-num">CHAPTER 22</span></div>
       <h2>What's new</h2>
       <p class="lead">Everything added in recent releases, newest first, with where to find it and how to use it.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Coming next: the song finder names songs more often</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>With a Genius token, the song finder also searches Genius for the words sung over and over, usually the title, so it names a song more often. A name is still only offered when its words were sung.</li>
+        <li><b>Song not found? Paste a link to its lyrics</b> now opens Import songs with <b>From a link</b> chosen and the cursor in the link box. See <a href="#find-songs-service">During the service</a>.</li>
+        <li>The guide has a full walkthrough of the song finder, with how to get a Genius token or a Musixmatch key. See <a href="#find-songs">Find the song being sung</a>.</li>
+      </ul>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.12: the song finder names more songs, ten more hymns and carols, and the Bible tab is ready to type</h3>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">

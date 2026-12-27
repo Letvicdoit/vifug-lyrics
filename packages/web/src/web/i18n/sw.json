@@ -88,7 +88,7 @@
 "A verse shows here in this translation, whichever one the screen shows it in. Songs are not changed.": "Mstari unaonyesha hapa katika tafsiri hii, na hata kama sinema fulani inaonyesha kwamba nyimbo hazibadiliki.",
 "A video works the same as a picture here - it loops behind the words. Turn its sound off above unless the clip is the point.": "Video hiyo ni sawa na picha hapa - inakiuka maneno yake.",
 "AI Auto-Follow": "Nifuate?",
-"AI auto-follow": "AIflection",
+"AI auto-follow": "Kufuata kwa AI",
 "AI auto-follow in Vifug will listen through this phone. Put it near the speaker or the room, keep this page open and the screen on, and stay on the same Wi-Fi if you can.": "Ukitumia simu hii, iandike karibu na msemaji au chumba, weka ukurasa huu wazi na kwenye kiwambo, na ukae kwenye simu hiyohiyo ya Wi-Fi ikiwa unaweza.",
 "AMD graphics card (AMF)": "Kadi ya AMD ya picha (AMF)",
 "About": "Kuhusu",
@@ -781,7 +781,7 @@
 "Impact": "Athari",
 "Import a translation from a file - plain text with one verse a line (“John 3:16 For God so loved…”), CSV, JSON, or OSIS / USFX / Zefania XML. It stays on this computer and appears in the version dropdown in the Bible tab. Only add translations you have the right to use.": "Import tafsiri kutoka kwa maandishi ya wazi yenye mstari mmoja ni mstari mmoja (John 3:16 kwa Mungu anayependwa sana...[15], CSON, au OSIS / USFX / Zefania XML. Inabaki kwenye kompyuta hii na inaonekana katika tafsiri iliyoanguka chini katika tab ya Biblia.",
 "Import from another Vifug…": "Import kutoka kwenye mtandao mwingine wa Vifug…",
-"Import songs": "Nyimbo za Import",
+"Import songs": "Leta nyimbo",
 "Import to library": "Kwenda maktabani",
 "Imported": "Nahamishwa",
 "Imported presentation": "Utoaji ulioingizwa nchini",
@@ -2641,5 +2641,6 @@
 "Musixmatch API key (optional)": "Ufunguo wa API wa Musixmatch (si lazima)",
 "Musixmatch searches by the words being sung. A free key names the song and its words are fetched from the free database; its free plan gives only part of each song, which is never put on the screen. A key with a full-lyrics licence from Musixmatch brings the whole song. Keys come from": "Musixmatch hutafuta kwa maneno yanayoimbwa. Ufunguo wa bure hutaja wimbo na maneno yake huletwa kutoka hifadhidata ya bure; mpango wake wa bure hutoa sehemu tu ya kila wimbo, ambayo kamwe haiwekwi kwenye skrini. Ufunguo wenye leseni ya maneno kamili kutoka Musixmatch huleta wimbo mzima. Funguo hupatikana",
 "Musixmatch searches by the words being sung. A free key names the song and its words are fetched from the free database; its free plan gives only part of each song, which is never put on the screen. A key with a full-lyrics licence from Musixmatch brings the whole song. Keys come from <0>developer.musixmatch.com</0>.": "Musixmatch hutafuta kwa maneno yanayoimbwa. Ufunguo wa bure hutaja wimbo na maneno yake huletwa kutoka hifadhidata ya bure; mpango wake wa bure hutoa sehemu tu ya kila wimbo, ambayo kamwe haiwekwi kwenye skrini. Ufunguo wenye leseni ya maneno kamili kutoka Musixmatch huleta wimbo mzima. Funguo hupatikana <0>developer.musixmatch.com</0>.",
-"Bible reference or words to search": "Rejea ya Biblia au maneno ya kutafuta"
+"Bible reference or words to search": "Rejea ya Biblia au maneno ya kutafuta",
+"Fetch": "Leta"
 }

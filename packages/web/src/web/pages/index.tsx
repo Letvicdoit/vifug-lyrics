@@ -402,7 +402,7 @@ export default function OperatorPage() {
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState<false | "new" | "edit">(false);
-  const [importOpen, setImportOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState<boolean | "link">(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<SettingsSectionId>("lyrics");
   const [mediaOpen, setMediaOpen] = useState(false);
@@ -2349,7 +2349,7 @@ export default function OperatorPage() {
       live={ctrl.status === "live"}
       phoneWaiting={(settings?.autoFollowPhoneMic ?? false) && !phoneMic.connected}
       onToggle={(v) => patchSettings({ autoFollow: v })}
-      onPasteLink={findSongsOn ? () => setImportOpen(true) : undefined}
+      onPasteLink={findSongsOn ? () => setImportOpen("link") : undefined}
       // No Bible outside church: the saved switches are left alone (so going
       // back to Church finds them as they were) but nothing here acts on or
       // shows them.
@@ -2625,6 +2625,7 @@ export default function OperatorPage() {
       )}
       {importOpen && (
         <ImportModal
+          startWith={importOpen === "link" ? "link" : null}
           onClose={(savedId) => {
             setImportOpen(false);
             if (savedId) setSelectedId(savedId);
