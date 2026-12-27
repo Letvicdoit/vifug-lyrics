@@ -2,6 +2,7 @@
  * Vifug - free, offline-first live presentation software.
  * Created by Victor Abah.
  */
+import { rulePrompt, ruleFromAnswer } from "./lib/autopilot-ai";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { streamSSE } from "hono/streaming";
@@ -1289,6 +1290,48 @@ const app = new Hono()
       return c.json({ description }, 200);
     } catch {
       return c.json({ error: "upstream" }, 502);
+    }
+  })
+
+  // Autopilot: a rule said in plain words, made into a real one with Claude.
+  // Sends the sentence and the names of the operator's pictures, songs and
+  // presentations (no pictures, no lyrics) and only with their own key.
+  .post("/autopilot/rule", async (c) => {
+    let key = process.env.ANTHROPIC_API_KEY;
+    const [row] = await db.select().from(schema.settings).where(eq(schema.settings.id, "app"));
+    if (!key && row) {
+      try {
+        key = (JSON.parse(row.config) as { anthropicApiKey?: string | null }).anthropicApiKey?.trim() || undefined;
+      } catch { /* ignore malformed config */ }
+    }
+    if (!key) return c.json({ error: "Add a Claude API key in Settings, Auto-Follow, to make rules from words." }, 400);
+    const body = (await c.req.json().catch(() => null)) as { text?: unknown; media?: unknown; songs?: unknown; decks?: unknown } | null;
+    const text = typeof body?.text === "string" ? body.text.trim().slice(0, 500) : "";
+    if (!text) return c.json({ error: "Say what the rule should do." }, 400);
+    const named = (v: unknown) =>
+      (Array.isArray(v) ? v : [])
+        .filter((x): x is { id: string; name: string } => !!x && typeof x.id === "string" && typeof x.name === "string")
+        .slice(0, 400)
+        .map((x) => ({ id: x.id.slice(0, 80), name: x.name.slice(0, 80) }));
+    const lists = { media: named(body?.media), songs: named(body?.songs), decks: named(body?.decks) };
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-haiku-5-5",
+          max_tokens: 600,
+          messages: [{ role: "user", content: rulePrompt(text, lists) }],
+        }),
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (!res.ok) return c.json({ error: res.status === 401 ? "The Claude key in Settings was not accepted." : "Claude could not be reached. Try again." }, 502);
+      const data = (await res.json()) as { content?: { type: string; text?: string }[] };
+      const rule = ruleFromAnswer(data.content?.find((b) => b.type === "text")?.text ?? "", lists);
+      if (!rule) return c.json({ error: "That could not be turned into a rule. Try saying when, then what." }, 422);
+      return c.json({ rule }, 200);
+    } catch {
+      return c.json({ error: "Claude could not be reached. Try again." }, 502);
     }
   })
 

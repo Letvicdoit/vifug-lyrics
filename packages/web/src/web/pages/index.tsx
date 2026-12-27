@@ -4,6 +4,9 @@ import { micCleanupKey, setPhoneMicStream } from "../lib/mic-input";
 import type { AudioOutputDevice } from "../lib/audio-output";
 import { isTabletShell } from "../lib/tablet-shell";
 import { LiveShapeSwitch, LiveShapeView, useLiveShape } from "../components/live-shape";
+import { AutopilotPanel } from "../components/autopilot-panel";
+import { useAutopilot, type AutopilotController } from "../hooks/use-autopilot";
+import type { Action as AutoAction, AutopilotConfig } from "../lib/autopilot";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -627,6 +630,8 @@ export default function OperatorPage() {
   }, [allowedTabs, mode]);
   // Bible cue: set when a plan item cues a scripture into the Bible panel.
   const [bibleCue, setBibleCue] = useState<{ versionId?: string; ref: string; nonce: number; live?: boolean } | null>(null);
+  const bibleCueRef = useRef(bibleCue);
+  bibleCueRef.current = bibleCue;
   // Presentation/media cues: the phone remote picking a deck or photo works
   // the same way - select it, don't broadcast it, so the operator still
   // confirms with GO LIVE before the congregation sees it.
@@ -885,6 +890,10 @@ export default function OperatorPage() {
         case "goLive": if (typeof cmd.index === "number") { const i = cmd.index; askBeforeCaptureRef.current(() => s.goLive(i)); } break;
         case "blank": s.blank(); break;
         case "clear": s.clear(); break;
+        // Autopilot from the phone: stop it doing anything, let it go on, or move the schedule on.
+        case "autopilotPause": autopilotRef.current?.setPaused(true); autopilotRef.current?.cancel(); break;
+        case "autopilotResume": autopilotRef.current?.setPaused(false); break;
+        case "autopilotNext": autopilotRef.current?.advance(); break;
         // The remote can pick a song, scripture, deck or photo just like
         // the operator's own library/plan pickers - it only SELECTS it
         // (cues into Preview), never broadcasts it. GO LIVE still decides.
@@ -1199,8 +1208,9 @@ export default function OperatorPage() {
   stageStatusRef.current = stage.status;
   // Finding the song being sung (defined below, where the song cue is).
   const songFeedRef = useRef<(t: string) => void>(() => {});
+  const autopilotRef = useRef<AutopilotController | null>(null);
   const autoFollow = useAutoFollow({
-    onSung: (t) => songFeedRef.current(t),
+    onSung: (t) => { songFeedRef.current(t); autopilotRef.current?.heard(t); },
     usePhoneMic: settings?.autoFollowPhoneMic ?? false,
     phoneStream: phoneMic.stream,
     slides: stage.slides,
@@ -1249,6 +1259,7 @@ export default function OperatorPage() {
     matchQuote: quotesOn ? matchQuote : undefined,
   });
   const autoFollowOn = settings?.autoFollow ?? false;
+  const autopilotListens = !!settings?.autopilot?.enabled;
   const micMuted = settings?.audio?.muted ?? false;
 
   /*
@@ -1303,10 +1314,11 @@ export default function OperatorPage() {
     autoFollow.stop();
     // Listening with nothing up too when the song finder is on, so a song can
     // be found as it starts. Never on a blanked screen: the operator hid it.
-    const listen = stage.status === "live" || (findSongsOn && (stage.status === "idle" || stage.status === "clear"));
+    // With autopilot on it listens all the time: its rules wait for words with anything (or nothing) on screen.
+    const listen = stage.status === "live" || (findSongsOn && (stage.status === "idle" || stage.status === "clear")) || autopilotListens;
     if (autoFollowOn && listen && !micMuted) autoFollow.start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoFollowOn, stage.status === "live" || (findSongsOn && stage.status !== "blank"), micMuted, recogniserKey]);
+  }, [autoFollowOn, stage.status === "live" || (findSongsOn && stage.status !== "blank") || autopilotListens, micMuted, recogniserKey]);
 
   // Recording the live output. Read through a ref in the key handler so the
   // shortcut always calls the current toggle without re-registering the
@@ -1318,6 +1330,125 @@ export default function OperatorPage() {
   useEffect(() => {
     if (streamer.status === "live" && streamer.upright) showUpright();
   }, [streamer.status, streamer.upright, showUpright]);
+
+  // --- Autopilot: the operator's rules and schedule, done with nobody at the desk ---
+  // What a deck cue is waiting for: the deck's slides to arrive, then the slide to go live.
+  const deckLiveRef = useRef<{ slide: number; before: StageSlide[]; at: number } | null>(null);
+  const flyerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const runAutoAction = async (a: AutoAction): Promise<boolean> => {
+    switch (a.kind) {
+      case "media": {
+        const m = (media.data ?? []).find((x) => x.id === a.mediaId);
+        if (!m) return false;
+        if (a.seconds) {
+          // Over what is live, then back to it - the same as a flyer heard in passing.
+          const tookCapture = parkCapture();
+          stage.showOver({
+            kind: "media", sourceLines: [], translationLines: [], caption: "", title: "",
+            slideId: m.id, slideIndex: 0, slideCount: 1,
+            background: { type: m.type === "video" ? "video" : "image", url: m.url, fit: resolveFit(m.fit, "slide"), loop: !!m.loop, muted: m.muted !== 0, colorFilter: m.colorFilter },
+          });
+          if (flyerTimerRef.current) clearTimeout(flyerTimerRef.current);
+          flyerTimerRef.current = setTimeout(() => {
+            stage.republish();
+            if (tookCapture && parkedCaptureRef.current && !liveBus().snapshot().capture) liveBus().setCapture(parkedCaptureRef.current);
+          }, a.seconds * 1000);
+        } else {
+          parkCapture();
+          setMode("media");
+          setMediaCue({ mediaId: m.id, nonce: Date.now(), live: true });
+        }
+        return true;
+      }
+      case "song":
+        setSongFoundCue({ id: a.songId, line: "" });
+        setSelectedId(a.songId);
+        setMode("lyrics");
+        return true;
+      case "verse":
+        if (!a.ref.trim()) return false;
+        cueScripture(a.ref, undefined, true);
+        return true;
+      case "deck":
+        deckLiveRef.current = { slide: Math.max(0, (a.slide ?? 1) - 1), before: presentationSlides, at: Date.now() };
+        setMode("presentation");
+        setPresentationCue({ presentationId: a.deckId, nonce: Date.now() });
+        return true;
+      case "next-slide":
+        stage.next();
+        return true;
+      case "camera": {
+        if (!a.sourceId) return false;
+        const look = a.layout === "full" ? {} : rememberedLook(a.layout);
+        liveBus().setCapture({ sourceId: a.sourceId, name: a.name, kind: "camera", layout: a.layout, ...look } as LiveCapture);
+        return true;
+      }
+      case "camera-off":
+        liveBus().setCapture(null);
+        return true;
+      case "clear":
+        stage.clear();
+        return true;
+      case "blank":
+        stage.blank();
+        return true;
+      case "timer": {
+        const t: ServiceTimer = { ...DEFAULT_TIMER, ...(settings?.timer ?? {}), enabled: true, mode: "countdown", durationSec: a.minutes * 60, label: a.label ?? settings?.timer?.label ?? "" };
+        patchSettings({ timer: startedTimer(t, Date.now()) });
+        return true;
+      }
+      case "stream":
+        if (a.on && streamer.status !== "live" && streamer.status !== "starting") await streamer.start();
+        if (!a.on && streamer.status !== "idle") streamer.stop();
+        return true;
+      case "record":
+        if (a.on && recorder.status !== "recording") await recorder.start();
+        if (!a.on && recorder.status === "recording") recorder.stop();
+        return true;
+    }
+  };
+  const runAutoActionRef = useRef(runAutoAction);
+  runAutoActionRef.current = runAutoAction;
+  // A deck the autopilot opened: its slide goes live once its slides are here.
+  useEffect(() => {
+    const d = deckLiveRef.current;
+    if (!d || mode !== "presentation") return;
+    const fresh = presentationSlides.length > 0 && presentationSlides !== d.before;
+    if (!fresh && Date.now() - d.at < 1500) {
+      // The same deck already open sends no new slides; try again shortly.
+      const t = setTimeout(() => setPresentationSlides((x) => [...x]), 1600);
+      return () => clearTimeout(t);
+    }
+    if (!presentationSlides.length) return;
+    deckLiveRef.current = null;
+    const i = Math.min(d.slide, presentationSlides.length - 1);
+    stage.goLive(i, presentationSlides[i]?.slideId ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presentationSlides, mode]);
+  const autopilot = useAutopilot({
+    raw: settings?.autopilot,
+    live: liveState,
+    run: (a) => runAutoActionRef.current(a),
+    // The passage asked for ("John 3:16-18") is over once a slide holding its last verse has been read.
+    passageEnd: (live) => {
+      const verses = live.bibleRef?.verses ?? [];
+      const cue = bibleCueRef.current;
+      const ref = cue && bibleManifest.data ? parseReference(cue.ref, bibleManifest.data) : null;
+      if (!ref || !verses.length || !live.bibleRef || ref.code !== live.bibleRef.code || ref.chapter !== live.bibleRef.chapter) return true;
+      return Math.max(...verses) >= (ref.endVerse ?? ref.verse);
+    },
+    nextVerse: () => {
+      // One slide of a longer reading was read: on to the next, unless something already moved it.
+      const was = stageRef.current.liveIndex;
+      setTimeout(() => {
+        if (stageRef.current.status === "live" && stageRef.current.liveIndex === was && stageRef.current.slides[was]?.kind === "bible") stageRef.current.next();
+      }, 400);
+    },
+  });
+  autopilotRef.current = autopilot;
+  // Tests have no microphone: in development they can hand autopilot words directly.
+  if (import.meta.env.DEV) (window as unknown as { __autopilot?: AutopilotController }).__autopilot = autopilot;
+  const saveAutopilot = (c: AutopilotConfig) => patchSettings({ autopilot: c });
   const streamConfig = useStreamConfig();
   const streamTargets = readyDestinations(streamConfig).length;
   const recorderRef = useRef(recorder);
@@ -2398,6 +2529,7 @@ export default function OperatorPage() {
     />
 
     {/* Stream / OBS browser source */}
+    <AutopilotPanel ap={autopilot} save={saveAutopilot} hearing={autoFollowOn && !micMuted} onHear={() => patchSettings({ autoFollow: true })} />
     <TimerPanel settings={settings} patchSettings={patchSettings} onOpenSettings={() => { setSettingsSection("timer"); setSettingsOpen(true); }} />
     <StreamPanel settings={settings} patchSettings={patchSettings} phoneConnected={phoneMic.connected} />
     </>

@@ -3,6 +3,7 @@ import { ipcRenderer, contextBridge } from "electron";
 contextBridge.exposeInMainWorld("electronAPI", {
   platform: process.platform,
   getAppVersion: () => ipcRenderer.invoke("app:version"),
+  openAtLogin: (on?: boolean) => ipcRenderer.invoke("app:login-item", on),
   /** Let the next getDisplayMedia from this window hear its own sound (Audio Mixer meter). */
   /** Mute or unmute everything this window plays. */
   setOwnAudioMuted: (muted: boolean) => ipcRenderer.invoke("audio:own-muted", muted),
