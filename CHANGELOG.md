@@ -7,12 +7,15 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.13] — 2026-12-27
+
 - A YouTube, Facebook or other link shown on screen sounds the same as in a web browser. Since 1.59.7 the desktop app captured the output window's own sound to move the mixer's Media meter for links, and a captured window's audio is rerouted through a second path to the speakers, which churches heard as distorted sound. That capture is gone (the desktop app no longer grants it at all); the Media meter stays still for links, as it always did in a browser.
 - Facebook video and live links (facebook.com/.../videos/..., watch, reel, share and fb.watch links, and a page's /live) play in Facebook's own player, driven through Facebook's SDK so a live service starts by itself with its sound and follows the mixer's Media slider and mute; if the SDK cannot load, the plain player is shown and plays when clicked. Before, a Facebook link loaded the whole page, which Facebook refuses to show inside another program, so it stayed blank.
 
 - The song finder names songs more often with a Genius token: when the long run of sung words finds nothing on Genius, the phrases sung over and over (usually the title) are searched too. A name is still offered only when its words were sung.
 - "Song not found? Paste a link to its lyrics" opens Import songs with From a link chosen and the cursor in the link box.
 - Guide: a full walkthrough of the song finder (setup, getting a Genius token or Musixmatch key, and each case during a service, with screenshots), a screenshot of typing a Bible reference, and a note on the included songs.
+- Tablet 2.17.12: the same changes in the tablet and phone apps.
 
 ## [1.59.12] — 2026-12-27
 
