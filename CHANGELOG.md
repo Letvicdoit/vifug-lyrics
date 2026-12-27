@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- Ten more public-domain hymns and carols in the library, from the Open Hymnal Database: Silent Night, O Come, All Ye Faithful, Hark! The Herald Angels Sing, O Little Town of Bethlehem, Angels We Have Heard on High, Be Thou My Vision, Come, Thou Fount of Every Blessing, Crown Him with Many Crowns, O God, Our Help in Ages Past and Joyful, Joyful, We Adore Thee. A new install has 335 songs. A library already in use gets them once, at the first start after the update, and a song already in it (under any title starting with the same words) is not added again; a library started empty, or one not used for worship, is left alone. The song finder knows them straight away.
+
 - The song finder names more songs. With a free Genius access token (Settings → AI auto-follow), a song the free LRCLIB database cannot find by title, such as many African gospel songs, is named by Genius from the words being sung, and its lyrics are fetched from LRCLIB by that name. Genius gives names only, never lyrics. When a song is named but no free lyrics exist, the box says so and offers Find the lyrics on the web (a browser search) and a place to paste a link to a lyrics page, which is imported and put on the screen. A name is only believed when its words were sung, and a song without lyrics is only offered when its name was sung twice.
 
 ## [1.59.11] — 2026-12-27

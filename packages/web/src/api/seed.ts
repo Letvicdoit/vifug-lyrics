@@ -15,6 +15,7 @@ import { createSongWithSections } from "./lib/songs";
 import { parseStructure } from "./lib/structure";
 import { nigerianGospel } from "./seed-data/nigerian-gospel";
 import hymnData from "./seed-data/hymns.json";
+import { addBundledSongsOnce } from "./lib/bundled-songs";
 
 type HymnLyric = { verse?: number; content: string; type: string };
 type Hymn = { id: number; number: string; title: string; lyrics: HymnLyric[]; category?: string };
@@ -90,6 +91,10 @@ async function main() {
     ngCount++;
   }
   console.log(`Seeded ${ngCount} Nigerian gospel songs.`);
+
+  // --- Public-domain hymns and carols added later (seed-data/open-hymnal.ts) ---
+  // Marked done here too, so the fresh install does not look for them again.
+  await addBundledSongsOnce();
 
   await ensureThemeAndSettings();
 

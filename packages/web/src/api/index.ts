@@ -27,6 +27,7 @@ import { parseProPresenter } from "./lib/propresenter";
 import { publicDomainSongs } from "./seed-data/public-domain";
 import { htmlToLyrics, extractSongMeta, decodeEntities } from "./lib/html-to-lyrics";
 import { vetLyrics, parseSongSearch } from "./lib/lyrics-vet";
+import { addBundledSongsOnce } from "./lib/bundled-songs";
 import { commonWords, identifySong, indexSong, pickOnline, titleQueries, withoutSong, titleHeardTimes, lyricsSearchUrl, type IndexedSong } from "./lib/song-finder";
 import { castPut, castGet, castList, ROOM_RE, KEY_RE } from "./lib/cast-store";
 import { insertThemeIfMissing, ensureMediaRow, findRedundantThemes } from "./lib/theme-seed";
@@ -483,6 +484,10 @@ async function librarySongIndex(): Promise<{ songs: IndexedSong[]; common: Set<s
   songIndex = { key, at: Date.now(), songs, common: commonWords(songs) };
   return songIndex;
 }
+
+// Songs bundled after a library was installed are added to it once, a few
+// seconds after start, when the schema is surely in place (lib/bundled-songs.ts).
+if (process.env.NODE_ENV !== "test") setTimeout(() => void addBundledSongsOnce(), 3000);
 
 /** The Genius access token saved in Settings → AI auto-follow, if any. */
 async function geniusToken(): Promise<string | null> {
