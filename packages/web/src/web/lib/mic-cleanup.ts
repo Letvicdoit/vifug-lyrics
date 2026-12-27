@@ -29,9 +29,26 @@ export function parseMicCleanup(key: string | null | undefined): MicCleanup {
 /** getUserMedia audio constraints: the device, and the browser's own clean-up off unless asked for. */
 export function micConstraints(deviceId: string | null | undefined, cleanup: MicCleanup): MediaTrackConstraints {
   return {
-    ...(deviceId ? { deviceId: { ideal: deviceId } } : {}),
-    // RNNoise does the noise; the browser's would only fight it.
-    noiseSuppression: false,
+    ...cleanAudio(deviceId),
     echoCancellation: cleanup.echoCancellation === true,
+  };
+}
+
+/**
+ * Sound as the device gives it: none of the browser's call clean-up.
+ * Chromium turns echo cancellation, noise suppression AND automatic gain on
+ * unless a page says no; the gain control alone makes music pump and a
+ * mixer feed rise and fall. Stereo at 48 kHz where the device has it (a
+ * mixer, a capture card); a plain mic still comes as mono.
+ */
+export function cleanAudio(deviceId?: string | null): MediaTrackConstraints {
+  return {
+    ...(deviceId ? { deviceId: { ideal: deviceId } } : {}),
+    echoCancellation: false,
+    // RNNoise does the noise when it is chosen; the browser's would only fight it.
+    noiseSuppression: false,
+    autoGainControl: false,
+    channelCount: { ideal: 2 },
+    sampleRate: { ideal: 48000 },
   };
 }

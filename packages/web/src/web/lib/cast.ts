@@ -203,6 +203,7 @@ export function openCastStream(
       setStatus("connecting");
       seenFromSender = await applyMsgs(p, msgs, seenFromSender, async () => {
         const answer = await p.createAnswer();
+        answer.sdp = hiFiOpus(answer.sdp ?? "");
         await p.setLocalDescription(answer);
         out.push({ t: "answer", sdp: answer.sdp ?? "" });
         await signal.put(room, `v:${vid}`, { msgs: out });
@@ -219,6 +220,25 @@ export function openCastStream(
     stream.getTracks().forEach((t) => t.stop());
   });
   return stream;
+}
+
+/**
+ * The phone's sound at music quality. Left alone, WebRTC sends Opus tuned for
+ * a call: about 32 kbps, mono. This asks for 128 kbps stereo, with error
+ * correction, on the Opus line of a session description.
+ */
+export function hiFiOpus(sdp: string): string {
+  const pt = /a=rtpmap:(\d+) opus\/48000/i.exec(sdp)?.[1];
+  if (!pt) return sdp;
+  const want = "stereo=1;sprop-stereo=1;maxaveragebitrate=128000;useinbandfec=1";
+  const line = new RegExp(`a=fmtp:${pt} ([^\r\n]*)`);
+  if (line.test(sdp)) {
+    return sdp.replace(line, (_m, params: string) => {
+      const kept = params.split(";").filter((p) => p && !/^(stereo|sprop-stereo|maxaveragebitrate|useinbandfec)=/.test(p.trim()));
+      return `a=fmtp:${pt} ${[...kept, want].join(";")}`;
+    });
+  }
+  return sdp.replace(new RegExp(`(a=rtpmap:${pt} opus/48000[^\r\n]*)(\r?\n)`, "i"), `$1$2a=fmtp:${pt} ${want}$2`);
 }
 
 /* ------------------------------------------------------------------ */
@@ -263,6 +283,7 @@ export function startCastSender(
       report();
     };
     const offer = await pc.createOffer();
+    offer.sdp = hiFiOpus(offer.sdp ?? "");
     await pc.setLocalDescription(offer);
     peer.out.push({ t: "offer", sdp: offer.sdp ?? "" });
     await signal.put(room, `p:${id}`, { msgs: peer.out });

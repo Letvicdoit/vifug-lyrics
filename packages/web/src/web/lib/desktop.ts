@@ -121,19 +121,24 @@ export interface ElectronAPI {
   /** A surface showing the online audience's picture (/broadcast), for the stream. */
   broadcastSurface?: (size?: { width?: number; height?: number }) => Promise<{ title: string; temporary: boolean }>;
   broadcastRelease?: () => Promise<{ ok: boolean }>;
+  /** A surface showing the upright 9:16 picture (/portrait), for Instagram and TikTok. */
+  portraitSurface?: (size?: { width?: number; height?: number }) => Promise<{ title: string; temporary: boolean }>;
+  portraitRelease?: () => Promise<{ ok: boolean }>;
 
   /** Live streaming to RTMP servers. Absent on older desktop builds. */
   streamStatus?: () => Promise<{ running: boolean; error: string | null; available: boolean; encoders?: string[] }>;
   streamStart?: (opts: {
     urls: string[];
+    /** "portrait": the upright picture's own stream (Instagram, TikTok). */
+    channel?: "main" | "portrait";
     height: number;
     fps: number;
     videoKbps: number;
     hasAudio: boolean;
     encoder?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
-  streamStop?: () => Promise<{ ok: boolean }>;
-  streamChunk?: (data: ArrayBuffer) => void;
+  streamStop?: (channel?: "main" | "portrait") => Promise<{ ok: boolean }>;
+  streamChunk?: (data: ArrayBuffer, channel?: "main" | "portrait") => void;
   onStreamState?: (cb: (state: { running: boolean; error: string | null }) => void) => () => void;
   /** Casting the live screen to a smart TV on the same network (DLNA). */
   tvDiscover?: () => Promise<TvDevice[]>;

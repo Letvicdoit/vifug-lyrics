@@ -1,5 +1,5 @@
 /**
- * Where a live stream goes: YouTube, Facebook, Twitch, or any RTMP server.
+ * Where a live stream goes: YouTube, Facebook, Instagram, TikTok, Twitch, or any RTMP server.
  *
  * Kept in this browser's own storage rather than the shared settings record.
  * A stream key lets anyone who holds it broadcast to that channel, so it has
@@ -7,7 +7,7 @@
  * computer that streams.
  */
 
-export type StreamPlatform = "youtube" | "facebook" | "twitch" | "custom";
+export type StreamPlatform = "youtube" | "facebook" | "instagram" | "tiktok" | "twitch" | "custom";
 
 export type StreamDestination = {
   id: string;
@@ -18,7 +18,16 @@ export type StreamDestination = {
   server: string;
   key: string;
   enabled: boolean;
+  /** Send the picture upright (9:16). Unset: upright for Instagram and TikTok, wide for the rest. */
+  portrait?: boolean;
 };
+
+/** Platforms that show a live stream upright. */
+export const PORTRAIT_PLATFORMS: StreamPlatform[] = ["instagram", "tiktok"];
+
+export function isPortrait(d: StreamDestination): boolean {
+  return d.portrait ?? PORTRAIT_PLATFORMS.includes(d.platform);
+}
 
 export type StreamQuality =
   | "720p30" | "1080p30" | "1080p60"
@@ -43,7 +52,11 @@ export type StreamConfig = {
   encoder: StreamEncoder;
 };
 
-export const STREAM_PLATFORMS: { id: StreamPlatform; label: string; server: string; keyHelp: string }[] = [
+/**
+ * serverHelp: for a platform that hands out a new server address each time
+ * (Instagram, TikTok), where to copy it from.
+ */
+export const STREAM_PLATFORMS: { id: StreamPlatform; label: string; server: string; keyHelp: string; serverHelp?: string }[] = [
   {
     id: "youtube",
     label: "YouTube",
@@ -57,6 +70,20 @@ export const STREAM_PLATFORMS: { id: StreamPlatform; label: string; server: stri
     keyHelp: "Facebook → Live video → Streaming software → Stream key",
   },
   {
+    id: "instagram",
+    label: "Instagram",
+    server: "",
+    keyHelp: "on instagram.com on a computer, press Create (+), then Live video, give it a title, press Next, and copy the Stream URL into Server and the Stream key here. Instagram gives a new key each time you go live, and the live starts when you press Go live on Instagram",
+    serverHelp: "Instagram's Stream URL, rtmps://…",
+  },
+  {
+    id: "tiktok",
+    label: "TikTok",
+    server: "",
+    keyHelp: "TikTok LIVE Studio or tiktok.com/live/producer → Server URL and Stream key (TikTok gives these only to accounts allowed to go LIVE with streaming software). A new key comes with each LIVE",
+    serverHelp: "TikTok's Server URL, rtmp://…",
+  },
+  {
     id: "twitch",
     label: "Twitch",
     server: "rtmp://live.twitch.tv/app",
@@ -66,7 +93,7 @@ export const STREAM_PLATFORMS: { id: StreamPlatform; label: string; server: stri
     id: "custom",
     label: "Other (RTMP)",
     server: "",
-    keyHelp: "TikTok, Instagram, Kick, X, Vimeo, a restream service or your own server: paste the server URL and stream key they give you",
+    keyHelp: "Kick, X, Vimeo, a restream service or your own server: paste the server URL and stream key they give you",
   },
 ];
 

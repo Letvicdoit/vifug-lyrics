@@ -88,6 +88,7 @@ import {
   STREAM_PLATFORMS,
   STREAM_QUALITIES,
   destinationUrl,
+  isPortrait,
   loadStreamConfig,
   saveStreamConfig,
   type StreamConfig,
@@ -1689,7 +1690,7 @@ function GoLiveGroup({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
                   <input
                     value={d.server}
                     onChange={(e) => patchDest(d.id, { server: e.target.value })}
-                    placeholder="rtmp://…"
+                    placeholder={info.serverHelp ?? "rtmp://…"}
                     spellCheck={false}
                     className={input}
                   />
@@ -1713,6 +1714,23 @@ function GoLiveGroup({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
                 </label>
               </div>
               <p className="mt-1.5 text-[11px] text-[var(--v-text-faint)]">Where to find it: {info.keyHelp}.</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
+                <span className="text-[var(--v-text-faint)]">Shape:</span>
+                {([false, true] as const).map((tall) => (
+                  <button
+                    key={String(tall)}
+                    type="button"
+                    onClick={() => patchDest(d.id, { portrait: tall })}
+                    aria-pressed={isPortrait(d) === tall}
+                    className={`rounded-md border px-2 py-1 ${isPortrait(d) === tall ? "border-[var(--v-accent)] bg-[var(--v-accent)]/10 text-[var(--v-accent)]" : "border-[var(--v-border)] text-[var(--v-text-dim)] hover:bg-[var(--v-surface-3)]"}`}
+                  >
+                    {tall ? "Upright 9:16" : "Wide 16:9"}
+                  </button>
+                ))}
+                <span className="text-[11px] text-[var(--v-text-faint)]">
+                  {isPortrait(d) ? "An upright picture of its own: the camera fills it and follows the person, and the words are laid out for a narrow screen. Size the camera with Camera box in the 9:16 Live view." : "The picture as it is on the screen."}
+                </span>
+              </div>
             </div>
           );
         })}

@@ -287,6 +287,8 @@ export type LiveCapture = {
   layout: CaptureLayout;
   /** pip only: which side the video sits on. */
   pipVideoSide?: "left" | "right";
+  /** pip with a camera: the camera fills its side and follows the person. Absent = on. */
+  track?: boolean;
   /** Cut / resize the video to a shape, any layout. */
   shape?: CaptureShape | null;
   /** pip only: fraction of the width given to the video (0.2–0.8). */

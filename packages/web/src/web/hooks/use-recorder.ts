@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getDesktopAPI } from "../lib/desktop";
 import { findOutputSource } from "../lib/output-source";
+import { openMic, parseMicCleanup } from "../lib/mic-input";
 
 /**
  * Records the live output to a video file.
@@ -16,6 +17,9 @@ import { findOutputSource } from "../lib/output-source";
  * recording stops. Keeping the whole thing in memory until then is fine for
  * a service-length recording and avoids a streaming-upload path that could
  * fail halfway and leave an unplayable file.
+ *
+ * The sound is the microphone chosen in Settings (with the clean-up chosen
+ * there), as the live stream carries it. Recordings used to be picture only.
  */
 
 export type RecorderStatus = "idle" | "recording" | "saving" | "error";
@@ -29,7 +33,7 @@ function stamp(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`;
 }
 
-export function useRecorder() {
+export function useRecorder(micDeviceId?: string | null, micCleanup = "") {
   const [status, setStatus] = useState<RecorderStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
@@ -100,15 +104,25 @@ export function useRecorder() {
           },
         } as unknown as MediaTrackConstraints,
       });
+      // The microphone, when there is one: a recording without it is silent.
+      try {
+        const mic = await openMic(micDeviceId, parseMicCleanup(micCleanup));
+        const track = mic.getAudioTracks()[0];
+        if (track) stream.addTrack(track);
+      } catch {
+        /* no mic, or permission refused: the picture is still worth keeping */
+      }
       streamRef.current = stream;
 
       // VP9 where it exists, VP8 as the fallback - both are always available
       // in Electron's Chromium, so an unsupported-type failure can't strand a
       // recording that has already started.
-      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-        ? "video/webm;codecs=vp9"
+      const audio = stream.getAudioTracks().length ? ",opus" : "";
+      const mimeType = MediaRecorder.isTypeSupported(`video/webm;codecs=vp9${audio}`)
+        ? `video/webm;codecs=vp9${audio}`
         : "video/webm";
-      const rec = new MediaRecorder(stream, { mimeType });
+      // Opus at 256 kbps: transparent for speech and music alike.
+      const rec = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 256_000 });
       recRef.current = rec;
       chunksRef.current = [];
       rec.ondataavailable = (e) => {
@@ -144,7 +158,7 @@ export function useRecorder() {
       setStatus("error");
       setError(e instanceof Error ? e.message : "Could not start recording.");
     }
-  }, [cleanup]);
+  }, [cleanup, micDeviceId, micCleanup]);
 
   const stop = useCallback(() => {
     if (recRef.current && recRef.current.state !== "inactive") recRef.current.stop();

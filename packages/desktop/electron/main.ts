@@ -14,7 +14,7 @@ import { startEmbeddedServer } from "./server";
 import { lanAddresses, lanAddressDetails, firewallState, allowThroughFirewall } from "./network";
 import { startBeacon, stopBeacon } from "./beacon";
 import { ndiStatus, ndiStart, ndiStop, ndiRebind } from "./ndi";
-import { streamStart, streamChunk, streamStop, streamStatus, onStreamState, type StreamStartOptions } from "./stream";
+import { streamStart, streamChunk, streamStop, streamStatus, onStreamState, type StreamStartOptions, type StreamChannel } from "./stream";
 import { tvDiscover, tvCastStart, tvCastChunk, tvCastStop, tvCastStatus, onTvCastState, type TvCastOptions } from "./tvcast";
 import { findEasyWorshipLibraries, readEasyWorshipLibrary } from "./easyworship";
 import { selfUpdateSupport, downloadUpdate, installUpdateAndRestart } from "./updater";
@@ -1083,6 +1083,57 @@ ipcMain.handle("broadcast:release", () => {
   return { ok: true };
 });
 
+/*
+ * The upright 9:16 picture for Instagram and TikTok (/portrait): the camera
+ * following the person, the words laid out for a narrow screen. Parked
+ * off-screen like the broadcast surface and captured by the "portrait" stream.
+ */
+const PORTRAIT_WINDOW_TITLE = "Vifug Portrait Surface";
+let portraitWin: BrowserWindow | null = null;
+
+ipcMain.handle("portrait:surface", async (_e, size?: { width?: number; height?: number }) => {
+  const wantW = Math.min(4320, Math.max(360, Math.round(size?.width ?? 720)));
+  const wantH = Math.min(7680, Math.max(640, Math.round(size?.height ?? 1280)));
+  if (portraitWin && !portraitWin.isDestroyed()) {
+    portraitWin.setSize(wantW, wantH);
+    return { title: PORTRAIT_WINDOW_TITLE, temporary: true };
+  }
+  portraitWin = new BrowserWindow({
+    width: wantW,
+    height: wantH,
+    enableLargerThanScreen: true,
+    ...beyondAllDisplays(),
+    frame: false,
+    show: true,
+    skipTaskbar: true,
+    focusable: false,
+    backgroundColor: "#000000",
+    title: PORTRAIT_WINDOW_TITLE,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.mjs"),
+      webviewTag: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  portraitWin.setMenuBarVisibility(false);
+  loadRoute(portraitWin, "/portrait");
+  portraitWin.on("page-title-updated", (e) => e.preventDefault());
+  portraitWin.on("closed", () => { portraitWin = null; });
+  await new Promise<void>((resolve) => {
+    const done = () => resolve();
+    portraitWin?.webContents.once("did-finish-load", () => setTimeout(done, 1500));
+    setTimeout(done, 4000);
+  });
+  return { title: PORTRAIT_WINDOW_TITLE, temporary: true };
+});
+
+ipcMain.handle("portrait:release", () => {
+  if (portraitWin && !portraitWin.isDestroyed()) portraitWin.close();
+  portraitWin = null;
+  return { ok: true };
+});
+
 // ---- Live streaming (RTMP via ffmpeg, see stream.ts) ----
 onStreamState((state) => {
   for (const w of BrowserWindow.getAllWindows()) {
@@ -1091,9 +1142,9 @@ onStreamState((state) => {
 });
 ipcMain.handle("stream:status", () => streamStatus());
 ipcMain.handle("stream:start", (_e, opts: StreamStartOptions) => streamStart(opts));
-ipcMain.handle("stream:stop", () => streamStop());
+ipcMain.handle("stream:stop", (_e, channel?: StreamChannel) => streamStop(channel));
 // send, not invoke: several chunks a second, and nothing to answer.
-ipcMain.on("stream:chunk", (_e, data: ArrayBuffer) => streamChunk(data));
+ipcMain.on("stream:chunk", (_e, data: ArrayBuffer, channel?: StreamChannel) => streamChunk(data, channel));
 // ---- Casting the live screen to a smart TV (DLNA, see tvcast.ts) ----
 onTvCastState((state) => {
   for (const w of BrowserWindow.getAllWindows()) {

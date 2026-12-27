@@ -12,6 +12,12 @@
  * ffmpeg ships beside the app (resources/ffmpeg, put there at build time by
  * fetch-ffmpeg.ts). A copy on the PATH is the fallback, which is what a
  * development checkout and a Linux box with ffmpeg installed both have.
+ *
+ * Instagram and TikTok show a live stream upright (9:16). Destinations set
+ * to that get a picture of their own, drawn upright (/portrait: the camera
+ * following the person, the words laid out for a narrow screen), streamed by
+ * a second ffmpeg alongside the wide one - the "portrait" channel. Each has
+ * its own process, so one going wrong does not stall the other.
  */
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import fs from "node:fs";
@@ -20,6 +26,8 @@ import path from "node:path";
 export type StreamStartOptions = {
   /** Full RTMP(S) URLs, stream key included. */
   urls: string[];
+  /** "portrait": the upright picture for Instagram and TikTok; absent = the wide one. */
+  channel?: StreamChannel;
   /** Output height: 720, 1080, 1440 (2K), 2160 (4K) or 4320 (8K). */
   height: number;
   /** Which H.264 encoder to use; "x264" is the software one every machine has. */
@@ -44,14 +52,17 @@ export const ENCODERS: Record<StreamEncoder, { name: string; args: string[] }> =
 
 export const HEIGHTS = [720, 1080, 1440, 2160, 4320];
 
+export type StreamChannel = "main" | "portrait";
+
 export type StreamState = {
   running: boolean;
   /** Set when the stream ended on its own. */
   error: string | null;
 };
 
-let proc: ChildProcessWithoutNullStreams | null = null;
-let lastLog = "";
+/** One ffmpeg per channel: the wide picture, and the upright one. */
+const procs = new Map<StreamChannel, ChildProcessWithoutNullStreams>();
+const lastLog = new Map<StreamChannel, string>();
 let notify: (s: StreamState) => void = () => {};
 
 export function onStreamState(cb: (s: StreamState) => void) {
@@ -92,15 +103,19 @@ export function buildArgs(o: StreamStartOptions): string[] {
   if (!o.hasAudio) args.push("-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100");
   args.push("-map", "0:v:0", "-map", o.hasAudio ? "0:a:0" : "1:a:0");
   if (!o.hasAudio) args.push("-shortest");
+  // The capture is scaled to the chosen size: down when the screen is bigger,
+  // up when it is smaller, so the platform always gets what was asked for. The
+  // upright picture is as wide as the wide one is tall: 720p -> 720x1280.
+  const upright = o.channel === "portrait";
+  const ph = Math.round((height * 16) / 9 / 2) * 2;
   args.push(
-    // The capture is scaled to the chosen size: down when the screen is
-    // bigger, up when it is smaller, so the platform always gets what was
-    // asked for.
-    "-vf", `scale=-2:${height}:flags=lanczos`,
+    "-vf", upright ? `scale=${height}:${ph}:flags=lanczos,setsar=1` : `scale=-2:${height}:flags=lanczos`,
     "-c:v", enc.name, ...enc.args, "-pix_fmt", "yuv420p",
     "-r", String(fps), "-g", String(fps * 2),
     "-b:v", `${kbps}k`, "-maxrate", `${kbps}k`, "-bufsize", `${kbps * 2}k`,
-    "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
+    // 192 kbps AAC. 48 kHz is what the browser records, so the wide stream is
+    // not resampled; Instagram and TikTok ask for 44.1 kHz.
+    "-c:a", "aac", "-b:a", "192k", "-ar", upright ? "44100" : "48000",
   );
   if (o.urls.length === 1) {
     args.push("-f", "flv", o.urls[0]!);
@@ -111,57 +126,64 @@ export function buildArgs(o: StreamStartOptions): string[] {
 }
 
 export function streamStart(o: StreamStartOptions): { ok: boolean; error?: string } {
-  if (proc) return { ok: false, error: "A stream is already running." };
+  const channel: StreamChannel = o.channel === "portrait" ? "portrait" : "main";
+  if (procs.has(channel)) return { ok: false, error: "A stream is already running." };
   const urls = (o.urls ?? []).filter(Boolean);
   if (!urls.length) return { ok: false, error: "Add at least one destination with a stream key." };
   if (!urls.every(validUrl)) return { ok: false, error: "A destination address is not a valid rtmp:// or rtmps:// URL." };
   const bin = ffmpegPath();
   if (!bin) return { ok: false, error: "ffmpeg was not found. Reinstall Vifug, or install ffmpeg on this computer." };
 
-  lastLog = "";
-  const child = spawn(bin, buildArgs({ ...o, urls }), { windowsHide: true });
-  proc = child;
+  lastLog.set(channel, "");
+  const child = spawn(bin, buildArgs({ ...o, urls, channel }), { windowsHide: true });
+  procs.set(channel, child);
   child.stderr.on("data", (d: Buffer) => {
-    lastLog = (lastLog + redact(d.toString(), urls)).slice(-1200);
+    lastLog.set(channel, ((lastLog.get(channel) ?? "") + redact(d.toString(), urls)).slice(-1200));
   });
   // The pipe closing under us (ffmpeg died) must not crash the app.
   child.stdin.on("error", () => {});
   child.on("error", (e) => {
-    if (proc === child) proc = null;
+    if (procs.get(channel) === child) procs.delete(channel);
     notify({ running: false, error: redact(e.message, urls) });
   });
   child.on("exit", (code) => {
-    const wasOurs = proc === child;
-    if (wasOurs) proc = null;
-    const lines = lastLog.trim().split("\n").filter(Boolean);
+    const wasOurs = procs.get(channel) === child;
+    if (wasOurs) procs.delete(channel);
+    const lines = (lastLog.get(channel) ?? "").trim().split("\n").filter(Boolean);
+    const what = channel === "portrait" ? "The upright stream (Instagram, TikTok)" : "The stream";
     notify({
       running: false,
       // A clean stop is asked for by closing stdin, and exits 0.
-      error: wasOurs && code !== 0 ? lines[lines.length - 1] ?? `The stream stopped (ffmpeg exit ${code}).` : null,
+      error: wasOurs && code !== 0 ? (lines.length ? `${channel === "portrait" ? `${what}: ` : ""}${lines[lines.length - 1]}` : `${what} stopped (ffmpeg exit ${code}).`) : null,
     });
   });
   notify({ running: true, error: null });
   return { ok: true };
 }
 
-export function streamChunk(data: ArrayBuffer | Uint8Array) {
+export function streamChunk(data: ArrayBuffer | Uint8Array, channel: StreamChannel = "main") {
+  const proc = procs.get(channel === "portrait" ? "portrait" : "main");
   if (!proc || proc.stdin.destroyed) return;
   proc.stdin.write(Buffer.from(data as ArrayBuffer));
 }
 
-export function streamStop(): { ok: boolean } {
-  const child = proc;
-  if (!child) return { ok: true };
-  proc = null;
-  try {
-    child.stdin.end();
-  } catch {
-    /* already closed */
+/** Stops one channel, or both when none is named. */
+export function streamStop(channel?: StreamChannel): { ok: boolean } {
+  const which: StreamChannel[] = channel ? [channel] : ["main", "portrait"];
+  for (const c of which) {
+    const child = procs.get(c);
+    if (!child) continue;
+    procs.delete(c);
+    try {
+      child.stdin.end();
+    } catch {
+      /* already closed */
+    }
+    // Let it flush the last frames to the servers, then insist.
+    setTimeout(() => {
+      if (child.exitCode === null) child.kill();
+    }, 4000);
   }
-  // Let it flush the last frames to the servers, then insist.
-  setTimeout(() => {
-    if (child.exitCode === null) child.kill();
-  }, 4000);
   return { ok: true };
 }
 
@@ -198,5 +220,5 @@ async function availableEncoders(): Promise<StreamEncoder[]> {
 }
 
 export async function streamStatus(): Promise<StreamState & { available: boolean; encoders: StreamEncoder[] }> {
-  return { running: proc !== null, error: null, available: ffmpegPath() !== null, encoders: await availableEncoders() };
+  return { running: procs.size > 0, error: null, available: ffmpegPath() !== null, encoders: await availableEncoders() };
 }

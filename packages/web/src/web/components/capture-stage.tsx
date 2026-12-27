@@ -343,6 +343,12 @@ function CaptureStageBody({
     );
   }
 
+  // Side by side with a camera: the camera fills its side and follows the
+  // person (lib/subject-tracker.ts), unless that is switched off.
+  const trackPip = capture.kind === "camera" && capture.track !== false;
+  const pipCap: NonNullable<LiveCapture> = trackPip ? { ...capture, shape: { ...(capture.shape ?? {}), fit: "cover" } } : capture;
+  const pav = trackPip ? { ...av, track: true } : av;
+
   // pip - split the frame. Video keeps its aspect (object-contain) so a
   // portrait camera feed isn't stretched to fill a landscape half.
   const videoWidth = Math.min(0.8, Math.max(0.2, capture.pipVideoWidth ?? (capture.pipClean && !capture.pipBroadcast ? 0.4 : 0.5)));
@@ -371,7 +377,7 @@ function CaptureStageBody({
           <SlideRender state={{ ...state, theme: cornerWordsTheme(state.theme, text.w) }} transparent scale playAudio={playAudio} />
         </div>
         <div style={{ position: "absolute", left: `${vb.x}%`, top: `${vb.y}%`, width: `${vb.w}%`, height: `${vb.h}%`, containerType: "size" }}>
-          <ShapedVideo capture={shaped} av={av} clear />
+          <ShapedVideo capture={shaped} av={pav} clear />
           {capture.pipFrame && (
             <div style={{ position: "absolute", inset: 0, borderRadius: radius, boxShadow: `inset 0 0 0 0.5cqmin ${capture.pipFrame}, 0 0 0 0.5cqmin ${capture.pipFrame}`, pointerEvents: "none" }} />
           )}
@@ -384,7 +390,7 @@ function CaptureStageBody({
   // Slide cards: the video beside the slide as the main screen shows it, and
   // optionally a second card under it in another translation.
   if (capture.pipCards) {
-    return <SlideCards capture={capture} state={state} av={av} playAudio={playAudio} nameplate={nameplate} />;
+    return <SlideCards capture={capture} state={state} av={pav} playAudio={playAudio} nameplate={nameplate} />;
   }
 
   // Placed by hand: the video and the words wherever they were dragged,
@@ -431,7 +437,7 @@ function CaptureStageBody({
         {broadcast && bar(capture.pipTopText, true)}
         {broadcast && bar(capture.pipBottomText, false)}
         <div style={{ ...at(vb), background: "#000", borderRadius: "0.5em", overflow: "hidden", ...(broadcast ? { border: `0.35em solid ${accent}` } : {}) }}>
-          <ShapedVideo capture={capture} av={av} />
+          <ShapedVideo capture={pipCap} av={pav} />
         </div>
         <div style={{ ...at(tb), containerType: "size" }}>
           <SlideRender
@@ -486,7 +492,7 @@ function CaptureStageBody({
               boxShadow: "0 8px 30px rgba(0,0,0,0.5)",
             }}
           >
-            <ShapedVideo capture={capture} av={av} />
+            <ShapedVideo capture={pipCap} av={pav} />
           </div>
           <div style={{ width: textPct, position: "relative", borderRadius: "0.6em", overflow: "hidden", containerType: "size" }}>
             <SlideRender state={state} scale playAudio={playAudio} />
@@ -561,7 +567,7 @@ function CaptureStageBody({
               overflow: "hidden",
             }}
           >
-            <ShapedVideo capture={capture} av={av} />
+            <ShapedVideo capture={pipCap} av={pav} />
           </div>
         </div>
         <div
@@ -595,7 +601,7 @@ function CaptureStageBody({
       }}
     >
       <div style={{ width: videoPct, height: "100%", position: "relative", background: "#000" }}>
-        <ShapedVideo capture={capture} av={av} />
+        <ShapedVideo capture={pipCap} av={pav} />
       </div>
       <div style={{ width: textPct, height: "100%", position: "relative", background: capture.pipBgColor }}>
         <PipBackdrop url={capture.pipBgImage} />
