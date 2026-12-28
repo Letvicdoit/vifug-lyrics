@@ -1350,7 +1350,7 @@ export function BandTemplates({ look, onChange }: { look: Partial<LowerThirdLook
         <label className="flex items-center gap-2 text-[12px] text-[var(--v-text-faint)]">
           <span className="shrink-0">Tag</span>
           <input
-            value={look.overlayBandLabel ?? (look.overlayBandLabel === null ? "" : tr("Bible reading"))}
+            value={look.overlayBandLabel ?? (look.overlayBandLabel === null ? "" : tr(BAND_TEMPLATES.find((b) => b.id === look.overlayBandStyle)?.tagWord ?? "Bible reading"))}
             onChange={(e) => onChange({ overlayBandLabel: e.target.value })}
             placeholder="No tag"
             aria-label="Tag on the band"
