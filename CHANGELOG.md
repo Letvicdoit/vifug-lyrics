@@ -7,9 +7,12 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.16] — 2026-12-27
+
 - Lower third templates: twelve ready-made bands (Blue, Sand, Slate, Paper, Coral, Mint, Candy, Navy fade, Crimson, Brackets, Teal, Charcoal gold), each a shaped panel drawn by the app (rounded, slanted, faded or bracketed) with a tag on its edge, "Bible reading" on a verse unless another is typed. Under Ready-made looks, Templates.
 - Side by side has a Frames style: ten picture-in-picture frames, a coloured backdrop with the camera in a small rounded box or circle and the words in a large bordered box showing the slide's own look. Video left/right mirrors the frame.
 - The timer has ready-made countdown screens (Settings, Timer, Look): Stay tuned, Starting soon and Right back, with the label in tall capitals over large digits and a coloured line under them over a full-screen background.
+- Tablet 2.17.15: the same changes in the tablet and phone apps.
 
 ## [1.59.15] — 2026-12-27
 
