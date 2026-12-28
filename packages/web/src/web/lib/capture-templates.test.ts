@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { BAND_TEMPLATES, FRAME_TEMPLATES, bandTagText, frameBoxes, frameTemplateOf } from "./capture-templates";
 
 describe("capture templates", () => {
-  test("12 bands and 10 frames, ids unique", () => {
-    expect(BAND_TEMPLATES).toHaveLength(12);
+  test("13 bands and 10 frames, ids unique", () => {
+    expect(BAND_TEMPLATES).toHaveLength(13);
     expect(FRAME_TEMPLATES).toHaveLength(10);
     const ids = [...BAND_TEMPLATES, ...FRAME_TEMPLATES].map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -26,6 +26,7 @@ describe("capture templates", () => {
   test("the tag says Bible reading on a verse until one is typed", () => {
     expect(bandTagText(undefined, true)).toBe("Bible reading");
     expect(bandTagText(undefined, false)).toBe("");
+    expect(bandTagText(undefined, true, "Scripture")).toBe("Scripture");
     expect(bandTagText("", true)).toBe("");
     expect(bandTagText(" Sermon ", false)).toBe("Sermon");
   });

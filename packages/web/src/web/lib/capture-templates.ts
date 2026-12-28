@@ -39,6 +39,10 @@ export type BandTemplate = {
   fade?: boolean;
   /** A soft second panel offset behind it. */
   shadow?: string;
+  /** What the tag says on a verse until another is typed (default "Bible reading"). */
+  tagWord?: string;
+  /** The tag sits square on the panel's top-left corner, its letters spaced wide. */
+  tagFlush?: boolean;
 };
 
 export const BAND_TEMPLATES: BandTemplate[] = [
@@ -53,15 +57,19 @@ export const BAND_TEMPLATES: BandTemplate[] = [
   { id: "band-crimson", label: "Crimson", fill: "#94103d", text: "#ffffff", ref: "#ffd6e2", tagBg: "#ffffff", tagFg: "#94103d", radius: 0, skew: -12, shadow: "rgba(255,255,255,0.35)" },
   { id: "band-bracket", label: "Brackets", fill: "rgba(255,255,255,0.94)", text: "#14213d", ref: "#1f5fbf", tagBg: "#1f5fbf", tagFg: "#ffffff", radius: 0, brackets: "#1f5fbf", skew: -8 },
   { id: "band-teal", label: "Teal", fill: "#14a0ad", text: "#ffffff", ref: "#e6fbff", tagBg: "#0b4f56", tagFg: "#ffffff", radius: 0, skew: -14 },
+  { id: "band-scripture", label: "Scripture red", fill: "#d91a21", text: "#ffffff", ref: "#ffffff", tagBg: "#ffffff", tagFg: "#141414", radius: 0, tagWord: "Scripture", tagFlush: true },
   { id: "band-gold", label: "Charcoal gold", fill: "#3a3b3e", text: "#ffffff", ref: "#f2c14e", tagBg: "#f2c14e", tagFg: "#2a2a2a", radius: 10, underline: { color: "#e7b33a", behind: true } },
 ];
 
 export const bandTemplateOf = (id: string | null | undefined): BandTemplate | null =>
   (id && BAND_TEMPLATES.find((t) => t.id === id)) || null;
 
-/** The tag on a band: the one typed, or for a verse "Bible reading" until one is typed. Empty hides it. */
-export function bandTagText(label: string | null | undefined, isBible: boolean): string {
-  if (label === undefined) return isBible ? "Bible reading" : "";
+/**
+ * The tag on a band: the one typed, or for a verse the template's own word
+ * ("Bible reading" unless it has one) until one is typed. Empty hides it.
+ */
+export function bandTagText(label: string | null | undefined, isBible: boolean, word = "Bible reading"): string {
+  if (label === undefined) return isBible ? word : "";
   return (label ?? "").trim();
 }
 

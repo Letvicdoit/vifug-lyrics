@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- A new lower third template, Scripture red: a square red band with white words, a white SCRIPTURE tag in wide-spaced capitals on its top-left corner, and the reference at the bottom right. On a verse its tag says Scripture until another is typed.
+
 ## [1.59.16] — 2026-12-27
 
 - Lower third templates: twelve ready-made bands (Blue, Sand, Slate, Paper, Coral, Mint, Candy, Navy fade, Crimson, Brackets, Teal, Charcoal gold), each a shaped panel drawn by the app (rounded, slanted, faded or bracketed) with a tag on its edge, "Bible reading" on a verse unless another is typed. Under Ready-made looks, Templates.

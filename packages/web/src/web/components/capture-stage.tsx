@@ -982,7 +982,7 @@ function LowerThirdBand({
           <SlideRender state={{ ...state, sourceLines: [], sourceRuns: undefined, translationLines: [], sectionLabel: "" }} scale />
         </div>
       )}
-      {tpl ? <TemplatePanel tpl={tpl} tag={capture.overlayBandLabel === undefined ? t(bandTagText(undefined, state.kind === "bible")) : bandTagText(capture.overlayBandLabel, false)}>{children}</TemplatePanel> : children}
+      {tpl ? <TemplatePanel tpl={tpl} tag={capture.overlayBandLabel === undefined ? t(bandTagText(undefined, state.kind === "bible", tpl.tagWord)) : bandTagText(capture.overlayBandLabel, false)}>{children}</TemplatePanel> : children}
     </div>
   );
 }
@@ -1000,7 +1000,7 @@ export function activeBandTemplate(capture: NonNullable<LiveCapture>): BandTempl
  * band grows for a long verse.
  */
 function TemplatePanel({ tpl, tag, children }: { tpl: BandTemplate; tag: string; children: React.ReactNode }) {
-  const top = tag ? 14 : 6;
+  const top = tag ? (tpl.tagFlush ? 18 : 14) : 6;
   const side = tpl.skew ? 4.5 : 2.5;
   const panel: React.CSSProperties = { position: "absolute", top: `${top}%`, bottom: "7%", left: `${side}%`, right: `${side}%` };
   const radius = `${tpl.radius}cqh`;
@@ -1035,10 +1035,9 @@ function TemplatePanel({ tpl, tag, children }: { tpl: BandTemplate; tag: string;
         <div
           style={{
             position: "absolute",
-            top: `${top - 8}%`,
-            left: `${side + 2.5}%`,
-            height: "15cqh",
-            padding: "0 2cqh",
+            ...(tpl.tagFlush
+              ? { top: `calc(${top}% - 13cqh)`, left: `${side}%`, height: "13cqh", padding: "0 3.2cqh" }
+              : { top: `${top - 8}%`, left: `${side + 2.5}%`, height: "15cqh", padding: "0 2cqh" }),
             display: "flex",
             alignItems: "center",
             background: tpl.tagBg,
@@ -1046,12 +1045,12 @@ function TemplatePanel({ tpl, tag, children }: { tpl: BandTemplate; tag: string;
             borderRadius: tpl.radius ? "3cqh" : 0,
             transform: skew,
             fontFamily: 'var(--font-lyric), "Archivo", system-ui, sans-serif',
-            fontWeight: 800,
-            fontSize: "8.5cqh",
-            letterSpacing: "0.08em",
+            fontWeight: tpl.tagFlush ? 600 : 800,
+            fontSize: tpl.tagFlush ? "7.5cqh" : "8.5cqh",
+            letterSpacing: tpl.tagFlush ? "0.3em" : "0.08em",
             textTransform: "uppercase",
             whiteSpace: "nowrap",
-            boxShadow: "0 0.5cqh 1.5cqh rgba(0,0,0,0.25)",
+            boxShadow: tpl.tagFlush ? "none" : "0 0.5cqh 1.5cqh rgba(0,0,0,0.25)",
           }}
         >
           {tag}
