@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- The note under Media in the mixer, shown in a browser that cannot pick a speaker, is now one short line.
+
 ## [1.59.17] — 2026-12-28
 
 - A new lower third template, Scripture red: a square red band with white words, a white SCRIPTURE tag in wide-spaced capitals on its top-left corner, and the reference at the bottom right. On a verse its tag says Scripture until another is typed.

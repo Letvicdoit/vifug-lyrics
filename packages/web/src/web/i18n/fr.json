@@ -1910,7 +1910,7 @@
 "They are in the Lyrics list now.": "Ils sont maintenant dans la liste des paroles.",
 "They survive": "Ils survivent",
 "This browser": "Ce navigateur",
-"This browser always plays through the computer's default sound device and offers no way to pick another - change it in the operating system's sound settings, or use the Vifug desktop app (or Chrome/Edge) to choose one here.": "Ce navigateur joue toujours à travers le périphérique audio par défaut de l'ordinateur et n'offre aucun moyen d'en choisir un autre - modifiez-le dans les paramètres sonores du système d'exploitation ou utilisez l'application de bureau Vifug (ou Chrome / Edge) pour en choisir un ici.",
+"Plays through the default speaker. Change it in your system's sound settings.": "Le son sort par le haut-parleur par défaut. Changez-le dans les réglages son du système.",
 "This browser has no MIDI. Use the Vifug desktop app, Chrome or Edge.": "Ce navigateur n'a pas de MIDI. Utilisez l'application de bureau Vifug, Chrome ou Edge.",
 "This build can't do that yet - update the app.": "Cette version ne peut pas encore faire cela - mettre à jour l'application.",
 "This capture has its own look.": "Cette capture a son propre look.",
