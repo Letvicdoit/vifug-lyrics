@@ -59,9 +59,7 @@ export function SpeakerPicker({
   if (!supported) {
     return (
       <p className="text-[12px] text-[var(--v-text-faint)]">
-        This browser always plays through the computer's default sound device and offers no way to
-        pick another - change it in the operating system's sound settings, or use the Vifug desktop
-        app (or Chrome/Edge) to choose one here.
+        Plays through the default speaker. Change it in your system's sound settings.
       </p>
     );
   }
