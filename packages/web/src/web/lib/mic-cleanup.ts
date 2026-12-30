@@ -28,9 +28,16 @@ export function parseMicCleanup(key: string | null | undefined): MicCleanup {
 
 /** getUserMedia audio constraints: the device, and the browser's own clean-up off unless asked for. */
 export function micConstraints(deviceId: string | null | undefined, cleanup: MicCleanup): MediaTrackConstraints {
+  // A microphone keeps the browser's automatic gain and comes as mono. Built-in
+  // laptop mics and many headsets are near silent without that gain (recording
+  // apps keep it on too), and asking a mono mic for stereo gains nothing.
+  // A capture card or mixer feed still gets cleanAudio, untouched.
   return {
-    ...cleanAudio(deviceId),
+    ...(deviceId ? { deviceId: { ideal: deviceId } } : {}),
+    // RNNoise does the noise when it is chosen; the browser's would only fight it.
+    noiseSuppression: false,
     echoCancellation: cleanup.echoCancellation === true,
+    autoGainControl: true,
   };
 }
 
