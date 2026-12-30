@@ -7,6 +7,11 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.19] — 2026-12-30
+
+- A slide in the Slides tab whose line is a whole sentence now comes up big, wrapped over two or three rows, instead of one thin row of small type across the middle of the screen. Short headings, numbered points and short slides look as before; lyrics are unchanged.
+- Tablet 2.17.18: the same changes in the tablet and phone apps.
+
 ## [1.59.18] — 2026-12-30
 
 - The note under Media in the mixer, shown in a browser that cannot pick a speaker, is now one short line.
