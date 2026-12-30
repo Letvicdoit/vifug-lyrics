@@ -409,7 +409,20 @@ export function SlideRender({
   const bestFit = (box: { w: number; h: number }) => {
     const unwrapped = largestUnwrapped(box);
     if (keepLines && !band) {
-      return outerPx && unwrapped < outerPx.h / 22 ? largestThatFits(box) : unwrapped;
+      if (!outerPx || unwrapped < outerPx.h / 22) return outerPx ? largestThatFits(box) : unwrapped;
+      /*
+       * A slide line that is a whole sentence - "The element called favour
+       * is what empower daniel elevation." - kept to one row came out as a
+       * thin strip of small type across the middle of the screen, too small
+       * to read from the back yet above the cut-off above. A presentation
+       * slide is read, not sung, so its line may wrap like a verse when that
+       * brings the words up clearly bigger; a short heading or point that
+       * already reads big on one row stays as written.
+       */
+      if (state.kind === "presentation" && unwrapped < outerPx.h / 12) {
+        return Math.max(unwrapped, Math.min(largestThatFits(box), outerPx.h / 8));
+      }
+      return unwrapped;
     }
     if (band && outerPx && band.share > 0) {
       /*
