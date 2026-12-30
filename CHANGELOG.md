@@ -7,7 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.18] — 2026-12-30
+
 - The note under Media in the mixer, shown in a browser that cannot pick a speaker, is now one short line.
+- Tablet 2.17.17: the same changes in the tablet and phone apps.
 
 ## [1.59.17] — 2026-12-28
 
