@@ -7,6 +7,11 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.21] — 2026-12-30
+
+- Microphones: the app heard nothing from some microphones (often a laptop's built-in mic or a headset) while recording apps heard them. A microphone is opened with the browser's automatic gain again, in mono; capture cards and mixer feeds are still opened untouched, without it.
+- Tablet 2.17.20: the same changes in the tablet and phone apps.
+
 ## [1.59.20] — 2026-12-30
 
 - A Prayer points template in the Slides tab: New › Start from a template › Prayer points gives a title slide, INTERCESSORY PRAYER POINTS, and a slide per prayer with its label (Prayer 1:, Prayer 2:…) in bold yellow above the prayer, and its scripture reference under it in yellow. Prayer points pasted into an empty slide, a blank line between prayers, become a slide each with their labels and references in yellow too.
