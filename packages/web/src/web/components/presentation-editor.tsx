@@ -1,6 +1,6 @@
 import { MediaImg, MediaVideo } from "./media-el";
 import { useEffect, useState } from "react";
-import { X, Plus, Trash2, ChevronUp, ChevronDown, ImageIcon, Film, Sparkles } from "lucide-react";
+import { X, Plus, Trash2, ChevronUp, ChevronDown, ImageIcon, Film, Sparkles, HandHeart } from "lucide-react";
 import { VButton } from "./bits";
 import { splitParagraphs } from "../lib/paste-split";
 import { insertRich, readRich, splitRichParagraphs } from "../lib/rich-clipboard";
@@ -16,6 +16,7 @@ import {
   type FullPresentation, type SlideDraft,
 } from "../hooks/use-presentations";
 import { useDialog } from "../hooks/use-dialog";
+import { prayerDeck, prayerLabelFormats, PRAYER_TEMPLATE } from "../lib/prayer-points";
 
 /**
  * `backgroundUrl` rides along but is never sent back.
@@ -167,11 +168,19 @@ export function PresentationEditor({
         // the cursor stays where it was after it.
         headFormat = serializeFormats(merged.formats);
       }
+      // Prayer points pasted as plain text get their "Prayer 1:" label in
+      // yellow, as the Prayer points template draws it.
+      if (!styled && !target.body?.trim()) {
+        const label = prayerLabelFormats(first ?? "");
+        if (label.length) headFormat = serializeFormats(label);
+      }
       const head: EditSlide = { ...target, body: `${before}${first ?? ""}${after}`, format: headFormat };
       const made: EditSlide[] = rest.map((body, i) => ({
         ...blankSlide(),
         body,
-        format: styled ? serializeFormats(styled[i + 1]!.formats) : null,
+        format: styled
+          ? serializeFormats(styled[i + 1]!.formats)
+          : prayerLabelFormats(body).length ? serializeFormats(prayerLabelFormats(body)) : null,
         backgroundId: target.backgroundId,
         bgColor: target.bgColor,
         textColor: target.textColor,
@@ -184,6 +193,15 @@ export function PresentationEditor({
 
   const dialog = useDialog();
 
+  /** Nothing typed yet: a template can fill the deck without asking. */
+  const untouched = !title.trim() && slides.every((s) => !s.heading.trim() && !s.body.trim() && !s.backgroundId);
+  const usePrayerTemplate = () => {
+    if (!untouched && !window.confirm("Replace this presentation's slides with the Prayer points template?")) return;
+    const deck = prayerDeck(PRAYER_TEMPLATE);
+    setTitle(deck.title);
+    setSlides(deck.slides.map((d) => ({ ...blankSlide(), ...d })));
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
       <div ref={dialog.ref} {...dialog.dialogProps} aria-labelledby="presentation-editor-title" className="focus:outline-none flex h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[var(--v-border)] bg-[var(--v-surface)] shadow-2xl">
@@ -195,6 +213,25 @@ export function PresentationEditor({
         </div>
 
         <div className="v-scroll min-h-0 flex-1 overflow-y-auto p-5">
+          {!presentation && (
+            <div className="mb-4 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-3">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">Start from a template</p>
+              <button
+                type="button"
+                onClick={usePrayerTemplate}
+                className="flex w-full items-center gap-3 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-left transition-colors hover:border-[var(--v-accent)]"
+              >
+                <HandHeart className="h-5 w-5 shrink-0 text-[#facc15]" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">Prayer points</span>
+                  <span className="block text-[12px] text-[var(--v-text-faint)]">
+                    A title slide, then a slide per prayer: <b className="text-[#facc15]">Prayer 1:</b> and its <span className="text-[#facc15]">scripture</span> in yellow, the prayer in white. Edit the words to your own.
+                  </span>
+                </span>
+              </button>
+            </div>
+          )}
+
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
