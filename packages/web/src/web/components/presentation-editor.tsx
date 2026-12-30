@@ -225,7 +225,7 @@ export function PresentationEditor({
                 <span className="min-w-0">
                   <span className="block text-sm font-medium">Prayer points</span>
                   <span className="block text-[12px] text-[var(--v-text-faint)]">
-                    A title slide, then a slide per prayer: <b className="text-[#facc15]">Prayer 1:</b> in yellow, the prayer, its scripture. Edit the words to your own.
+                    A title slide, then a slide per prayer: <b className="text-[#facc15]">Prayer 1:</b> and its <span className="text-[#facc15]">scripture</span> in yellow, the prayer in white. Edit the words to your own.
                   </span>
                 </span>
               </button>
