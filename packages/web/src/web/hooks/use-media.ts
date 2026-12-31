@@ -25,13 +25,13 @@ export type MediaItem = {
   sessionOnly?: boolean;
   /** Original filename, so a session file is recognisable in the library. */
   name?: string;
-  /** "flyer" / "background" when the operator said so; null = decided by what is on it. */
+  /** "flyer" / "video" / "background" when the operator said so; null = decided by what is on it. */
   role?: string | null;
 };
 
 /** Which part of the Media tab a file is in. */
-/** Flyers, Backgrounds, or a category the operator made ("c:" + its id). */
-export type MediaShelf = "flyer" | "background" | `c:${string}`;
+/** Flyers, Videos, Backgrounds, or a category the operator made ("c:" + its id). */
+export type MediaShelf = "flyer" | "video" | "background" | `c:${string}`;
 
 export function useMedia() {
   const stored = useQuery({

@@ -1,10 +1,10 @@
 /**
- * Flyers and backgrounds, kept apart in the Media tab.
+ * Flyers, videos and backgrounds, kept apart in the Media tab.
  *
  * A flyer is something to show on its own: "Welcome to church", the offering,
  * an event poster - a picture with words on it. A background is what goes
- * behind lyrics and scripture: plain pictures and moving clips. What the
- * operator chose wins; otherwise the words read off the picture decide.
+ * behind lyrics and scripture. A video goes under Videos. What the operator
+ * chose wins; otherwise the words read off a picture decide.
  */
 import type { MediaItem, MediaShelf } from "../hooks/use-media";
 
@@ -17,12 +17,12 @@ export function hasWords(ocr: string): boolean {
 
 /**
  * `categories` is the ids of the categories the operator made: a picture left
- * in one that has since been deleted goes back to Flyers or Backgrounds.
+ * in one that has since been deleted goes back to Flyers, Videos or Backgrounds.
  */
 export function shelfOf(m: Pick<MediaItem, "type" | "role">, ocr: string, categories: readonly string[] = []): MediaShelf {
   if (m.role === "flyer" || m.role === "background") return m.role;
   if (m.role?.startsWith("c:") && categories.includes(m.role.slice(2))) return m.role as MediaShelf;
-  if (m.type === "video") return "background";
+  if (m.type === "video") return "video";
   return hasWords(ocr) ? "flyer" : "background";
 }
 

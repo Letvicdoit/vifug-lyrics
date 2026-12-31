@@ -7,8 +7,9 @@ describe("flyers and backgrounds", () => {
     expect(shelfOf({ type: "image", role: null }, "")).toBe("background");
     expect(shelfOf({ type: "image", role: null }, "lll eee ii |")).toBe("background");
   });
-  test("videos are backgrounds unless moved", () => {
-    expect(shelfOf({ type: "video", role: null }, "")).toBe("background");
+  test("videos are under Videos unless moved", () => {
+    expect(shelfOf({ type: "video", role: null }, "")).toBe("video");
+    expect(shelfOf({ type: "video", role: "background" }, "")).toBe("background");
     expect(shelfOf({ type: "video", role: "flyer" }, "")).toBe("flyer");
   });
   test("the operator's choice wins", () => {
@@ -24,9 +25,9 @@ describe("categories the operator made", () => {
   test("a picture in a made category is kept there, not under Flyers", () => {
     expect(shelfOf({ type: "image", role: "c:sermons-abc" }, "night of glory friday", ["sermons-abc"])).toBe("c:sermons-abc");
   });
-  test("once the category is deleted it goes back to Flyers or Backgrounds", () => {
+  test("once the category is deleted it goes back to Flyers, Videos or Backgrounds", () => {
     expect(shelfOf({ type: "image", role: "c:gone-xyz" }, "night of glory friday", [])).toBe("flyer");
-    expect(shelfOf({ type: "video", role: "c:gone-xyz" }, "", [])).toBe("background");
+    expect(shelfOf({ type: "video", role: "c:gone-xyz" }, "", [])).toBe("video");
   });
   test("ids are safe for the server", () => {
     expect(categoryId("Sermon series!")).toMatch(/^sermon-series-[a-z0-9]{1,3}$/);
