@@ -3,7 +3,7 @@
  * Created by Victor Abah.
  */
 import {
-  app, BrowserWindow, ipcMain, dialog, Notification, screen, shell, Menu, desktopCapturer, session, webContents,
+  app, BrowserWindow, ipcMain, dialog, Notification, screen, shell, Menu, desktopCapturer, session, webContents, systemPreferences,
 } from "electron";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -1679,6 +1679,15 @@ app.whenReady().then(async () => {
     await clearCacheOnUpgrade();
     watchDisplays();
     buildAppMenu();
+    // macOS asks once for the microphone and camera; until it is allowed the
+    // app gets silence, which looks like a broken mic rather than a blocked one.
+    if (process.platform === "darwin") {
+      for (const kind of ["microphone", "camera"] as const) {
+        if (systemPreferences.getMediaAccessStatus(kind) === "not-determined") {
+          void systemPreferences.askForMediaAccess(kind).catch(() => false);
+        }
+      }
+    }
     await ensureProductionServer();
     pendingDesignFiles.push(...designFilesIn(process.argv));
     const addon = addonWanted(process.argv) ?? BUILT_AS;

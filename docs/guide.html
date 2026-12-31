@@ -3199,6 +3199,9 @@
         thing to press if the code was ever shared by mistake. While the phone has not connected, the AI Auto-Follow panel
         says <b>Waiting for the phone's microphone</b> rather than quietly using the computer's microphone.
       </p>
+      <p>
+        <b>If the phone will not connect.</b> When the pairing service cannot be reached, the Microphone strip and the AI Auto-Follow panel say so in amber instead of waiting in silence, and the phone says it too. Choose the computer's microphone until it is back. A meter that stays blank while <b>My phone</b> is chosen means the phone has not connected.
+      </p>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Following the songs</h3>
       <p>Turn on <b>Advance slides automatically by listening to the room</b> and Vifug matches what it hears against the next few slides, jumping to the furthest confident match. Two dials sit underneath: how many words of a slide must be heard before it moves, and how far ahead it looks.</p>
@@ -3546,6 +3549,13 @@
       <div class="chapter-head"><span class="chapter-num">CHAPTER 22</span></div>
       <h2>What's new</h2>
       <p class="lead">Everything added in recent releases, newest first, with where to find it and how to use it.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.22: the phone microphone connects again</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>The phone microphone, phone camera and phone screen could not pair, because the pairing service at app.vifug.com was not answering. Pairing works again, and it no longer depends on the rest of that server.</li>
+        <li>When the phone cannot connect, the Microphone strip, the AI Auto-Follow panel and the phone now say why, so a blank meter is no longer a mystery. See <a href="#phone-mic-check">Check the phone from the computer</a>.</li>
+        <li>On a Mac, Vifug now asks for the microphone and camera the first time it opens. Before, macOS could hand it a silent microphone.</li>
+      </ul>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.21: the microphone is heard again</h3>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">

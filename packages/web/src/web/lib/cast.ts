@@ -68,27 +68,46 @@ export type Signal = {
   list(room: string, prefix: string): Promise<{ entries: { key: string; at: number; payload: unknown }[]; now: number } | null>;
 };
 
+/**
+ * Whether the pairing service answered the last time it was asked: true, false,
+ * or null before anything was asked. When it cannot be reached a phone can
+ * never connect, and the screens say so rather than waiting in silence.
+ */
+let relayOk: boolean | null = null;
+let relayFails = 0;
+const noteRelay = (ok: boolean) => {
+  relayFails = ok ? 0 : relayFails + 1;
+  // One dropped poll on a busy network is not an outage.
+  if (ok) relayOk = true;
+  else if (relayFails >= 3) relayOk = false;
+};
+export const castRelayReachable = (): boolean | null => relayOk;
+
 export const httpSignal: Signal = {
   async put(room, key, payload) {
     await fetch(`${castOrigin()}/api/cast/${room}/${key}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-    }).catch(() => {});
+    }).then((r) => noteRelay(r.ok), () => noteRelay(false));
   },
   async get(room, key) {
     try {
       const r = await fetch(`${castOrigin()}/api/cast/${room}/${key}`);
+      noteRelay(r.ok);
       return r.ok ? await r.json() : null;
     } catch {
+      noteRelay(false);
       return null;
     }
   },
   async list(room, prefix) {
     try {
       const r = await fetch(`${castOrigin()}/api/cast/${room}/list/${prefix}`);
+      noteRelay(r.ok);
       return r.ok ? await r.json() : null;
     } catch {
+      noteRelay(false);
       return null;
     }
   },

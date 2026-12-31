@@ -12,6 +12,7 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { getRequestListener } = require("@hono/node-server");
 const { findFile, sendFile, sendText } = require("./lib/static");
+const { handleCast } = require("./lib/cast-relay");
 
 const root = path.join(__dirname, "app-build", "public");
 const port = process.env.PORT || 3000;
@@ -33,6 +34,8 @@ const server = http.createServer(async (req, res) => {
     if (pathname === "/api" || pathname.startsWith("/api/")) {
       const listener = await api;
       if (listener) return await listener(req, res);
+      // Phone pairing does not need the database, so it keeps working.
+      if (await handleCast(req, res, pathname)) return;
       res.statusCode = 503;
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       return res.end(JSON.stringify({ error: "The server is not set up yet." }));

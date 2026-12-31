@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, MicOff, Loader2, Wind, Headphones, AudioLines } from "lucide-react";
 import { openMic, openPhoneMic } from "../lib/mic-input";
 import { PHONE_MIC_WAITING } from "../lib/phone-mic";
+import { castRelayReachable } from "../lib/cast";
 import { SpeakerPicker } from "./speaker-picker";
 import type { AudioOutputDevice } from "../lib/audio-output";
 
@@ -53,6 +54,20 @@ export function MicPicker({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [level, setLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
+
+  // The phone is chosen but has not connected: is the pairing service there at all?
+  const phoneWaiting = !!phone?.selected && !phone.connected;
+  const [relayDown, setRelayDown] = useState(false);
+  useEffect(() => {
+    if (!phoneWaiting) {
+      setRelayDown(false);
+      return;
+    }
+    const check = () => setRelayDown(castRelayReachable() === false);
+    check();
+    const t = setInterval(check, 2000);
+    return () => clearInterval(t);
+  }, [phoneWaiting]);
 
   const streamRef = useRef<MediaStream | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
@@ -302,6 +317,14 @@ export function MicPicker({
             </button>
           )}
         </div>
+      )}
+
+      {phoneWaiting && (
+        <p className={`mt-1.5 text-[11px] ${relayDown ? "text-amber-500" : "text-[var(--v-text-faint)]"}`}>
+          {relayDown
+            ? "The phone cannot connect: Vifug's pairing service is not answering. Choose the computer's microphone for now."
+            : "Waiting for the phone. Open the link on the phone and press Send my microphone."}
+        </p>
       )}
 
       {onListenDeviceChange && (listening || listenDeviceId) && (

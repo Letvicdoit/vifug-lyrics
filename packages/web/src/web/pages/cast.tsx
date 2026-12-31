@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, MonitorUp, RefreshCw, Mic, MicOff, Square, Loader2 } from "lucide-react";
 import { useWakeLock } from "../hooks/use-wake-lock";
-import { startCastSender, type CastSender } from "../lib/cast";
+import { castRelayReachable, startCastSender, type CastSender } from "../lib/cast";
 
 /**
  * The page a phone (or another computer) opens to send its camera or screen
@@ -35,6 +35,8 @@ export default function CastPage() {
   const [mic, setMic] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [viewers, setViewers] = useState(0);
+  // Sending, but the pairing service is not answering: the computer can never find this phone.
+  const [relayDown, setRelayDown] = useState(false);
   const [busy, setBusy] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const sender = useRef<CastSender | null>(null);
@@ -124,6 +126,14 @@ export default function CastPage() {
   }
 
   useEffect(() => () => { stopMeter(); sender.current?.stop(); }, []);
+  useEffect(() => {
+    if (!kind || viewers > 0) {
+      setRelayDown(false);
+      return;
+    }
+    const t = setInterval(() => setRelayDown(castRelayReachable() === false), 2000);
+    return () => clearInterval(t);
+  }, [kind, viewers]);
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col gap-3 bg-[var(--v-bg,#0a0a0c)] p-4 text-white">
@@ -149,6 +159,9 @@ export default function CastPage() {
         </p>
       )}
       {error && <p className="text-sm text-red-400">{error}</p>}
+      {kind && viewers === 0 && relayDown && (
+        <p className="text-sm text-amber-300">Vifug's pairing service is not answering, so the computer cannot find this phone. Try again later.</p>
+      )}
 
       {!kind && micOnly ? (
         <div className="flex flex-col gap-2">
