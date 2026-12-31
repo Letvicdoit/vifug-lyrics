@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Search, BookOpen, Play, Eye, Columns2, X } from "lucide-react";
 import {
   useBibleManifest, useChapter, bookName, parseReference, searchVersion, versionAbbr,
@@ -119,28 +119,51 @@ export function BiblePanel({
   // The app language's Bibles first, then the country's own, then English.
   const lang = useLanguage();
   const t = useT();
-  const settingsData = useSettings().data;
+  const settingsQ = useSettings();
+  const settingsData = settingsQ.data;
   const updateSettings = useUpdateSettings();
   const country = resolveCountry(settingsData?.country);
   const versions = useMemo(
     () => rankVersions(allVersions.filter((v) => v.lang === "en" || langs[v.id] !== false), lang, country),
     [allVersions, langs, lang, country],
   );
-  const [versionId, setVersionId] = useState<string>("");
+  /*
+   * The version stays the one last chosen until it is chosen again. It used
+   * to live only in this panel, which is rebuilt every time the Bible tab
+   * opens, so going to Lyrics and back - or restarting - put the first version
+   * in the list back: someone reading NIV found KJV again. The choice is kept
+   * in settings, and opening the tab starts on it.
+   */
+  const saved = settingsData?.bibleVersionId ?? null;
+  const [versionId, setVersionIdState] = useState<string>(() =>
+    saved && versions.some((v) => v.id === saved) ? saved : "",
+  );
+  const settingsRef = useRef(settingsData);
+  settingsRef.current = settingsData;
+  /** Show a version, and remember it as the one to come back to. */
+  const setVersionId = (id: string) => {
+    setVersionIdState(id);
+    const cur = settingsRef.current;
+    if (cur && cur.bibleVersionId !== id) updateSettings.mutate({ ...cur, bibleVersionId: id });
+  };
   useEffect(() => {
-    // Pick a default, and fall back to the first enabled version if the current
-    // one was just toggled off.
-    if (!versions.length) return;
+    // Pick the remembered version, else the first enabled one - and fall back
+    // to that if the current one was just toggled off. Waits for settings, or
+    // the first version would be picked a moment before the remembered one
+    // arrived - but only while they load: settings that fail must not leave
+    // the tab with no version at all.
+    if (!versions.length || settingsQ.isPending) return;
     if (!versionId || !versions.some((v) => v.id === versionId)) {
-      setVersionId(versions[0].id);
+      setVersionIdState(saved && versions.some((v) => v.id === saved) ? saved : versions[0].id);
     }
-  }, [versions, versionId]);
+  }, [versions, versionId, saved, settingsQ.isPending]);
   // Changing the app's language changes the Bible to one in that language.
   const shownLang = useRef(lang);
   useEffect(() => {
     if (shownLang.current === lang || !versions.length) return;
     shownLang.current = lang;
     setVersionId(versions[0].id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang, versions]);
   const version = versions.find((v) => v.id === versionId);
 
@@ -322,6 +345,38 @@ export function BiblePanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSlides]);
 
+  /*
+   * Changing the version keeps the reader where they were. The book and
+   * chapter already stay, but the new version's chapter has to load, and for
+   * that moment the list is empty: the view collapsed to the top and came back
+   * at verse 1, so someone on John 3:16 who switched KJV to NIV had to scroll
+   * down to find their verse again. The verse at the top of the view, and how
+   * far down it sat, are noted before the switch and put back once the new
+   * verses are in.
+   */
+  const keepPlace = useRef<{ verse: number; offset: number } | null>(null);
+  const changeVersion = (id: string) => {
+    const box = listRef.current;
+    keepPlace.current = null;
+    if (box && !hits) {
+      const top = box.getBoundingClientRect().top;
+      const first = [...box.querySelectorAll<HTMLElement>("[data-verse]")]
+        .find((el) => el.getBoundingClientRect().bottom > top);
+      if (first && box.scrollTop > 0) {
+        keepPlace.current = { verse: Number(first.dataset.verse), offset: first.getBoundingClientRect().top - top };
+      }
+    }
+    setVersionId(id);
+  };
+  useLayoutEffect(() => {
+    const want = keepPlace.current;
+    const box = listRef.current;
+    if (!want || !box || hits || !verses.length || chapterQ.isFetching) return;
+    keepPlace.current = null;
+    const el = box.querySelector<HTMLElement>(`[data-verse="${Math.min(want.verse, verses.length)}"]`);
+    if (el) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - want.offset;
+  }, [verses, hits, chapterQ.isFetching]);
+
   // Once the referenced chapter is loaded, scroll its target verse into view so
   // the operator never has to hunt for it.
   useEffect(() => {
@@ -403,7 +458,7 @@ export function BiblePanel({
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={versionId}
-            onChange={(e) => setVersionId(e.target.value)}
+            onChange={(e) => changeVersion(e.target.value)}
             className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] px-2.5 py-1.5 text-sm outline-none focus:border-[var(--v-accent)]"
           >
             {/*

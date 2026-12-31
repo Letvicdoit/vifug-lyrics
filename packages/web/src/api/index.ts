@@ -1638,11 +1638,11 @@ const app = new Hono()
     const body = await c.req.json<{
       loop?: boolean; fit?: "cover" | "contain" | "fill"; muted?: boolean;
       colorFilter?: string | null;
-      /** Which part of the Media tab it sits in: "flyer", "background" or a made category ("c:" + id). null = decided by what is on it. */
+      /** Which part of the Media tab it sits in: "flyer", "video", "background" or a made category ("c:" + id). null = decided by what is on it. */
       role?: string | null;
     }>();
     const patch: Partial<typeof schema.media.$inferInsert> = {};
-    if (body.role === "flyer" || body.role === "background" || body.role === null) patch.role = body.role;
+    if (body.role === "flyer" || body.role === "video" || body.role === "background" || body.role === null) patch.role = body.role;
     else if (typeof body.role === "string" && /^c:[a-z0-9-]{1,40}$/.test(body.role)) patch.role = body.role;
     if (body.loop !== undefined) patch.loop = body.loop ? 1 : 0;
     if (body.fit !== undefined) patch.fit = body.fit;
@@ -2107,9 +2107,11 @@ const app = new Hono()
     // A language picked for the on-device engine that Deepgram's list does not
     // offer (Yoruba, Hausa...): auto-detect rather than ask for one it lacks.
     if (!DEEPGRAM_LANGS.has(language)) language = "multi";
-    // Deepgram's auto language detection ("multi") requires nova-3; single
-    // languages run on nova-2 (broadest per-language coverage).
-    const model = language === "multi" ? "nova-3" : "nova-2";
+    // Deepgram's auto language detection ("multi") requires nova-3, and English
+    // is better on it: it hears accents (Nigerian English was the test) and
+    // takes the Bible's book names as hints. Other single languages run on
+    // nova-2 (broadest per-language coverage).
+    const model = language === "multi" || language === "en" ? "nova-3" : "nova-2";
     return c.json({ enabled: true, key, model, language, provider: "deepgram" }, 200);
   })
 

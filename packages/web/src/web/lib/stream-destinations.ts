@@ -48,6 +48,13 @@ export type StreamConfig = {
   quality: StreamQuality;
   /** Send the microphone chosen in Settings with the picture. */
   microphone: boolean;
+  /**
+   * Mix in the sound Vifug plays itself - videos, YouTube clips, music - so
+   * the online audience hears them (desktop app). undefined = decided by the
+   * input: on for a microphone, off for a mixer, which usually has the
+   * computer's sound in its mix already.
+   */
+  mediaSound?: boolean;
   /** Which H.264 encoder does the work. Hardware ones carry 4K far more easily. */
   encoder: StreamEncoder;
 };
@@ -130,6 +137,7 @@ export function loadStreamConfig(): StreamConfig {
       quality: STREAM_QUALITIES.some((q) => q.id === v.quality) ? (v.quality as StreamQuality) : "720p30",
       microphone: v.microphone !== false,
       encoder: STREAM_ENCODERS.some((e) => e.id === v.encoder) ? (v.encoder as StreamEncoder) : "x264",
+      ...(typeof v.mediaSound === "boolean" ? { mediaSound: v.mediaSound } : {}),
     };
   } catch {
     return DEFAULT_STREAM_CONFIG;
@@ -155,4 +163,12 @@ export function destinationUrl(d: StreamDestination): string | null {
 
 export function readyDestinations(c: StreamConfig): StreamDestination[] {
   return c.destinations.filter((d) => d.enabled && destinationUrl(d) !== null);
+}
+
+/**
+ * Whether a stream or recording carries Vifug's own sound: the operator's
+ * choice, or else on unless the input is a mixer.
+ */
+export function wantsMediaSound(config: Pick<StreamConfig, "mediaSound">, inputIsMixer: boolean): boolean {
+  return config.mediaSound ?? !inputIsMixer;
 }

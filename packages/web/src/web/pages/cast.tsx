@@ -63,6 +63,61 @@ export default function CastPage() {
     setViewers(0);
   }
 
+  /** This phone's microphone, sent as it is: noise reduction is chosen, and run, on the computer. */
+  const openPhoneMicrophone = () =>
+    navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true },
+      video: false,
+    });
+
+  function showLevel(stream: MediaStream) {
+    // Only to show the person holding the phone that it is hearing them.
+    stopMeter();
+    try {
+      const ctx = new AudioContext();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      ctx.createMediaStreamSource(stream).connect(analyser);
+      const buf = new Uint8Array(analyser.fftSize);
+      meter.current = {
+        ctx,
+        timer: setInterval(() => {
+          analyser.getByteTimeDomainData(buf);
+          let peak = 0;
+          for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+          setLevel(Math.min(1, peak / 64));
+        }, 100),
+      };
+    } catch {
+      /* no meter; it still sends */
+    }
+  }
+
+  /**
+   * The phone took the microphone away: a call, another app, the screen
+   * locking. That used to end the sending for good, with nobody at the phone
+   * to press the button again. Now it is opened again as soon as the phone
+   * allows it, on the same connection.
+   */
+  function keepMicrophone(stream: MediaStream) {
+    stream.getAudioTracks()[0]?.addEventListener("ended", () => {
+      const mine = sender.current;
+      const again = async () => {
+        if (!mine || sender.current !== mine) return; // stopped, or sending something else
+        try {
+          const next = await openPhoneMicrophone();
+          if (sender.current !== mine) return next.getTracks().forEach((t) => t.stop());
+          await mine.replace(next);
+          showLevel(next);
+          keepMicrophone(next);
+        } catch {
+          setTimeout(() => void again(), 1500);
+        }
+      };
+      void again();
+    });
+  }
+
   async function start(what: "camera" | "screen" | "mic", face = facing) {
     if (!/^[a-z0-9]{6,16}$/.test(room)) {
       setError("This link has no connection code. Scan the QR code in Vifug again.");
@@ -74,40 +129,17 @@ export default function CastPage() {
     try {
       const stream =
         what === "mic"
-          ? await navigator.mediaDevices.getUserMedia({
-              // Sent as it is: noise reduction is chosen, and run, on the computer.
-              audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true },
-              video: false,
-            })
+          ? await openPhoneMicrophone()
           : what === "camera"
           ? await navigator.mediaDevices.getUserMedia({
               video: { facingMode: face, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
               audio: mic ? { echoCancellation: false, noiseSuppression: false } : false,
             })
           : await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: mic });
-      (what === "mic" ? stream.getAudioTracks()[0] : stream.getVideoTracks()[0])?.addEventListener("ended", stop);
-      if (what === "mic") {
-        // Only to show the person holding the phone that it is hearing them.
-        stopMeter();
-        try {
-          const ctx = new AudioContext();
-          const analyser = ctx.createAnalyser();
-          analyser.fftSize = 512;
-          ctx.createMediaStreamSource(stream).connect(analyser);
-          const buf = new Uint8Array(analyser.fftSize);
-          meter.current = {
-            ctx,
-            timer: setInterval(() => {
-              analyser.getByteTimeDomainData(buf);
-              let peak = 0;
-              for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
-              setLevel(Math.min(1, peak / 64));
-            }, 100),
-          };
-        } catch {
-          /* no meter; it still sends */
-        }
-      } else if (videoRef.current) videoRef.current.srcObject = stream;
+      if (what === "mic") keepMicrophone(stream);
+      else stream.getVideoTracks()[0]?.addEventListener("ended", stop);
+      if (what === "mic") showLevel(stream);
+      else if (videoRef.current) videoRef.current.srcObject = stream;
       sender.current = startCastSender(room, stream, setViewers);
       setKind(what);
     } catch (e) {

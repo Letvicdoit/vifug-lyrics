@@ -113,9 +113,10 @@ export function buildArgs(o: StreamStartOptions): string[] {
     "-c:v", enc.name, ...enc.args, "-pix_fmt", "yuv420p",
     "-r", String(fps), "-g", String(fps * 2),
     "-b:v", `${kbps}k`, "-maxrate", `${kbps}k`, "-bufsize", `${kbps * 2}k`,
-    // 192 kbps AAC. 48 kHz is what the browser records, so the wide stream is
-    // not resampled; Instagram and TikTok ask for 44.1 kHz.
-    "-c:a", "aac", "-b:a", "192k", "-ar", upright ? "44100" : "48000",
+    // 256 kbps AAC, the most Facebook takes; the upright stream keeps 192.
+    // 48 kHz is what the browser records, so the wide stream is not resampled;
+    // Instagram and TikTok ask for 44.1 kHz.
+    "-c:a", "aac", "-b:a", upright ? "192k" : "256k", "-ar", upright ? "44100" : "48000",
   );
   if (o.urls.length === 1) {
     args.push("-f", "flv", o.urls[0]!);

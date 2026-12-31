@@ -6,6 +6,7 @@
  * parser is allowed to stay silent and is not allowed to guess.
  */
 import { expect, test } from "bun:test";
+import { VERSES } from "./bible-verses";
 import { contextFromCaption, parseSpokenReference, spokenRefToQuery } from "./spoken-ref";
 
 const BOOKS = [
@@ -120,4 +121,31 @@ test("a caption that is not a reference carries nothing", () => {
   expect(contextFromCaption(null)).toBeNull();
   expect(contextFromCaption("")).toBeNull();
   expect(contextFromCaption("Amazing Grace")).toBeNull();
+});
+
+const ALL = Object.keys(VERSES);
+const heard = (text: string) => {
+  const ref = parseSpokenReference(text, ALL);
+  return ref ? spokenRefToQuery(ref) : null;
+};
+
+test("thirty is thirteen where the chapter has no verse thirty", () => {
+  expect(heard("Go to Philippians chapter four verse 30.")).toBe("philippians 4:13");
+  expect(heard("Read Galatians chapter three verse thirty")).toBe("galatians 3:13");
+  // Both exist, so what was heard stands.
+  expect(heard("Deuteronomy chapter 28 verse 30")).toBe("deuteronomy 28:30");
+  expect(heard("Romans chapter fifty verse four")).toBe("romans 15:4");
+});
+
+test("book names spelled the way they sounded", () => {
+  expect(heard("let us look at Zachariah chapter four verse six")).toBe("zechariah 4:6");
+  expect(heard("Read songs 121 verse one")).toBe("psalms 121:1");
+  expect(heard("second Thesalonians chapter three verse three")).toBe("2 thessalonians 3:3");
+});
+
+test("ordinary words are not taken for a misheard book", () => {
+  expect(heard("the previous chapter verse one was longer")).toBeNull();
+  expect(heard("read quotations chapter three verse thirty")).toBeNull();
+  expect(heard("we sang songs 3 times")).toBeNull();
+  expect(heard("we have two hundred songs 12 of them new")).toBeNull();
 });

@@ -113,6 +113,52 @@ export const httpSignal: Signal = {
   },
 };
 
+/**
+ * How long a connection may sit unfinished, or dropped, before the viewer
+ * starts over under a new identity.
+ */
+const CONNECT_TIMEOUT_MS = 15000;
+const LOST_TIMEOUT_MS = 6000;
+/** How often to look for the other end's messages: often while connecting, seldom once connected or waiting. */
+const HANDSHAKE_POLL_MS = 300;
+/** How long a connected phone may deliver no sound packets. A quiet room still sends them; a dead link does not. */
+const SILENT_LINK_MS = 6000;
+
+/** Sound packets received so far, or null when the connection carries no sound. */
+async function audioPackets(pc: RTCPeerConnection): Promise<number | null> {
+  let n: number | null = null;
+  (await pc.getStats()).forEach((s: { type?: string; kind?: string; packetsReceived?: number }) => {
+    if (s.type === "inbound-rtp" && s.kind === "audio") n = (n ?? 0) + (s.packetsReceived ?? 0);
+  });
+  return n;
+}
+
+/** The offer a sender's message list opens with: it tells one run of the phone's page from the next. */
+export const offerOf = (msgs: Msg[]): string => {
+  const first = msgs[0];
+  return first?.t === "offer" ? first.sdp : "";
+};
+
+/**
+ * Run an async poll on a timer, one at a time. A slow pairing service would
+ * otherwise have two polls in flight, both applying the same offer.
+ */
+function pollEvery(ms: number, poll: () => Promise<void>, hurry: () => boolean = () => false): ReturnType<typeof setInterval> {
+  let busy = false;
+  let last = Date.now();
+  return setInterval(() => {
+    // 20 ms of slack: a timer may fire a hair early.
+    if (busy || (!hurry() && Date.now() - last < ms - 20)) return;
+    busy = true;
+    last = Date.now();
+    void poll()
+      .catch(() => {})
+      .finally(() => {
+        busy = false;
+      });
+  }, ms / Math.ceil(ms / HANDSHAKE_POLL_MS));
+}
+
 /** Apply any messages in `msgs` beyond the first `seen`, returning the new count. */
 async function applyMsgs(pc: RTCPeerConnection, msgs: Msg[], seen: number, onAnswerNeeded?: () => Promise<void>): Promise<number> {
   for (let i = seen; i < msgs.length; i++) {
@@ -162,13 +208,24 @@ export function openCastStream(
   let seenFromSender = 0;
   let out: Msg[] = [];
   let lostSince = 0;
+  let connectingSince = 0;
+  let packets = -1;
+  let packetsAt = 0;
+  // The offer the current connection was built from.
+  let offer = "";
   const timers: ReturnType<typeof setInterval>[] = [];
 
   const setStatus = (s: CastViewerStatus) => onStatus?.(s);
 
   function reset() {
+    // Say the old identity is gone, so the phone drops its end of it at once.
+    void signal.put(room, `hello:${vid}`, { closed: true });
     pc?.close();
     pc = null;
+    lostSince = 0;
+    connectingSince = 0;
+    packets = -1;
+    offer = "";
     seenFromSender = 0;
     out = [];
     vid = rid(); // a fresh identity so the sender builds a fresh connection
@@ -186,9 +243,12 @@ export function openCastStream(
       out.push({ t: "ice", c: e.candidate.toJSON() });
       void signal.put(room, `v:${vid}`, { msgs: out });
     };
+    connectingSince = Date.now();
     p.onconnectionstatechange = () => {
+      if (p !== pc) return; // a connection already given up on
       if (p.connectionState === "connected") {
         lostSince = 0;
+        connectingSince = 0;
         setStatus("live");
       } else if (p.connectionState === "connecting") setStatus("connecting");
       else if (p.connectionState === "failed" || p.connectionState === "disconnected") {
@@ -202,24 +262,58 @@ export function openCastStream(
 
   setStatus("waiting");
   const hello = () => void signal.put(room, `hello:${vid}`, { closed: false });
+  const startOver = () => {
+    reset();
+    setStatus("waiting");
+    hello();
+  };
   hello();
   timers.push(setInterval(hello, 2500));
   timers.push(
-    setInterval(async () => {
+    pollEvery(700, async () => {
       if (closed) return;
-      // Connection dropped for good (phone went away and came back): start over.
-      if (pc && lostSince && Date.now() - lostSince > 6000) {
-        reset();
-        lostSince = 0;
-        setStatus("waiting");
-        hello();
+      // Dropped for good (the phone went away), or never got through: start over.
+      const now = Date.now();
+      if (pc && ((lostSince && now - lostSince > LOST_TIMEOUT_MS) || (connectingSince && now - connectingSince > CONNECT_TIMEOUT_MS))) {
+        startOver();
         return;
       }
-      const r = await signal.get(room, `p:${vid}`);
+      // Still "connected", but the sound stopped arriving: the track says live and every meter reads silence.
+      if (pc?.connectionState === "connected") {
+        const link = pc;
+        const got = await audioPackets(link).catch(() => null);
+        if (closed || link !== pc) return;
+        if (got !== null) {
+          if (got !== packets) {
+            packets = got;
+            packetsAt = Date.now();
+          } else if (Date.now() - packetsAt > SILENT_LINK_MS) {
+            startOver();
+            return;
+          }
+        }
+      }
+      const asked = vid;
+      const r = await signal.get(room, `p:${asked}`);
+      if (closed || asked !== vid) return; // started over while this was on its way
       const msgs = ((r?.payload as { msgs?: Msg[] } | null)?.msgs ?? []) as Msg[];
+      /*
+       * A different offer under the same identity: the phone's page was
+       * reloaded, or its button pressed again. Its message list starts from
+       * the beginning, so counting messages would take the new ones for old
+       * ones and stay on the dead connection, whose track still says "live":
+       * connected on screen, and silence. A new identity gets a clean
+       * connection, with no old answer left lying around for the phone to find.
+       */
+      const sent = offerOf(msgs);
+      if (offer && sent && sent !== offer) {
+        startOver();
+        return;
+      }
       if (!msgs.length || msgs.length <= seenFromSender) return;
+      offer ||= sent;
       const p = ensurePc();
-      setStatus("connecting");
+      if (p.connectionState !== "connected") setStatus("connecting");
       seenFromSender = await applyMsgs(p, msgs, seenFromSender, async () => {
         const answer = await p.createAnswer();
         answer.sdp = hiFiOpus(answer.sdp ?? "");
@@ -227,7 +321,7 @@ export function openCastStream(
         out.push({ t: "answer", sdp: answer.sdp ?? "" });
         await signal.put(room, `v:${vid}`, { msgs: out });
       });
-    }, 700),
+    }, () => pc !== null && pc.connectionState !== "connected"),
   );
 
   closers.set(stream, () => {
@@ -264,7 +358,12 @@ export function hiFiOpus(sdp: string): string {
 /* Sender: the phone                                                   */
 /* ------------------------------------------------------------------ */
 
-export type CastSender = { viewers: () => number; stop: () => void };
+export type CastSender = {
+  viewers: () => number;
+  /** Send this instead, on the connections already made. The old tracks are stopped. */
+  replace: (stream: MediaStream) => Promise<void>;
+  stop: () => void;
+};
 
 /**
  * Send `stream` to every screen that asks for it in `room`. Returns a handle;
@@ -313,7 +412,7 @@ export function startCastSender(
   const timers = [setInterval(present, 4000)];
 
   timers.push(
-    setInterval(async () => {
+    pollEvery(900, async () => {
       if (stopped) return;
       const list = await signal.list(room, "hello");
       if (!list) return;
@@ -324,7 +423,14 @@ export function startCastSender(
         const alive = !closed && list.now - e.at < 9000;
         fresh.set(id, alive);
         if (alive && !peers.has(id)) void connectViewer(id);
-        if (!alive && peers.has(id)) {
+        /*
+         * A screen that has not checked in is only given up on when it said it
+         * was closing, or was never reached. The check-in goes over the
+         * internet and the sound does not: one slow moment there used to hang
+         * up a connection that was working perfectly. A screen that is really
+         * gone is noticed by the connection itself.
+         */
+        if (!alive && peers.has(id) && (closed || !peers.get(id)!.connected)) {
           peers.get(id)!.pc.close();
           peers.delete(id);
           report();
@@ -336,11 +442,22 @@ export function startCastSender(
         const msgs = ((r?.payload as { msgs?: Msg[] } | null)?.msgs ?? []) as Msg[];
         if (msgs.length > peer.seen) peer.seen = await applyMsgs(peer.pc, msgs, peer.seen);
       }
-    }, 900),
+    }, () => [...peers.values()].some((p) => !p.connected)),
   );
 
   return {
     viewers: count,
+    async replace(next) {
+      const old = stream;
+      stream = next;
+      for (const { pc } of peers.values()) {
+        for (const s of pc.getSenders()) {
+          const t = next.getTracks().find((n) => n.kind === s.track?.kind);
+          if (t) await s.replaceTrack(t).catch(() => {});
+        }
+      }
+      old.getTracks().forEach((t) => t.stop());
+    },
     stop() {
       stopped = true;
       timers.forEach(clearInterval);

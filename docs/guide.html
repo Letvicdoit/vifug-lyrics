@@ -1204,6 +1204,7 @@
       <ol class="steps">
         <li>
           <h3>Pick a version</h3>
+          <p>You can change the version at any point. You stay on the same book, chapter and verse, in the same place in the list, and a verse in Preview or on the screen changes to the new version where it is. You never go back to verse 1. The version you pick then stays until you pick another: going to another tab, or closing and opening Vifug, does not change it.</p>
           <p>KJV, WEB, ASV and BBE are always available. Turn on Yoruba, Hausa or Igbo from <span class="inline-code">Settings → Bible</span> and they'll show up in the version picker too. Have a translation of your own? In <span class="inline-code">Settings → Bible → Add your own Bible version</span>, choose a file (plain text with one verse per line such as <i>John 3:16 For God so loved…</i>, CSV, JSON, or OSIS, USFX or Zefania XML), name it, and it joins the version picker. It is kept on that computer only, and you can remove it from the same place. Only add translations you have the right to use.</p>
         </li>
         <li>
@@ -1665,7 +1666,7 @@
         What to know before you rely on it:
       </p>
       <ul style="margin:10px 0 0 18px;line-height:1.75">
-        <li><b>It records the sound too.</b> The microphone chosen in the mixer goes into the file, with the noise reduction and echo cancellation chosen there, at full quality. Recordings made before this release had no sound.</li>
+        <li><b>It records the sound too.</b> The microphone chosen in the mixer goes into the file, with the noise reduction and echo cancellation chosen there, at full quality, together with the videos, YouTube clips and music Vifug plays (see <b>Send Vifug's own sound</b> under Streaming). Recordings made before this release had no sound.</li>
         <li><b>It records the picture, not your screen.</b> The file is the projector picture at its real size, up to 1920 &times; 1080, with none of the operator controls in it. If no projector is open, Vifug makes a hidden full-size copy of the output just for the recording, so recording does not need a second screen.</li>
         <li><b>There is no sound in the file.</b> It is a silent video. If you need the room's audio, record that separately or stream through OBS.</li>
         <li><b>Where it goes.</b> Files are saved in a <span class="inline-code">Recordings</span> folder next to your Media folder (under Documents &rsaquo; Vifug), named like <span class="inline-code">Vifug_2026-11-22_10-31-05.webm</span>. It is a WebM file, which plays in a browser or in VLC.</li>
@@ -1700,7 +1701,12 @@
           everywhere the app uses the mic: Auto-Follow, the meters, streaming, a capture with mic
           sound and the phone microphone. <b>Listen</b> plays the mic to you, after the clean-up,
           so you hear exactly what the app is getting; pick a headset under <b>Listen on</b>, because
-          through the room speakers the mic will howl.
+          through the room speakers the mic will howl. <b>Sound comes from</b> says whether the input
+          is a microphone or a mixer. Vifug works it out from the device's name (a Focusrite, a
+          Behringer, a Yamaha desk, a line input and so on count as a mixer) and you can choose for
+          yourself. A microphone gets automatic level, so a quiet laptop mic is still heard. A mixer
+          is sent as the desk gives it, in stereo and with no automatic level, because the person on
+          the desk has already set it and the automatic level would make the music rise and fall.
         </li>
         <li>
           <b>Mic level</b> - the app keeps the microphone's level steady on its own, the way a recording app does, so a quiet laptop or headset mic is still heard. A capture card or mixer feed is left exactly as it comes.
@@ -1921,8 +1927,8 @@
         Open the <b>Media</b> tab in the top bar - a different thing from the media library, which
         is under <b>Media → Media Library</b> in the desktop app's menu bar (or <b>Menu → Media library</b>
         in a browser; more on that below). It opens on <b>Flyers</b>: welcome, offering and event
-        posters, anything shown on its own. <b>Backgrounds</b> holds what goes behind lyrics and
-        scripture, <b>All</b> shows both, and <b>Capture</b> is a camera or a screen rather than a file.
+        posters, anything shown on its own. <b>Videos</b> holds your clips, <b>Backgrounds</b> holds what goes
+        behind lyrics and scripture, <b>All</b> shows everything, and <b>Capture</b> is a camera or a screen rather than a file.
         Each one lists the newest file first. Click a thumbnail to cue it into Preview, then double-click it
         (or press <kbd>Enter</kbd>/click <b>GO LIVE</b>) to put it on the screen - the same
         click-to-preview, double-click-to-live pattern as every other tab, so nothing reaches the
@@ -1930,17 +1936,17 @@
       </p>
       <p id="media-flyers">
         You do not have to sort anything. A picture with words on it goes under Flyers by itself, once Vifug has read
-        it in the background (no internet needed); plain pictures and videos go under Backgrounds. A file added with
-        <b>Add flyer</b> or <b>Add background</b> stays where you put it. If one lands in the wrong place, click it and
-        press <b>Flyer</b> or <b>Background</b> at the top of the panel on the right.
+        it in the background (no internet needed); videos go under Videos and plain pictures under Backgrounds. A file added with
+        <b>Add flyer</b>, <b>Add video</b> or <b>Add background</b> stays where you put it. If one lands in the wrong place, click it and
+        press <b>Flyer</b>, <b>Video</b> or <b>Background</b> at the top of the panel on the right.
       </p>
       <p id="media-categories">
         You can make categories of your own too, such as "Announcements" or "Sermon series". Press <b>+</b> after the last
         tab, type a name and press Enter. To put a picture in it, click the picture and choose the category under
         <b>Kept under</b> in the panel on the right, or open the category and add the file there. A picture is in one
-        category only, so it does not also show under Flyers or Backgrounds; <b>All</b> still shows everything. With the
-        category open, the pencil renames it and the bin deletes it. Deleting a category deletes no pictures: they go
-        back to Flyers or Backgrounds.
+        category only, so it does not also show under Flyers, Videos or Backgrounds; <b>All</b> still shows everything. With the
+        category open, the pencil renames it and the bin deletes it. Deleting a category deletes no files: they go
+        back to Flyers, Videos or Backgrounds.
       </p>
       <p>
         A video's tile shows a frame from one second in, so a clip that fades in from black
@@ -2375,7 +2381,9 @@
       <p>
         One choice covers everything Vifug plays: a background video on the projector, a camera
         feed's own audio, and a track you audition in the media library. Leave it on <b>System
-        default output</b> unless the PA is on a device of its own.
+        default output</b> unless the PA is on a device of its own. In the desktop app this covers a
+        YouTube, Vimeo or Facebook clip too: its sound goes to the device you chose, not to the
+        computer's default.
       </p>
       <figure style="margin:22px 0">
         <img width="1788" height="508" src="img/app-sound-output.png" alt="Settings, General page: a Sound output panel with a device list, a Test button and a switch to mute the app's sound" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12))">
@@ -3115,6 +3123,9 @@
         <li><b>Deepgram (online)</b> - the default, and the better of the two. Needs a free <a href="/deepgram-api-key">Deepgram API key</a> and a working internet connection for the whole service.</li>
         <li><b>On this machine</b> - Whisper, running locally. No key, no account, and once the model is downloaded, no internet. Slower and rougher than Deepgram, and it keeps working when the hall Wi-Fi does not.</li>
       </ul>
+      <p id="accents">
+        For Nigerian and other accented English, set the spoken language to English rather than auto-detect: in our tests auto-detect often took accented English for another language. English uses Deepgram's nova-3 model, which Deepgram may charge at a different rate from the older one. Where two verses both exist and sound alike, such as verse thirteen and verse thirty, check the Preview before you go live.
+      </p>
       <p>With <b>On this machine</b> you also choose the model, and the heavy ones are deliberately on the list - a laptop driving a projector has nothing else to do:</p>
       <ul>
         <li><b>Tiny</b> (~40 MB) - fastest, and it will mis-hear names.</li>
@@ -3201,6 +3212,9 @@
       </p>
       <p>
         <b>If the phone will not connect.</b> When the pairing service cannot be reached, the Microphone strip and the AI Auto-Follow panel say so in amber instead of waiting in silence, and the phone says it too. Choose the computer's microphone until it is back. A meter that stays blank while <b>My phone</b> is chosen means the phone has not connected.
+      </p>
+      <p>
+        If the phone's page is reloaded, its microphone is started again, or the phone stops sending, Vifug now notices and connects again within about ten seconds. Before, the strip could say connected while the meter stayed at silence.
       </p>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:26px 0 10px">Following the songs</h3>
@@ -3550,6 +3564,25 @@
       <h2>What's new</h2>
       <p class="lead">Everything added in recent releases, newest first, with where to find it and how to use it.</p>
 
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.28: a Videos category in Media</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>The Media tab has a <b>Videos</b> category between Flyers and Backgrounds. Videos go there by themselves, including the ones already in your library; a clip you had put under Backgrounds yourself stays there. See <a href="#media-flyers">The Media tab</a>.</li>
+      </ul>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.27: a steadier phone microphone, Nigerian accents, and full music quality on the live stream</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>The phone microphone no longer drops when the internet is slow for a few seconds. The sound travels straight between the phone and the computer, and that connection is now kept while it works.</li>
+        <li>If a call or another app takes the phone's microphone, the phone's page opens it again by itself.</li>
+        <li>With Deepgram, auto-follow connects again by itself when the line to it drops, and sends less than half as much data, so a slow connection no longer makes the words arrive later and later.</li>
+        <li>Auto-follow understands Nigerian and other accented English better. With Deepgram and the language set to English it now uses a newer speech model that is told the Bible's book names, and when a verse it heard does not exist, such as Philippians 4:30, it takes the one that sounds like it, Philippians 4:13.</li>
+        <li>Noise reduction is made for voices. When your input is a mixer or a sound card, streams and recordings leave it out, so music keeps its instruments and its stereo; AI auto-follow still uses it.</li>
+      </ul>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.26: the phone microphone reconnects by itself</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>If the phone's page is reloaded, its microphone is started again, or the phone stops sending, Vifug now notices and connects again within about ten seconds. Before, the strip could say connected while the meter stayed at silence.</li>
+      </ul>
+
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.22: the phone microphone connects again</h3>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
         <li>The phone microphone, phone camera and phone screen could not pair, because the pairing service at app.vifug.com was not answering. Pairing works again, and it no longer depends on the rest of that server.</li>
@@ -3837,7 +3870,8 @@
         </li>
         <li>
           <h3>Choose quality and sound</h3>
-          <p>Pick a quality from 720p up to 2K, 4K or 8K to suit your computer and upload speed, and leave <b>Send the microphone</b> on to send the microphone chosen under AI auto-follow. For 2K and above, choose a graphics-card <b>Encoder</b> if one is listed. Facebook and Twitch accept up to 1080p; YouTube accepts 4K. The sound goes out as 192 kbps AAC.</p>
+          <p>Pick a quality from 720p up to 2K, 4K or 8K to suit your computer and upload speed, and leave <b>Send the microphone</b> on to send the microphone chosen under AI auto-follow. <b>Send Vifug's own sound</b> adds the videos, YouTube clips and music Vifug plays, so the people watching online hear them as the room does. It is on when your input is a microphone and off when it is a mixer, because a mixer usually has the computer's sound in its mix already and it would be heard twice. Turn it on or off to suit your setup. For 2K and above, choose a graphics-card <b>Encoder</b> if one is listed. Facebook and Twitch accept up to 1080p; YouTube accepts 4K. The sound goes out as 256 kbps AAC (192 kbps on the upright stream).</p>
+          <p>Noise reduction is made for voices. When your input is a mixer or a sound card, streams and recordings leave it out, so music keeps its instruments and its stereo; AI auto-follow still uses it.</p>
         </li>
         <li>
           <h3>Go live</h3>
