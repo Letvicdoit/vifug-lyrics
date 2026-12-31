@@ -115,3 +115,38 @@ const ALIASES: Map<string, string> = (() => {
 export function bookNameForAlias(raw: string): string | null {
   return ALIASES.get(compact(normaliseBookText(raw))) ?? null;
 }
+
+/** The 66 books, as they are named in English Bibles. */
+export const CANON_BOOKS = [
+  "Genesis", "Exodus", "Leviticus", "Numbers", "Deuteronomy", "Joshua", "Judges", "Ruth", "1 Samuel", "2 Samuel",
+  "1 Kings", "2 Kings", "1 Chronicles", "2 Chronicles", "Ezra", "Nehemiah", "Esther", "Job", "Psalms", "Proverbs",
+  "Ecclesiastes", "Song of Solomon", "Isaiah", "Jeremiah", "Lamentations", "Ezekiel", "Daniel", "Hosea", "Joel",
+  "Amos", "Obadiah", "Jonah", "Micah", "Nahum", "Habakkuk", "Zephaniah", "Haggai", "Zechariah", "Malachi",
+  "Matthew", "Mark", "Luke", "John", "Acts", "Romans", "1 Corinthians", "2 Corinthians", "Galatians", "Ephesians",
+  "Philippians", "Colossians", "1 Thessalonians", "2 Thessalonians", "1 Timothy", "2 Timothy", "Titus", "Philemon",
+  "Hebrews", "James", "1 Peter", "2 Peter", "1 John", "2 John", "3 John", "Jude", "Revelation",
+];
+
+/** Short forms people write that start more than one book's name, settled the usual way. */
+const USUAL: Record<string, string> = { phil: "Philippians", psalm: "Psalms", jud: "Jude", song: "Song of Solomon" };
+
+/**
+ * The book a written name stands for, or null: a full name ("1 Thessalonians",
+ * "Psalm"), a standard abbreviation ("1 Thess", "Psa", "Jn"), or the start of
+ * exactly one book's name ("Phili", "Hebr"). Used to tell a reference such as
+ * "Joel 2:25" from ordinary words followed by numbers.
+ */
+export function scriptureBook(raw: string): string | null {
+  const norm = normaliseBookText(raw.replace(/\.+$/, ""));
+  const key = compact(norm);
+  if (!key || !/[a-z]/.test(key)) return null;
+  const alias = bookNameForAlias(norm);
+  if (alias) return alias;
+  if (USUAL[key]) return USUAL[key]!;
+  const exact = CANON_BOOKS.find((b) => compact(b.toLowerCase()) === key);
+  if (exact) return exact;
+  // Too short a start ("Jo", "Ma") could be several books, or an ordinary word.
+  if (key.replace(/^\d/, "").length < 3) return null;
+  const starts = CANON_BOOKS.filter((b) => compact(b.toLowerCase()).startsWith(key));
+  return starts.length === 1 ? starts[0]! : null;
+}

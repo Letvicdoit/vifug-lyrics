@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { parseFormats } from "./rich-text";
-import { prayerDeck, prayerLabelFormats, PRAYER_TEMPLATE, PRAYER_YELLOW } from "./prayer-points";
+import { prayerDeck, prayerLabelFormats, PRAYER_TEMPLATE, PRAYER_YELLOW, findScriptureRefs, isPrayer, refreshPrayerFormats } from "./prayer-points";
 
 test("the template is a title slide and seven prayer slides", () => {
   const deck = prayerDeck(PRAYER_TEMPLATE);
@@ -47,4 +47,38 @@ test("pasted prayers without a title still make a deck", () => {
   const deck = prayerDeck("Prayer 1:\nLord, ...\n\nPrayer 2:\nFather, ...");
   expect(deck.title).toBe("Prayer points");
   expect(deck.slides).toHaveLength(2);
+});
+
+test("every scripture reference on a prayer slide is found, wherever it is", () => {
+  const t = "Prayer 2:\nLord, heal me (Psa 37:5; Isa 26:3) and keep me. Amen.\nPhil. 4:6-7, Rom 8:28; 12:1-2";
+  expect(findScriptureRefs(t).map(([a, b]) => t.slice(a, b))).toEqual(["Psa 37:5", "Isa 26:3", "Phil. 4:6-7", "Rom 8:28; 12:1-2"]);
+  expect(prayerLabelFormats(t).length).toBe(5);
+});
+
+test("full names, numbered books and chapters without a verse", () => {
+  const t = "As Psalm 23 says, and Song of Songs 2:4, 1 Corinthians 13:4-7, II Cor 5:17 and 1st John 1:9. John 3:16, 18";
+  expect(findScriptureRefs(t).map(([a, b]) => t.slice(a, b))).toEqual(["Psalm 23", "Song of Songs 2:4", "1 Corinthians 13:4-7", "II Cor 5:17", "1st John 1:9", "John 3:16, 18"]);
+});
+
+test("numbers after ordinary words are not references", () => {
+  expect(findScriptureRefs("Prayer 1: order my steps in 2027, my job 2 days a week, Amen. 3:16")).toEqual([]);
+});
+
+test("a prayer is recognised without a label, and only its references turn yellow", () => {
+  const t = "Father, keep my household in Your peace, in Jesus’ name. Amen.\nPsa 121:7; Isa 26:3";
+  expect(isPrayer(t)).toBe(true);
+  expect(prayerLabelFormats(t).map((f) => t.slice(f.start, f.end))).toEqual(["Psa 121:7", "Isa 26:3"]);
+  expect(isPrayer("Welcome to our Sunday service. John 3:16")).toBe(false);
+  expect(prayerLabelFormats("Welcome to our Sunday service. John 3:16")).toEqual([]);
+});
+
+test("after an edit the yellow goes back to the label and references only", () => {
+  const t = "Prayer 1:\nLord, I release every burden, in Jesus’ name. Amen.\nPsa 37:5";
+  const stretched = [{ start: 0, end: t.length, color: PRAYER_YELLOW }, { start: 10, end: 14, italic: true }];
+  const out = refreshPrayerFormats(t, stretched);
+  expect(out.filter((f) => f.color === PRAYER_YELLOW).map((f) => t.slice(f.start, f.end))).toEqual(["Prayer 1:", "Psa 37:5"]);
+  expect(out.some((f) => f.italic)).toBe(true);
+  // An ordinary slide's own colours are left alone.
+  const plain = [{ start: 0, end: 5, color: "#ff0000" }];
+  expect(refreshPrayerFormats("Hello world", plain)).toBe(plain);
 });

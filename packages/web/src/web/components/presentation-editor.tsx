@@ -11,12 +11,13 @@ import { DeckBackgroundCard } from "./deck-background-card";
 import { SlidePreview } from "./slide-preview";
 import { useMedia } from "../hooks/use-media";
 import { useSettings } from "../hooks/use-settings";
+import { appModeOf } from "../lib/app-mode";
 import {
   useCreatePresentation, useSavePresentation,
   type FullPresentation, type SlideDraft,
 } from "../hooks/use-presentations";
 import { useDialog } from "../hooks/use-dialog";
-import { prayerDeck, prayerLabelFormats, PRAYER_TEMPLATE } from "../lib/prayer-points";
+import { prayerDeck, prayerLabelFormats, refreshPrayerFormats, PRAYER_TEMPLATE } from "../lib/prayer-points";
 
 /**
  * `backgroundUrl` rides along but is never sent back.
@@ -63,6 +64,8 @@ export function PresentationEditor({
   const [splitNote, setSplitNote] = useState<string | null>(null);
   const media = useMedia();
   const settings = useSettings().data;
+  // Prayer points are a church thing: the template and the yellow labels on paste are offered only in Church mode.
+  const church = appModeOf(settings).id === "church";
 
   useEffect(() => {
     if (presentation) {
@@ -170,7 +173,7 @@ export function PresentationEditor({
       }
       // Prayer points pasted as plain text get their "Prayer 1:" label in
       // yellow, as the Prayer points template draws it.
-      if (!styled && !target.body?.trim()) {
+      if (church && !styled && !target.body?.trim()) {
         const label = prayerLabelFormats(first ?? "");
         if (label.length) headFormat = serializeFormats(label);
       }
@@ -180,7 +183,7 @@ export function PresentationEditor({
         body,
         format: styled
           ? serializeFormats(styled[i + 1]!.formats)
-          : prayerLabelFormats(body).length ? serializeFormats(prayerLabelFormats(body)) : null,
+          : church && prayerLabelFormats(body).length ? serializeFormats(prayerLabelFormats(body)) : null,
         backgroundId: target.backgroundId,
         bgColor: target.bgColor,
         textColor: target.textColor,
@@ -213,7 +216,7 @@ export function PresentationEditor({
         </div>
 
         <div className="v-scroll min-h-0 flex-1 overflow-y-auto p-5">
-          {!presentation && (
+          {!presentation && church && (
             <div className="mb-4 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-2)] p-3">
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">Start from a template</p>
               <button
@@ -365,7 +368,17 @@ export function PresentationEditor({
                       />
                       <RichTextArea
                         value={s.body}
-                        onChange={(body) => patchSlide(s.key, { body })}
+                        onChange={(body) =>
+                          church
+                            ? setSlides((prev) =>
+                                prev.map((x) =>
+                                  x.key === s.key
+                                    ? { ...x, body, format: serializeFormats(refreshPrayerFormats(body, parseFormats(x.format))) || null }
+                                    : x,
+                                ),
+                              )
+                            : patchSlide(s.key, { body })
+                        }
                         formats={parseFormats(s.format)}
                         onFormatsChange={(f) => patchSlide(s.key, { format: serializeFormats(f) })}
                         align={(s.textAlign as TextAlign | null) ?? null}
@@ -373,6 +386,7 @@ export function PresentationEditor({
                         onPaste={(e) => pasteAsSlides(s.key, e)}
                         placeholder="Body text (optional) - leave both blank for a full-screen image/video slide"
                         rows={2}
+                        autoGrow
                         className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] focus-within:border-[var(--v-accent)]"
                         textClassName="px-2.5 py-1.5 text-xs leading-normal"
                       />
