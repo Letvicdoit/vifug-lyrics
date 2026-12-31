@@ -1138,8 +1138,11 @@ export default function OperatorPage() {
   const defaultBibleVersionId = useMemo(() => {
     const langs = (settings?.bibleLangs ?? {}) as Record<string, boolean>;
     const enabled = (bibleManifest.data?.versions ?? []).filter((x) => x.lang === "en" || langs[x.id] !== false);
+    // The version last chosen in the Bible tab, while it is still turned on.
+    const chosen = settings?.bibleVersionId;
+    if (chosen && enabled.some((x) => x.id === chosen)) return chosen;
     return rankVersions(enabled, uiLang, resolveCountry(settings?.country))[0]?.id ?? null;
-  }, [settings?.bibleLangs, settings?.country, uiLang, bibleManifest.data]);
+  }, [settings?.bibleLangs, settings?.bibleVersionId, settings?.country, uiLang, bibleManifest.data]);
   const bibleVersionId = useMemo(
     () => bibleSlides[0]?.slideId?.split("-")[0] ?? defaultBibleVersionId,
     [bibleSlides, defaultBibleVersionId],

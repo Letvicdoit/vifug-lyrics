@@ -194,6 +194,13 @@ export type AppSettings = {
    */
   bibleLangs?: Record<string, boolean>;
   /**
+   * The Bible version last chosen in the Bible tab. It stays until it is
+   * changed again: leaving the tab or restarting the app no longer puts the
+   * first version in the list back. Missing, or a version since turned off:
+   * the first enabled version.
+   */
+  bibleVersionId?: string | null;
+  /**
    * The app's language ("fr", "es"...). Missing or null: worked out from this
    * device's languages and location. See lib/i18n.ts.
    */
