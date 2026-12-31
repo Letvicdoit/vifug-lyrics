@@ -7,7 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.23] — 2026-12-31
+
 - Changing the Bible version keeps you on the verse you were reading. The book and chapter already stayed, but the verse list jumped back to verse 1 while the new version loaded; it now stays where it was, with the verse in Preview or Live still in view.
+- Tablet 2.17.22: the same changes in the tablet and phone apps.
 
 ## [1.59.22] — 2026-12-31
 
