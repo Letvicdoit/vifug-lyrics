@@ -85,6 +85,7 @@ export function RichTextArea({
   className = "",
   textClassName = "",
   onPaste,
+  autoGrow = false,
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -101,6 +102,8 @@ export function RichTextArea({
   textClassName?: string;
   /** Lets the host intercept a paste, e.g. to split paragraphs into slides. */
   onPaste?: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
+  /** Grow the box to fit all the text instead of scrolling inside it. */
+  autoGrow?: boolean;
 }) {
   const taRef = useRef<HTMLTextAreaElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -119,6 +122,29 @@ export function RichTextArea({
     setSel({ start: ta.selectionStart, end: ta.selectionEnd });
     if (ta.selectionStart === ta.selectionEnd) setPalette(false);
   }, []);
+
+  // Fit the box to the text: as tall as every line, never shorter than `rows`.
+  // Measured again when the box gets narrower or wider, since that rewraps it.
+  const fit = useCallback(() => {
+    const ta = taRef.current;
+    if (!ta || !autoGrow) return;
+    ta.style.height = "auto";
+    const border = ta.offsetHeight - ta.clientHeight;
+    ta.style.height = `${ta.scrollHeight + border}px`;
+  }, [autoGrow]);
+  useLayoutEffect(fit, [fit, value]);
+  useEffect(() => {
+    const ta = taRef.current;
+    if (!ta || !autoGrow || typeof ResizeObserver === "undefined") return;
+    let width = ta.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (ta.clientWidth === width) return;
+      width = ta.clientWidth;
+      fit();
+    });
+    ro.observe(ta);
+    return () => ro.disconnect();
+  }, [autoGrow, fit]);
 
   // The textarea scrolls independently of the backdrop, which does not scroll
   // at all on its own - keeping them in step is what holds the paint aligned
@@ -283,7 +309,7 @@ export function RichTextArea({
         onKeyUp={readSelection}
         onMouseUp={readSelection}
         onBlur={() => setPalette(false)}
-        className={`v-rich-input relative w-full resize-y bg-transparent outline-none ${textClassName}`}
+        className={`v-rich-input relative w-full ${autoGrow ? "resize-none overflow-hidden" : "resize-y"} bg-transparent outline-none ${textClassName}`}
       />
 
       {toolbar && hasSelection && (
