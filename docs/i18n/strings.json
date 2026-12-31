@@ -1262,7 +1262,6 @@
  "Pick a USB stick, an external drive or a synced folder. Vifug makes a new folder there called <0>Vifug-Backup-</0> followed by the date and time, and shows where it was saved.",
  "Pick a base theme, then override font family, size, weight, alignment and color independently for lyrics, Bible text, and even the translation line. For a ProPresenter-style look, open <0>Vifug Studio</0> (<1>Studio</1> in the top bar) (<2>step-by-step guide</2>): the slide is shown large with a dashed box where the words sit. Drag the box to move it, drag its edges to resize it (it snaps to the middle and edges), or start from Lower third, Left half, Centre card and more. Font, colours, outline and shadow are beside it, and the slide updates as you go. The same panel has a <3>Background picture or video</3> section: pick one from your library, upload an image or video, paste a link, or choose a plain colour, and it appears behind the words on the canvas straight away and is saved with the theme.",
  "Pick a picture in the Media tab and set it as the background for lyrics, for the Bible and for presentations.",
- "Pick a quality from 720p up to 2K, 4K or 8K to suit your computer and upload speed, and leave <0>Send the microphone</0> on to send the microphone chosen under AI auto-follow. For 2K and above, choose a graphics-card <1>Encoder</1> if one is listed. Facebook and Twitch accept up to 1080p; YouTube accepts 4K. The sound goes out as 192 kbps AAC.",
  "Pick a song from the library",
  "Pick a version",
  "Pick an engine in Settings → AI auto-follow. <0>Deepgram</0> is fast and needs a free key: follow the <1>Deepgram API key guide</1> and paste it in. <2>On this machine</2> runs a Whisper speech model on your own computer: no key, no account, and once the model is downloaded no internet, slower and rougher than Deepgram. It has a setting for accented English, a language picker, and lets you choose any Whisper model from Hugging Face.",
@@ -1364,7 +1363,6 @@
  "Ready-made lower thirds",
  "Recipes",
  "Record the service",
- "Recordings have sound: the microphone goes into the file. A microphone, mixer or capture card is no longer evened out by the browser's automatic volume, a capture card's own sound is used instead of the computer's microphone, the phone microphone comes through at music quality, and streams carry 192 kbps sound.",
  "Reference",
  "Reference: above or below the verse, and left, centre or right.",
  "Regular support lets us plan ahead. Tell us you are in and we will set it up with you.",
@@ -2204,5 +2202,7 @@
  "Auto-follow understands Nigerian and other accented English better. With Deepgram and the language set to English it now uses a newer speech model that is told the Bible's book names, and when a verse it heard does not exist, such as Philippians 4:30, it takes the one that sounds like it, Philippians 4:13.",
  "For Nigerian and other accented English, set the spoken language to English rather than auto-detect: in our tests auto-detect often took accented English for another language. English uses Deepgram's nova-3 model, which Deepgram may charge at a different rate from the older one. Where two verses both exist and sound alike, such as verse thirteen and verse thirty, check the Preview before you go live.",
  "Does AI auto-follow understand Nigerian accents?",
- "Yes. With Deepgram and the language set to English, it listens for the Bible's book names and puts right verses that sound alike, such as thirteen heard as thirty where the chapter has no verse thirty. References go to Preview first unless you choose otherwise, so you can check before the room sees them."
+ "Yes. With Deepgram and the language set to English, it listens for the Bible's book names and puts right verses that sound alike, such as thirteen heard as thirty where the chapter has no verse thirty. References go to Preview first unless you choose otherwise, so you can check before the room sees them.",
+ "Pick a quality from 720p up to 2K, 4K or 8K to suit your computer and upload speed, and leave <0>Send the microphone</0> on to send the microphone chosen under AI auto-follow. For 2K and above, choose a graphics-card <1>Encoder</1> if one is listed. Facebook and Twitch accept up to 1080p; YouTube accepts 4K. The sound goes out as 256 kbps AAC (192 kbps on the upright stream).",
+ "Recordings have sound: the microphone goes into the file. A microphone, mixer or capture card is no longer evened out by the browser's automatic volume, a capture card's own sound is used instead of the computer's microphone, the phone microphone comes through at music quality, and streams carry 192 kbps sound."
 ]
