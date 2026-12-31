@@ -23,15 +23,37 @@ import workletUrl from "@sapphi-red/web-noise-suppressor/rnnoiseWorklet.js?url";
 import wasmUrl from "@sapphi-red/web-noise-suppressor/rnnoise.wasm?url";
 import simdUrl from "@sapphi-red/web-noise-suppressor/rnnoise_simd.wasm?url";
 
-import { micConstraints, type MicCleanup } from "./mic-cleanup";
+import { isMixerFeed, micConstraints, type MicCleanup } from "./mic-cleanup";
 import { PHONE_MIC_WAITING, audioTrackKey, liveAudioTrack } from "./phone-mic";
-export { micCleanupKey, micCleanupOf, micConstraints, parseMicCleanup, type MicCleanup } from "./mic-cleanup";
+export { isMixerFeed, micCleanupKey, micCleanupOf, micConstraints, parseMicCleanup, type MicCleanup, type MixerFeed } from "./mic-cleanup";
 
 let wasm: Promise<ArrayBuffer> | null = null;
 
+/**
+ * The name of the input that will open: the chosen one, or the system's
+ * default. Names are only given once the page may use the mic; before that
+ * this is null and the input is treated as a microphone.
+ */
+export async function inputLabel(deviceId: string | null | undefined): Promise<string | null> {
+  try {
+    const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
+    const d = inputs.find((i) => i.deviceId === (deviceId || "default")) ?? (deviceId ? null : inputs[0]);
+    return d?.label || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Is the input that will open a mixer or interface, by the operator's choice or its name? */
+export async function inputIsMixer(deviceId: string | null | undefined, cleanup: MicCleanup): Promise<boolean> {
+  if (cleanup.mixer === "on" || cleanup.mixer === "off") return cleanup.mixer === "on";
+  return isMixerFeed(await inputLabel(deviceId), "auto");
+}
+
 /** Open the mic with only the clean-up asked for. */
 export async function openMic(deviceId: string | null | undefined, cleanup: MicCleanup): Promise<MediaStream> {
-  const raw = await navigator.mediaDevices.getUserMedia({ audio: micConstraints(deviceId, cleanup) });
+  const label = cleanup.mixer === "on" || cleanup.mixer === "off" ? null : await inputLabel(deviceId);
+  const raw = await navigator.mediaDevices.getUserMedia({ audio: micConstraints(deviceId, cleanup, label) });
   if (!cleanup.noiseReduction) return raw;
   try {
     return await denoise(raw);

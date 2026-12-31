@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { openMic, parseMicCleanup } from "../lib/mic-input";
+import { inputIsMixer, openMic, parseMicCleanup } from "../lib/mic-input";
+import { mixWithOutputSound } from "../lib/output-sound";
 import { getDesktopAPI } from "../lib/desktop";
 import { findOutputSource } from "../lib/output-source";
 import {
@@ -8,6 +9,7 @@ import {
   loadStreamConfig,
   readyDestinations,
   isPortrait,
+  wantsMediaSound,
   type StreamConfig,
 } from "../lib/stream-destinations";
 
@@ -24,6 +26,10 @@ import {
  * stream of their own: the upright picture (/portrait) in an off-screen
  * window, recorded the same way and sent to a second ffmpeg, the "portrait"
  * channel. Both carry the same microphone.
+ *
+ * The sound is the microphone and, unless the input is a mixer that already
+ * has it, what Vifug itself plays - videos, YouTube clips, music
+ * (lib/output-sound.ts).
  */
 
 export type StreamerStatus = "idle" | "starting" | "live" | "error";
@@ -192,6 +198,16 @@ export function useStreamer(micDeviceId?: string | null, onlineLowerThird = fals
           mic = m.getAudioTracks()[0] ?? null;
         } catch {
           mic = null;
+        }
+      }
+      // Vifug's own sound with it, so a video played in the service is heard
+      // online too. Not with a mixer feed unless asked: the desk usually has
+      // the computer's sound in its mix already, and it would be heard twice.
+      if (wantsMediaSound(config, config.microphone && (await inputIsMixer(micDeviceId, parseMicCleanup(micCleanup))))) {
+        const mixed = mixWithOutputSound(mic);
+        if (mixed) {
+          streamsRef.current.push(new MediaStream([mixed]));
+          mic = mixed;
         }
       }
 

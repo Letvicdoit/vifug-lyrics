@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, MicOff, Loader2, Wind, Headphones, AudioLines } from "lucide-react";
-import { openMic, openPhoneMic } from "../lib/mic-input";
+import { isMixerFeed, openMic, openPhoneMic, type MixerFeed } from "../lib/mic-input";
 import { PHONE_MIC_WAITING } from "../lib/phone-mic";
 import { castRelayReachable } from "../lib/cast";
 import { SpeakerPicker } from "./speaker-picker";
@@ -28,6 +28,8 @@ export function MicPicker({
   onNoiseSuppressionChange,
   echoCancellation = false,
   onEchoCancellationChange,
+  mixerFeed = "auto",
+  onMixerFeedChange,
   listenDeviceId = null,
   onListenDeviceChange,
   phone,
@@ -41,6 +43,9 @@ export function MicPicker({
   /** The browser's echo canceller. Off unless chosen. */
   echoCancellation?: boolean;
   onEchoCancellationChange?: (v: boolean) => void;
+  /** Mixer or microphone: "auto" decides from the device's name. */
+  mixerFeed?: MixerFeed;
+  onMixerFeedChange?: (v: MixerFeed) => void;
   /** Where Listen plays the mic: a headset, ideally. null = the system default output. */
   listenDeviceId?: string | null;
   /** Offer Listen (hear what the app hears). */
@@ -117,7 +122,7 @@ export function MicPicker({
       // The phone, when it is the microphone: what it sends, cleaned here as Auto-Follow cleans it.
       const stream = phone?.selected
         ? await openPhoneMic({ noiseReduction: noiseSuppression })
-        : await openMic(deviceId, { noiseReduction: noiseSuppression, echoCancellation });
+        : await openMic(deviceId, { noiseReduction: noiseSuppression, echoCancellation, mixer: mixerFeed });
       streamRef.current = stream;
       if (listen) {
         // The same cleaned stream Auto-Follow gets: what you hear is what the app hears.
@@ -163,7 +168,7 @@ export function MicPicker({
       );
       setTesting(false);
     }
-  }, [deviceId, noiseSuppression, echoCancellation, listenDeviceId, phone?.selected]);
+  }, [deviceId, noiseSuppression, echoCancellation, mixerFeed, listenDeviceId, phone?.selected]);
 
   /** A clean-up switch changed: reopen the preview so the change is heard at once. */
   const reopen = () => {
@@ -319,6 +324,20 @@ export function MicPicker({
         </div>
       )}
 
+      {onMixerFeedChange && !phone?.selected && (
+        <MixerFeedChoice
+          value={mixerFeed}
+          detected={isMixerFeed(
+            (devices?.find((d) => d.deviceId === (deviceId ?? "default")) ?? (deviceId ? null : devices?.[0]))?.label,
+            "auto",
+          )}
+          onChange={(v) => {
+            onMixerFeedChange(v);
+            reopen();
+          }}
+        />
+      )}
+
       {phoneWaiting && (
         <p className={`mt-1.5 text-[11px] ${relayDown ? "text-amber-500" : "text-[var(--v-text-faint)]"}`}>
           {relayDown
@@ -382,4 +401,42 @@ function chip(on: boolean): string {
       ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
       : "border-[var(--v-border)] text-[var(--v-text-faint)] hover:bg-[var(--v-surface)]"
   }`;
+}
+
+/**
+ * Microphone or mixer. A mixer's sound is sent as it comes - stereo, with no
+ * automatic gain - because whoever runs the desk has already set the level,
+ * and the gain control would make the music rise and fall. A mic keeps the
+ * gain, which a quiet laptop mic needs. Vifug guesses from the device's name;
+ * this is where the operator says otherwise.
+ */
+function MixerFeedChoice({
+  value,
+  detected,
+  onChange,
+}: {
+  value: MixerFeed;
+  detected: boolean;
+  onChange: (v: MixerFeed) => void;
+}) {
+  const mixer = value === "on" || (value === "auto" && detected);
+  return (
+    <label className="mt-2 block">
+      <span className="mb-1 block text-[11px] text-[var(--v-text-faint)]">Sound comes from</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value as MixerFeed)}
+        title={
+          mixer
+            ? "Sent as the desk gives it: stereo, no automatic level"
+            : "Sent with automatic level, so a quiet mic is still heard"
+        }
+        className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 py-1 text-xs text-[var(--v-text)] focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] focus-visible:outline-none"
+      >
+        <option value="auto">{detected ? "Automatic: a mixer" : "Automatic: a microphone"}</option>
+        <option value="on">A mixer or audio interface</option>
+        <option value="off">A microphone</option>
+      </select>
+    </label>
+  );
 }

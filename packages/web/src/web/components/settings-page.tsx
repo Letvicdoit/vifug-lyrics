@@ -69,6 +69,8 @@ import { setLayoutMode, type LayoutMode } from "../lib/layout-mode";
 import { resetPaneSizes } from "../lib/pane-sizes";
 import { usePaneSizesCustom } from "../hooks/use-pane-size";
 import { MicPicker } from "./mic-picker";
+import { isMixerFeed } from "../lib/mic-cleanup";
+import { outputSoundSupported } from "../lib/output-sound";
 import { SpeakerPicker } from "./speaker-picker";
 import { useBibleManifest } from "../hooks/use-bible";
 import { MEDIA_FITS } from "../lib/media-fit";
@@ -97,6 +99,7 @@ import {
   type StreamEncoder,
   type StreamPlatform,
   type StreamQuality,
+  wantsMediaSound,
 } from "../lib/stream-destinations";
 import { ThemeDesigner } from "./theme-designer";
 import { getDesktopAPI } from "../lib/desktop";
@@ -1606,7 +1609,7 @@ function OnlineAudienceGroup({
  * the server address is filled in for YouTube, Facebook and Twitch, and
  * the operator pastes the stream key the platform gives them.
  */
-function GoLiveGroup({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
+function GoLiveGroup({ desktop, inputIsMixer }: { desktop: ReturnType<typeof useDesktop>; inputIsMixer: boolean }) {
   const [config, setConfig] = useState<StreamConfig>(loadStreamConfig);
   const [showKey, setShowKey] = useState<string | null>(null);
   const [available, setAvailable] = useState<boolean | null>(null);
@@ -1772,6 +1775,25 @@ function GoLiveGroup({ desktop }: { desktop: ReturnType<typeof useDesktop> }) {
           </span>
           <Toggle checked={config.microphone} onChange={(v) => save({ ...config, microphone: v })} />
         </label>
+        {outputSoundSupported() && (
+          <label className="flex items-center justify-between gap-3 rounded-md sm:col-span-2 border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2">
+            <span className="min-w-0">
+              <span className="block text-sm">Send Vifug's own sound</span>
+              <span className="block text-[11px] text-[var(--v-text-faint)]">
+                Videos, YouTube clips and music played in Vifug, in streams and recordings.{" "}
+                {config.mediaSound === undefined
+                  ? inputIsMixer
+                    ? "Off for now: your input is a mixer, which usually has the computer's sound already."
+                    : "On: your input is a microphone."
+                  : "Turn it off if your mixer already has the computer's sound, or it is heard twice."}
+              </span>
+            </span>
+            <Toggle
+              checked={wantsMediaSound(config, inputIsMixer)}
+              onChange={(v) => save({ ...config, mediaSound: v })}
+            />
+          </label>
+        )}
       </div>
       {(STREAM_QUALITIES.find((q) => q.id === config.quality)?.height ?? 0) > 1080 && (
         <p className="mt-2 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-3 py-2 text-[12px] text-[var(--v-text-dim)]">
@@ -3297,6 +3319,12 @@ function AiSection({
                 audio: { inputDeviceId: null, inputLabel: null, ...settings?.audio, echoCancellation: v },
               })
             }
+            mixerFeed={settings?.audio?.mixerFeed ?? "auto"}
+            onMixerFeedChange={(v) =>
+              patchSettings({
+                audio: { inputDeviceId: null, inputLabel: null, ...settings?.audio, mixerFeed: v },
+              })
+            }
             listenDeviceId={settings?.audio?.listenDeviceId ?? null}
             onListenDeviceChange={(dev) =>
               patchSettings({
@@ -3736,7 +3764,10 @@ function StreamingSection({
 
   return (
     <div>
-      <GoLiveGroup desktop={desktop} />
+      <GoLiveGroup
+        desktop={desktop}
+        inputIsMixer={isMixerFeed(settings?.audio?.inputLabel ?? null, settings?.audio?.mixerFeed ?? "auto")}
+      />
       <OnlineAudienceGroup settings={settings} patchSettings={patchSettings} />
       <Group title="Stream canvas" icon={MonitorPlay}>
         <label className="flex items-center justify-between gap-3">

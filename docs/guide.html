@@ -1666,7 +1666,7 @@
         What to know before you rely on it:
       </p>
       <ul style="margin:10px 0 0 18px;line-height:1.75">
-        <li><b>It records the sound too.</b> The microphone chosen in the mixer goes into the file, with the noise reduction and echo cancellation chosen there, at full quality. Recordings made before this release had no sound.</li>
+        <li><b>It records the sound too.</b> The microphone chosen in the mixer goes into the file, with the noise reduction and echo cancellation chosen there, at full quality, together with the videos, YouTube clips and music Vifug plays (see <b>Send Vifug's own sound</b> under Streaming). Recordings made before this release had no sound.</li>
         <li><b>It records the picture, not your screen.</b> The file is the projector picture at its real size, up to 1920 &times; 1080, with none of the operator controls in it. If no projector is open, Vifug makes a hidden full-size copy of the output just for the recording, so recording does not need a second screen.</li>
         <li><b>There is no sound in the file.</b> It is a silent video. If you need the room's audio, record that separately or stream through OBS.</li>
         <li><b>Where it goes.</b> Files are saved in a <span class="inline-code">Recordings</span> folder next to your Media folder (under Documents &rsaquo; Vifug), named like <span class="inline-code">Vifug_2026-11-22_10-31-05.webm</span>. It is a WebM file, which plays in a browser or in VLC.</li>
@@ -1701,7 +1701,12 @@
           everywhere the app uses the mic: Auto-Follow, the meters, streaming, a capture with mic
           sound and the phone microphone. <b>Listen</b> plays the mic to you, after the clean-up,
           so you hear exactly what the app is getting; pick a headset under <b>Listen on</b>, because
-          through the room speakers the mic will howl.
+          through the room speakers the mic will howl. <b>Sound comes from</b> says whether the input
+          is a microphone or a mixer. Vifug works it out from the device's name (a Focusrite, a
+          Behringer, a Yamaha desk, a line input and so on count as a mixer) and you can choose for
+          yourself. A microphone gets automatic level, so a quiet laptop mic is still heard. A mixer
+          is sent as the desk gives it, in stereo and with no automatic level, because the person on
+          the desk has already set it and the automatic level would make the music rise and fall.
         </li>
         <li>
           <b>Mic level</b> - the app keeps the microphone's level steady on its own, the way a recording app does, so a quiet laptop or headset mic is still heard. A capture card or mixer feed is left exactly as it comes.
@@ -2376,7 +2381,9 @@
       <p>
         One choice covers everything Vifug plays: a background video on the projector, a camera
         feed's own audio, and a track you audition in the media library. Leave it on <b>System
-        default output</b> unless the PA is on a device of its own.
+        default output</b> unless the PA is on a device of its own. In the desktop app this covers a
+        YouTube, Vimeo or Facebook clip too: its sound goes to the device you chose, not to the
+        computer's default.
       </p>
       <figure style="margin:22px 0">
         <img width="1788" height="508" src="img/app-sound-output.png" alt="Settings, General page: a Sound output panel with a device list, a Test button and a switch to mute the app's sound" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12))">
@@ -3838,7 +3845,7 @@
         </li>
         <li>
           <h3>Choose quality and sound</h3>
-          <p>Pick a quality from 720p up to 2K, 4K or 8K to suit your computer and upload speed, and leave <b>Send the microphone</b> on to send the microphone chosen under AI auto-follow. For 2K and above, choose a graphics-card <b>Encoder</b> if one is listed. Facebook and Twitch accept up to 1080p; YouTube accepts 4K. The sound goes out as 192 kbps AAC.</p>
+          <p>Pick a quality from 720p up to 2K, 4K or 8K to suit your computer and upload speed, and leave <b>Send the microphone</b> on to send the microphone chosen under AI auto-follow. <b>Send Vifug's own sound</b> adds the videos, YouTube clips and music Vifug plays, so the people watching online hear them as the room does. It is on when your input is a microphone and off when it is a mixer, because a mixer usually has the computer's sound in its mix already and it would be heard twice. Turn it on or off to suit your setup. For 2K and above, choose a graphics-card <b>Encoder</b> if one is listed. Facebook and Twitch accept up to 1080p; YouTube accepts 4K. The sound goes out as 192 kbps AAC.</p>
         </li>
         <li>
           <h3>Go live</h3>

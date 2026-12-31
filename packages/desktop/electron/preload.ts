@@ -7,6 +7,10 @@ contextBridge.exposeInMainWorld("electronAPI", {
   /** Let the next getDisplayMedia from this window hear its own sound (Audio Mixer meter). */
   /** Mute or unmute everything this window plays. */
   setOwnAudioMuted: (muted: boolean) => ipcRenderer.invoke("audio:own-muted", muted),
+  /** Which window plays the output's sound now, and whether it is muted. */
+  outputSoundWhich: () => ipcRenderer.invoke("output-sound:which"),
+  /** A capture id for that window's sound, for this window to record. */
+  outputSoundSource: () => ipcRenderer.invoke("output-sound:source"),
   updateSupport: () => ipcRenderer.invoke("update:support"),
   downloadUpdate: (tag: string) => ipcRenderer.invoke("update:download", tag),
   installUpdate: () => ipcRenderer.invoke("update:install"),
