@@ -282,6 +282,14 @@
     },
     {
       "@type": "Question",
+      "name": "Does AI auto-follow understand Nigerian accents?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. With Deepgram and the language set to English, it listens for the Bible's book names and puts right verses that sound alike, such as thirteen heard as thirty where the chapter has no verse thirty. References go to Preview first unless you choose otherwise, so you can check before the room sees them."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "How do I set up AI auto-follow?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -1256,6 +1264,7 @@
       <details><summary>Can I put a Bible verse over the live camera?</summary><div class="a">Yes. With the camera on the live screen, send the verse as usual and choose <b>Lower third over the video</b>. The verse sits in a band along the bottom while the preacher stays in view. Pick a ready-made look such as Scripture band or Sermon points under Media, Capture; the band grows for a long verse but never past the height you set, so it stays below the speaker's face. <a href="/guide#camera-lower-third">How to set it up</a>.</div></details>
       <details><summary>Can I use my phone as a camera?</summary><div class="a">Yes. In the capture picker, scan the QR code with the phone and tap Send my camera (or share a computer's screen). It then works like any other camera: full screen, under lyrics, or beside scripture. The picture travels directly between the devices over your Wi-Fi; only the pairing uses the internet, because phones only allow their camera on a secure page.</div></details>
       <details><summary>How do I set up AI auto-follow?</summary><div class="a">Pick an engine in Settings → AI auto-follow. <b>Deepgram</b> is fast and needs a free key: follow the <a href="/deepgram-api-key">Deepgram API key guide</a> and paste it in. <b>On this machine</b> runs a Whisper speech model on your own computer: no key, no account, and once the model is downloaded no internet, slower and rougher than Deepgram. It has a setting for accented English, a language picker, and lets you choose any Whisper model from Hugging Face.</div></details>
+      <details><summary>Does AI auto-follow understand Nigerian accents?</summary><div class="a">Yes. With Deepgram and the language set to English, it listens for the Bible's book names and puts right verses that sound alike, such as thirteen heard as thirty where the chapter has no verse thirty. References go to Preview first unless you choose otherwise, so you can check before the room sees them.</div></details>
       <details><summary>How do I get lyrics into OBS or NDI?</summary><div class="a">Enable native NDI in Settings → Streaming &amp; output, or add the stream URL as a Browser source in OBS (1920×1080, transparent). Full walkthrough in the <a href="/guide#streaming">streaming chapter of the guide</a>.</div></details>
       <details><summary>The stage display or phone remote will not load on my phone</summary><div class="a">Windows blocks incoming connections to new programs by default, silently - the page just times out. Open <b>Settings → Streaming &amp; output</b> in the app and press <b>Allow through the firewall</b>. Full walkthrough in the <a href="/guide#firewall">guide chapter on letting phones connect</a>.</div></details>
       <details><summary>Can I import my ProPresenter library?</summary><div class="a">Yes - .pro6 files import directly (plus best-effort .pro), and plain .txt / .docx lyrics are auto-detected into verses and choruses.</div></details>

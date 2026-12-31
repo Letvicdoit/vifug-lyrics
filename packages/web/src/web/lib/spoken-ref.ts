@@ -15,6 +15,8 @@
  * unmistakable.
  */
 
+import { VERSES } from "./bible-verses";
+
 export type SpokenRef = { book: string; chapter: number; verse: number | null; endVerse: number | null };
 
 const UNITS: Record<string, number> = {
@@ -103,7 +105,63 @@ function matchBook(tokens: string[], i: number, names: string[]): { book: string
     const hit = names.find((n) => n === want);
     if (hit) return { book: hit, next: start + len };
   }
-  return null;
+  return misheardBook(tokens, start, prefix, names);
+}
+
+/** How many letters apart two words are. */
+function lettersApart(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    row = next;
+  }
+  return row[b.length]!;
+}
+
+/**
+ * A book name the recogniser spelled wrongly: "Zachariah", "Colatians", and
+ * "songs one hundred and twenty one" for the Psalms, all common with a
+ * Nigerian accent. Only where nothing but a book fits: a long word with
+ * "chapter" said straight after it and one book clearly nearest, or a
+ * numbered "songs" with a verse, too high for the Song of Solomon.
+ */
+function misheardBook(tokens: string[], at: number, prefix: string, names: string[]): { book: string; next: number } | null {
+  const word = tokens[at];
+  if (!word) return null;
+  if (word === "songs" && !prefix && names.includes("psalms")) {
+    const n = readNumber(tokens, tokens[at + 1] === "chapter" ? at + 2 : at + 1);
+    return n && n.value > 8 && tokens[n.next] === "verse" ? { book: "psalms", next: at + 1 } : null;
+  }
+  if (word.length < 7 || tokens[at + 1] !== "chapter") return null;
+  const near = names
+    .filter((n) => (prefix ? n.startsWith(`${prefix} `) : !/^\d/.test(n)))
+    .map((n) => ({ n, d: lettersApart(word, prefix ? n.slice(2) : n) }))
+    .sort((a, b) => a.d - b.d);
+  const best = near[0];
+  if (!best || best.d > 2 || near[1]?.d === best.d) return null;
+  return { book: best.n, next: at + 1 };
+}
+
+/** "Thirty" where only "thirteen" can be meant: 30 for 13, 40 for 14, up to 90 for 19. */
+const teenFor = (n: number): number => (n >= 30 && n <= 90 && n % 10 === 0 ? 10 + n / 10 : n);
+
+/**
+ * A chapter or verse that does not exist, put right when the teen it sounds
+ * like does. Philippians 4 ends at verse 23, so "verse thirty" was "verse
+ * thirteen". Where both exist nothing is changed: there is no telling.
+ */
+function thatExists(ref: SpokenRef | null): SpokenRef | null {
+  const counts = ref && VERSES[ref.book];
+  if (!ref || !counts) return ref;
+  const chapter = ref.chapter > counts.length && teenFor(ref.chapter) <= counts.length ? teenFor(ref.chapter) : ref.chapter;
+  const last = counts[chapter - 1];
+  const fits = (v: number | null) => (v !== null && last !== undefined && v > last && teenFor(v) <= last ? teenFor(v) : v);
+  const verse = fits(ref.verse);
+  const end = fits(ref.endVerse);
+  return { ...ref, chapter, verse, endVerse: end !== null && verse !== null && end > verse ? end : null };
 }
 
 const FILLER = new Set(["chapter", "verse", "verses", "and", "the", "of", "vs", "v"]);
@@ -230,7 +288,7 @@ export function parseSpokenReference(
     best = { book: book.book, chapter: chapterValue, verse, endVerse };
     i = j - 1;
   }
-  return best ?? followOn(tokens, context);
+  return thatExists(best ?? followOn(tokens, context));
 }
 
 /**

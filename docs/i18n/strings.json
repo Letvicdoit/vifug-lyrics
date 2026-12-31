@@ -1,5 +1,6 @@
 [
-"1.59.27: full music quality on the live stream", "Noise reduction is made for voices. When your input is a mixer or a sound card, streams and recordings leave it out, so music keeps its instruments and its stereo; AI auto-follow still uses it.", "\"acceptedAnswer\": { \"@type\": \"Answer\", \"text\": \"Yes. Besides a reference read out (\\\"John three sixteen\\\") and a verse quoted word for word, Vifug ranks the verses that share the key words of what was said and offers the best match with a confidence figure; it waits until the same verse stays on top so the preview does not flicker. You choose, for each of the three, whether it goes to Preview or straight to the live screen. For wording that shares no words with the verse, an optional on-device AI model (a one-time download of about 23 MB, then offline) matches by meaning instead. It is a guess either way, which is why the confidence is always shown.\" }",
+ "Noise reduction is made for voices. When your input is a mixer or a sound card, streams and recordings leave it out, so music keeps its instruments and its stereo; AI auto-follow still uses it.",
+ "\"acceptedAnswer\": { \"@type\": \"Answer\", \"text\": \"Yes. Besides a reference read out (\\\"John three sixteen\\\") and a verse quoted word for word, Vifug ranks the verses that share the key words of what was said and offers the best match with a confidence figure; it waits until the same verse stays on top so the preview does not flicker. You choose, for each of the three, whether it goes to Preview or straight to the live screen. For wording that shares no words with the verse, an optional on-device AI model (a one-time download of about 23 MB, then offline) matches by meaning instead. It is a guess either way, which is why the confidence is always shown.\" }",
  "(on the projector)",
  "/stream",
  "1. Open the designer and choose a theme",
@@ -2195,5 +2196,13 @@
  "songs seeded & ready",
  "switcher",
  "you@church.org",
- "← Back to home"
+ "← Back to home",
+ "1.59.27: a steadier phone microphone, Nigerian accents, and full music quality on the live stream",
+ "The phone microphone no longer drops when the internet is slow for a few seconds. The sound travels straight between the phone and the computer, and that connection is now kept while it works.",
+ "If a call or another app takes the phone's microphone, the phone's page opens it again by itself.",
+ "With Deepgram, auto-follow connects again by itself when the line to it drops, and sends less than half as much data, so a slow connection no longer makes the words arrive later and later.",
+ "Auto-follow understands Nigerian and other accented English better. With Deepgram and the language set to English it now uses a newer speech model that is told the Bible's book names, and when a verse it heard does not exist, such as Philippians 4:30, it takes the one that sounds like it, Philippians 4:13.",
+ "For Nigerian and other accented English, set the spoken language to English rather than auto-detect: in our tests auto-detect often took accented English for another language. English uses Deepgram's nova-3 model, which Deepgram may charge at a different rate from the older one. Where two verses both exist and sound alike, such as verse thirteen and verse thirty, check the Preview before you go live.",
+ "Does AI auto-follow understand Nigerian accents?",
+ "Yes. With Deepgram and the language set to English, it listens for the Bible's book names and puts right verses that sound alike, such as thirteen heard as thirty where the chapter has no verse thirty. References go to Preview first unless you choose otherwise, so you can check before the room sees them."
 ]
