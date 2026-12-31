@@ -2845,5 +2845,16 @@
 "We'll be right back": "Tutarudi punde",
 "Welcome, please take your seats": "Karibuni, tafadhali ketini",
 "e.g. Viewing will continue shortly": "k.m. Matangazo yataendelea punde",
-"Scripture red": "Maandiko mekundu"
+"Scripture red": "Maandiko mekundu",
+"The phone cannot connect: Vifug's pairing service is not answering. Choose the computer's microphone for now.": "Simu haiwezi kuunganishwa: huduma ya kuoanisha ya Vifug haijibu. Chagua maikrofoni ya kompyuta kwa sasa.",
+"Vifug's pairing service is not answering, so the computer cannot find this phone. Try again later.": "Huduma ya kuoanisha ya Vifug haijibu, kwa hiyo kompyuta haiwezi kupata simu hii. Jaribu tena baadaye.",
+"Waiting for the phone. Open the link on the phone and press Send my microphone.": "Inasubiri simu. Fungua kiungo kwenye simu na ubonyeze Send my microphone.",
+"A title slide, then a slide per prayer:": "Slaidi ya kichwa, kisha slaidi moja kwa kila ombi:",
+"A title slide, then a slide per prayer: <0>Prayer 1:</0> and its <1>scripture</1> in yellow, the prayer in white. Edit the words to your own.": "Slaidi ya kichwa, kisha slaidi moja kwa kila ombi: <0>Prayer 1:</0> na <1>andiko</1> lake kwa manjano, ombi kwa rangi nyeupe. Badilisha maneno kuwa yako.",
+"Prayer points": "Vipengele vya maombi",
+"Replace this presentation's slides with the Prayer points template?": "Ungependa kubadilisha slaidi za wasilisho hili kwa kiolezo cha Vipengele vya maombi?",
+"Start from a template": "Anza kwa kiolezo",
+"and its": "na",
+"in yellow, the prayer in white. Edit the words to your own.": "kwa manjano, ombi kwa rangi nyeupe. Badilisha maneno kuwa yako.",
+"scripture": "andiko"
 }
