@@ -7,10 +7,13 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.29] — 2026-12-31
+
 - Prayer points: every scripture reference on a prayer slide turns yellow, however many there are and wherever they sit (a list such as "Phil. 4:6-7, Rom 8:28; 12:1-2", or a reference inside the prayer). Full names, short forms and numbered books are recognised; a number after an ordinary word ("Prayer 1:", "in 2027") is not.
 - Prayer points: only the label and the references are yellow. Changing a template prayer's words, or typing after a reference, no longer stretches the yellow over the whole prayer. A slide is recognised as a prayer by a label, a prayer's opening ("Father,", "Lord,", "O God") or its close ("in Jesus' name", "Amen").
 - Prayer points are offered in Church mode only: in Media & entertainment and Presentations only, the template is hidden and pasted text gets no prayer colouring.
 - The text box under each slide in the presentation editor grows with its text instead of scrolling inside a small box.
+- Tablet 2.17.25: the same changes in the tablet and phone apps.
 
 ## [1.59.28] — 2026-12-31
 
