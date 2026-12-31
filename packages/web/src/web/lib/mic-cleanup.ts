@@ -4,34 +4,85 @@ export type MicCleanup = {
   noiseReduction?: boolean;
   /** The browser's echo canceller. Off unless chosen. */
   echoCancellation?: boolean;
+  /**
+   * Whether the input is a mixer or audio interface rather than a microphone.
+   * "auto" (the default) decides from the device's name; "on" and "off" are
+   * the operator overriding that.
+   */
+  mixer?: MixerFeed;
 };
 
+export type MixerFeed = "auto" | "on" | "off";
+
+/**
+ * Names that mean the sound comes from a desk or an interface, not a mic in
+ * the laptop: the brands churches plug in, and the generic names drivers give
+ * a line input. A mixer's sound is already levelled by whoever runs the desk,
+ * so the browser's gain control only makes it pump, and it is often stereo.
+ */
+const MIXER_NAME =
+  /\b(mixer|mixing|interface|line[\s-]?in(put)?|usb audio codec|usb audio device|focusrite|scarlett|behringer|umc\s?\d|xenyx|x32|xr\d\d|wing|midas|yamaha|mg\d|presonus|studio\s?live|motu|m-audio|steinberg|ur\d\d|tascam|zoom|rodecaster|rode\s?caster|soundcraft|allen\s?&?\s?heath|zed|qu-?\d|mackie|profx|audient|evo|universal audio|apollo|volt|ssl\s?\d|arturia|minifuse|native instruments|komplete audio|roland|rubix|dante|avb|blackhole|loopback|voicemeeter|vb-audio|cable output|soundflower|stereo mix|what u hear|capture card|elgato|cam link|hdmi|atem|blackmagic|magewell|avermedia)\b/i;
+
+/** Does this input sound like a mixer or interface? "on"/"off" settle it; "auto" goes by name. */
+export function isMixerFeed(label: string | null | undefined, mixer: MixerFeed | undefined): boolean {
+  if (mixer === "on") return true;
+  if (mixer === "off") return false;
+  return !!label && MIXER_NAME.test(label);
+}
+
 /** The settings block the mic choices live in (AppSettings["audio"]). */
-export function micCleanupOf(audio: { noiseSuppression?: boolean; echoCancellation?: boolean } | null | undefined): MicCleanup {
-  return { noiseReduction: audio?.noiseSuppression === true, echoCancellation: audio?.echoCancellation === true };
+type AudioChoices = { noiseSuppression?: boolean; echoCancellation?: boolean; mixerFeed?: MixerFeed | null } | null | undefined;
+
+export function micCleanupOf(audio: AudioChoices): MicCleanup {
+  return {
+    noiseReduction: audio?.noiseSuppression === true,
+    echoCancellation: audio?.echoCancellation === true,
+    mixer: audio?.mixerFeed === "on" || audio?.mixerFeed === "off" ? audio.mixerFeed : "auto",
+  };
 }
 
 /**
- * The same choices as a short string ("", "nr", "ec", "nr,ec") for passing
- * down to a capture: a string compares equal across renders, so a capture is
- * not reopened every time its parent draws.
+ * The same choices as a short string ("", "nr", "ec", "nr,ec", plus "mx" or
+ * "nomx" when the mixer choice is not automatic) for passing down to a
+ * capture: a string compares equal across renders, so a capture is not
+ * reopened every time its parent draws.
  */
-export function micCleanupKey(audio: { noiseSuppression?: boolean; echoCancellation?: boolean } | null | undefined): string {
+export function micCleanupKey(audio: AudioChoices): string {
   const c = micCleanupOf(audio);
-  return [c.noiseReduction && "nr", c.echoCancellation && "ec"].filter(Boolean).join(",");
+  return [c.noiseReduction && "nr", c.echoCancellation && "ec", c.mixer === "on" && "mx", c.mixer === "off" && "nomx"]
+    .filter(Boolean)
+    .join(",");
 }
 
 export function parseMicCleanup(key: string | null | undefined): MicCleanup {
   const parts = (key ?? "").split(",");
-  return { noiseReduction: parts.includes("nr"), echoCancellation: parts.includes("ec") };
+  return {
+    noiseReduction: parts.includes("nr"),
+    echoCancellation: parts.includes("ec"),
+    mixer: parts.includes("mx") ? "on" : parts.includes("nomx") ? "off" : "auto",
+  };
 }
 
-/** getUserMedia audio constraints: the device, and the browser's own clean-up off unless asked for. */
-export function micConstraints(deviceId: string | null | undefined, cleanup: MicCleanup): MediaTrackConstraints {
+/**
+ * getUserMedia audio constraints: the device, and the browser's own clean-up
+ * off unless asked for. label is the device's name, for telling a mixer from
+ * a microphone when that is left to Vifug.
+ */
+export function micConstraints(
+  deviceId: string | null | undefined,
+  cleanup: MicCleanup,
+  label?: string | null,
+): MediaTrackConstraints {
+  // A mixer or interface comes as the desk sends it: no automatic gain (it
+  // makes music and a levelled mix rise and fall), stereo where it has it.
+  // Echo cancellation stays the operator's choice.
+  if (isMixerFeed(label, cleanup.mixer)) {
+    return { ...cleanAudio(deviceId), echoCancellation: cleanup.echoCancellation === true };
+  }
   // A microphone keeps the browser's automatic gain and comes as mono. Built-in
   // laptop mics and many headsets are near silent without that gain (recording
   // apps keep it on too), and asking a mono mic for stereo gains nothing.
-  // A capture card or mixer feed still gets cleanAudio, untouched.
+  // A capture card feed still gets cleanAudio, untouched.
   return {
     ...(deviceId ? { deviceId: { ideal: deviceId } } : {}),
     // RNNoise does the noise when it is chosen; the browser's would only fight it.

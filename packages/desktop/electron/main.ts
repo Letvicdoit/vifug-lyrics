@@ -685,6 +685,43 @@ ipcMain.handle("audio:own-muted", (e, muted: boolean) => {
   return true;
 });
 
+/*
+ * The output's sound, handed to the operator window.
+ *
+ * The window that is heard - the projector, or the recording surface when no
+ * projector is open - plays videos and YouTube itself, and a YouTube player
+ * cannot be sent to another speaker or into the stream from inside its page.
+ * The operator window records that window's sound instead (tab capture of its
+ * WebContents, iframes and all) and plays it on the speaker chosen in the
+ * Audio Mixer, and the stream and recordings mix it in.
+ *
+ * Capturing a window takes its sound away from the room (Chromium mutes the
+ * tab while it is captured, whatever the constraints say), so the operator
+ * window must play it back; if the capture fails nothing is taken away and
+ * the window goes on playing it itself. A window muted for the Audio Mixer
+ * (setAudioMuted) is still captured at full level, so its mute travels with
+ * the answer and the operator window applies it.
+ */
+function audibleOutputWindow(): BrowserWindow | null {
+  const p = mainProjector();
+  if (p && !p.isDestroyed()) return p;
+  if (recordingWin && !recordingWin.isDestroyed()) return recordingWin;
+  return null;
+}
+ipcMain.handle("output-sound:which", () => {
+  const w = audibleOutputWindow();
+  return w ? { key: w.webContents.id, muted: w.webContents.isAudioMuted() } : null;
+});
+ipcMain.handle("output-sound:source", (e) => {
+  const w = audibleOutputWindow();
+  if (!w) return null;
+  try {
+    return { key: w.webContents.id, id: w.webContents.getMediaSourceId(e.sender) };
+  } catch {
+    return null;
+  }
+});
+
 // Registered from app.whenReady() below: the `screen` module throws if
 // touched before Electron's 'ready' event fires.
 function watchDisplays() {

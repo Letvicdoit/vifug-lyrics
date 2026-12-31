@@ -8,6 +8,10 @@ export interface ElectronAPI {
   /** Let the next getDisplayMedia from this window hear its own sound. */
   /** Mute or unmute everything this window plays. */
   setOwnAudioMuted?: (muted: boolean) => Promise<boolean>;
+  /** The window that plays the output's sound (projector or recording surface). */
+  outputSoundWhich?: () => Promise<{ key: number; muted: boolean } | null>;
+  /** A tab-capture id for that window's sound. */
+  outputSoundSource?: () => Promise<{ key: number; id: string } | null>;
   /** Updating from inside the app (newer desktop builds only). */
   updateSupport?: () => Promise<{ ok: true } | { ok: false; reason: string }>;
   downloadUpdate?: (tag: string) => Promise<void>;

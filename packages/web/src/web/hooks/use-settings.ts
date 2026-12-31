@@ -376,6 +376,12 @@ export type AppSettings = {
     noiseSuppression?: boolean;
     /** The browser's echo canceller on the mic. undefined = off. */
     echoCancellation?: boolean;
+    /**
+     * Is the input a mixer or audio interface? A mixer is opened as it comes
+     * (stereo, no automatic gain); a mic keeps the gain. "auto" or undefined
+     * decides from the device's name.
+     */
+    mixerFeed?: "auto" | "on" | "off" | null;
     /** Where the mic's Listen button plays (a headset). null = system default. */
     listenDeviceId?: string | null;
   } | null;
