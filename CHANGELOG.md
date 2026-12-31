@@ -7,6 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.26] — 2026-12-31
+
+- Phone microphone, camera and screen reconnect by themselves. When the phone's page was reloaded, its microphone restarted, or its sound stopped arriving, Vifug could stay on the dead connection: "connected" and "Listening", with the meter at silence. It now notices a new run of the phone's page, a connection that never finishes, and a connected phone that delivers no sound, and connects again.
+
 ## [1.59.25] — 2026-12-31
 
 - The online audience hears the videos, YouTube clips and music Vifug plays. A stream and a recording carried only the microphone, so a video played in the service was silent online. Settings › Streaming › **Send Vifug's own sound** is on for a microphone and off for a mixer, which usually has the computer's sound already; you can turn it on or off.
