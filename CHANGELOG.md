@@ -7,6 +7,10 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.28] — 2026-12-31
+
+- The Media tab has a Videos category, between Flyers and Backgrounds. Videos go there by themselves, including those already in the library; a clip that was put under Backgrounds by hand stays there, and any video can be moved with Flyer, Video or Background in its panel.
+
 ## [1.59.27] — 2026-12-31
 
 - The phone microphone, camera and screen no longer drop when the internet stutters. The phone hung up a working connection whenever the computer's check-in, which goes over the internet, was nine seconds late. It now ends a connection only when the computer closes it or the connection itself fails, and connecting is checked for three times as often. If a call or another app takes the phone's microphone, the phone's page opens it again on the same connection.

@@ -30,13 +30,14 @@ import { OverlaySlider, TextPlacementGrid } from "./overlay-controls";
 /** Audio has no screen representation, so this mode only offers what a
  * background can actually be - see LiveBackground's type union. */
 /*
- * Flyers (welcome, offering, event posters: anything shown on its own) and
- * Backgrounds (what goes behind the words) are kept apart, so opening the tab
+ * Flyers (welcome, offering, event posters: anything shown on its own), Videos
+ * and Backgrounds (what goes behind the words) are kept apart, so opening the tab
  * does not mean scrolling past every background to find the flyer. Newest
  * first in each.
  */
 type MediaTab = { key: MediaShelf | "all"; label: string; accept: string; add: string; empty: string };
 const FLYERS: MediaTab = { key: "flyer", label: "Flyers", accept: "image/*,video/*", add: "Add flyer", empty: "No flyers yet" };
+const VIDEOS: MediaTab = { key: "video", label: "Videos", accept: "video/*", add: "Add video", empty: "No videos yet" };
 const BACKGROUNDS: MediaTab = { key: "background", label: "Backgrounds", accept: "image/*,video/*", add: "Add background", empty: "No backgrounds yet" };
 const ALL_MEDIA: MediaTab = { key: "all", label: "All", accept: "image/*,video/*", add: "Add media", empty: "Nothing here yet" };
 
@@ -96,6 +97,7 @@ export function MediaPanel({
   const catIds = categories.map((c) => c.id);
   const mediaTabs: MediaTab[] = [
     FLYERS,
+    VIDEOS,
     BACKGROUNDS,
     ...categories.map((c) => ({
       key: `c:${c.id}` as MediaShelf, label: c.name, accept: "image/*,video/*", add: "Add media",
@@ -122,7 +124,7 @@ export function MediaPanel({
     }
     setNaming(null);
   };
-  /** Its pictures go back to Flyers or Backgrounds; nothing is deleted from the library. */
+  /** Its files go back to Flyers, Videos or Backgrounds; nothing is deleted from the library. */
   const deleteCategory = (id: string) => {
     for (const m of media.data ?? []) if (m.role === `c:${id}`) update.mutate({ id: m.id, role: null });
     saveCategories(categories.filter((c) => c.id !== id));
@@ -302,7 +304,7 @@ export function MediaPanel({
               <CategoryName value={naming.name} onChange={(name) => setNaming({ ...naming, name })} onDone={finishNaming} onCancel={() => setNaming(null)} />
             ) : confirmDeleteCat ? (
               <>
-                <span className="text-xs text-[var(--v-text-faint)]">Delete this category? Its pictures go back to Flyers or Backgrounds.</span>
+                <span className="text-xs text-[var(--v-text-faint)]">Delete this category? Its files go back to Flyers, Videos or Backgrounds.</span>
                 <button onClick={() => deleteCategory(openCat.id)} className="rounded-md bg-[var(--v-danger,#dc2626)] px-2 py-1 text-xs text-white">Delete</button>
                 <button onClick={() => setConfirmDeleteCat(false)} className="rounded-md px-2 py-1 text-xs text-[var(--v-text-faint)] hover:text-[var(--v-text)]">Cancel</button>
               </>
@@ -912,7 +914,7 @@ export function MediaPanel({
             {!media.isLoading && !items.length && activeMedia && (
               <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
                 <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--v-surface-2)]">
-                  {tab !== "background" ? (
+                  {tab !== "background" && tab !== "video" ? (
                     <ImageIcon className="h-8 w-8 text-[var(--v-text-faint)]" />
                   ) : (
                     <Film className="h-8 w-8 text-[var(--v-text-faint)]" />
@@ -925,8 +927,10 @@ export function MediaPanel({
                   <p className="text-sm text-[var(--v-text-faint)]">
                     {activeMedia.key === "flyer"
                       ? "Welcome, offering, event posters: pictures with words on them land here by themselves. Click one to preview it, double-click to put it on the screen."
+                      : activeMedia.key === "video"
+                        ? "Videos land here by themselves. Click one to preview it, double-click to put it on the screen."
                       : activeMedia.key === "background"
-                        ? "Plain pictures and moving clips to go behind lyrics and scripture land here."
+                        ? "Plain pictures to go behind lyrics and scripture land here, and any clip you keep under Background."
                         : "Add media, then click one to preview it before sending it live."}
                   </p>
                 </div>
@@ -1341,7 +1345,7 @@ function LookSource({ own, designed, onTheme }: { own: boolean; designed: boolea
 }
 
 /**
- * Where a picture is kept: Flyers, Backgrounds or a category the operator
+ * Where a file is kept: Flyers, Videos, Backgrounds or a category the operator
  * made. One click moves it; it is only ever in one.
  */
 function ShelfSwitch({
@@ -1350,6 +1354,7 @@ function ShelfSwitch({
   const shelf = shelfOf(item, ocrTextOf(item.id), categories.map((c) => c.id));
   const options: [MediaShelf, string][] = [
     ["flyer", "Flyer"],
+    ...(item.type === "video" ? [["video", "Video"] as [MediaShelf, string]] : []),
     ["background", "Background"],
     ...categories.map((c) => [`c:${c.id}` as MediaShelf, c.name] as [MediaShelf, string]),
   ];
