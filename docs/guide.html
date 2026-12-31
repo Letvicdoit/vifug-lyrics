@@ -2406,14 +2406,40 @@
         strips:
       </p>
       <ul style="margin:10px 0 0 18px;line-height:1.75">
-        <li id="mixer-mic"><b>Microphone</b> - the mic AI auto-follow listens on, with a Test meter and its own mute. Muting it also pauses auto-follow, so it stops guessing while nobody is singing. <b>Noise reduction</b> (RNNoise) and <b>Echo cancellation</b> are off until you turn them on. <b>Listen</b> lets you hear what the app is getting from the mic, on the headset you pick. Pick <b>My phone</b> in the list to use your phone as the microphone; the strip then meters and plays the phone (<a href="#phone-mic-check">more</a>).</li>
-        <li id="mixer-media"><b>Media</b> - a meter that moves green, yellow, red with whatever is playing: a video, a camera or capture card with its sound on, or a clip shown as a capture. A YouTube, Facebook or other link does not move the meter: its sound is left exactly as the site sends it. The slider turns it down and the speaker button mutes it. Underneath, choose where it plays: the PA, a sound card, a headset, with <b>Test</b> to hear a tone there first. That is the same choice as <b>Settings › General › Sound output</b>. A link from another site always plays through the computer's default sound device; YouTube, Vimeo and Facebook follow the slider and mute, and in the desktop app any other page is muted with the mute button.</li>
+        <li id="mixer-mic"><b>Microphone</b> - the mic AI auto-follow listens on, with a Test meter and its own mute. Muting it also pauses auto-follow, so it stops guessing while nobody is singing. <b>Noise reduction</b> (RNNoise) and <b>Echo cancellation</b> are off until you turn them on. <b>Sound comes from</b> says whether the input is a microphone or a mixer; see <a href="#sound-online">Sound for the people watching online</a>. <b>Listen</b> lets you hear what the app is getting from the mic, on the headset you pick. Pick <b>My phone</b> in the list to use your phone as the microphone; the strip then meters and plays the phone (<a href="#phone-mic-check">more</a>).</li>
+        <li id="mixer-media"><b>Media</b> - a meter that moves green, yellow, red with whatever is playing: a video, a camera or capture card with its sound on, or a clip shown as a capture. A YouTube, Facebook or other link does not move the meter: its sound is left exactly as the site sends it. The slider turns it down and the speaker button mutes it. Underneath, choose where it plays: the PA, a sound card, a headset, with <b>Test</b> to hear a tone there first. That is the same choice as <b>Settings › General › Sound output</b>. In the desktop app a YouTube, Vimeo, Facebook or other link plays there too. In a web browser a link from another site plays through the computer's default sound device. YouTube, Vimeo and Facebook follow the slider and mute, and in the desktop app any other page is muted with the mute button.</li>
         <li><b>Sound output</b> - one button that silences everything Vifug plays, on every screen at once, without changing any clip's own setting. This is the one to reach for when a video starts talking over the preacher; press it again to bring the sound back exactly as it was.</li>
       </ul>
       <figure style="margin:22px 0">
-        <img width="1022" height="592" src="img/app-audio-mixer.png" alt="The Audio Mixer on the operator screen: microphone and media strips side by side, with a master Sound output mute below them" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12))">
+        <img width="1280" height="756" src="img/app-audio-mixer.png" alt="The Audio Mixer on the operator screen: the microphone strip with its Sound comes from choice, the media strip with its speaker, and a master Sound output mute below them" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12))">
         <figcaption style="margin-top:8px;font-size:13px;color:var(--faint)">Two sources in, one output out. The same mutes are in Settings, beside the device each one belongs to.</figcaption>
       </figure>
+
+      <h3 id="sound-online" style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">Sound for the people watching online</h3>
+      <p>
+        When you stream or record from the desktop app, Vifug sends two sounds: the input chosen in
+        the Microphone strip, and the sound Vifug plays itself, such as a video, a YouTube clip or
+        music. The people watching online hear a clip the way the room does.
+      </p>
+      <ul style="margin:10px 0 0 18px;line-height:1.75">
+        <li><b>Sound comes from</b>, under the microphone, says what the input is. Vifug works it out
+          from the device's name: a Focusrite, Behringer, Yamaha or other desk or interface, or a line
+          input, counts as a mixer. Choose <b>A mixer or audio interface</b> or <b>A microphone</b>
+          if it guessed wrong.</li>
+        <li><b>A microphone</b> gets automatic level, so a quiet laptop mic is still heard.</li>
+        <li><b>A mixer</b> is sent as the desk gives it, in stereo and with no automatic level. The
+          person on the desk has already set the level, and automatic level would make the music
+          rise and fall.</li>
+        <li><b>Send Vifug's own sound</b>, in <span class="inline-code">Settings &rsaquo; Streaming</span>,
+          adds the videos, clips and music. It is on when the input is a microphone. It is off when
+          the input is a mixer, because a desk usually has the computer's sound in its mix already
+          and the stream would carry it twice, slightly apart. If your desk does not have the
+          computer's sound, turn it on.</li>
+      </ul>
+      <p>
+        Recordings follow the same choices. Before the first service with a new setup, make a short
+        private test stream and play a clip, to check it is heard once and at the right level.
+      </p>
 
       <div class="callout">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
@@ -3583,6 +3609,23 @@
         <li>If the phone's page is reloaded, its microphone is started again, or the phone stops sending, Vifug now notices and connects again within about ten seconds. Before, the strip could say connected while the meter stayed at silence.</li>
       </ul>
 
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.25: videos and YouTube clips heard online, mixers sent untouched</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>Streams and recordings carry the sound Vifug plays, such as videos, YouTube clips and music, as well as the microphone. Before, a video played in the service was silent online. <b>Send Vifug's own sound</b> in Settings › Streaming turns it on or off. See <a href="#sound-online">Sound for the people watching online</a>.</li>
+        <li>A mixer or audio interface is sent in stereo, with no automatic level. Vifug recognises one by its name, and <b>Sound comes from</b> under the microphone lets you choose.</li>
+        <li>In the desktop app, a YouTube, Vimeo or Facebook clip plays through the speaker chosen in the Audio Mixer. Before, it always used the computer's default speaker.</li>
+      </ul>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.24: the Bible version stays</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>The Bible version you pick stays until you pick another, after a change of tab and after a restart. Before, it went back to the first version in the list.</li>
+      </ul>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.23: change the Bible version without losing your place</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>Changing the version keeps you on the verse you were reading. Before, the list jumped back to verse 1.</li>
+      </ul>
+
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.22: the phone microphone connects again</h3>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
         <li>The phone microphone, phone camera and phone screen could not pair, because the pairing service at app.vifug.com was not answering. Pairing works again, and it no longer depends on the rest of that server.</li>
@@ -3593,6 +3636,16 @@
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.21: the microphone is heard again</h3>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
         <li>The app heard nothing from some microphones, often a laptop's built-in mic or a headset, while recording apps heard them fine. The mic now keeps its automatic level again, so Auto-Follow, the meters, recordings and streams hear it. See <a href="#mixer-mic">Microphone</a>.</li>
+      </ul>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.20: a Prayer points template</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>In the Slides tab, <b>New › Start from a template › Prayer points</b> gives a title slide and a slide for each prayer. The labels (Prayer 1:, Prayer 2:…) and the scripture references are in bold yellow. Paste your own list and the labels and references turn yellow by themselves.</li>
+      </ul>
+
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.19: sentences on a slide come up big</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>A slide whose line is a whole sentence now fills the screen over two or three rows, instead of one thin row of small type.</li>
       </ul>
 
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.18: a shorter Media note</h3>
