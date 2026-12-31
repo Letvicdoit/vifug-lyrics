@@ -119,28 +119,51 @@ export function BiblePanel({
   // The app language's Bibles first, then the country's own, then English.
   const lang = useLanguage();
   const t = useT();
-  const settingsData = useSettings().data;
+  const settingsQ = useSettings();
+  const settingsData = settingsQ.data;
   const updateSettings = useUpdateSettings();
   const country = resolveCountry(settingsData?.country);
   const versions = useMemo(
     () => rankVersions(allVersions.filter((v) => v.lang === "en" || langs[v.id] !== false), lang, country),
     [allVersions, langs, lang, country],
   );
-  const [versionId, setVersionId] = useState<string>("");
+  /*
+   * The version stays the one last chosen until it is chosen again. It used
+   * to live only in this panel, which is rebuilt every time the Bible tab
+   * opens, so going to Lyrics and back - or restarting - put the first version
+   * in the list back: someone reading NIV found KJV again. The choice is kept
+   * in settings, and opening the tab starts on it.
+   */
+  const saved = settingsData?.bibleVersionId ?? null;
+  const [versionId, setVersionIdState] = useState<string>(() =>
+    saved && versions.some((v) => v.id === saved) ? saved : "",
+  );
+  const settingsRef = useRef(settingsData);
+  settingsRef.current = settingsData;
+  /** Show a version, and remember it as the one to come back to. */
+  const setVersionId = (id: string) => {
+    setVersionIdState(id);
+    const cur = settingsRef.current;
+    if (cur && cur.bibleVersionId !== id) updateSettings.mutate({ ...cur, bibleVersionId: id });
+  };
   useEffect(() => {
-    // Pick a default, and fall back to the first enabled version if the current
-    // one was just toggled off.
-    if (!versions.length) return;
+    // Pick the remembered version, else the first enabled one - and fall back
+    // to that if the current one was just toggled off. Waits for settings, or
+    // the first version would be picked a moment before the remembered one
+    // arrived - but only while they load: settings that fail must not leave
+    // the tab with no version at all.
+    if (!versions.length || settingsQ.isPending) return;
     if (!versionId || !versions.some((v) => v.id === versionId)) {
-      setVersionId(versions[0].id);
+      setVersionIdState(saved && versions.some((v) => v.id === saved) ? saved : versions[0].id);
     }
-  }, [versions, versionId]);
+  }, [versions, versionId, saved, settingsQ.isPending]);
   // Changing the app's language changes the Bible to one in that language.
   const shownLang = useRef(lang);
   useEffect(() => {
     if (shownLang.current === lang || !versions.length) return;
     shownLang.current = lang;
     setVersionId(versions[0].id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang, versions]);
   const version = versions.find((v) => v.id === versionId);
 
