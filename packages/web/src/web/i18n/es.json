@@ -2957,5 +2957,16 @@
 "We'll be right back": "Volvemos enseguida",
 "Welcome, please take your seats": "Bienvenidos, por favor tomen asiento",
 "e.g. Viewing will continue shortly": "p. ej. La transmisión continuará en breve",
-"Scripture red": "Escritura roja"
+"Scripture red": "Escritura roja",
+"The phone cannot connect: Vifug's pairing service is not answering. Choose the computer's microphone for now.": "El teléfono no puede conectarse: el servicio de emparejamiento de Vifug no responde. Elige el micrófono del ordenador por ahora.",
+"Vifug's pairing service is not answering, so the computer cannot find this phone. Try again later.": "El servicio de emparejamiento de Vifug no responde, así que el ordenador no puede encontrar este teléfono. Inténtalo más tarde.",
+"Waiting for the phone. Open the link on the phone and press Send my microphone.": "Esperando al teléfono. Abre el enlace en el teléfono y pulsa Send my microphone.",
+"A title slide, then a slide per prayer:": "Una diapositiva de título y luego una diapositiva por oración:",
+"A title slide, then a slide per prayer: <0>Prayer 1:</0> and its <1>scripture</1> in yellow, the prayer in white. Edit the words to your own.": "Una diapositiva de título y luego una diapositiva por oración: <0>Prayer 1:</0> y su <1>pasaje bíblico</1> en amarillo, la oración en blanco. Cambia las palabras por las tuyas.",
+"Prayer points": "Puntos de oración",
+"Replace this presentation's slides with the Prayer points template?": "¿Reemplazar las diapositivas de esta presentación por la plantilla Puntos de oración?",
+"Start from a template": "Empezar con una plantilla",
+"and its": "y su",
+"in yellow, the prayer in white. Edit the words to your own.": "en amarillo, la oración en blanco. Cambia las palabras por las tuyas.",
+"scripture": "pasaje bíblico"
 }

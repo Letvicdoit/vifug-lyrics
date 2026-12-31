@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openMic as openCleanMic, openPhoneMic } from "../lib/mic-input";
 import { peakLevel, publishMicLevel } from "../lib/audio-taps";
+import { castRelayReachable } from "../lib/cast";
 import { parseSpokenReference, spokenRefToQuery } from "../lib/spoken-ref";
 import { SwitchGuard, type SwitchCare } from "../lib/switch-guard";
 import { parseAppCommands, type AppCommand } from "../lib/app-commands";
@@ -800,7 +801,11 @@ export function useAutoFollow(opts: {
    */
   const waitForPhone = useCallback((e: unknown) => {
     if (!(e instanceof Error) || e.message !== PHONE_MIC_WAITING) return false;
-    setErrorText("Waiting for your phone. Open the link on the phone and press Send my microphone.");
+    setErrorText(
+      castRelayReachable() === false
+        ? "The phone cannot connect: Vifug's pairing service is not answering. Choose the computer's microphone for now."
+        : "Waiting for your phone. Open the link on the phone and press Send my microphone.",
+    );
     setStatus("connecting");
     return true;
   }, []);

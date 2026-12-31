@@ -48,7 +48,13 @@
     // Version-independent name (no spaces): the landing page hardcodes
     // .../releases/latest/download/<name>, which must stay stable across
     // releases. The release tag carries the version.
-    "artifactName": "VifugLyrics-Mac-Installer.${ext}"
+    "artifactName": "VifugLyrics-Mac-Installer.${ext}",
+    // Without these macOS hands the app a silent microphone and camera, so
+    // the mixer meter stays blank and Auto-Follow hears nothing.
+    "extendInfo": {
+      "NSMicrophoneUsageDescription": "Vifug listens to the microphone for AI Auto-Follow, the mixer meter, recordings and live streams.",
+      "NSCameraUsageDescription": "Vifug shows your cameras and capture cards on screen and in live streams."
+    }
   },
   "win": {
     "icon": "build/icon.ico",
