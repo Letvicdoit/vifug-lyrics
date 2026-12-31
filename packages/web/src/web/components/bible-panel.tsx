@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Search, BookOpen, Play, Eye, Columns2, X } from "lucide-react";
 import {
   useBibleManifest, useChapter, bookName, parseReference, searchVersion, versionAbbr,
@@ -322,6 +322,38 @@ export function BiblePanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSlides]);
 
+  /*
+   * Changing the version keeps the reader where they were. The book and
+   * chapter already stay, but the new version's chapter has to load, and for
+   * that moment the list is empty: the view collapsed to the top and came back
+   * at verse 1, so someone on John 3:16 who switched KJV to NIV had to scroll
+   * down to find their verse again. The verse at the top of the view, and how
+   * far down it sat, are noted before the switch and put back once the new
+   * verses are in.
+   */
+  const keepPlace = useRef<{ verse: number; offset: number } | null>(null);
+  const changeVersion = (id: string) => {
+    const box = listRef.current;
+    keepPlace.current = null;
+    if (box && !hits) {
+      const top = box.getBoundingClientRect().top;
+      const first = [...box.querySelectorAll<HTMLElement>("[data-verse]")]
+        .find((el) => el.getBoundingClientRect().bottom > top);
+      if (first && box.scrollTop > 0) {
+        keepPlace.current = { verse: Number(first.dataset.verse), offset: first.getBoundingClientRect().top - top };
+      }
+    }
+    setVersionId(id);
+  };
+  useLayoutEffect(() => {
+    const want = keepPlace.current;
+    const box = listRef.current;
+    if (!want || !box || hits || !verses.length || chapterQ.isFetching) return;
+    keepPlace.current = null;
+    const el = box.querySelector<HTMLElement>(`[data-verse="${Math.min(want.verse, verses.length)}"]`);
+    if (el) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - want.offset;
+  }, [verses, hits, chapterQ.isFetching]);
+
   // Once the referenced chapter is loaded, scroll its target verse into view so
   // the operator never has to hunt for it.
   useEffect(() => {
@@ -403,7 +435,7 @@ export function BiblePanel({
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={versionId}
-            onChange={(e) => setVersionId(e.target.value)}
+            onChange={(e) => changeVersion(e.target.value)}
             className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] px-2.5 py-1.5 text-sm outline-none focus:border-[var(--v-accent)]"
           >
             {/*

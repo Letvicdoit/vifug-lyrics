@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- Changing the Bible version keeps you on the verse you were reading. The book and chapter already stayed, but the verse list jumped back to verse 1 while the new version loaded; it now stays where it was, with the verse in Preview or Live still in view.
+
 ## [1.59.21] — 2026-12-30
 
 - Microphones: the app heard nothing from some microphones (often a laptop's built-in mic or a headset) while recording apps heard them. A microphone is opened with the browser's automatic gain again, in mono; capture cards and mixer feeds are still opened untouched, without it.
