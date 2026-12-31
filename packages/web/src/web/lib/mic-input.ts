@@ -25,7 +25,7 @@ import simdUrl from "@sapphi-red/web-noise-suppressor/rnnoise_simd.wasm?url";
 
 import { isMixerFeed, micConstraints, type MicCleanup } from "./mic-cleanup";
 import { PHONE_MIC_WAITING, audioTrackKey, liveAudioTrack } from "./phone-mic";
-export { isMixerFeed, micCleanupKey, micCleanupOf, micConstraints, parseMicCleanup, type MicCleanup, type MixerFeed } from "./mic-cleanup";
+export { isMixerFeed, micCleanupKey, micCleanupOf, micConstraints, parseMicCleanup, programmeCleanup, type MicCleanup, type MixerFeed } from "./mic-cleanup";
 
 let wasm: Promise<ArrayBuffer> | null = null;
 

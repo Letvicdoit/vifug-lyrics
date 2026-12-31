@@ -7,6 +7,13 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.27] — 2026-12-31
+
+- The phone microphone, camera and screen no longer drop when the internet stutters. The phone hung up a working connection whenever the computer's check-in, which goes over the internet, was nine seconds late. It now ends a connection only when the computer closes it or the connection itself fails, and connecting is checked for three times as often. If a call or another app takes the phone's microphone, the phone's page opens it again on the same connection.
+- Auto-follow with Deepgram dials again when its line drops; before, it went on saying "Listening" and heard nothing. It sends speech at 48 kbps instead of about 115, and starts afresh when more than four seconds are waiting to be sent, so a slow uplink no longer adds a growing delay.
+- Auto-follow understands Nigerian and other accented English better. English on Deepgram uses nova-3 with the Bible's book names as hints, misspelled book names are matched ("Zachariah", "songs 121"), and a verse that does not exist is read as the teen it sounds like (Philippians 4:30 is 4:13).
+- Streams and recordings keep a mixer's or sound card's music whole. With Noise reduction on, the desk's mix went through a filter made for voices: instruments dropped by 9 to 22 dB and stereo became mono. The filter is now used for auto-follow only on such an input. Streams to YouTube, Facebook and Twitch carry 256 kbps sound, up from 192.
+
 ## [1.59.26] — 2026-12-31
 
 - Phone microphone, camera and screen reconnect by themselves. When the phone's page was reloaded, its microphone restarted, or its sound stopped arriving, Vifug could stay on the dead connection: "connected" and "Listening", with the meter at silence. It now notices a new run of the phone's page, a connection that never finishes, and a connected phone that delivers no sound, and connects again.

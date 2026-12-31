@@ -119,6 +119,8 @@ export const httpSignal: Signal = {
  */
 const CONNECT_TIMEOUT_MS = 15000;
 const LOST_TIMEOUT_MS = 6000;
+/** How often to look for the other end's messages: often while connecting, seldom once connected or waiting. */
+const HANDSHAKE_POLL_MS = 300;
 /** How long a connected phone may deliver no sound packets. A quiet room still sends them; a dead link does not. */
 const SILENT_LINK_MS = 6000;
 
@@ -141,17 +143,20 @@ export const offerOf = (msgs: Msg[]): string => {
  * Run an async poll on a timer, one at a time. A slow pairing service would
  * otherwise have two polls in flight, both applying the same offer.
  */
-function pollEvery(ms: number, poll: () => Promise<void>): ReturnType<typeof setInterval> {
+function pollEvery(ms: number, poll: () => Promise<void>, hurry: () => boolean = () => false): ReturnType<typeof setInterval> {
   let busy = false;
+  let last = Date.now();
   return setInterval(() => {
-    if (busy) return;
+    // 20 ms of slack: a timer may fire a hair early.
+    if (busy || (!hurry() && Date.now() - last < ms - 20)) return;
     busy = true;
+    last = Date.now();
     void poll()
       .catch(() => {})
       .finally(() => {
         busy = false;
       });
-  }, ms);
+  }, ms / Math.ceil(ms / HANDSHAKE_POLL_MS));
 }
 
 /** Apply any messages in `msgs` beyond the first `seen`, returning the new count. */
@@ -316,7 +321,7 @@ export function openCastStream(
         out.push({ t: "answer", sdp: answer.sdp ?? "" });
         await signal.put(room, `v:${vid}`, { msgs: out });
       });
-    }),
+    }, () => pc !== null && pc.connectionState !== "connected"),
   );
 
   closers.set(stream, () => {
@@ -353,7 +358,12 @@ export function hiFiOpus(sdp: string): string {
 /* Sender: the phone                                                   */
 /* ------------------------------------------------------------------ */
 
-export type CastSender = { viewers: () => number; stop: () => void };
+export type CastSender = {
+  viewers: () => number;
+  /** Send this instead, on the connections already made. The old tracks are stopped. */
+  replace: (stream: MediaStream) => Promise<void>;
+  stop: () => void;
+};
 
 /**
  * Send `stream` to every screen that asks for it in `room`. Returns a handle;
@@ -413,7 +423,14 @@ export function startCastSender(
         const alive = !closed && list.now - e.at < 9000;
         fresh.set(id, alive);
         if (alive && !peers.has(id)) void connectViewer(id);
-        if (!alive && peers.has(id)) {
+        /*
+         * A screen that has not checked in is only given up on when it said it
+         * was closing, or was never reached. The check-in goes over the
+         * internet and the sound does not: one slow moment there used to hang
+         * up a connection that was working perfectly. A screen that is really
+         * gone is noticed by the connection itself.
+         */
+        if (!alive && peers.has(id) && (closed || !peers.get(id)!.connected)) {
           peers.get(id)!.pc.close();
           peers.delete(id);
           report();
@@ -425,11 +442,22 @@ export function startCastSender(
         const msgs = ((r?.payload as { msgs?: Msg[] } | null)?.msgs ?? []) as Msg[];
         if (msgs.length > peer.seen) peer.seen = await applyMsgs(peer.pc, msgs, peer.seen);
       }
-    }),
+    }, () => [...peers.values()].some((p) => !p.connected)),
   );
 
   return {
     viewers: count,
+    async replace(next) {
+      const old = stream;
+      stream = next;
+      for (const { pc } of peers.values()) {
+        for (const s of pc.getSenders()) {
+          const t = next.getTracks().find((n) => n.kind === s.track?.kind);
+          if (t) await s.replaceTrack(t).catch(() => {});
+        }
+      }
+      old.getTracks().forEach((t) => t.stop());
+    },
     stop() {
       stopped = true;
       timers.forEach(clearInterval);

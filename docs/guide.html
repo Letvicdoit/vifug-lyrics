@@ -3123,6 +3123,9 @@
         <li><b>Deepgram (online)</b> - the default, and the better of the two. Needs a free <a href="/deepgram-api-key">Deepgram API key</a> and a working internet connection for the whole service.</li>
         <li><b>On this machine</b> - Whisper, running locally. No key, no account, and once the model is downloaded, no internet. Slower and rougher than Deepgram, and it keeps working when the hall Wi-Fi does not.</li>
       </ul>
+      <p id="accents">
+        For Nigerian and other accented English, set the spoken language to English rather than auto-detect: in our tests auto-detect often took accented English for another language. English uses Deepgram's nova-3 model, which Deepgram may charge at a different rate from the older one. Where two verses both exist and sound alike, such as verse thirteen and verse thirty, check the Preview before you go live.
+      </p>
       <p>With <b>On this machine</b> you also choose the model, and the heavy ones are deliberately on the list - a laptop driving a projector has nothing else to do:</p>
       <ul>
         <li><b>Tiny</b> (~40 MB) - fastest, and it will mis-hear names.</li>
@@ -3561,6 +3564,15 @@
       <h2>What's new</h2>
       <p class="lead">Everything added in recent releases, newest first, with where to find it and how to use it.</p>
 
+      <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.27: a steadier phone microphone, Nigerian accents, and full music quality on the live stream</h3>
+      <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
+        <li>The phone microphone no longer drops when the internet is slow for a few seconds. The sound travels straight between the phone and the computer, and that connection is now kept while it works.</li>
+        <li>If a call or another app takes the phone's microphone, the phone's page opens it again by itself.</li>
+        <li>With Deepgram, auto-follow connects again by itself when the line to it drops, and sends less than half as much data, so a slow connection no longer makes the words arrive later and later.</li>
+        <li>Auto-follow understands Nigerian and other accented English better. With Deepgram and the language set to English it now uses a newer speech model that is told the Bible's book names, and when a verse it heard does not exist, such as Philippians 4:30, it takes the one that sounds like it, Philippians 4:13.</li>
+        <li>Noise reduction is made for voices. When your input is a mixer or a sound card, streams and recordings leave it out, so music keeps its instruments and its stereo; AI auto-follow still uses it.</li>
+      </ul>
+
       <h3 style="font-family:var(--font-display);font-size:16.5px;font-weight:600;margin:32px 0 10px">1.59.26: the phone microphone reconnects by itself</h3>
       <ul style="margin:10px 0 0 20px;color:var(--dim);font-size:14.5px">
         <li>If the phone's page is reloaded, its microphone is started again, or the phone stops sending, Vifug now notices and connects again within about ten seconds. Before, the strip could say connected while the meter stayed at silence.</li>
@@ -3853,7 +3865,8 @@
         </li>
         <li>
           <h3>Choose quality and sound</h3>
-          <p>Pick a quality from 720p up to 2K, 4K or 8K to suit your computer and upload speed, and leave <b>Send the microphone</b> on to send the microphone chosen under AI auto-follow. <b>Send Vifug's own sound</b> adds the videos, YouTube clips and music Vifug plays, so the people watching online hear them as the room does. It is on when your input is a microphone and off when it is a mixer, because a mixer usually has the computer's sound in its mix already and it would be heard twice. Turn it on or off to suit your setup. For 2K and above, choose a graphics-card <b>Encoder</b> if one is listed. Facebook and Twitch accept up to 1080p; YouTube accepts 4K. The sound goes out as 192 kbps AAC.</p>
+          <p>Pick a quality from 720p up to 2K, 4K or 8K to suit your computer and upload speed, and leave <b>Send the microphone</b> on to send the microphone chosen under AI auto-follow. <b>Send Vifug's own sound</b> adds the videos, YouTube clips and music Vifug plays, so the people watching online hear them as the room does. It is on when your input is a microphone and off when it is a mixer, because a mixer usually has the computer's sound in its mix already and it would be heard twice. Turn it on or off to suit your setup. For 2K and above, choose a graphics-card <b>Encoder</b> if one is listed. Facebook and Twitch accept up to 1080p; YouTube accepts 4K. The sound goes out as 256 kbps AAC (192 kbps on the upright stream).</p>
+          <p>Noise reduction is made for voices. When your input is a mixer or a sound card, streams and recordings leave it out, so music keeps its instruments and its stereo; AI auto-follow still uses it.</p>
         </li>
         <li>
           <h3>Go live</h3>

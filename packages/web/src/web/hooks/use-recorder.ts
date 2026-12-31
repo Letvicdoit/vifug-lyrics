@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getDesktopAPI } from "../lib/desktop";
 import { findOutputSource } from "../lib/output-source";
-import { inputIsMixer, openMic, parseMicCleanup } from "../lib/mic-input";
+import { inputIsMixer, openMic, parseMicCleanup, programmeCleanup } from "../lib/mic-input";
 import { mixWithOutputSound } from "../lib/output-sound";
 import { loadStreamConfig, wantsMediaSound } from "../lib/stream-destinations";
 
@@ -108,15 +108,17 @@ export function useRecorder(micDeviceId?: string | null, micCleanup = "") {
       });
       // The microphone, when there is one: a recording without it is silent.
       let micTrack: MediaStreamTrack | null = null;
+      const choices = parseMicCleanup(micCleanup);
+      const mixer = await inputIsMixer(micDeviceId, choices);
       try {
-        const mic = await openMic(micDeviceId, parseMicCleanup(micCleanup));
+        const mic = await openMic(micDeviceId, programmeCleanup(choices, mixer));
         micTrack = mic.getAudioTracks()[0] ?? null;
       } catch {
         /* no mic, or permission refused: the picture is still worth keeping */
       }
       // And Vifug's own sound - videos, YouTube clips, music - as the stream
       // has it (Settings > Streaming), unless a mixer already carries it.
-      const mixed = wantsMediaSound(loadStreamConfig(), await inputIsMixer(micDeviceId, parseMicCleanup(micCleanup)))
+      const mixed = wantsMediaSound(loadStreamConfig(), mixer)
         ? mixWithOutputSound(micTrack)
         : null;
       if (mixed ?? micTrack) stream.addTrack((mixed ?? micTrack)!);

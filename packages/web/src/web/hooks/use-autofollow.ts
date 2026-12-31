@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { openMic as openCleanMic, openPhoneMic } from "../lib/mic-input";
 import { peakLevel, publishMicLevel } from "../lib/audio-taps";
 import { castRelayReachable } from "../lib/cast";
+import { deepgramUrl, redialDelay, SPEECH_BITRATE, uploadBehind } from "../lib/deepgram";
 import { parseSpokenReference, spokenRefToQuery } from "../lib/spoken-ref";
 import { SwitchGuard, type SwitchCare } from "../lib/switch-guard";
 import { parseAppCommands, type AppCommand } from "../lib/app-commands";
@@ -317,6 +318,9 @@ export function useAutoFollow(opts: {
   accentedRef.current = accentedEnglish;
 
   const wsRef = useRef<WebSocket | null>(null);
+  const redialRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Bumped by stop(), so a start() still waiting on the network knows it is no longer wanted. */
+  const runRef = useRef(0);
   const mediaRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const transcriptRef = useRef<string[]>([]);
@@ -454,6 +458,9 @@ export function useAutoFollow(opts: {
   const pcmStopRef = useRef<(() => void) | null>(null);
 
   const stop = useCallback(() => {
+    runRef.current++;
+    if (redialRef.current) clearTimeout(redialRef.current);
+    redialRef.current = null;
     recorderRef.current?.stop();
     recorderRef.current = null;
     wsRef.current?.close();
@@ -876,79 +883,109 @@ export function useAutoFollow(opts: {
   const start = useCallback(async () => {
     if (engineRef.current === "local") return startLocal();
     setErrorText(null);
+    const run = runRef.current;
     setStatus("connecting");
     try {
       const cfgRes = await api.autofollow.config.$get();
       const cfg = (await cfgRes.json()) as
         | { enabled: false; reason?: string }
         | { enabled: true; key: string; model: string; language?: string; provider: string };
+      if (run !== runRef.current) return;
       if (!cfg.enabled) {
         setStatus("unavailable");
         return;
       }
 
       const stream = await openMic();
+      // Stopped while the microphone was opening: let it go and leave the newer run alone.
+      if (run !== runRef.current) return stream.getTracks().forEach((t) => t.stop());
 
       // No `encoding` param: MediaRecorder sends containerized WebM/Opus and
       // Deepgram auto-detects containers; forcing encoding=opus (raw packets)
       // makes transcription silently fail.
-      const langParam = cfg.language ? `&language=${encodeURIComponent(cfg.language)}` : "";
-      const url = `wss://api.deepgram.com/v1/listen?model=${cfg.model}${langParam}&smart_format=true&interim_results=true`;
-      const ws = new WebSocket(url, ["token", cfg.key]);
-      wsRef.current = ws;
+      const url = deepgramUrl(cfg, bookNamesRef.current);
+      /*
+       * The line to Deepgram drops now and then: Wi-Fi hiccups, a router
+       * swaps, the service closes it. Nothing used to dial again, so the panel
+       * went on saying "Listening" and heard nothing for the rest of the
+       * service. The microphone stays open; only the line is replaced.
+       */
+      let tries = 0;
+      const dial = () => {
+        const ws = new WebSocket(url, ["token", cfg.key]);
+        wsRef.current = ws;
 
-      ws.onopen = () => {
-        setStatus("listening");
-        const rec = new MediaRecorder(stream, { mimeType: "audio/webm;codecs=opus" });
-        recorderRef.current = rec;
-        rec.ondataavailable = (ev) => {
-          if (ev.data.size > 0 && ws.readyState === WebSocket.OPEN) ws.send(ev.data);
+        ws.onopen = () => {
+          if (run !== runRef.current) return ws.close();
+          setStatus("listening");
+          setErrorText(null);
+          const rec = new MediaRecorder(stream, { mimeType: "audio/webm;codecs=opus", audioBitsPerSecond: SPEECH_BITRATE });
+          recorderRef.current = rec;
+          rec.ondataavailable = (ev) => {
+            if (ev.data.size > 0 && ws.readyState === WebSocket.OPEN) ws.send(ev.data);
+            // Following words said seconds ago is worse than missing a few: start afresh at "now".
+            if (uploadBehind(ws.bufferedAmount)) {
+              lineLost();
+              ws.onmessage = null;
+              ws.close();
+            }
+          };
+          // 100 ms, not 250: every chunk waits in the recorder until it is full
+          // before it is sent, so the chunk length is a floor on how soon any
+          // word can reach the recogniser.
+          rec.start(100);
         };
-        // 100 ms, not 250: every chunk waits in the recorder until it is full
-        // before it is sent, so the chunk length is a floor on how soon any
-        // word can reach the recogniser.
-        rec.start(100);
-      };
 
-      ws.onmessage = (ev) => {
-        try {
-          const msg = JSON.parse(ev.data);
-          const alt = msg.channel?.alternatives?.[0];
-          const text: string = alt?.transcript ?? "";
-          if (text && !msg.is_final) {
-            listenForScriptureInterim(text);
-            const now = Date.now();
-            // Not with a deck up: the song matcher would move a presentation
-            // on by words that only resemble a slide's, as finished speech
-            // already does not.
-            if (!slideModeRef.current && now - interimEvalAt.current > 150) {
-              interimEvalAt.current = now;
-              evaluate(tokenize(text));
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            tries = 0; // it is really working, not just connecting and being dropped
+            const alt = msg.channel?.alternatives?.[0];
+            const text: string = alt?.transcript ?? "";
+            if (text && !msg.is_final) {
+              listenForScriptureInterim(text);
+              const now = Date.now();
+              // Not with a deck up: the song matcher would move a presentation
+              // on by words that only resemble a slide's, as finished speech
+              // already does not.
+              if (!slideModeRef.current && now - interimEvalAt.current > 150) {
+                interimEvalAt.current = now;
+                evaluate(tokenize(text));
+              }
             }
-          }
-          if (text && msg.is_final) {
-            const toks = tokenize(text);
-            if (toks.length) {
-              transcriptRef.current = [...transcriptRef.current, ...toks].slice(-40);
-              setHeard(transcriptRef.current.slice(-10).join(" "));
-              sungRef.current?.(text);
-              if (listenForApp(text, true)) return;
-              listenInPassing(text);
-              if (listenForSlide(text, true)) return;
-              if (!listenForScripture(text, true)) listenForParaphrase(text, true);
-              if (!slideModeRef.current) evaluate();
+            if (text && msg.is_final) {
+              const toks = tokenize(text);
+              if (toks.length) {
+                transcriptRef.current = [...transcriptRef.current, ...toks].slice(-40);
+                setHeard(transcriptRef.current.slice(-10).join(" "));
+                sungRef.current?.(text);
+                if (listenForApp(text, true)) return;
+                listenInPassing(text);
+                if (listenForSlide(text, true)) return;
+                if (!listenForScripture(text, true)) listenForParaphrase(text, true);
+                if (!slideModeRef.current) evaluate();
+              }
             }
+          } catch {
+            /* ignore */
           }
-        } catch {
-          /* ignore */
-        }
-      };
+        };
 
-      ws.onerror = () => setStatus("error");
-      ws.onclose = () => {
-        recorderRef.current?.stop();
-        recorderRef.current = null;
+        const lineLost = () => {
+          if (run !== runRef.current || wsRef.current !== ws) return; // stopped on purpose
+          recorderRef.current?.stop();
+          recorderRef.current = null;
+          wsRef.current = null;
+          // Refused again and again from the start: a bad key or no internet. Say so, and keep trying slowly.
+          if (tries >= 3) {
+            setStatus("error");
+            setErrorText("The speech service is not answering. Check the internet and the Deepgram key. Still trying.");
+          } else setStatus("connecting");
+          redialRef.current = setTimeout(dial, redialDelay(tries++));
+        };
+        ws.onclose = lineLost;
       };
+      dial();
     } catch (e) {
       if (waitForPhone(e)) return;
       setStatus("error");

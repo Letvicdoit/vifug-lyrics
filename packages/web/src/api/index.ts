@@ -2107,9 +2107,11 @@ const app = new Hono()
     // A language picked for the on-device engine that Deepgram's list does not
     // offer (Yoruba, Hausa...): auto-detect rather than ask for one it lacks.
     if (!DEEPGRAM_LANGS.has(language)) language = "multi";
-    // Deepgram's auto language detection ("multi") requires nova-3; single
-    // languages run on nova-2 (broadest per-language coverage).
-    const model = language === "multi" ? "nova-3" : "nova-2";
+    // Deepgram's auto language detection ("multi") requires nova-3, and English
+    // is better on it: it hears accents (Nigerian English was the test) and
+    // takes the Bible's book names as hints. Other single languages run on
+    // nova-2 (broadest per-language coverage).
+    const model = language === "multi" || language === "en" ? "nova-3" : "nova-2";
     return c.json({ enabled: true, key, model, language, provider: "deepgram" }, 200);
   })
 

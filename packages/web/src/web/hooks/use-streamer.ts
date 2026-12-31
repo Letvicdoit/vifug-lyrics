@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { inputIsMixer, openMic, parseMicCleanup } from "../lib/mic-input";
+import { inputIsMixer, openMic, parseMicCleanup, programmeCleanup } from "../lib/mic-input";
 import { mixWithOutputSound } from "../lib/output-sound";
 import { getDesktopAPI } from "../lib/desktop";
 import { findOutputSource } from "../lib/output-source";
@@ -190,10 +190,13 @@ export function useStreamer(micDeviceId?: string | null, onlineLowerThird = fals
       // The microphone is optional: no device, or permission refused, still
       // streams - with silence, which ffmpeg adds so the platforms accept it.
       let mic: MediaStreamTrack | null = null;
+      const choices = parseMicCleanup(micCleanup);
+      const mixer = await inputIsMixer(micDeviceId, choices);
       if (config.microphone) {
         try {
-          // Only the clean-up chosen in Settings (lib/mic-input.ts).
-          const m = await openMic(micDeviceId, parseMicCleanup(micCleanup));
+          // Only the clean-up chosen in Settings, and a mixer's music never
+          // through the noise reduction (lib/mic-cleanup.ts).
+          const m = await openMic(micDeviceId, programmeCleanup(choices, mixer));
           streamsRef.current.push(m);
           mic = m.getAudioTracks()[0] ?? null;
         } catch {
@@ -203,7 +206,7 @@ export function useStreamer(micDeviceId?: string | null, onlineLowerThird = fals
       // Vifug's own sound with it, so a video played in the service is heard
       // online too. Not with a mixer feed unless asked: the desk usually has
       // the computer's sound in its mix already, and it would be heard twice.
-      if (wantsMediaSound(config, config.microphone && (await inputIsMixer(micDeviceId, parseMicCleanup(micCleanup))))) {
+      if (wantsMediaSound(config, config.microphone && mixer)) {
         const mixed = mixWithOutputSound(mic);
         if (mixed) {
           streamsRef.current.push(new MediaStream([mixed]));

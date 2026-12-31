@@ -64,6 +64,17 @@ export function parseMicCleanup(key: string | null | undefined): MicCleanup {
 }
 
 /**
+ * The clean-up for sound people listen to: a stream or a recording. RNNoise
+ * keeps voices and removes the rest, in mono, so a desk's mix put through it
+ * loses its instruments (9 to 22 dB down, measured). A mixer feed therefore
+ * goes out as the desk sends it; Auto-Follow, which only needs the words,
+ * keeps the noise reduction the operator chose.
+ */
+export function programmeCleanup(cleanup: MicCleanup, mixer: boolean): MicCleanup {
+  return mixer ? { ...cleanup, noiseReduction: false } : cleanup;
+}
+
+/**
  * getUserMedia audio constraints: the device, and the browser's own clean-up
  * off unless asked for. label is the device's name, for telling a mixer from
  * a microphone when that is left to Vifug.
