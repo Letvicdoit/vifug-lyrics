@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { cleanAudio, isMixerFeed, micCleanupKey, micCleanupOf, micConstraints, parseMicCleanup } from "./mic-cleanup";
+import { cleanAudio, isMixerFeed, micCleanupKey, micCleanupOf, micConstraints, parseMicCleanup, programmeCleanup } from "./mic-cleanup";
 
 test("nothing is cleaned up until chosen", () => {
   expect(micCleanupOf(undefined)).toEqual({ noiseReduction: false, echoCancellation: false, mixer: "auto" });
@@ -71,4 +71,11 @@ test("a mixer opens as it comes: stereo, no gain riding; a mic keeps its gain", 
   expect(mixer.echoCancellation).toBe(false);
   expect(micConstraints("desk", { mixer: "auto", echoCancellation: true }, "Behringer UMC404HD").echoCancellation).toBe(true);
   expect(micConstraints("mic", { mixer: "auto" }, "MacBook Pro Microphone").autoGainControl).toBe(true);
+});
+
+test("a mixer's music goes to a stream or recording without the noise reduction", () => {
+  const chosen = parseMicCleanup("nr,ec");
+  expect(programmeCleanup(chosen, true)).toEqual({ noiseReduction: false, echoCancellation: true, mixer: "auto" });
+  // A microphone keeps what was chosen.
+  expect(programmeCleanup(chosen, false)).toEqual(chosen);
 });

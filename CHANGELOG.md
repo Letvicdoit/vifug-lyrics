@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- Streams and recordings keep a mixer's or sound card's music whole. With Noise reduction on, the desk's mix went through a filter made for voices: instruments dropped by 9 to 22 dB and stereo became mono. The filter is now used for auto-follow only on such an input. Streams to YouTube, Facebook and Twitch carry 256 kbps sound, up from 192.
+
 ## [1.59.26] — 2026-12-31
 
 - Phone microphone, camera and screen reconnect by themselves. When the phone's page was reloaded, its microphone restarted, or its sound stopped arriving, Vifug could stay on the dead connection: "connected" and "Listening", with the meter at silence. It now notices a new run of the phone's page, a connection that never finishes, and a connected phone that delivers no sound, and connects again.
