@@ -432,7 +432,7 @@ export function PresentationsPanel({
       </aside>
 
       {/* Selected presentation's slides */}
-      <section aria-label="Slides" className="flex min-w-0 flex-1 flex-col">
+      <section aria-label="Slides" className="flex min-h-0 min-w-0 flex-1 flex-col">
         {!selectedId && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
             <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--v-surface-2)]">

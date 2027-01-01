@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X, FileText, Link2, Loader2, Search, Database, Files, FolderOpen, CheckCircle2, ClipboardPaste } from "lucide-react";
 import { getDesktopAPI } from "../lib/desktop";
@@ -432,6 +432,15 @@ export function ImportModal({
   };
 
   const dialog = useDialog();
+  // Escape closes it like the other panels, but only while nothing has been typed or is importing:
+  // a stray key must not throw away a pasted song.
+  const untouched = !text.trim() && !title.trim() && !authors.trim() && !link.trim() && !query.trim() && !bulk?.running;
+  useEffect(() => {
+    if (!untouched) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [untouched, onClose]);
 
   const tile = (active: boolean) =>
     `flex min-w-0 items-start gap-3 rounded-lg border p-3 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] ${
