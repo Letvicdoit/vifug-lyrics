@@ -459,6 +459,7 @@ export function BiblePanel({
           <select
             value={versionId}
             onChange={(e) => changeVersion(e.target.value)}
+            aria-label={t("Bible version")}
             className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] px-2.5 py-1.5 text-sm outline-none focus:border-[var(--v-accent)]"
           >
             {/*
@@ -480,6 +481,7 @@ export function BiblePanel({
           <select
             value={code}
             onChange={(e) => { setCode(e.target.value); setChapter(1); setQuery(""); setHits(null); }}
+            aria-label={t("Book")}
             className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] px-2.5 py-1.5 text-sm outline-none focus:border-[var(--v-accent)]"
           >
             {books.map((b) => (
@@ -488,6 +490,7 @@ export function BiblePanel({
           </select>
 
           <select
+            aria-label={t("Chapter")}
             value={chapter}
             onChange={(e) => { setChapter(Number(e.target.value)); setQuery(""); setHits(null); }}
             className="rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] px-2.5 py-1.5 text-sm outline-none focus:border-[var(--v-accent)]"
@@ -593,9 +596,37 @@ export function BiblePanel({
                           ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)]"
                           : isTarget
                             ? "border-[var(--v-accent)]/50 bg-[var(--v-accent-soft)]/50"
-                            : "border-transparent hover:bg-[var(--v-surface-3)]"
+                            : !hits && picked.includes(i + 1)
+                              ? "border-[var(--v-accent)]/40 bg-[var(--v-surface-2)]"
+                              : "border-transparent hover:bg-[var(--v-surface-3)]"
                     }`}
                   >
+                    {/* The tick box and the verse number are one big target,
+                        outside the verse's own button: a checkbox was a 13px
+                        square to hit on a touchscreen, and a control inside
+                        another control is announced badly by screen readers. */}
+                    {!hits && (
+                      <label
+                        className="-my-2 -ml-3 flex min-h-[44px] shrink-0 cursor-pointer select-none items-start gap-2 py-2 pl-3 pr-1"
+                        // Shift would otherwise also highlight all the verse text between the two clicks.
+                        onMouseDown={(e) => { if (e.shiftKey) e.preventDefault(); }}
+                        title={t("Tick to show several verses together")}
+                        onClick={(e) => {
+                          // Shift-click ticks every verse from the last one ticked. Handled on the
+                          // label, because a click on the number reaches the box without the Shift key.
+                          if (e.shiftKey) { e.preventDefault(); pickTo(i + 1); }
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          aria-label={`Select verse ${i + 1}`}
+                          checked={picked.includes(i + 1)}
+                          onChange={() => togglePick(i + 1)}
+                          className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[var(--v-accent)]"
+                        />
+                        <span className="mt-0.5 min-w-[1.25rem] shrink-0 text-right text-[12px] font-semibold text-[var(--v-accent)]">{i + 1}</span>
+                      </label>
+                    )}
                     {/* A div rather than a button: the verse text has to be
                         selectable so it can be marked up, and a drag inside a
                         button does not reliably produce a selection. Clicks
@@ -616,19 +647,9 @@ export function BiblePanel({
                         if (e.key === "Enter") onPreview(i);
                       }}
                     >
-                      {!hits && (
-                        <input
-                          type="checkbox"
-                          aria-label={`Select verse ${i + 1}`}
-                          checked={picked.includes(i + 1)}
-                          onClick={(e) => e.stopPropagation()}
-                          onChange={() => togglePick(i + 1)}
-                          className="mt-1 shrink-0"
-                        />
+                      {hits && (
+                        <span className="mt-0.5 shrink-0 text-right text-[12px] font-semibold text-[var(--v-accent)]">{s.caption}</span>
                       )}
-                      <span className="mt-0.5 shrink-0 text-right text-[12px] font-semibold text-[var(--v-accent)]">
-                        {hits ? `${s.caption}` : i + 1}
-                      </span>
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <FormattableText
                           text={s.sourceLines[0] ?? ""}

@@ -7,6 +7,11 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- Calmer live panel: "Idle" is said once, in the status bar; the top bar and the Live box show a label only for On air or Blank. Autopilot's amber "cannot hear" box appears only when a switched-on rule or step waits on the microphone; otherwise one quiet "Not listening" line.
+- Presentation thumbnails shrink a long slide's words to fit, so its heading and last lines are no longer cut off.
+- Bible list: the verse number and tick box are one 44px target (Shift-click still ticks a range, without highlighting the text between), and ticked verses are outlined.
+- Accessibility: names for the Bible version, book and chapter dropdowns, the microphone picker, the volume slider, the library search and panels; no more checkbox inside a button on verse rows; one main landmark; a page heading for screen readers; a low-contrast caption fixed.
+
 ## [1.59.29] — 2026-12-31
 
 - Prayer points: every scripture reference on a prayer slide turns yellow, however many there are and wherever they sit (a list such as "Phil. 4:6-7, Rom 8:28; 12:1-2", or a reference inside the prayer). Full names, short forms and numbered books are recognised; a number after an ordinary word ("Prayer 1:", "in 2027") is not.

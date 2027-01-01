@@ -1870,6 +1870,7 @@ export default function OperatorPage() {
      actually needed the room. */
   const libraryPane = mode !== "lyrics" ? null : (
     <aside
+      aria-label={tr("Song library")}
       className={`flex w-full shrink-0 flex-col bg-[var(--v-surface)] ${
         layout === "broadcast"
           ? "min-h-0 flex-1"
@@ -1884,7 +1885,8 @@ export default function OperatorPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={tr("Search library…")}
-            className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] py-2 pl-8 pr-3 text-sm outline-none focus:border-[var(--v-accent)]"
+            aria-label={tr("Search library…")}
+            className="w-full rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] py-2 pl-8 pr-3 text-sm outline-none focus:border-[var(--v-accent)] focus-visible:ring-2 focus-visible:ring-[var(--v-accent)]/40"
           />
         </div>
         <div className="mt-2 flex gap-2">
@@ -2151,12 +2153,13 @@ export default function OperatorPage() {
               below it pulses red too - so a pill that also read LIVE
               was the same fact stated twice, side by side, in the one
               place an operator glances at under pressure. Blank and
-              Idle are worth a pill because the label cannot say them:
+              Idle were worth a pill because the label cannot say them:
               grey "Live" does not distinguish "nothing cued" from
-              "deliberately blanked mid-sermon". */}
+              "deliberately blanked mid-sermon". Idle is now said only in
+              the status bar, so only Blank gets a pill here. */}
           <span className="flex items-center gap-1.5">
             <LiveShapeSwitch shape={liveShape.shape} onPick={liveShape.pick} />
-            {liveState.status !== "live" && <StatusPill status={liveState.status} />}
+            {liveState.status === "blank" && <StatusPill status={liveState.status} />}
           </span>
         </div>
         <div
@@ -3101,6 +3104,8 @@ function TopBar({
       <div className="flex shrink-0 items-center gap-2">
         <img src="/vifug-mark.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0" draggable={false} />
         <span className="hidden font-display text-sm font-bold tracking-tight lg:inline">Vifug</span>
+        {/* The page's title for screen readers, which otherwise land on a page with no heading at all. */}
+        <h1 className="sr-only">Vifug</h1>
       </div>
 
       {/* flex-1 so the tabs take the room the controls don't need, and scroll
@@ -3128,7 +3133,8 @@ function TopBar({
       <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-3">
         <UpdateNotice update={update} />
         <span className="hidden sm:contents">
-          <StatusPill status={liveStatus} />
+          {/* Idle is said once, in the status bar; up here only what needs a glance: On air or Blank. */}
+          {(liveStatus === "live" || liveStatus === "blank") && <StatusPill status={liveStatus} />}
         </span>
         {/* The one screen the operator cannot see, because it faces the other
             way. Here rather than in the rail: at the width the rail can spare
@@ -4151,7 +4157,7 @@ function TimerPanel({
         <button
           onClick={() => set({ enabled: !t.enabled })}
           aria-pressed={t.enabled}
-          aria-label="Countdown timer"
+          title={tr("Countdown timer")}
           className={`inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] focus-visible:outline-none ${
             t.enabled
               ? "bg-[var(--v-accent-soft)] text-[var(--v-accent)]"
@@ -4593,6 +4599,7 @@ function MediaChannel({
         value={volume}
         disabled={muted}
         onChange={(e) => onChangeVolume(Number(e.target.value))}
+        aria-label={tr("Volume")}
         className="mt-2 w-full accent-[var(--v-accent)] disabled:opacity-40"
       />
       <p className="mt-1 text-[11px] text-[var(--v-text-faint)]">

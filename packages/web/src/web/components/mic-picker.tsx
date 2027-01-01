@@ -243,6 +243,7 @@ export function MicPicker({
             onChange(id ? { deviceId: id, label: dev?.label ?? "Microphone" } : null);
             if (testing) stopTest();
           }}
+          aria-label="Microphone"
           className="h-8 min-w-[11rem] flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-3)] px-2 text-xs outline-none focus:border-[var(--v-accent)]"
         >
           <option value="">System default microphone</option>

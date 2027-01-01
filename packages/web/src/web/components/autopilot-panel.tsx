@@ -22,6 +22,7 @@ import {
   type StepStart,
   type Trigger,
   type TriggerKind,
+  needsHearing,
 } from "../lib/autopilot";
 import type { AutopilotController } from "../hooks/use-autopilot";
 
@@ -73,11 +74,18 @@ export function AutopilotPanel({ ap, save, hearing, onHear }: { ap: AutopilotCon
         </div>
       )}
 
-      {c.enabled && !hearing && (
-        <div className="mb-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] leading-snug">
+      {/* A warning box only when something switched on is waiting to hear the room; otherwise one quiet line. */}
+      {c.enabled && !hearing && needsHearing(c) && (
+        <div role="status" className="mb-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] leading-snug">
           {tr("Autopilot cannot hear: Auto-Follow is off or the mic is muted. Time, song and schedule steps still work.")}{" "}
           <button onClick={onHear} className="font-medium underline">{tr("Turn on Auto-Follow")}</button>
         </div>
+      )}
+      {c.enabled && !hearing && !needsHearing(c) && (
+        <p className="mb-2 text-[11px] text-[var(--v-text-faint)]">
+          {tr("Not listening.")}{" "}
+          <button onClick={onHear} className="underline hover:text-[var(--v-text)]">{tr("Turn on Auto-Follow")}</button>
+        </p>
       )}
 
       {/* What is about to happen, to stop or do now. */}
