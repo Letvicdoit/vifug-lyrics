@@ -36,7 +36,13 @@ export function isFull(b: Box): boolean {
  * otherwise over the bottom of the picture like a lower third.
  * `over` says whether the words lie on the camera (and need an outline or bar).
  */
-export function wordsBox(camera: Box | null): { box: Box; over: boolean } {
+export function wordsBox(camera: Box | null, at: "auto" | "top" | "bottom" = "auto"): { box: Box; over: boolean } {
+  if (at !== "auto") {
+    // Pinned: a band at the top or the bottom, over the camera if the camera reaches it.
+    const box: Box = at === "top" ? { x: 5, y: 4, w: 90, h: 30 } : { x: 5, y: 64, w: 90, h: 32 };
+    const over = !!camera && camera.y < box.y + box.h && camera.y + camera.h > box.y && camera.x < box.x + box.w && camera.x + camera.w > box.x;
+    return { box, over };
+  }
   if (!camera) return { box: { x: 6, y: 10, w: 88, h: 80 }, over: false };
   const below = 100 - (camera.y + camera.h);
   const above = camera.y;
