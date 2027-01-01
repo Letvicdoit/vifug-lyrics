@@ -2771,6 +2771,7 @@ export default function OperatorPage() {
         autoFollow={!!settings?.autoFollow}
         themeName={themes.data?.find((t) => t.id === settings?.activeThemeId)?.name ?? themes.data?.[0]?.name ?? null}
       />
+      <PhoneTabBar tabs={appMode.tabs} mode={mode} onModeChange={setMode} plansLabel={appMode.plansLabel} />
 
       {editorOpen && (
         <SongEditor
@@ -2986,15 +2987,63 @@ function StatusBar({
 
 
 
-const MODE_TABS: { id: OperatorMode; label: string; icon: typeof Music4 }[] = [
+const MODE_TABS: { id: OperatorMode; label: string; short?: string; icon: typeof Music4 }[] = [
   { id: "lyrics", label: "Lyrics", icon: Music4 },
   { id: "bible", label: "Bible", icon: BookOpen },
-  { id: "presentation", label: "Presentations", icon: MonitorPlay },
+  { id: "presentation", label: "Presentations", short: "Slides", icon: MonitorPlay },
   { id: "media", label: "Media", icon: ImageIcon },
   { id: "visuals", label: "Visuals", icon: Clapperboard },
   { id: "plans", label: "Plans", icon: ListChecks },
   { id: "history", label: "History", icon: History },
 ];
+
+/**
+ * Every tab as a bar along the bottom of a phone, the way phone apps do it:
+ * all of them in view at once, an icon over a short name, each a full thumb
+ * wide. Only below the small breakpoint; bigger screens keep the top bar.
+ */
+function PhoneTabBar({
+  tabs,
+  mode,
+  onModeChange,
+  plansLabel,
+}: {
+  tabs: OperatorMode[];
+  mode: OperatorMode;
+  onModeChange: (m: OperatorMode) => void;
+  plansLabel: string;
+}) {
+  const tr = useT();
+  const shown = MODE_TABS.filter((t) => tabs.includes(t.id));
+  return (
+    <nav
+      aria-label="Screens"
+      className="flex shrink-0 items-stretch border-t border-[var(--v-border)] bg-[var(--v-surface-2)] pb-[env(safe-area-inset-bottom)] sm:hidden"
+    >
+      {shown.map((t) => {
+        const Icon = t.icon;
+        const active = mode === t.id;
+        const name = t.id === "plans" ? "Plans" : t.short ?? t.label;
+        return (
+          <button
+            key={t.id}
+            onClick={() => onModeChange(t.id)}
+            aria-current={active ? "page" : undefined}
+            aria-label={tr(t.id === "plans" ? plansLabel : t.label)}
+            className={`flex min-h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] font-medium ${
+              active ? "text-[var(--v-accent)]" : "text-[var(--v-text-faint)]"
+            }`}
+          >
+            <span className={`grid h-7 w-11 place-items-center rounded-full ${active ? "bg-[var(--v-accent-soft)]" : ""}`}>
+              <Icon className="h-[18px] w-[18px]" />
+            </span>
+            <span className="w-full truncate text-center" aria-hidden="true">{tr(name)}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
 
 /** The four tabs that choose what the operator screen's three panes hold. */
 const BROADCAST_STRIP_TABS: OperatorMode[] = ["lyrics", "bible", "presentation", "media"];
@@ -3046,7 +3095,7 @@ function ModeStrip({
   return (
     <nav
       aria-label="Lyrics, Bible, Presentations and Media"
-      className="v-scroll flex h-10 shrink-0 items-center gap-1 overflow-x-auto border-b border-[var(--v-border)] bg-[var(--v-surface)] px-3"
+      className="v-scroll hidden h-10 shrink-0 sm:flex items-center gap-1 overflow-x-auto border-b border-[var(--v-border)] bg-[var(--v-surface)] px-3"
     >
       {shown.map((t) => (
         <ModeTabButton key={t.id} tab={t} active={mode === t.id} label={t.label} onClick={() => onModeChange(t.id)} />
@@ -3110,7 +3159,9 @@ function TopBar({
 
       {/* flex-1 so the tabs take the room the controls don't need, and scroll
           sideways within it rather than pushing anything off the screen. */}
-      <nav className="v-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+      {/* On a phone the tabs live in a bar along the bottom (PhoneTabBar), where all of them fit;
+          up here only Lyrics and half of "Bible" showed, the rest scrolled out of sight. */}
+      <nav aria-label="Screens" className="v-scroll hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto sm:flex">
         {MODE_TABS.filter((t) => tabs.includes(t.id) && !hide?.includes(t.id)).map((t) => (
           <ModeTabButton
             key={t.id}
@@ -3715,7 +3766,7 @@ function SlideGrid({
                 <button title="Move down" aria-label="Move this section later" onClick={() => onMove(group.itemIdx, 1)} className="grid h-7 w-7 place-items-center rounded text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-text)] focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] focus-visible:outline-none">
                   <ChevronRight className="h-3.5 w-3.5 rotate-90" />
                 </button>
-                <button title="Repeat section" aria-label="Sing this section again" onClick={() => onRepeat(group.itemIdx)} className="flex h-7 items-center gap-1 rounded px-2 text-[11px] text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-text)] focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] focus-visible:outline-none">
+                <button title="Repeat section" aria-label="Repeat this section (sing it again)" onClick={() => onRepeat(group.itemIdx)} className="flex h-7 items-center gap-1 rounded px-2 text-[11px] text-[var(--v-text-faint)] hover:bg-[var(--v-surface-3)] hover:text-[var(--v-text)] focus-visible:ring-2 focus-visible:ring-[var(--v-accent)] focus-visible:outline-none">
                   <Repeat className="h-3.5 w-3.5" /> repeat
                 </button>
                 <button title="Remove from order" aria-label="Remove this section from the order" onClick={() => onRemove(group.itemIdx)} className="grid h-7 w-7 place-items-center rounded text-[var(--v-text-faint)] hover:bg-[var(--v-live-soft)] hover:text-[var(--v-live)] focus-visible:ring-2 focus-visible:ring-[var(--v-live)] focus-visible:outline-none">
@@ -4819,11 +4870,14 @@ function PlansPanel({
                 }
               }}
               placeholder="New service plan…"
+              aria-label="New service plan name"
               className="min-w-0 flex-1 rounded-md border border-[var(--v-border)] bg-[var(--v-surface-2)] px-2 py-1.5 text-sm outline-none focus:border-[var(--v-accent)]"
             />
             <VButton
               variant="subtle"
               size="sm"
+              aria-label="Create service plan"
+              title="Create service plan"
               onClick={() => {
                 if (!newName.trim()) return;
                 create.mutate(

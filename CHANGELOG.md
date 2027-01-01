@@ -7,6 +7,11 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- Phones: the tabs move to a bar along the bottom of the screen, all seven in view with an icon over a short name. Before, only Lyrics and half of Bible showed and the rest scrolled out of sight.
+- Phones: a presentation's slides scroll inside their own area instead of spilling over the Preview and Live boxes.
+- The Import songs window closes with Escape while nothing has been typed or is importing, like the other windows.
+- Accessibility: names for the media tiles and colour picker in Settings, the theme list, the new service plan box and button; the repeat-section button's name matches its label.
+
 - Calmer live panel: "Idle" is said once, in the status bar; the top bar and the Live box show a label only for On air or Blank. Autopilot's amber "cannot hear" box appears only when a switched-on rule or step waits on the microphone; otherwise one quiet "Not listening" line.
 - Presentation thumbnails shrink a long slide's words to fit, so its heading and last lines are no longer cut off.
 - Bible list: the verse number and tick box are one 44px target (Shift-click still ticks a range, without highlighting the text between), and ticked verses are outlined.

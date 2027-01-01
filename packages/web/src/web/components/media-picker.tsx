@@ -54,6 +54,8 @@ export function MediaPicker({
           <button
             key={m.id}
             onClick={() => onSelect(m.id)}
+            aria-label={m.name || (m.type === "color" ? "Colour" : m.type === "video" ? "Video" : "Picture")}
+            aria-pressed={activeId === m.id}
             className={`group relative aspect-video overflow-hidden rounded-md border-2 bg-black transition-colors ${
               activeId === m.id ? "border-[var(--v-accent)]" : "border-[var(--v-border)] hover:border-[var(--v-text-faint)]"
             }`}
@@ -189,6 +191,7 @@ export function MediaPicker({
         </button>
         <div className="flex items-center gap-1.5">
           <input
+            aria-label="Colour"
             type="color"
             value={color}
             onChange={(e) => setColor(e.target.value)}
