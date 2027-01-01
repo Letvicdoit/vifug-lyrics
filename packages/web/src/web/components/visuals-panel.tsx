@@ -194,7 +194,7 @@ export function VisualsPanel({ onOpenSettings, standalone }: {
               <th className="sticky left-0 z-10 bg-[var(--v-surface-2)] px-2 text-left text-[11px] font-semibold uppercase tracking-wide text-[var(--v-text-faint)]">
                 Layers
               </th>
-              <th />
+              <th><span className="sr-only">Layer controls</span></th>
               {Array.from({ length: deck.columns }, (_, c) => (
                 <th key={c}>
                   <button
@@ -369,8 +369,8 @@ function Tempo({ deck, update }: { deck: VisualDeck; update: ReturnType<typeof u
       >
         Tap
       </button>
-      <PillButton label="Halve the tempo" onClick={() => setBpm(deck.bpm / 2)}>÷2</PillButton>
-      <PillButton label="Double the tempo" onClick={() => setBpm(deck.bpm * 2)}>×2</PillButton>
+      <PillButton label="÷2 Halve the tempo" onClick={() => setBpm(deck.bpm / 2)}>÷2</PillButton>
+      <PillButton label="×2 Double the tempo" onClick={() => setBpm(deck.bpm * 2)}>×2</PillButton>
       <PillButton onClick={() => update((d) => ({ ...d, beatAnchor: visualsNow() }), { save: false })}>
         Beat 1 now
       </PillButton>

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { AutopilotEngine, findPhrase, readAutopilot, words, type AutopilotConfig } from "./autopilot";
+import { AutopilotEngine, findPhrase, needsHearing, readAutopilot, words, type AutopilotConfig } from "./autopilot";
 
 const T0 = new Date(2026, 11, 27, 9, 0, 0).getTime();
 const cfg = (c: Partial<AutopilotConfig>): AutopilotConfig => ({ enabled: true, mode: "auto", countdown: 0, rules: [], schedule: [], ...c });
@@ -98,4 +98,13 @@ test("a phrase step listens only after the step before began", () => {
 test("settings that are missing or broken read as a safe default", () => {
   expect(readAutopilot(null)).toEqual({ enabled: false, mode: "supervised", countdown: 5, rules: [], schedule: [] });
   expect(readAutopilot({ enabled: true, mode: "weird", countdown: 99, rules: [{ nope: 1 }] }).countdown).toBe(30);
+});
+
+test("needsHearing: only switched-on steps that wait on the microphone count", () => {
+  expect(needsHearing(cfg({}))).toBe(false);
+  expect(needsHearing(cfg({ rules: [{ id: "t", enabled: true, when: { kind: "time", at: "09:55" }, then: [] }] }))).toBe(false);
+  expect(needsHearing(cfg({ rules: [{ id: "p", enabled: false, when: { kind: "phrase", phrases: ["amen"] }, then: [] }] }))).toBe(false);
+  expect(needsHearing(cfg({ rules: [{ id: "p", enabled: true, when: { kind: "phrase", phrases: ["amen"] }, then: [] }] }))).toBe(true);
+  expect(needsHearing(cfg({ schedule: [{ id: "1", label: "Sermon", start: { kind: "event", trigger: { kind: "scripture-end" } }, actions: [] }] }))).toBe(true);
+  expect(needsHearing(cfg({ schedule: [{ id: "1", label: "Welcome", start: { kind: "time", at: "09:55" }, actions: [] }] }))).toBe(false);
 });

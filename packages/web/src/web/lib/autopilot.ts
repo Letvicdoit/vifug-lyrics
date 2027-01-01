@@ -99,6 +99,20 @@ export type AutopilotConfig = {
   schedule: ScheduleStep[];
 };
 
+/** Triggers that only fire when Auto-Follow can hear the room. */
+const HEARING: ReadonlySet<TriggerKind> = new Set<TriggerKind>(["phrase", "silence", "scripture-end", "song-end"]);
+
+/**
+ * Whether anything switched on in this set-up waits on the microphone: a
+ * phrase, a silence, a reading or a song heard to its end. Time, manual and
+ * on-screen steps do not, so a set-up made only of those has no reason to
+ * warn that Autopilot cannot hear.
+ */
+export function needsHearing(c: AutopilotConfig): boolean {
+  if (c.rules.some((r) => r.enabled && HEARING.has(r.when.kind))) return true;
+  return c.schedule.some((s) => s.start.kind === "event" && HEARING.has(s.start.trigger.kind));
+}
+
 export const DEFAULT_AUTOPILOT: AutopilotConfig = { enabled: false, mode: "supervised", countdown: 5, rules: [], schedule: [] };
 
 /* ------------------------------------------------------------------ */

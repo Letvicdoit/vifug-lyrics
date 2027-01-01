@@ -10,6 +10,7 @@ import {
   type PresentationListItem,
 } from "../hooks/use-presentations";
 import { DeckBackgroundCard } from "./deck-background-card";
+import { FitLines } from "./fit-lines";
 import { useMedia } from "../hooks/use-media";
 import type { StageSlide } from "../lib/stage";
 import type { LiveBackground } from "../lib/live-bus";
@@ -269,7 +270,7 @@ export function PresentationsPanel({
       {/* Library: saved presentations. Beside the slides on a desktop, above
           them on a phone - side by side, the slide grid started off the right
           edge of the screen with nothing to scroll it back. */}
-      <aside className="flex max-h-[40vh] w-full shrink-0 flex-col border-b border-[var(--v-border)] md:max-h-none md:w-56 md:border-b-0 md:border-r">
+      <aside aria-label="Presentations" className="flex max-h-[40vh] w-full shrink-0 flex-col border-b border-[var(--v-border)] md:max-h-none md:w-56 md:border-b-0 md:border-r">
         <div className="flex gap-1.5 border-b border-[var(--v-border)] p-2">
           <VButton variant="subtle" size="sm" className="flex-1" onClick={() => setEditorOpen("new")}>
             <Plus className="h-3.5 w-3.5" /> New
@@ -313,7 +314,7 @@ export function PresentationsPanel({
             className="mt-0.5 accent-[var(--v-accent)]"
           />
           <span className="min-w-0">
-            Faster PDF import <span className="opacity-70">- smaller pictures, quicker on long decks</span>
+            Faster PDF import <span className="text-[var(--v-text-dim)]">- smaller pictures, quicker on long decks</span>
           </span>
         </label>
 
@@ -431,7 +432,7 @@ export function PresentationsPanel({
       </aside>
 
       {/* Selected presentation's slides */}
-      <main className="flex min-w-0 flex-1 flex-col">
+      <section aria-label="Slides" className="flex min-w-0 flex-1 flex-col">
         {!selectedId && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
             <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--v-surface-2)]">
@@ -530,16 +531,22 @@ export function PresentationsPanel({
                           <MediaVideo src={slide.background.url} muted className="absolute inset-0 h-full w-full object-cover opacity-70" />
                         )}
                         {slide.background && <span className="absolute inset-0 bg-black/35" />}
-                        <div className="relative flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center">
-                          {slide.sourceLines.length === 0 && !slide.background && (
+                        {slide.sourceLines.length === 0 && !slide.background ? (
+                          <div className="relative grid h-full w-full place-items-center">
                             <MonitorPlay className="h-5 w-5 text-white/30" />
-                          )}
-                          {slide.sourceLines.map((l, li) => (
-                            <div key={li} className="font-lyric text-[12px] leading-tight text-white/90 line-clamp-2">
-                              {l}
-                            </div>
-                          ))}
-                        </div>
+                          </div>
+                        ) : (
+                          // Every line, shrunk to fit: a long slide used to lose its heading and last points off the card.
+                          <div className="absolute inset-0 px-2 pb-4 pt-2">
+                            <FitLines max={13} min={6}>
+                              {slide.sourceLines.map((l, li) => (
+                                <div key={li} className="font-lyric text-white/90">
+                                  {l}
+                                </div>
+                              ))}
+                            </FitLines>
+                          </div>
+                        )}
                         {isLive && (
                           <span className="absolute left-1.5 top-1.5 rounded bg-[var(--v-live)] px-1.5 py-0.5 text-[11px] font-bold uppercase text-white">
                             Live
@@ -559,7 +566,7 @@ export function PresentationsPanel({
             </div>
           </>
         )}
-      </main>
+      </section>
 
       {editorOpen && (
         <PresentationEditor
