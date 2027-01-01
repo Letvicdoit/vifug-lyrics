@@ -7,6 +7,8 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+## [1.59.30] — 2027-01-01
+
 - Settings, Streaming and output: a Vertical canvas section for TikTok and Instagram. It shows the upright 9:16 picture, places the camera, and sets the canvas size (720 × 1280, 1080 × 1920, 1440 × 2560 or matching the stream quality), where the words go (where there is room, top or bottom), outline or bar behind them, and camera following.
 - Phones: the tabs move to a bar along the bottom of the screen, all seven in view with an icon over a short name. Before, only Lyrics and half of Bible showed and the rest scrolled out of sight.
 - Phones: a presentation's slides scroll inside their own area instead of spilling over the Preview and Live boxes.
@@ -17,6 +19,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 - Presentation thumbnails shrink a long slide's words to fit, so its heading and last lines are no longer cut off.
 - Bible list: the verse number and tick box are one 44px target (Shift-click still ticks a range, without highlighting the text between), and ticked verses are outlined.
 - Accessibility: names for the Bible version, book and chapter dropdowns, the microphone picker, the volume slider, the library search and panels; no more checkbox inside a button on verse rows; one main landmark; a page heading for screen readers; a low-contrast caption fixed.
+- Tablet 2.17.26: the same changes in the tablet and phone apps.
 
 ## [1.59.29] — 2026-12-31
 
