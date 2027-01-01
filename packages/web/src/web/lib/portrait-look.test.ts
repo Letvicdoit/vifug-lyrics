@@ -31,3 +31,14 @@ test("upright words are fitted, not the wide screen's size", () => {
   expect(t.textOutline).toBeTruthy();
   expect(portraitTheme(DEFAULT_THEME, FULL_BOX, { over: true, bar: true }).textBar).toBeTruthy();
 });
+
+test("words pinned to the top or bottom, over the camera only where it reaches", () => {
+  const top = wordsBox(STACKED_CAMERA_BOX, "top");
+  expect(top.box.y).toBeLessThan(10);
+  expect(top.over).toBe(true);
+  const bottom = wordsBox(STACKED_CAMERA_BOX, "bottom");
+  expect(bottom.box.y).toBeGreaterThan(56);
+  expect(bottom.over).toBe(false);
+  expect(wordsBox(null, "bottom").over).toBe(false);
+  expect(wordsBox(FULL_BOX, "top").over).toBe(true);
+});

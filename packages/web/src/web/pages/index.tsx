@@ -1335,7 +1335,7 @@ export default function OperatorPage() {
   // shortcut always calls the current toggle without re-registering the
   // listener every tick of the elapsed-time counter.
   const recorder = useRecorder(settings?.audio?.inputDeviceId ?? null, micCleanupKey(settings?.audio));
-  const streamer = useStreamer(settings?.audio?.inputDeviceId ?? null, settings?.online?.mode === "lower_third", micCleanupKey(settings?.audio));
+  const streamer = useStreamer(settings?.audio?.inputDeviceId ?? null, settings?.online?.mode === "lower_third", micCleanupKey(settings?.audio), settings?.portrait?.width ?? null);
   // Going live to Instagram or TikTok: the Live view shows the upright picture too.
   const showUpright = liveShape.showUpright;
   useEffect(() => {

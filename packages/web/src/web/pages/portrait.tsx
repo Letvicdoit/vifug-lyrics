@@ -44,8 +44,9 @@ export function PortraitPicture({ track = true }: { track?: boolean }) {
     : null;
   // A captured screen or link: whole, across the frame, high enough to leave the words room below.
   const otherBox: Box | null = other ? { x: 0, y: words ? 12 : 34, w: 100, h: 32 } : null;
-  const placed = wordsBox(camBox ?? otherBox);
-  const theme = portraitTheme(state.theme, placed.box, { over: placed.over, bar: settings?.online?.words === "bar", kind: state.kind });
+  const placed = wordsBox(camBox ?? otherBox, settings?.portrait?.wordsAt ?? "auto");
+  const bar = (settings?.portrait?.words ?? settings?.online?.words) === "bar";
+  const theme = portraitTheme(state.theme, placed.box, { over: placed.over, bar, kind: state.kind });
   // The theme's background shows wherever the camera does not cover the frame.
   const backdrop = !camBox || !isFull(camBox);
   const at = (b: Box): React.CSSProperties => ({ position: "absolute", left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, overflow: "hidden" });

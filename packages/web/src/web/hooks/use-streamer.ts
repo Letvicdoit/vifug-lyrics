@@ -50,7 +50,7 @@ export function useStreamConfig(): StreamConfig {
   return config;
 }
 
-export function useStreamer(micDeviceId?: string | null, onlineLowerThird = false, micCleanup = "") {
+export function useStreamer(micDeviceId?: string | null, onlineLowerThird = false, micCleanup = "", portraitWidth: number | null = null) {
   const [status, setStatus] = useState<StreamerStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
@@ -148,13 +148,16 @@ export function useStreamer(micDeviceId?: string | null, onlineLowerThird = fals
       (await desktop.listCaptureSources!()).find((x) => x.kind === "window" && (x.name === title || x.name.includes(title)));
 
     // Records `tracks` and feeds them to ffmpeg on `channel`.
+    // The vertical canvas's own size (Settings -> Vertical canvas), else as wide as the wide picture is tall.
+    const upright = (portraitWidth && STREAM_QUALITIES.find((q) => q.height === portraitWidth && q.fps === quality.fps)) || (portraitWidth && STREAM_QUALITIES.find((q) => q.height === portraitWidth)) || quality;
     const launch = async (channel: "main" | "portrait", tracks: MediaStreamTrack[], targetUrls: string[], hasAudio: boolean) => {
+      const q = channel === "portrait" ? upright : quality;
       const res = await desktop.streamStart!({
         urls: targetUrls,
         channel,
-        height: quality.height,
+        height: q.height,
         fps: quality.fps,
-        videoKbps: quality.videoKbps,
+        videoKbps: q.videoKbps,
         hasAudio,
         encoder: config.encoder,
       });
@@ -238,9 +241,9 @@ export function useStreamer(micDeviceId?: string | null, onlineLowerThird = fals
 
       if (portraitUrls.length) {
         if (!desktop.portraitSurface) throw new Error("Streaming upright to Instagram and TikTok needs a newer desktop app.");
-        // Upright: as wide as the wide picture is tall (720p -> 720x1280).
-        const pw = quality.height;
-        const ph = Math.round((quality.height * 16) / 9 / 2) * 2;
+        // Upright: the vertical canvas size, or as wide as the wide picture is tall (720p -> 720x1280).
+        const pw = upright.height;
+        const ph = Math.round((upright.height * 16) / 9 / 2) * 2;
         const surface = await desktop.portraitSurface({ width: pw, height: ph });
         portraitRef.current = true;
         const target = await byTitle(surface.title);
@@ -263,7 +266,7 @@ export function useStreamer(micDeviceId?: string | null, onlineLowerThird = fals
       setStatus("error");
       setError(e instanceof Error ? e.message : "Could not start the stream.");
     }
-  }, [cleanup, micDeviceId, onlineLowerThird, micCleanup]);
+  }, [cleanup, micDeviceId, onlineLowerThird, micCleanup, portraitWidth]);
 
   const stop = useCallback(() => {
     cleanup();

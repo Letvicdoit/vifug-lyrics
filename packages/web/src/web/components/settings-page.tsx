@@ -51,7 +51,10 @@ import {
   Sparkles,
   Blocks,
   Clapperboard,
+  Smartphone,
 } from "lucide-react";
+import { PortraitPicture } from "../pages/portrait";
+import { CameraBoxEditor } from "./live-shape";
 import { ReferenceGapControl } from "./reference-gap";
 import { COUNTRIES, UI_LANGUAGES, detectCountry, detectLanguage, rankVersions, resolveCountry, resolveLanguage, useT } from "../lib/i18n";
 import { VLyricsSettings } from "./vlyrics-settings";
@@ -1599,6 +1602,100 @@ function OnlineAudienceGroup({
           </p>
         </div>
       )}
+    </Group>
+  );
+}
+
+/* ---------------- Vertical canvas (TikTok, Instagram) ---------------- */
+
+/**
+ * The upright 9:16 picture that TikTok and Instagram (or any destination set
+ * to Upright) receive, set up in one place: what it looks like now, where the
+ * camera sits, how big it is sent, and where the words go. The same picture
+ * the Live view shows in 9:16 (pages/portrait.tsx).
+ */
+function VerticalCanvasGroup({ settings, patchSettings }: { settings: AppSettings | undefined; patchSettings: (p: Partial<AppSettings>) => void }) {
+  const [arranging, setArranging] = useState(false);
+  const portrait = settings?.portrait ?? {};
+  const set = (p: NonNullable<AppSettings["portrait"]>) => patchSettings({ portrait: { ...portrait, ...p } });
+  const words = portrait.words ?? settings?.online?.words ?? "outline";
+  const seg = (on: boolean) =>
+    `rounded-md border px-2.5 py-1 text-[12px] ${
+      on ? "border-[var(--v-accent)] bg-[var(--v-accent-soft)] text-[var(--v-accent)]" : "border-[var(--v-border)] hover:border-[var(--v-text-faint)]"
+    }`;
+  const label = "mb-1 block text-[11px] uppercase tracking-wide text-[var(--v-text-faint)]";
+  return (
+    <Group title="Vertical canvas (TikTok, Instagram)" icon={Smartphone}>
+      <p className="text-[13px] text-[var(--v-text-dim)]">
+        TikTok and Instagram get an upright 9:16 picture of their own, sent alongside the wide one. Set it up here: it shows what is live now.
+      </p>
+      <div className="mt-3 flex flex-col gap-4 sm:flex-row">
+        <div className="shrink-0">
+          <div className="relative mx-auto w-[180px] overflow-hidden rounded-lg border border-[var(--v-border)] bg-black" style={{ aspectRatio: "9 / 16", containerType: "size" }}>
+            <PortraitPicture track={false} />
+            {arranging && <CameraBoxEditor onDone={() => setArranging(false)} />}
+          </div>
+          {!arranging && (
+            <div className="mt-2 flex justify-center">
+              <VButton variant="subtle" size="sm" onClick={() => setArranging(true)}>Arrange the camera</VButton>
+            </div>
+          )}
+        </div>
+        <div className="min-w-0 flex-1 space-y-4">
+          <div>
+            <span className={label}>Canvas size</span>
+            <div className="flex flex-wrap gap-1.5">
+              {([
+                [null, "Match stream quality"],
+                [720, "720 × 1280"],
+                [1080, "1080 × 1920"],
+                [1440, "1440 × 2560"],
+              ] as const).map(([w, text]) => (
+                <button key={String(w)} type="button" aria-pressed={(portrait.width ?? null) === w} onClick={() => set({ width: w })} className={seg((portrait.width ?? null) === w)}>
+                  {text}
+                </button>
+              ))}
+            </div>
+            <span className="mt-1 block text-[11px] text-[var(--v-text-faint)]">
+              TikTok and Instagram show up to 1080 × 1920. 720 × 1280 needs less upload speed.
+            </span>
+          </div>
+          <div>
+            <span className={label}>Words go</span>
+            <div className="flex flex-wrap gap-1.5">
+              {([
+                ["auto", "Where there is room"],
+                ["top", "Top"],
+                ["bottom", "Bottom"],
+              ] as const).map(([v, text]) => (
+                <button key={v} type="button" aria-pressed={(portrait.wordsAt ?? "auto") === v} onClick={() => set({ wordsAt: v })} className={seg((portrait.wordsAt ?? "auto") === v)}>
+                  {text}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span className={label}>Words over the camera</span>
+            <div className="flex flex-wrap gap-1.5">
+              {([
+                ["outline", "Black outline"],
+                ["bar", "A dark bar"],
+              ] as const).map(([v, text]) => (
+                <button key={v} type="button" aria-pressed={words === v} onClick={() => set({ words: v })} className={seg(words === v)}>
+                  {text}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="flex items-center justify-between gap-3">
+            <span className="text-sm">The camera follows the person</span>
+            <Toggle checked={portrait.follow !== false} onChange={(v) => set({ follow: v })} label="The camera follows the person" />
+          </label>
+          <p className="text-[11px] text-[var(--v-text-faint)]">
+            Which destinations get it: set each one's Shape under Go live above. TikTok and Instagram are upright unless you change them.
+          </p>
+        </div>
+      </div>
     </Group>
   );
 }
@@ -3769,6 +3866,7 @@ function StreamingSection({
         desktop={desktop}
         inputIsMixer={isMixerFeed(settings?.audio?.inputLabel ?? null, settings?.audio?.mixerFeed ?? "auto")}
       />
+      <VerticalCanvasGroup settings={settings} patchSettings={patchSettings} />
       <OnlineAudienceGroup settings={settings} patchSettings={patchSettings} />
       <Group title="Stream canvas" icon={MonitorPlay}>
         <label className="flex items-center justify-between gap-3">

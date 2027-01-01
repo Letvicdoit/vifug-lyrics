@@ -2903,5 +2903,17 @@
 "Layer controls": "Commandes des calques",
 "New service plan name": "Nom du nouveau programme",
 "Create service plan": "Créer le programme",
-"Repeat this section (sing it again)": "Répéter cette partie (la chanter encore)"
+"Repeat this section (sing it again)": "Répéter cette partie (la chanter encore)",
+"Vertical canvas (TikTok, Instagram)": "Format vertical (TikTok, Instagram)",
+"TikTok and Instagram get an upright 9:16 picture of their own, sent alongside the wide one. Set it up here: it shows what is live now.": "TikTok et Instagram reçoivent leur propre image verticale 9:16, envoyée en même temps que l'image large. Réglez-la ici : elle montre ce qui est en direct.",
+"Arrange the camera": "Placer la caméra",
+"Canvas size": "Taille du format",
+"Match stream quality": "Comme la qualité du direct",
+"TikTok and Instagram show up to 1080 × 1920. 720 × 1280 needs less upload speed.": "TikTok et Instagram affichent jusqu'à 1080 × 1920. 720 × 1280 demande moins de débit montant.",
+"Words go": "Place des paroles",
+"Where there is room": "Là où il y a de la place",
+"Words over the camera": "Paroles sur la caméra",
+"Black outline": "Contour noir",
+"The camera follows the person": "La caméra suit la personne",
+"Which destinations get it: set each one's Shape under Go live above. TikTok and Instagram are upright unless you change them.": "Quelles destinations la reçoivent : réglez la Forme de chacune dans Passer en direct ci-dessus. TikTok et Instagram sont verticaux sauf si vous les changez."
 }

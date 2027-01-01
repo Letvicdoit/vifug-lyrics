@@ -7,6 +7,7 @@ GitHub Release with Windows, macOS and Linux artifacts.
 
 ## [Unreleased]
 
+- Settings, Streaming and output: a Vertical canvas section for TikTok and Instagram. It shows the upright 9:16 picture, places the camera, and sets the canvas size (720 × 1280, 1080 × 1920, 1440 × 2560 or matching the stream quality), where the words go (where there is room, top or bottom), outline or bar behind them, and camera following.
 - Phones: the tabs move to a bar along the bottom of the screen, all seven in view with an icon over a short name. Before, only Lyrics and half of Bible showed and the rest scrolled out of sight.
 - Phones: a presentation's slides scroll inside their own area instead of spilling over the Preview and Live boxes.
 - The Import songs window closes with Escape while nothing has been typed or is importing, like the other windows.

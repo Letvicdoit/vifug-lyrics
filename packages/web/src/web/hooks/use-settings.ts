@@ -257,10 +257,17 @@ export type AppSettings = {
    * cameraBox: where the camera sits, in percent of the frame; absent = the
    * whole frame (or the top part when the room shows Side by side).
    * follow: the camera keeps the person in the middle (absent = on).
+   * width: the canvas width in pixels (720 = 720x1280, 1080 = 1080x1920,
+   * 1440 = 1440x2560); absent = worked out from the stream quality.
+   * wordsAt: where the words go; absent/"auto" = wherever the camera leaves room.
+   * words: over the camera, an outline or a dark bar; absent = as the online lower third.
    */
   portrait?: {
     cameraBox?: { x: number; y: number; w: number; h: number } | null;
     follow?: boolean;
+    width?: 720 | 1080 | 1440 | null;
+    wordsAt?: "auto" | "top" | "bottom";
+    words?: "outline" | "bar";
   } | null;
   /**
    * Scripture-only background. undefined = same background as lyrics,

@@ -3032,5 +3032,17 @@
 "Layer controls": "Ebenensteuerung",
 "New service plan name": "Name des neuen Ablaufs",
 "Create service plan": "Ablauf erstellen",
-"Repeat this section (sing it again)": "Diesen Teil wiederholen (noch einmal singen)"
+"Repeat this section (sing it again)": "Diesen Teil wiederholen (noch einmal singen)",
+"Vertical canvas (TikTok, Instagram)": "Hochformat (TikTok, Instagram)",
+"TikTok and Instagram get an upright 9:16 picture of their own, sent alongside the wide one. Set it up here: it shows what is live now.": "TikTok und Instagram bekommen ein eigenes Hochformatbild 9:16, das neben dem breiten gesendet wird. Hier einrichten: es zeigt, was gerade live ist.",
+"Arrange the camera": "Kamera anordnen",
+"Canvas size": "Bildgröße",
+"Match stream quality": "Wie die Streamqualität",
+"TikTok and Instagram show up to 1080 × 1920. 720 × 1280 needs less upload speed.": "TikTok und Instagram zeigen bis 1080 × 1920. 720 × 1280 braucht weniger Upload.",
+"Words go": "Text steht",
+"Where there is room": "Wo Platz ist",
+"Words over the camera": "Text über der Kamera",
+"Black outline": "Schwarzer Umriss",
+"The camera follows the person": "Die Kamera folgt der Person",
+"Which destinations get it: set each one's Shape under Go live above. TikTok and Instagram are upright unless you change them.": "Welche Ziele es bekommen: die Form jedes Ziels oben unter Live gehen einstellen. TikTok und Instagram sind hochkant, solange Sie es nicht ändern."
 }
